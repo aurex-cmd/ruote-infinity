@@ -88,14 +88,22 @@ const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const hash=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)};
 const noise=x=>{const i=Math.floor(x),t=x-i,s=t*t*(3-2*t),a=hash(i);return a+(hash(i+1)-a)*s};
 const STEP=4,CHUNK=50,CLEN=STEP*CHUNK,HALF=7.6,LANE=1.8,VMAX=90;
-const SITE0=5000,SITESP=10000,SITE_R=200,SITE_L=SITE_R*Math.PI/2,siteSide=k=>hash(k*13.7+5)<.5?1:-1;
-const kAt=s=>{if(s<300)return 0;
-  {const k=Math.round((s-SITE0)/SITESP),l=s-(SITE0+k*SITESP);if(k>=0){if(l>-800&&l<0)return 0;if(l>=0&&l<SITE_L)return -siteSide(k)/SITE_R;if(l>=SITE_L&&l<SITE_L+1600)return 0}}let c=(noise(s/380)-.5)*2.4;const a=Math.abs(c);c=a<.35?0:Math.sign(c)*(a-.35);return c*.0072*Math.min(1,(s-300)/200)};
+const SITE0=5000,SITESP=10000,SITE_R=200,SITE_L=SITE_R*Math.PI/2,SIDES=[];
+// the bend into each canyon turns back toward the road's overall direction, so the road never curls round onto itself
+function siteSide(k){if(SIDES[k]===undefined)ensure(Math.ceil((SITE0+k*SITESP)/STEP)+2);return SIDES[k]}
+// curvature at distance s with heading h: random bends, plus a gentle pull back toward the overall direction (heading 0)
+function curv(s,h){if(s<300)return 0;
+  {const k=Math.round((s-SITE0)/SITESP),l=s-(SITE0+k*SITESP);if(k>=0){if(l>-800&&l<0)return 0;
+    if(l>=0&&l<SITE_L){if(SIDES[k]===undefined)SIDES[k]=h>.15?1:h<-.15?-1:(hash(k*13.7+5)<.5?1:-1);return -SIDES[k]/SITE_R}
+    if(l>=SITE_L&&l<SITE_L+1600)return 0}}
+  let c=(noise(s/380)-.5)*2.4;const a=Math.abs(c);c=a<.35?0:Math.sign(c)*(a-.35);const r=Math.min(1,(s-300)/200);return (c*.0072-.0025*h)*r}
+const RK=[];
+const kAt=s=>{const i=Math.max(0,Math.floor(s/STEP));ensure(i+1);return RK[i]};
 const RX=[0],RZ=[0],RT=[0],RH=new Map(),RC=50;
 const rhKey=(cx,cz)=>cx*100003+cz;
 function rhAdd(j){const k=rhKey(Math.floor(RX[j]/RC),Math.floor(RZ[j]/RC));let a=RH.get(k);if(!a)RH.set(k,a=[]);a.push(j)}
 rhAdd(0);
-function ensure(i){while(RX.length<=i){const j=RX.length-1,t=RT[j]+kAt(j*STEP+STEP/2)*STEP,m=(RT[j]+t)/2;RX.push(RX[j]-Math.sin(m)*STEP);RZ.push(RZ[j]-Math.cos(m)*STEP);RT.push(t);rhAdd(j+1)}}
+function ensure(i){while(RX.length<=i){const j=RX.length-1,kk=RK[j]=curv(j*STEP+STEP/2,RT[j]),t=RT[j]+kk*STEP,m=(RT[j]+t)/2;RX.push(RX[j]-Math.sin(m)*STEP);RZ.push(RZ[j]-Math.cos(m)*STEP);RT.push(t);rhAdd(j+1)}}
 function roadDist(x,z){const cx=Math.floor(x/RC),cz=Math.floor(z/RC);let m=1e12;
   for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const L=RH.get(rhKey(cx+a,cz+b));if(L)for(const j of L){const dx=x-RX[j],dz=z-RZ[j],q=dx*dx+dz*dz;if(q<m)m=q}}
   return Math.sqrt(m)}
