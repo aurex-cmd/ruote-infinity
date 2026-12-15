@@ -88,7 +88,9 @@ const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const hash=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)};
 const noise=x=>{const i=Math.floor(x),t=x-i,s=t*t*(3-2*t),a=hash(i);return a+(hash(i+1)-a)*s};
 const STEP=4,CHUNK=50,CLEN=STEP*CHUNK,HALF=7.6,LANE=1.8,VMAX=90;
-const kAt=s=>{if(s<300)return 0;let c=(noise(s/380)-.5)*2.4;const a=Math.abs(c);c=a<.35?0:Math.sign(c)*(a-.35);return c*.0072*Math.min(1,(s-300)/200)};
+const SITE0=5000,SITESP=10000,SITE_R=200,SITE_L=SITE_R*Math.PI/2,siteSide=k=>hash(k*13.7+5)<.5?1:-1;
+const kAt=s=>{if(s<300)return 0;
+  {const k=Math.round((s-SITE0)/SITESP),l=s-(SITE0+k*SITESP);if(k>=0){if(l>-800&&l<0)return 0;if(l>=0&&l<SITE_L)return -siteSide(k)/SITE_R;if(l>=SITE_L&&l<SITE_L+1600)return 0}}let c=(noise(s/380)-.5)*2.4;const a=Math.abs(c);c=a<.35?0:Math.sign(c)*(a-.35);return c*.0072*Math.min(1,(s-300)/200)};
 const RX=[0],RZ=[0],RT=[0],RH=new Map(),RC=50;
 const rhKey=(cx,cz)=>cx*100003+cz;
 function rhAdd(j){const k=rhKey(Math.floor(RX[j]/RC),Math.floor(RZ[j]/RC));let a=RH.get(k);if(!a)RH.set(k,a=[]);a.push(j)}
@@ -230,7 +232,8 @@ const rTex=asphaltTex();
 // dunes: flat by the road, rising away from it
 
 const dune=(x,z)=>{const q=1-Math.abs(noise2(x/75,z/60)*2-1),q2=1-Math.abs(noise2(x/160+3,z/130+7)*2-1);return q*q*5+q2*q2*q2*9+noise2(x/23+9,z/19)*.3+noise2(x/400,z/350)*6};
-const gy=(x,z)=>{const r=roadDist(x,z);if(r<=14)return 0;const d=dune(x,z);if(r>=48)return d;const t=(r-14)/34;return d*t*t*(3-2*t)};
+const SITES=[];
+const gy=(x,z)=>{const r=roadDist(x,z);if(r<=14)return 0;let d=dune(x,z);if(SITES.length){const f=siteFlat(x,z);if(f>0)d*=1-f*.92}if(r>=48)return d;const t=(r-14)/34;return d*t*t*(3-2*t)};
 
 /* ---------- materials ---------- */
 const M={
@@ -328,6 +331,178 @@ function updChunks(s){
 }
 for(let c=0;c<7;c++)buildChunk(c);
 
+/* ---------- canyons you can drive into ---------- */
+// every few km a group of rock walls stands beside the road: a dirt track leads into a winding
+// passage between two of them and out into a basin with two buttes
+function siteLocal(st,x,z){const dx=x-st.ox,dz=z-st.oz;return [dx*st.fx+dz*st.fz,st.side*(dx*st.sx+dz*st.sz)]}
+function siteWorld(st,u,v){return [st.ox+u*st.fx+st.side*v*st.sx,st.oz+u*st.fz+st.side*v*st.sz]}
+function siteFlat(x,z){
+  // 1 on the hard flat floor of a canyon site, 0 in the open dunes
+  let m=0;
+  for(let i=0;i<SITES.length;i++){const st=SITES[i];if(!st.ok)continue;const dx=x-st.cx,dz=z-st.cz;if(dx*dx+dz*dz>st.r2)continue;
+    const [u,v]=siteLocal(st,x,z);const q=Math.min(u-120,CEND+430-u,540-Math.abs(v))/70;if(q>m)m=q}
+  return Math.max(0,Math.min(1,m));
+}
+const CE=340,CEND=1440,ss=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
+const cvc=u=>u<CE?0:-24*Math.sin((u-CE)/105)*ss((u-CE-120)/220);
+const cw=u=>230+(24-230)*ss((u-CE)/320)+(120-24)*ss((u-(CEND-220))/220)+3*Math.sin(u/23);
+const trailV=u=>cvc(u);
+function makeSite(k){
+  // the road runs straight at the canyon mouth, then bends away 90 degrees: go straight in, or follow the road
+  const sk=SITE0+k*SITESP,side=siteSide(k);
+  ensure(Math.floor((sk+3500)/STEP));
+  const o=road(sk,{x:0,z:0,t:0});
+  const st={k,sk,side,ox:o.x,oz:o.z,sx:Math.cos(o.t),sz:-Math.sin(o.t),fx:-Math.sin(o.t),fz:-Math.cos(o.t),rocks:[],ok:true,grp:null,job:null,told:false};
+  const W=(u,v)=>siteWorld(st,u,v),sd=k*31+7,nz=(a,o)=>noise(a+o+sd);
+  // left and right walls of the passage
+  for(const sg of [-1,1]){const pts=[];
+    for(let u=CE-10;u<=CEND;u+=6){const q=W(u,cvc(u)+sg*cw(u)/2);q.push(1,u);pts.push(q)}
+    let vo=0;for(let u=CEND+20;u>=CE-20;u-=20){const D=140+70*nz(u/120,sg*9);vo=cvc(u)+sg*(cw(u)/2+D);pts.push(W(u+(u===CEND+20?25:u===CE-20?-15:0)*(nz(u,3)),vo))}
+    // the face towards the road: buttresses and alcoves instead of a flat front
+    const vi=cvc(CE)+sg*cw(CE)/2;for(let f=.15;f<.9;f+=.15){const jag=(nz(f*5,sg*5+11)-.5)*60+(Math.round(f/.15)%2?14:-6);pts.push(W(CE-20+jag,vo+(vi-vo)*f))}
+    st.rocks.push({poly:sg>0?pts:pts.reverse(),h:150+hash(sd+sg)*55,seed:sd+sg*17,tal:.2})}
+  // buttes in the basin beyond
+  for(const [bu,bv,br,bh] of [[CEND+170,70,58,150],[CEND+280,-170,42,125]]){const pts=[];
+    for(let i=0;i<40;i++){const a=i/40*Math.PI*2,r=br*(.8+.4*noise(Math.cos(a)*2+sd+bu)+.1*noise(a*6+sd));pts.push(W(bu+Math.cos(a)*r*1.15,bv+Math.sin(a)*r))}
+    st.rocks.push({poly:side>0?pts:pts.reverse(),h:bh+hash(sd+bu)*40,seed:sd+bu,tal:.22})}
+  // the road must stay well clear of the rocks
+  for(const r of st.rocks)for(const p of r.poly)if(roadDist(p[0],p[1])<60){st.ok=false;break}
+  for(const r of st.rocks){let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const p of r.poly){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);z0=Math.min(z0,p[1]);z1=Math.max(z1,p[1])}r.bb=[x0-15,x1+15,z0-15,z1+15]}
+  const c=W((CE+CEND)/2+120,0);st.cx=c[0];st.cz=c[1];st.r2=Math.pow((CEND-CE)/2+650,2);
+  return st;
+}
+function rockBody(r){
+  // rock wall raised from a footprint polygon: talus apron, vertical gullies, stepped strata, rim
+  let A=0;const P0=r.poly;for(let i=0;i<P0.length;i++){const a=P0[i],b=P0[(i+1)%P0.length];A+=a[0]*b[1]-b[0]*a[1]}
+  if(A<0)P0.reverse();
+  // resample every ~5 m
+  const pts=[];for(let i=0;i<P0.length;i++){const a=P0[i],b=P0[(i+1)%P0.length],L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.round(L/5));for(let j=0;j<n;j++)pts.push([a[0]+(b[0]-a[0])*j/n,a[1]+(b[1]-a[1])*j/n,a[2]&&b[2]?1:0,a[2]&&b[2]?a[3]+(b[3]-a[3])*j/n:0])}
+  const N=pts.length,nor=[],arc=[];let acc=0;
+  for(let i=0;i<N;i++){const p=pts[(i-1+N)%N],q=pts[(i+1)%N];let nx=q[1]-p[1],nz=-(q[0]-p[0]);const l=Math.hypot(nx,nz)||1;nor.push([nx/l,nz/l]);arc.push(acc);acc+=Math.hypot(q[0]-pts[i][0],q[1]-pts[i][1])/2}
+  const nT=24,sd=r.seed,tal=r.tal,pos=[],col=[],idx=[],coll=[],glw=[];
+  const tc=new THREE.Color(),Ik=new THREE.Color('#1c0604'),Ir=new THREE.Color('#b8321a'),Io=new THREE.Color('#ff7a3a'),Vn0=new THREE.Color('#5e2c20'),A1=new THREE.Color('#b8603e'),Bc=new THREE.Color('#dd9466'),D=new THREE.Color('#8a3b28'),T=new THREE.Color('#b5694a'),c=new THREE.Color();
+  const grooveA=[],hA=[];
+  for(let i=0;i<N;i++){const s=arc[i];const g=Math.max(0,noise(s/11+sd)-.45)*1.8;grooveA.push(g*g*4);hA.push(r.h*(1+.22*(noise(s/140+sd)-.5)+.04*(noise(s/30+sd*3)-.5)))}
+  for(let j=0;j<=nT;j++){const t=j/nT;
+    for(let i=0;i<N;i++){
+      let off=0;
+      if(t<tal){const q=(tal-t)/tal;off+=q**1.7*(9+5*noise(arc[i]/17+sd+3))}
+      off-=grooveA[i]*(t<tal?t/tal:1)*(t>.95?.4:1);
+      off-=(t>tal?(t-tal)*6:0);
+      const bed=Math.sin((t*7+noise(arc[i]/50+sd)*.4)*Math.PI*2);if(t>tal)off-=Math.max(0,bed)*1.2;
+      for(const L of [.48+.08*noise(arc[i]/200+sd),.72+.06*noise(arc[i]/180+sd+5)])off-=3*ss((t-L)*14)*(.6+.8*noise(arc[i]/60+sd+L*9));
+      if(t>.93)off+=1.5;
+      const inn=pts[i][2],dp=inn?ss((pts[i][3]-(CE+260))/240)*(1-ss((pts[i][3]-(CEND-200))/180)):0;
+      // slot walls: smooth flowing waves, leaning in at the top so only a thin slit of sky is left
+      if(inn){off=(t<tal?off*.3:0)+2.6*Math.sin(t*9+arc[i]/13+sd)+1.6*Math.sin(t*23-arc[i]/7)+7*t*t*dp}
+      const x=pts[i][0]+nor[i][0]*off,z=pts[i][1]+nor[i][1]*off;
+      pos.push(x,t*hA[i]-.5,z);
+      const band=Math.sin(t*30+noise(arc[i]/160+sd)*2)*.5+.5;
+      c.copy(A1).lerp(t>.6?Bc:D,band*.75);if(t<tal)c.lerp(T,.6*(tal-t)/tal);if(t>.93)c.lerp(D,.35);
+      // dark desert varnish streaks running down from the rim, shade at the foot
+      const vn2=Math.max(0,noise(arc[i]/9+sd*5)-.62)*2*Math.min(1,t*2);c.lerp(Vn0,Math.min(.3,vn2));
+      if(t<.12)c.multiplyScalar(.82+1.5*t);
+      let gl=0;
+      if(inn){// dark below, glowing red and orange higher up, in flowing bands
+        const fl=.5+.5*Math.sin(t*16+arc[i]/9+2*Math.sin(arc[i]/31));const up=Math.pow(t,.6);
+        tc.copy(Ik).lerp(Ir,Math.min(1,.4+up*.8)).lerp(Io,up*fl*.6);c.lerp(tc,dp);gl=(.22+up*(.6+.5*fl))*dp}
+      c.convertSRGBToLinear();col.push(c.r,c.g,c.b);glw.push(gl);
+      if(j===2)coll.push([x,z]);
+    }}
+  for(let j=0;j<nT;j++)for(let i=0;i<N;i++){const a=j*N+i,b=j*N+(i+1)%N;idx.push(a,b,a+N,b,b+N,a+N)}
+  // flat top
+  const top=nT*N,ring=[];for(let i=0;i<N;i++)ring.push(new THREE.Vector2(pos[(top+i)*3],pos[(top+i)*3+2]));
+  try{for(const f of THREE.ShapeUtils.triangulateShape(ring,[]))idx.push(top+f[0],top+f[2],top+f[1])}catch(e){}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setAttribute('glow',new THREE.Float32BufferAttribute(glw,1));g.setIndex(idx);g.computeVertexNormals();
+  r.coll=coll;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const p of coll){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);z0=Math.min(z0,p[1]);z1=Math.max(z1,p[1])}r.bb=[x0,x1,z0,z1];
+  const m=new THREE.Mesh(g,rockMat);m.castShadow=true;m.receiveShadow=true;return m;
+}
+const rockMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true,side:THREE.DoubleSide});
+const glowU={value:.5};
+rockMat.onBeforeCompile=sh=>{sh.uniforms.glowK=glowU;
+  sh.fragmentShader=sh.fragmentShader.replace('#include <fog_fragment>','#ifdef USE_FOG\n float fogFactor=1.0-exp(-fogDensity*fogDensity*0.12*fogDepth*fogDepth);\n gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,fogFactor);\n#endif');
+  sh.vertexShader='attribute float glow;\nvarying float vGlow;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvGlow=glow;');
+  sh.fragmentShader='varying float vGlow;\nuniform float glowK;\n'+sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vColor*vGlow*glowK;')};
+// shafts of light falling into the slot, and glowing dust floating in them
+const beamTex=(()=>{const c=document.createElement('canvas');c.width=64;c.height=256;const x=c.getContext('2d');
+  for(let y=0;y<256;y++){const v=Math.pow(1-y/256,.7)*(y<20?y/20:1);const g=x.createLinearGradient(0,0,64,0);g.addColorStop(0,'rgba(255,170,110,0)');g.addColorStop(.5,'rgba(255,170,110,'+v.toFixed(3)+')');g.addColorStop(1,'rgba(255,170,110,0)');x.fillStyle=g;x.fillRect(0,y,64,1)}
+  return new THREE.CanvasTexture(c)})();
+const beamMat=new THREE.MeshBasicMaterial({map:beamTex,color:'#ff6a3a',transparent:true,opacity:.35,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,side:THREE.DoubleSide});
+const moteTex=(()=>{const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d'),g=x.createRadialGradient(16,16,0,16,16,16);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,32,32);return new THREE.CanvasTexture(c)})();
+const moteMat=new THREE.PointsMaterial({size:.35,map:moteTex,color:'#ffae70',transparent:true,opacity:.8,blending:THREE.AdditiveBlending,depthWrite:false,fog:false});
+const BEAMS=[];let cin=0;
+const trailTex=(()=>{
+  // compacted sand: smoother and a shade darker than the loose sand, two worn wheel ruts with faint tread, edges that blend into the dunes
+  const W=256,H=512,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  x.fillStyle='#d49a78';x.fillRect(0,0,W,H);
+  for(let i=0;i<14000;i++){const v=Math.random();x.fillStyle=v<.5?'rgba(110,50,30,.08)':v<.93?'rgba(250,200,165,.08)':'rgba(70,35,25,.22)';const r=Math.random()*1.3+.3;x.fillRect(Math.random()*W,Math.random()*H,r,r)}
+  for(const cx of [W*.3,W*.7]){
+    const g=x.createLinearGradient(cx-26,0,cx+26,0);g.addColorStop(0,'rgba(90,40,22,0)');g.addColorStop(.5,'rgba(110,55,32,.2)');g.addColorStop(1,'rgba(90,40,22,0)');x.fillStyle=g;x.fillRect(cx-26,0,52,H);
+    for(let y=0;y<H;y+=7){x.fillStyle='rgba(60,28,16,.10)';x.fillRect(cx-12,y,24,2.5)}
+    // small ridge of loose sand pushed aside by the tyres
+    for(const e of [-30,30]){const g2=x.createLinearGradient(cx+e-8,0,cx+e+8,0);g2.addColorStop(0,'rgba(240,180,140,0)');g2.addColorStop(.5,'rgba(240,180,140,.16)');g2.addColorStop(1,'rgba(240,180,140,0)');x.fillStyle=g2;x.fillRect(cx+e-8,0,16,H)}}
+  for(let i=0;i<90;i++){x.fillStyle='rgba(120,60,40,.35)';x.beginPath();x.ellipse(Math.random()*W,Math.random()*H,1+Math.random()*2.2,1+Math.random()*1.6,Math.random()*3,0,7);x.fill()}
+  // soft edges
+  const img=x.getImageData(0,0,W,H),d=img.data;
+  for(let y=0;y<H;y++)for(let i=0;i<W;i++){const e=Math.min(i,W-1-i)/(W*.22),wob=.12*Math.sin(y/23+i*.01)+.08*Math.sin(y/7.3);d[(y*W+i)*4+3]=255*Math.max(0,Math.min(1,e+wob*(e<1?1:0)))}
+  x.putImageData(img,0,0);
+  const t=new THREE.CanvasTexture(c);t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;t.anisotropy=R.capabilities.getMaxAnisotropy();return t})();
+const trailMat=new THREE.MeshStandardMaterial({map:trailTex,roughness:1,emissive:'#5a3020',emissiveIntensity:.5,transparent:true,depthWrite:false,side:THREE.DoubleSide});
+function signTex(right){const cv2=document.createElement('canvas');cv2.width=256;cv2.height=96;const x=cv2.getContext('2d');x.fillStyle='#6b4a32';x.fillRect(0,0,256,96);x.strokeStyle='#e9d9bf';x.lineWidth=5;x.strokeRect(6,6,244,84);x.fillStyle='#f1e3c8';x.font='bold 40px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('CANYON  ⬆',128,50);const t=new THREE.CanvasTexture(cv2);t.encoding=THREE.sRGBEncoding;return t}
+function* siteJob(st){
+  const grp=new THREE.Group();
+  for(const r of st.rocks){grp.add(rockBody(r));yield}
+  // dirt track from the road into the canyon and out into the basin
+  const pos=[],idx=[],tuv=[];let n=0;const UE=CE+60;
+  for(let u=12;u<=UE;u+=3){const v=trailV(u),v2=trailV(u+1);let tx=1,tv=v2-v;const l=Math.hypot(tx,tv);
+    // packed-sand track, a little wider than a car, tapering away into the canyon mouth
+    const hw=4.6*(1-ss((u-(UE-70))/70));
+    for(const s of [-hw,hw]){const [x,z]=siteWorld(st,u-tv/l*s,v+tx/l*s);pos.push(x,roadDist(x,z)<HALF+1.2?-.03:gy(x,z)+.035,z);tuv.push(s<0?0:1,u/18)}
+    if(n)idx.push((n-1)*2,(n-1)*2+1,n*2,(n-1)*2+1,n*2+1,n*2);n++}
+  const tg=new THREE.BufferGeometry();tg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));tg.setAttribute('uv',new THREE.Float32BufferAttribute(tuv,2));tg.setIndex(idx);{const nn=new Float32Array(pos.length);for(let i=1;i<nn.length;i+=3)nn[i]=1;tg.setAttribute('normal',new THREE.BufferAttribute(nn,3))}
+  const tm=new THREE.Mesh(tg,trailMat);tm.receiveShadow=true;grp.add(tm);yield;
+  {const bg=new THREE.PlaneGeometry(1,1).translate(0,.5,0);
+   for(let i=0;i<7;i++){const u=CE+420+i*((CEND-CE-650)/7)+hash(st.k*7+i)*25,[x,z]=siteWorld(st,u,cvc(u)+(hash(st.k*9+i)-.5)*6);const b=new THREE.Mesh(bg,beamMat);b.position.set(x,-2,z);b.scale.set(4+hash(i+st.k)*5,95,1);b.renderOrder=3;grp.add(b);BEAMS.push(b)}
+   const mp=[];for(let i=0;i<500;i++){const u=CE+380+hash(i*1.7+st.k)*(CEND-CE-560),[x,z]=siteWorld(st,u,cvc(u)+(hash(i*2.3+st.k)-.5)*12);mp.push(x,1+hash(i*3.1)*28,z)}
+   const mg=new THREE.BufferGeometry();mg.setAttribute('position',new THREE.Float32BufferAttribute(mp,3));const pts=new THREE.Points(mg,moteMat);pts.frustumCulled=false;grp.add(pts);st.motes=mg}
+  grp.traverse(o=>{if(o.material&&o.material!==rockMat&&o.material!==beamMat&&o.material!==moteMat)linMat(o.material)});
+  return grp;
+}
+let siteBusy=null;
+function updSites(s,build){
+  const k0=Math.max(0,Math.floor((s-3000-SITE0)/SITESP)),k1=Math.floor((s+4000-SITE0)/SITESP);
+  for(let k=k0;k<=k1;k++)if(!SITES.some(q=>q.k===k))SITES.push(makeSite(k));
+  for(let i=SITES.length-1;i>=0;i--){const st=SITES[i];
+    if(st.k<k0-1){if(st.grp){scene.remove(st.grp);for(let b=BEAMS.length-1;b>=0;b--)if(BEAMS[b].parent===st.grp)BEAMS.splice(b,1);st.grp.traverse(o=>{if(o.geometry)o.geometry.dispose()})}SITES.splice(i,1);if(siteBusy===st)siteBusy=null;continue}}
+  if(!build)return;
+  if(!siteBusy){for(const st of SITES)if(st.ok&&!st.grp&&Math.abs(st.sk-s)<3000){siteBusy=st;st.job=siteJob(st);break}}
+  if(siteBusy){const r=siteBusy.job.next();if(r.done){siteBusy.grp=r.value;scene.add(r.value);siteBusy.job=null;siteBusy=null}}
+}
+function rockHit(x,z,mg,any){
+  for(const st of SITES){if(!st.ok)continue;for(const r of st.rocks){const C=any?r.coll||r.poly:r.coll;if(!C)continue;const b=r.bb;if(!b||x<b[0]-mg||x>b[1]+mg||z<b[2]-mg||z>b[3]+mg)continue;
+    const n=C.length;let inside=false,best=1e9,bi=0;
+    for(let i=0,j=n-1;i<n;j=i++){const a=C[j],b2=C[i];
+      if(((b2[1]>z)!==(a[1]>z))&&(x<(a[0]-b2[0])*(z-b2[1])/(a[1]-b2[1])+b2[0]))inside=!inside;
+      const ex=b2[0]-a[0],ez=b2[1]-a[1],L=ex*ex+ez*ez||1,u=Math.max(0,Math.min(1,((x-a[0])*ex+(z-a[1])*ez)/L)),dx=x-a[0]-ex*u,dz=z-a[1]-ez*u,d=dx*dx+dz*dz;if(d<best){best=d;bi=j}}
+    best=Math.sqrt(best);if(inside||best<mg)return {r,inside,d:best,a:C[bi],b:C[(bi+1)%n]}}}
+  return null;
+}
+function canyonDepth(){
+  let f=0;for(const st of SITES){if(!st.grp)continue;const [u,v]=siteLocal(st,P.x,P.z);if(u<CE||u>CEND+60)continue;
+    const lat=Math.abs(v-cvc(u))-cw(u)/2;if(lat>15)continue;f=Math.max(f,ss((u-CE-260)/220)*(1-ss((u-(CEND-260))/170)))}
+  return f;
+}
+function siteCollide(){
+  const h=rockHit(P.x,P.z,1.6);if(!h)return;
+  // push the car back out of the rock and turn it along the wall
+  const ex=h.b[0]-h.a[0],ez=h.b[1]-h.a[1],L=Math.hypot(ex,ez)||1;let nx=ez/L,nz=-ex/L;
+  // outward normal: points away from the polygon interior (polygon is counter-clockwise)
+  const push=h.inside?h.d+1.6:1.6-h.d;P.x+=nx*push;P.z+=nz*push;
+  const fx=-Math.sin(P.h),fz=-Math.cos(P.h),into=-(fx*nx+fz*nz);
+  if(into>0){const wa=Math.atan2(-ex,-ez),wb=Math.atan2(ex,ez);let da=Math.atan2(Math.sin(wa-P.h),Math.cos(wa-P.h)),db=Math.atan2(Math.sin(wb-P.h),Math.cos(wb-P.h));P.h+=Math.abs(da)<Math.abs(db)?da:db;
+    if(P.v>8&&into>.25)bump();P.v*=1-.7*into}
+}
+
 /* ---------- endless desert tiles ---------- */
 const TS=200,TR=4,tiles=new Map();let tJob=null;
 function tileSeg(cd){return cd<=1?50:cd<=3?25:10}
@@ -339,7 +514,7 @@ function* tileJob(tx,tz,seg){
   const me=new THREE.Mesh(g,sandMat);me.receiveShadow=true;grp.add(me);
   if(seg>=25){
     const cs=[],sh=[],rk=[],seed=tx*7919+tz*104729;
-    const put=(list,tpl,k,sc,yo)=>{const x=x0+hash(seed+k*1.31)*TS,z=z0+hash(seed+k*2.77)*TS;if(roadDist(x,z)<14)return;list.push([tpl,mat4(x,gy(x,z)+yo*sc,z,hash(seed+k*3.9)*6.3,0,sc)])};
+    const put=(list,tpl,k,sc,yo)=>{const x=x0+hash(seed+k*1.31)*TS,z=z0+hash(seed+k*2.77)*TS;if(roadDist(x,z)<14||rockHit(x,z,16,1))return;list.push([tpl,mat4(x,gy(x,z)+yo*sc,z,hash(seed+k*3.9)*6.3,0,sc)])};
     for(let k=0;k<14;k++)put(cs,CACTI[(hash(seed+k*5.3)*3)|0],k,.8+hash(seed+k*4.4)*.9,-.04);
     for(let k=20;k<80;k++)put(sh,SHRUB,k,.5+hash(seed+k*4.4)*.9,-.05);
     for(let k=90;k<95;k++)put(rk,ROCK,k,.4+hash(seed+k*4.4)*1.6,.1);
@@ -540,7 +715,7 @@ function resetTraffic(n){for(const c of traffic)scene.remove(c.m.root);traffic.l
 resetTraffic(0);
 
 /* ---------- audio ---------- */
-let AC=null,eng,filt,gain,wind,wf,wg,sg=null,muted=false,unlockEl=null;
+let AC=null,eng,filt,gain,wind,wf,wg,sg=null,cwG=null,muted=false,unlockEl=null;
 function silentWav(){ // 2 minutes of silence: keeps iPhone audio in "playback" mode (silent switch) without restarting every half second
   const rate=4000,n=rate*120,b=new ArrayBuffer(44+n),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
   w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
@@ -566,13 +741,19 @@ function audioInit(){
     wg=AC.createGain();wg.gain.value=0;wind.connect(wf);wf.connect(wg);wg.connect(AC.destination);wind.start();
     // tyre squeal while drifting
     {const sq=AC.createBufferSource();sq.buffer=nb;sq.loop=true;sq.playbackRate.value=.9;const f1=AC.createBiquadFilter();f1.type='bandpass';f1.frequency.value=1900;f1.Q.value=6;const f2=AC.createBiquadFilter();f2.type='bandpass';f2.frequency.value=2600;f2.Q.value=5;sg=AC.createGain();sg.gain.value=0;sq.connect(f1);f1.connect(f2);f2.connect(sg);sg.connect(AC.destination);sq.start()}
+    // canyon wind: noise through two narrow, slowly sweeping resonances -> a hollow howl, with slow gusts
+    {const src=AC.createBufferSource();src.buffer=nb;src.loop=true;src.playbackRate.value=.97;
+     const gust=AC.createGain();gust.gain.value=1;cwG=AC.createGain();cwG.gain.value=0;gust.connect(cwG);cwG.connect(AC.destination);
+     for(const [f,q,lf,dep] of [[480,9,.13,110],[760,12,.21,150],[1150,14,.17,180]]){const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=f;bp.Q.value=q;
+       const l=AC.createOscillator(),lg=AC.createGain();l.frequency.value=lf;lg.gain.value=dep;l.connect(lg);lg.connect(bp.frequency);l.start();src.connect(bp);bp.connect(gust)}
+     const gl=AC.createOscillator(),gg=AC.createGain();gl.frequency.value=.09;gg.gain.value=.45;gl.connect(gg);gg.connect(gust.gain);gl.start();src.start()}
     AC.resume().catch(()=>{});
     Radio.init(AC);
   }catch(e){AC=null}
 }
 /* ---------- country radio: "Bama Country" by Kevin MacLeod (CC BY 4.0), decoded once and looped inside Web Audio ---------- */
 const Radio=(()=>{
-  let ctx=null,out=null,src=null,on=true,lvl=0,cardT=null;
+  let ctx=null,out=null,src=null,on=true,lvl=0,cardT=null,lp=null,fx=null,stG=null;
   function card(){const c=$('song');if(!c)return;c.textContent='📻 Bama Country · Kevin MacLeod';c.style.opacity=1;clearTimeout(cardT);cardT=setTimeout(()=>c.style.opacity=0,4500)}
   async function load(){
     try{const ab=await (await fetch('music/bama-country.mp3')).arrayBuffer();
@@ -581,9 +762,21 @@ const Radio=(()=>{
       src=ctx.createBufferSource();src.buffer=buf;src.loop=true;src.connect(out);src.start();
     }catch(e){}
   }
-  function init(ac){if(ctx)return;ctx=ac;out=ctx.createGain();out.gain.value=0;out.connect(ctx.destination);load()}
+  function init(ac){if(ctx)return;ctx=ac;out=ctx.createGain();out.gain.value=0;
+    lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=9000;fx=ctx.createGain();out.connect(lp);lp.connect(fx);fx.connect(ctx.destination);
+    // radio static for when the signal breaks up
+    const len=ctx.sampleRate,b=ctx.createBuffer(1,len,ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(Math.random()<.02?1:.35);
+    const ns=ctx.createBufferSource();ns.buffer=b;ns.loop=true;const hp=ctx.createBiquadFilter();hp.type='bandpass';hp.frequency.value=2200;hp.Q.value=.6;stG=ctx.createGain();stG.gain.value=0;ns.connect(hp);hp.connect(stG);stG.connect(ctx.destination);ns.start();
+    load()}
+  // k: 0 = clear signal, 1 = lost (deep in the canyon)
+  function interf(k,audible){if(!fx)return;const t=ctx.currentTime,play=audible&&on&&src;
+    lp.frequency.setTargetAtTime(9000-7800*Math.min(1,k*1.4),t,.08);
+    const mid=Math.sin(Math.PI*Math.min(1,k*1.1));
+    stG.gain.setTargetAtTime(play?.07*mid*(.35+Math.random()*.9):0,t,.02);
+    const drop=k>.04&&Math.random()<.45*mid?.08+Math.random()*.3:1;
+    fx.gain.setTargetAtTime(Math.pow(Math.max(0,1-k),1.6)*drop,t,.015)}
   function level(v){if(!out)return;const target=on&&src?v:0;if(Math.abs(target-lvl)>.001){if(target>0&&lvl===0)card();lvl=target;out.gain.setTargetAtTime(target,ctx.currentTime,.25)}}
-  return {init,level,toggle(){on=!on;if(on&&src)card();return on},get on(){return on}};
+  return {init,level,interf,toggle(){on=!on;if(on&&src)card();return on},get on(){return on}};
 })();
 let aTick=0;
 function audioTick(vn){
@@ -593,6 +786,8 @@ function audioTick(vn){
   filt.frequency.setTargetAtTime(700+vn*2600,t,.06);gain.gain.setTargetAtTime(on?.04:0,t,.1);
   wf.frequency.setTargetAtTime(500+vn*1500+(offroad?-200:0),t,.1);wg.gain.setTargetAtTime(on?(.01+vn*.07)*(offroad?1.5:1):0,t,.15);Radio.level(on?.5:0);
   if(sg)sg.gain.setTargetAtTime(on?P.dr*P.dr*.9:0,t,.08);
+  if(cwG)cwG.gain.setTargetAtTime(on?cin*.5:0,t,.4);
+  Radio.interf(cin,on);
 }
 function boom(){
   if(!AC||muted)return;
@@ -644,7 +839,7 @@ function update(dt){
   // the car goes where it points: steering turns it, the road does not
   P.h-=P.steer*rate*(P.air?.25:offroad?.7:1)*(1+.35*P.dr)*dt;
   P.x-=Math.sin(P.h)*P.v*dt;P.z-=Math.cos(P.h)*P.v*dt;
-  project();
+  project();siteCollide();{const tg=canyonDepth();cin+=(tg-cin)*(1-Math.exp(-dt*1.5))}
   {const fx=-Math.sin(P.h),fz=-Math.cos(P.h),rx=Math.cos(P.h),rz=-Math.sin(P.h),Y=(a,b)=>gy(P.x+fx*a+rx*b,P.z+fz*a+rz*b);
    const yc=Y(0,0),pit=Math.atan2(Y(1.6,0)-Y(-1.6,0),3.2),rol=Math.atan2(Y(0,.9)-Y(0,-.9),1.8),k2=Math.min(1,dt*(offroad?5:10));
    if(!P.air){const nvy=(Y(.5,0)-Y(-.5,0))*P.v,curv=(Y(5,0)-2*yc+Y(-5,0))/25;
@@ -671,7 +866,7 @@ function update(dt){
   shk=Math.max(0,shk-dt*1.8);flash=Math.max(0,flash-dt*2.5);
   if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').style.opacity=0}
   if(run&&!demo){P.odo+=P.v*dt;const mi=P.odo/1609;if(Math.floor(mi/10)>lastTen){lastTen=Math.floor(mi/10);say(lastTen*10+' miglia!',1.6)}if(mi>best)best=mi}
-  updChunks(P.s);updTiles(P.x,P.z,2);
+  updChunks(P.s);updSites(P.s,true);updTiles(P.x,P.z,2);
 }
 
 /* ---------- draw ---------- */
@@ -708,6 +903,7 @@ function draw(dt){
   sky.position.copy(cam.position);mts.position.set(cam.position.x,0,cam.position.z);
   sunDisc.position.copy(cam.position).addScaledVector(SUNDIR,2300);sunDisc.lookAt(cam.position);
   sunGlow.position.copy(cam.position).addScaledVector(SUNDIR,2250);
+  for(const b of BEAMS)b.rotation.y=Math.atan2(cam.position.x-b.position.x,cam.position.z-b.position.z);
   ground.position.x=Math.round(carX/40)*40;ground.position.z=Math.round(carZ/40)*40;
   sunL.position.set(carX+LDIR.x*80,LDIR.y*80,carZ+LDIR.z*80);sunL.target.position.set(carX,0,carZ);
   $('fl').style.opacity=flash*.7;
@@ -750,7 +946,7 @@ function updSmoke(dt){
 const linDone=new WeakSet();
 function linMat(m){if(!m||linDone.has(m))return;linDone.add(m);for(const k of ['color','emissive'])if(m[k]&&m[k].isColor&&!(m.vertexColors&&k==='color'))m[k].convertSRGBToLinear();if(m.map)m.map.encoding=THREE.sRGBEncoding;m.needsUpdate=true}
 function linAll(){scene.traverse(o=>{if(o.material)[].concat(o.material).forEach(linMat);if(o.isLight&&!linDone.has(o)){linDone.add(o);o.color.convertSRGBToLinear();if(o.groundColor)o.groundColor.convertSRGBToLinear()}})}
-ensure(1200);updTiles(P.x,P.z,1e9);
+ensure(1200);updSites(P.s,false);updTiles(P.x,P.z,1e9);
 linAll();
 
 /* ---------- the sun goes down while you drive ---------- */
@@ -758,6 +954,7 @@ const DUSK_T=480;let duskT=0;
 const lin=h=>new THREE.Color(h).convertSRGBToLinear();
 const DK={fog0:FOGC.clone(),fog1:new THREE.Color(.5,.25,.19),sun0:sunL.color.clone(),sun1:lin('#ff6a3a'),
   hs0:hemiL.color.clone(),hs1:lin('#7c5a86'),hg0:hemiL.groundColor.clone(),hg1:lin('#5c3426'),gm:ground.material};
+const CNY={hs:new THREE.Color('#8a1c0c').convertSRGBToLinear(),hg:new THREE.Color('#1a0402').convertSRGBToLinear(),fog:new THREE.Color('#5a1408').convertSRGBToLinear()};
 function setDusk(u){
   const e=u*u*(3-2*u);
   SUNDIR.set(SUN0.x,SUN0.y+(-.035-SUN0.y)*e,SUN0.z).normalize();
@@ -769,6 +966,10 @@ function setDusk(u){
   sandMat.emissiveIntensity=DK.gm.emissiveIntensity=.55-.42*e;
   CM.paint.envMapIntensity=1.2-.8*e;CM.glass.envMapIntensity=1.6-1.0*e;
   R.toneMappingExposure=1.1-.1*e;duskE=e;
+  if(cin>.001){const k=cin;sunL.intensity*=1-.85*k;hemiL.color.lerp(CNY.hs,k);hemiL.groundColor.lerp(CNY.hg,k);hemiL.intensity*=1-.75*k;
+    sandMat.emissiveIntensity*=1-.95*k;FOGC.lerp(CNY.fog,k*.8);scene.fog.color.copy(FOGC);R.toneMappingExposure*=1-.15*k}
+  trailMat.emissiveIntensity=sandMat.emissiveIntensity;
+  glowU.value=.45+2.4*cin;beamMat.opacity=.1+.5*cin;
 }
 let duskE=0;
 
