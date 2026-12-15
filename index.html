@@ -750,12 +750,15 @@ let carPaint=null;
     // brake-light glows at the tail
     const cb=new THREE.Box3().setFromObject(holder);player.glows.forEach((gs,i)=>gs.position.set((i?1:-1)*.62,.78,cb.max.z+.04));
     player.root.position.copy(rp);player.root.quaternion.copy(rq);
+    player.root.visible=true;
   };
+  // the drawn car stays hidden while the model loads; it comes back only if the model fails or takes too long
+  player.root.visible=false;const showOld=()=>{player.root.visible=true};setTimeout(showOld,12000);
   fetch('models/corvette.json').then(r=>r.text()).then(txt=>{
     const cib=window.createImageBitmap;
-    try{window.createImageBitmap=undefined;new THREE.GLTFLoader().parse(txt,'models/',onCar,e=>console.warn('car',e))}
+    try{window.createImageBitmap=undefined;new THREE.GLTFLoader().parse(txt,'models/',onCar,e=>{console.warn('car',e);showOld()})}
     finally{window.createImageBitmap=cib}
-  }).catch(e=>console.warn('car',e));
+  }).catch(e=>{console.warn('car',e);showOld()});
 })();
 const P={s:30,s0:30,d:LANE,v:0,steer:0,yaw:0,x:0,z:0,h:0,y:0,pit:0,rol:0,vy:0,air:false,odo:0,bo:0,bv:0,dr:0,slip:0};
 {const o=place(30,LANE,{});P.x=o.x;P.z=o.z;P.h=o.t}
