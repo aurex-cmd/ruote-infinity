@@ -695,6 +695,9 @@ function makeCar(){
 }
 
 const player=makeCar();scene.add(player.root);
+// headlights: a real spot light on the road ahead plus two glows, switched on as the sun goes down (and inside the canyons)
+const headL=new THREE.SpotLight('#ffe2b5',0,80,.5,.8,1.4);headL.position.set(0,.75,-2.3);headL.target.position.set(0,0,-26);player.root.add(headL,headL.target);
+const heads=[-.72,.72].map(x=>{const s=glowSprite();s.material.color.set('#fff0d2');s.material.opacity=0;s.position.set(x,.66,-2.28);s.scale.set(.75,.45,1);player.root.add(s);return s});
 /* ---------- photoreal car: "Chevrolet Corvette Stingray" by JUST GAME (sketchfab.com), CC BY 4.0, repainted red ---------- */
 let carPaint=null;
 (function loadCar(){
@@ -1028,6 +1031,7 @@ function setDusk(u){
   if(cin>.001){const k=cin;sunL.intensity*=1-.85*k;hemiL.color.lerp(CNY.hs,k);hemiL.groundColor.lerp(CNY.hg,k);hemiL.intensity*=1-.75*k;
     sandMat.emissiveIntensity*=1-.95*k;FOGC.lerp(CNY.fog,k*.8);scene.fog.color.copy(FOGC);R.toneMappingExposure*=1-.15*k}
   trailMat.emissiveIntensity=sandMat.emissiveIntensity;
+  {const lk=Math.max(Math.min(1,Math.max(0,(e-.5)/.35)),Math.min(1,cin*1.5));headL.intensity=24*lk;for(const h of heads)h.material.opacity=.95*lk}
   glowU.value=.45+2.4*cin;beamMat.opacity=.1+.5*cin;
 }
 let duskE=0;
