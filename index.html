@@ -325,11 +325,11 @@ function buildChunk(c){
   scene.add(grp);chunks.set(c,{grp,obs});
 }
 function updChunks(s){
-  const c0=Math.floor((s-80)/CLEN),c1=Math.floor((s+1150)/CLEN);
+  const c0=Math.floor((s-80)/CLEN),c1=Math.floor((s+1600)/CLEN);
   for(let c=Math.max(0,c0);c<=c1;c++)if(!chunks.has(c)){buildChunk(c);chunks.get(c).grp.traverse(o=>{if(o.material)linMat(o.material)});return}
   for(const [c,ch] of chunks)if(c<c0||c>c1){scene.remove(ch.grp);ch.grp.traverse(o=>{if(o.geometry)o.geometry.dispose()});chunks.delete(c)}
 }
-for(let c=0;c<7;c++)buildChunk(c);
+for(let c=0;c<10;c++)buildChunk(c);
 
 /* ---------- canyons you can drive into ---------- */
 // every few km a group of rock walls stands beside the road: a dirt track leads into a winding
@@ -505,8 +505,8 @@ function siteCollide(){
 }
 
 /* ---------- endless desert tiles ---------- */
-const TS=200,TR=4,tiles=new Map();let tJob=null;
-function tileSeg(cd){return cd<=1?50:cd<=3?25:10}
+const TS=200,TR=5,tiles=new Map();let tJob=null;
+function tileSeg(cd){return cd<=1?50:cd<=3?25:cd<=4?14:8}
 function* tileJob(tx,tz,seg){
   const grp=new THREE.Group(),x0=tx*TS,z0=tz*TS,n=seg+1,st=TS/seg,pos=new Float32Array(n*n*3),uv=new Float32Array(n*n*2),idx=[];
   for(let j=0;j<n;j++){for(let i=0;i<n;i++){const x=x0+i*st,z=z0+j*st,k=j*n+i;pos[k*3]=x;pos[k*3+1]=gy(x,z)-.08;pos[k*3+2]=z;uv[k*2]=x/6;uv[k*2+1]=z/6}yield}
@@ -525,17 +525,18 @@ function* tileJob(tx,tz,seg){
   return {grp,seg};
 }
 let tCell='',tWant=[],tIdle=false;
-function updTiles(x,z,budget){
+function updTiles(x,z,budget,fx=0,fz=0){
   // work is only re-planned when the car enters a new tile, so nothing is allocated on ordinary frames
   const cx=Math.floor(x/TS),cz=Math.floor(z/TS),cell=cx+','+cz;
   if(cell!==tCell){tCell=cell;tIdle=false;tWant.length=0;
-    for(let a=-TR;a<=TR;a++)for(let b=-TR;b<=TR;b++){const cd=Math.max(Math.abs(a),Math.abs(b));tWant.push({tx:cx+a,tz:cz+b,cd,k:(cx+a)+','+(cz+b)})}
-    tWant.sort((p,q)=>p.cd-q.cd);
+    for(let a=-TR;a<=TR;a++)for(let b=-TR;b<=TR;b++){const cd=Math.max(Math.abs(a),Math.abs(b));tWant.push({tx:cx+a,tz:cz+b,cd,k:(cx+a)+','+(cz+b),pr:Math.hypot(a,b)-.8*(a*fx+b*fz)})}
+    tWant.sort((p,q)=>p.pr-q.pr);
     for(const [k,t] of tiles)if(Math.abs(t.tx-cx)>TR+1||Math.abs(t.tz-cz)>TR+1){scene.remove(t.grp);t.grp.traverse(o=>{if(o.geometry)o.geometry.dispose()});tiles.delete(k)}}
   if(tIdle&&!tJob)return;
   const t0=performance.now();
   while(true){
-    if(!tJob){for(const w of tWant){const seg=tileSeg(w.cd),t=tiles.get(w.k);if(t&&t.seg===seg)continue;tJob={k:w.k,tx:w.tx,tz:w.tz,it:tileJob(w.tx,w.tz,seg)};break}
+    if(!tJob){for(const w of tWant)if(!tiles.has(w.k)){tJob={k:w.k,tx:w.tx,tz:w.tz,it:tileJob(w.tx,w.tz,tileSeg(w.cd))};break}
+      if(!tJob)for(const w of tWant){const seg=tileSeg(w.cd),t=tiles.get(w.k);if(t&&t.seg===seg)continue;tJob={k:w.k,tx:w.tx,tz:w.tz,it:tileJob(w.tx,w.tz,seg)};break}
       if(!tJob){tIdle=true;break}}
     const st=tJob.it.next();
     if(st.done){const t=tiles.get(tJob.k);if(t){scene.remove(t.grp);t.grp.traverse(o=>{if(o.geometry)o.geometry.dispose()})}
@@ -880,6 +881,7 @@ function project(){
   }
   P.s=bs;P.d=bd;
 }
+const tmpF={x:0,z:0,t:0};
 function update(dt){
   const vn=P.v/VMAX,k=kAt(P.s);
   const rate=(1.0-.2*vn)*Math.min(1,P.v/8);
@@ -928,7 +930,7 @@ function update(dt){
   shk=Math.max(0,shk-dt*1.8);flash=Math.max(0,flash-dt*2.5);
   if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').style.opacity=0}
   if(run&&!demo){P.odo+=P.v*dt;const mi=P.odo/1609;if(Math.floor(mi/10)>lastTen){lastTen=Math.floor(mi/10);say(lastTen*10+' miglia!',1.6)}if(mi>best)best=mi}
-  updChunks(P.s);updSites(P.s,true);updTiles(P.x,P.z,2);
+  updChunks(P.s);updSites(P.s,true);{road(P.s+300,tmpF);const dx=tmpF.x-P.x,dz=tmpF.z-P.z,dl=Math.hypot(dx,dz)||1;updTiles(P.x,P.z,tiles.size<tWant.length?5:2,dx/dl,dz/dl)}
 }
 
 /* ---------- draw ---------- */
