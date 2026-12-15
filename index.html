@@ -701,8 +701,25 @@ let carPaint=null;
   if(!THREE.GLTFLoader)return; // the procedural car stays if the loader is not available
   // the page's security rules block fetch() of data: URIs, which the loader's ImageBitmapLoader uses for the textures:
   // hide createImageBitmap while the parser is made, so it falls back to plain <img> loading
+  // two white racing stripes painted along the car's centre line, in the car's own frame (x across, y up, z forward)
+  const carInv={value:new THREE.Matrix4()};
+  function stripes(m){
+    m.customProgramCacheKey=()=>'stripes';
+    m.onBeforeCompile=sh=>{
+      sh.uniforms.carInv=carInv;
+      sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform mat4 carInv;varying vec3 vCar;')
+        .replace('#include <begin_vertex>','#include <begin_vertex>\nvCar=(carInv*modelMatrix*vec4(transformed,1.)).xyz;');
+      sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vCar;')
+        .replace('#include <color_fragment>',`#include <color_fragment>
+        float ax=abs(vCar.x),e=.006;
+        float st=smoothstep(.05-e,.05+e,ax)*(1.-smoothstep(.15-e,.15+e,ax))*step(.25,vCar.y);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.85,.82),st);`);
+    };
+  }
   const onCar=g=>{
     const model=g.scene,holder=new THREE.Group();
+    carInv.value.copy(model.matrixWorld).invert();
+    model.traverse(o=>{if(o.isMesh&&o.material&&o.material.name==='Material.004')o.onBeforeRender=()=>carInv.value.copy(model.matrixWorld).invert()});
     holder.rotation.y=Math.PI;holder.add(model); // model: +z is the front; the game car faces -z
     const wheels=[],calipers=[];
     model.traverse(o=>{
@@ -710,7 +727,7 @@ let carPaint=null;
       if(/^bone_caliper_(FL|FR|BL|BR)$/.test(o.name))calipers.push(o);
       if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;
       for(const m of [].concat(o.material)){linDone.add(m);m.envMap=envMap;m.envMapIntensity=1;
-        if(m.name==='Material.004'){m.color.set('#b0111c').convertSRGBToLinear();m.metalness=.25;m.roughness=.32;m.envMapIntensity=1.2;carPaint=m}
+        if(m.name==='Material.004'){m.color.set('#b0111c').convertSRGBToLinear();m.metalness=.25;m.roughness=.32;m.envMapIntensity=1.2;carPaint=m;stripes(m)}
         if(m.name==='glass'){m.roughness=.05;m.metalness=.2;m.envMapIntensity=1.5}
         m.needsUpdate=true}});
     // remove the procedural body and wheels (the brake-light glows stay)
