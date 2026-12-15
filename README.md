@@ -12,4 +12,7 @@ su computer le frecce.
 - Musica alla radio: "Bama Country" di Kevin MacLeod (incompetech.com),
   licenza Creative Commons Attribution 4.0 — https://creativecommons.org/licenses/by/4.0/
   (il file è stato equalizzato per suonare come una radio).
+- Auto: "Chevrolet Corvette Stingray" di JUST GAME (https://sketchfab.com/JUSTGAME), da Sketchfab,
+  licenza Creative Commons Attribution 4.0 — riverniciata in rosso e convertita in glTF (`models/corvette.json`).
+  Originale: https://sketchfab.com/3d-models/chevrolet-corvette-stingray-9dbce926ee86443f9ec8d7c4a1d231cd
 - Three.js (licenza MIT), caricato da cdnjs.

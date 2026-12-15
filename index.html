@@ -72,11 +72,12 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     <p>Una strada senza fine nel deserto, al tramonto.<br>Guida quanto vuoi.</p>
     <button id="go">Parti</button>
     <p class="keys">← → sterza · ↓ frena · freno + sterzo: derapata</p>
-    <p class="keys" style="opacity:.6;font-size:11px;max-width:none">Musica: "Bama Country", Kevin MacLeod (incompetech.com) · CC BY 4.0</p>
+    <p class="keys" style="opacity:.6;font-size:11px;max-width:none">Musica: "Bama Country", Kevin MacLeod (incompetech.com) · Auto: "Chevrolet Corvette Stingray", JUST GAME (Sketchfab) · CC BY 4.0</p>
   </div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -694,6 +695,47 @@ function makeCar(){
 }
 
 const player=makeCar();scene.add(player.root);
+/* ---------- photoreal car: "Chevrolet Corvette Stingray" by JUST GAME (sketchfab.com), CC BY 4.0, repainted red ---------- */
+let carPaint=null;
+(function loadCar(){
+  if(!THREE.GLTFLoader)return; // the procedural car stays if the loader is not available
+  // the page's security rules block fetch() of data: URIs, which the loader's ImageBitmapLoader uses for the textures:
+  // hide createImageBitmap while the parser is made, so it falls back to plain <img> loading
+  const onCar=g=>{
+    const model=g.scene,holder=new THREE.Group();
+    holder.rotation.y=Math.PI;holder.add(model); // model: +z is the front; the game car faces -z
+    const wheels=[],calipers=[];
+    model.traverse(o=>{
+      if(/^wheel(FL|FR|BL|BR)$/.test(o.name))wheels.push(o);
+      if(/^bone_caliper_(FL|FR|BL|BR)$/.test(o.name))calipers.push(o);
+      if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;
+      for(const m of [].concat(o.material)){linDone.add(m);m.envMap=envMap;m.envMapIntensity=1;
+        if(m.name==='Material.004'){m.color.set('#b0111c').convertSRGBToLinear();m.metalness=.25;m.roughness=.32;m.envMapIntensity=1.2;carPaint=m}
+        if(m.name==='glass'){m.roughness=.05;m.metalness=.2;m.envMapIntensity=1.5}
+        m.needsUpdate=true}});
+    // remove the procedural body and wheels (the brake-light glows stay)
+    for(const c of player.body.children.filter(c=>!player.glows.includes(c)))player.body.remove(c);
+    for(const w of player.ws)player.root.remove(w.p);
+    player.body.scale.set(1,1,1);player.body.rotation.set(0,0,0);player.body.position.set(0,0,0);
+    player.body.add(holder);
+    const rp=player.root.position.clone(),rq=player.root.quaternion.clone();player.root.position.set(0,0,0);player.root.quaternion.identity();
+    player.root.updateMatrixWorld(true);
+    // each wheel goes into a steer group and a spin group in the car's own frame, as the old wheels did
+    const v=new THREE.Vector3(),ws=[],bb=new THREE.Box3();
+    for(const wn of wheels){bb.setFromObject(wn).getCenter(v);const p=new THREE.Group(),w=new THREE.Group();p.position.copy(v);p.add(w);player.root.add(p);player.root.updateMatrixWorld(true);
+      w.attach(wn);const tag=wn.name.slice(-2);const cal=calipers.find(c=>c.name.endsWith(tag));if(cal)p.attach(cal);ws.push({p,w,x:v.x,z:v.z})}
+    ws.sort((a,b)=>(a.z<0?0:2)+(a.x<0?0:1)-((b.z<0?0:2)+(b.x<0?0:1)));
+    if(ws.length===4)player.ws=ws.map(o=>({p:o.p,w:o.w}));
+    // brake-light glows at the tail
+    const cb=new THREE.Box3().setFromObject(holder);player.glows.forEach((gs,i)=>gs.position.set((i?1:-1)*.62,.78,cb.max.z+.04));
+    player.root.position.copy(rp);player.root.quaternion.copy(rq);
+  };
+  fetch('models/corvette.json').then(r=>r.text()).then(txt=>{
+    const cib=window.createImageBitmap;
+    try{window.createImageBitmap=undefined;new THREE.GLTFLoader().parse(txt,'models/',onCar,e=>console.warn('car',e))}
+    finally{window.createImageBitmap=cib}
+  }).catch(e=>console.warn('car',e));
+})();
 const P={s:30,s0:30,d:LANE,v:0,steer:0,yaw:0,x:0,z:0,h:0,y:0,pit:0,rol:0,vy:0,air:false,odo:0,bo:0,bv:0,dr:0,slip:0};
 {const o=place(30,LANE,{});P.x=o.x;P.z=o.z;P.h=o.t}
 
@@ -964,7 +1006,7 @@ function setDusk(u){
   sunL.color.copy(DK.sun0).lerp(DK.sun1,e);sunL.intensity=2.6-2.25*e;
   hemiL.color.copy(DK.hs0).lerp(DK.hs1,e);hemiL.groundColor.copy(DK.hg0).lerp(DK.hg1,e);hemiL.intensity=1.45-.85*e;
   sandMat.emissiveIntensity=DK.gm.emissiveIntensity=.55-.42*e;
-  CM.paint.envMapIntensity=1.2-.8*e;CM.glass.envMapIntensity=1.6-1.0*e;
+  CM.paint.envMapIntensity=1.2-.8*e;if(carPaint)carPaint.envMapIntensity=CM.paint.envMapIntensity;CM.glass.envMapIntensity=1.6-1.0*e;
   R.toneMappingExposure=1.1-.1*e;duskE=e;
   if(cin>.001){const k=cin;sunL.intensity*=1-.85*k;hemiL.color.lerp(CNY.hs,k);hemiL.groundColor.lerp(CNY.hg,k);hemiL.intensity*=1-.75*k;
     sandMat.emissiveIntensity*=1-.95*k;FOGC.lerp(CNY.fog,k*.8);scene.fog.color.copy(FOGC);R.toneMappingExposure*=1-.15*k}
