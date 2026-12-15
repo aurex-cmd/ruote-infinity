@@ -150,42 +150,66 @@ const sunDisc=new THREE.Mesh(new THREE.CircleGeometry(130,48),new THREE.MeshBasi
 // distant 3D mesas with rock strata, baked haze
 const hash2=(x,z)=>{const q=Math.sin(x*127.1+z*311.7)*43758.5453;return q-Math.floor(q)};
 const noise2=(x,z)=>{const xi=Math.floor(x),zi=Math.floor(z),xf=x-xi,zf=z-zi,u=xf*xf*(3-2*xf),v=zf*zf*(3-2*zf),a=hash2(xi,zi),b=hash2(xi+1,zi),c=hash2(xi,zi+1),d=hash2(xi+1,zi+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v};
-function mesa(seed,type){
-  // irregular eroded rock formation: wide talus skirt, fluted cliffs with ledges, ragged caprock
+function mesa(seed,type,far=0){
+  // eroded butte/mesa: talus apron, stepped strata (hard layers stick out, soft ones recess),
+  // vertical gullies streaked with dark desert varnish, ragged caprock; ambient occlusion baked in the colours
   const R0=type===0?170+hash(seed+1)*240:type===1?70+hash(seed+1)*80:26+hash(seed+1)*22;
   const h=type===0?170+hash(seed)*180:type===1?230+hash(seed)*190:190+hash(seed)*150;
-  const nA=84,nT=30,ex=.65+hash(seed+5)*.9,rot=hash(seed+6)*6.28,pos=[],col=[],idx=[];
+  const nA=type===2?72:112,nT=type===2?36:44,ex=.65+hash(seed+5)*.9,rot=hash(seed+6)*6.28,pos=[],col=[],idx=[];
   const N=(a,k,o,t=0)=>noise2(Math.cos(a)*k+o+t,Math.sin(a)*k+o*1.7);
-  const ledges=[.45+hash(seed+7)*.15,.68+hash(seed+8)*.15],tal=type===2?.28:.3+hash(seed+9)*.12;
-  const A=new THREE.Color('#b8603e'),Bc=new THREE.Color('#dd9466'),D=new THREE.Color('#8a3b28'),Hz=new THREE.Color('#fcc296'),T=new THREE.Color('#b5694a'),c=new THREE.Color();
-  const topY=a=>h*(1+.035*(N(a,2.2,seed*3)-.5)+(type===2?.08*(N(a,1.2,seed)-.5):0));
+  const tal=type===2?.26:.28+hash(seed+9)*.12,nL=5+Math.floor(hash(seed+12)*4),ph=hash(seed+13)*6;
+  const cap=.9+hash(seed+14)*.05;
+  const Cl=new THREE.Color('#b8492a'),Lt=new THREE.Color('#d9804c'),Cr=new THREE.Color('#d9a273'),Vn=new THREE.Color('#5e2a20'),
+        Ta=new THREE.Color('#c27a55'),Hz=new THREE.Color('#f7b98f'),c=new THREE.Color();
+  const topY=a=>h*(1+.03*(N(a,2.2,seed*3)-.5)+(type===2?.1*(N(a,1.2,seed)-.5):0));
+  // the radius profile is built per column so gullies run straight down the cliff
   for(let j=0;j<=nT;j++){const t=j/nT;
     for(let i=0;i<nA;i++){const a=i/nA*Math.PI*2;
-      let o=.72+.42*N(a,1.1,seed)+.18*N(a,2.8,seed+11)+.07*N(a,7,seed+23)+.05*N(a,16,seed+31)
-            +.13*(N(a,3.5,seed+41,t*2.6)-.5);
-      let k=1;
-      if(t<tal){const q=(tal-t)/tal;k=1+q**1.6*(type===2?1.3:.85)*(1+.5*(N(a,9,seed+51)-.5));}
-      for(const L of ledges){if(t>L)k*=1-.07*Math.min(1,(t-L)*14)*(.5+N(a,2,seed+L*99))}
-      if(t>.94)k*=1.025;
-      const r=R0*o*k,y=t*topY(a);
+      let o=.72+.42*N(a,1.1,seed)+.18*N(a,2.8,seed+11)+.06*N(a,7,seed+23);
+      // gullies: sharp vertical notches, deepest mid-cliff, fading into the talus
+      const g=Math.max(0,N(a,8,seed+71)-.5)*2.2,g2=Math.max(0,N(a,19,seed+73)-.55)*2.2;
+      const gw=t<tal?t/tal:1-Math.max(0,(t-cap))*6;
+      const groove=(g*g*.2+g2*g2*.06)*gw;
+      let k=1-groove;
+      // strata: alternating hard / soft beds make small steps in the wall
+      const bed=Math.sin((t*nL+ph+.15*N(a,2,seed+81))*Math.PI*2);
+      if(t>=tal)k*=1-.028*Math.max(0,bed)-.012;
+      // talus apron: concave slope of rubble widening to the ground
+      if(t<tal){const q=(tal-t)/tal;k=1+q**1.7*(type===2?1.4:.95)*(1+.45*(N(a,6,seed+51)-.5))+.03*(N(a,24,seed+53,t*9)-.5)-groove*.4}
+      // caprock: slightly overhanging hard rim, then a ragged top edge
+      if(t>cap)k*=1.03;
+      k*=1-.04*Math.max(0,t-tal);
+      const r=R0*o*k,y=t*topY(a)*(t===1?1-.025*N(a,6,seed+91):1);
       const x=Math.cos(a)*r*ex,z=Math.sin(a)*r/ex;
       pos.push(x*Math.cos(rot)-z*Math.sin(rot),y,x*Math.sin(rot)+z*Math.cos(rot));
-      const band=Math.sin(t*34+N(a,3,seed+61)*4)*.5+.5;
-      c.copy(A).lerp(t>.65?Bc:D,band*.55);if(t<tal)c.lerp(T,.55*(tal-t)/tal);
-      if(t>.93)c.lerp(D,.35);
-      c.lerp(Hz,.3+.4*(1-Math.min(1,t/.45))**1.5);c.convertSRGBToLinear();col.push(c.r,c.g,c.b);
+      // colour: horizontal beds, cream caprock, varnish streaks down the gullies, rubble apron, AO in recesses
+      const bandT=t*nL*2.1+ph+.25*N(a,1.5,seed+61);
+      const band=.5+.5*Math.sin(bandT*Math.PI)*Math.sin(bandT*.37*Math.PI+1.3);
+      c.copy(Cl).lerp(Lt,band*.6);
+      if(t>cap-.03)c.lerp(Cr,.55);
+      const varn=Math.max(0,N(a,23,seed+101)-.45)*2.2*Math.min(1,Math.max(0,(t-tal))*3)*(t>cap-.03?.4:1);
+      c.lerp(Vn,Math.min(.45,varn*.4+groove*1.1));
+      if(t<tal){const q=(tal-t)/tal;c.lerp(Ta,.5+.3*q)}
+      if(t>=tal&&bed<-.3)c.multiplyScalar(.9);
+      // distant ones fade into the warm haze; the foot always does
+      c.lerp(Hz,Math.min(.85,.18+far*.35+.45*(1-Math.min(1,t/.4))**1.6));
+      c.convertSRGBToLinear();col.push(c.r,c.g,c.b);
     }}
   const top=pos.length/3;let cy=0;for(let i=0;i<nA;i++)cy+=pos[(nT*nA+i)*3+1];
-  pos.push(0,cy/nA+h*.01,0);c.copy(D).lerp(A,.5).lerp(Hz,.4).convertSRGBToLinear();col.push(c.r,c.g,c.b);
+  pos.push(0,cy/nA+h*.005,0);c.copy(Cr).lerp(Cl,.4).lerp(Hz,.25+far*.35).convertSRGBToLinear();col.push(c.r,c.g,c.b);
   for(let j=0;j<nT;j++)for(let i=0;i<nA;i++){const a=j*nA+i,b=j*nA+(i+1)%nA,cc=a+nA,d=b+nA;idx.push(a,cc,b,b,cc,d)}
   for(let i=0;i<nA;i++)idx.push(nT*nA+i,top,nT*nA+(i+1)%nA);
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();
-  const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true,fog:false,side:THREE.DoubleSide}));
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
+  // baked low sun: faces turned to the sun glow, the others fall into soft shadow; the top catches the sky
+  {const nr=g.attributes.normal.array,L=LDIR;for(let i=0;i<col.length;i+=3){const d=nr[i]*L.x+nr[i+1]*L.y+nr[i+2]*L.z,f=.55+.8*Math.max(0,d)+.15*Math.max(0,nr[i+1]);col[i]*=f*1.05;col[i+1]*=f;col[i+2]*=f*(d>0?.92:1.05)}}
+  g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+  const m=new THREE.Mesh(g,mesaMat);
   m.position.y=-25;return m;
 }
+const mesaMat=new THREE.MeshBasicMaterial({vertexColors:true,fog:false,side:THREE.DoubleSide});
 const mts=new THREE.Group();
-for(let k=0;k<16;k++){const ty=hash(k+70)<.45?0:1,m=mesa(k*3.7+1,ty),a=k/16*Math.PI*2+hash(k)*.3,dist=1500+hash(k+40)*800;m.position.x=Math.cos(a)*dist;m.position.z=Math.sin(a)*dist;mts.add(m);
-  if(hash(k+90)<.5){const sp=mesa(k*5.1+2,2),o=a+(hash(k+91)-.5)*.14,dd=dist+(hash(k+92)-.5)*300;sp.position.set(Math.cos(o)*dd,-25,Math.sin(o)*dd);mts.add(sp)}}
+for(let k=0;k<16;k++){const ty=hash(k+70)<.45?0:1,a=k/16*Math.PI*2+hash(k)*.3,dist=1500+hash(k+40)*800,m=mesa(k*3.7+1,ty,(dist-1500)/800);m.position.x=Math.cos(a)*dist;m.position.z=Math.sin(a)*dist;mts.add(m);
+  if(hash(k+90)<.5){const o=a+(hash(k+91)-.5)*.14,dd=dist+(hash(k+92)-.5)*300,sp=mesa(k*5.1+2,2,Math.max(0,(dd-1500)/800));sp.position.set(Math.cos(o)*dd,-25,Math.sin(o)*dd);mts.add(sp)}}
 scene.add(mts);
 
 // ground
@@ -767,7 +791,7 @@ function setDusk(u){
   hemiL.color.copy(DK.hs0).lerp(DK.hs1,e);hemiL.groundColor.copy(DK.hg0).lerp(DK.hg1,e);hemiL.intensity=1.45-.85*e;
   sandMat.emissiveIntensity=DK.gm.emissiveIntensity=.55-.42*e;
   CM.paint.envMapIntensity=1.2-.8*e;CM.glass.envMapIntensity=1.6-1.0*e;
-  R.toneMappingExposure=1.1-.1*e;duskE=e;
+  R.toneMappingExposure=1.1-.1*e;duskE=e;mesaMat.color.setRGB(1-.45*e,1-.55*e,1-.5*e);
 }
 let duskE=0;
 
