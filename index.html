@@ -72,7 +72,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     <p>La stessa strada infinita nel deserto al tramonto, con luce, dune, canyon e polvere più realistici. Le curve le fai tu: se non sterzi, finisci tra le dune.</p>
     <button id="go">Parti</button>
     <p class="keys" style="opacity:.75;font-size:12px">Musica alla radio: "Bama Country" di Kevin MacLeod (incompetech.com), licenza CC BY 4.0</p>
-    <p class="keys">← → o A D per sterzare · ↓ o spazio per frenare · P pausa · M audio · R radio<br>Sul telefono usa i tasti in basso</p>
+    <p class="keys">← → o A D per sterzare · ↓ o spazio per frenare · freno + sterzo in velocità = derapata · P pausa · M audio · R radio<br>Sul telefono usa i tasti in basso</p>
   </div>
 </div>
 
@@ -518,7 +518,7 @@ function makeCar(){
 }
 
 const player=makeCar();scene.add(player.root);
-const P={s:30,s0:30,d:LANE,v:0,steer:0,yaw:0,x:0,z:0,h:0,y:0,pit:0,rol:0,vy:0,air:false,odo:0,bo:0,bv:0};
+const P={s:30,s0:30,d:LANE,v:0,steer:0,yaw:0,x:0,z:0,h:0,y:0,pit:0,rol:0,vy:0,air:false,odo:0,bo:0,bv:0,dr:0,slip:0};
 {const o=place(30,LANE,{});P.x=o.x;P.z=o.z;P.h=o.t}
 
 const COLS=['#ece8e1','#2d3036','#9aa1aa','#3a6ea5','#c9bfae','#5b6470'];
@@ -539,7 +539,7 @@ function resetTraffic(n){for(const c of traffic)scene.remove(c.m.root);traffic.l
 resetTraffic(0);
 
 /* ---------- audio ---------- */
-let AC=null,eng,filt,gain,wind,wf,wg,muted=false,unlockEl=null;
+let AC=null,eng,filt,gain,wind,wf,wg,sg=null,muted=false,unlockEl=null;
 function silentWav(){ // 2 minutes of silence: keeps iPhone audio in "playback" mode (silent switch) without restarting every half second
   const rate=4000,n=rate*120,b=new ArrayBuffer(44+n),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
   w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
@@ -563,6 +563,8 @@ function audioInit(){
     const len=AC.sampleRate*2,nb=AC.createBuffer(1,len,AC.sampleRate),d=nb.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
     wind=AC.createBufferSource();wind.buffer=nb;wind.loop=true;wf=AC.createBiquadFilter();wf.type='bandpass';wf.frequency.value=600;wf.Q.value=.7;
     wg=AC.createGain();wg.gain.value=0;wind.connect(wf);wf.connect(wg);wg.connect(AC.destination);wind.start();
+    // tyre squeal while drifting
+    {const sq=AC.createBufferSource();sq.buffer=nb;sq.loop=true;sq.playbackRate.value=.9;const f1=AC.createBiquadFilter();f1.type='bandpass';f1.frequency.value=1900;f1.Q.value=6;const f2=AC.createBiquadFilter();f2.type='bandpass';f2.frequency.value=2600;f2.Q.value=5;sg=AC.createGain();sg.gain.value=0;sq.connect(f1);f1.connect(f2);f2.connect(sg);sg.connect(AC.destination);sq.start()}
     AC.resume().catch(()=>{});
     Radio.init(AC);
   }catch(e){AC=null}
@@ -589,6 +591,7 @@ function audioTick(vn){
   eng[0].frequency.setTargetAtTime(fr,t,.06);eng[1].frequency.setTargetAtTime(fr*.5+1.5,t,.06);eng[2].frequency.setTargetAtTime(fr*2.01,t,.06);
   filt.frequency.setTargetAtTime(700+vn*2600,t,.06);gain.gain.setTargetAtTime(on?.04:0,t,.1);
   wf.frequency.setTargetAtTime(500+vn*1500+(offroad?-200:0),t,.1);wg.gain.setTargetAtTime(on?(.01+vn*.07)*(offroad?1.5:1):0,t,.15);Radio.level(on?.5:0);
+  if(sg)sg.gain.setTargetAtTime(on?P.dr*P.dr*.9:0,t,.08);
 }
 function boom(){
   if(!AC||muted)return;
@@ -628,13 +631,17 @@ function update(dt){
     let e=P.h-want;e=Math.atan2(Math.sin(e),Math.cos(e));
     u=Math.max(-1,Math.min(1,e*5-(rate>0?k*P.v/rate:0)));
   }
-  {const sa=Math.abs(P.d)>HALF+.6;P.steer+=(u-P.steer)*(1-Math.exp(-dt*(u===0?(sa?2.5:4):(sa?1.6:2.6))))}
-  if(B)P.v-=24*dt;else P.v+=11*(1.06-vn)*dt;
+  {const sa=Math.abs(P.d)>HALF+.6;P.steer+=(u-P.steer)*(1-Math.exp(-dt*(u===0?(sa?2.5:4):(sa?1.6:2.6))))
+   // drift: brake + steer at speed on the asphalt makes the tail slide out
+   const want=(B&&u!==0&&P.v>22&&!sa&&!P.air&&!demo)?1:0;
+   P.dr+=(want-P.dr)*(1-Math.exp(-dt*(want?4:1.8)));if(P.dr<.002)P.dr=0;
+   P.slip+=(-P.steer*.3*P.dr-P.slip)*(1-Math.exp(-dt*5))}
+  if(B)P.v-=(24-12*P.dr)*dt;else P.v+=11*(1.06-vn)*dt;
   offroad=Math.abs(P.d)>HALF+.6;
   if(offroad&&P.v>VMAX*.4)P.v-=Math.min(20,(P.v-VMAX*.4)*1.2)*dt;
   P.v=Math.max(0,Math.min(demo?VMAX*.6:VMAX,P.v));
   // the car goes where it points: steering turns it, the road does not
-  P.h-=P.steer*rate*(P.air?.25:offroad?.7:1)*dt;
+  P.h-=P.steer*rate*(P.air?.25:offroad?.7:1)*(1+.35*P.dr)*dt;
   P.x-=Math.sin(P.h)*P.v*dt;P.z-=Math.cos(P.h)*P.v*dt;
   project();
   {const fx=-Math.sin(P.h),fz=-Math.cos(P.h),rx=Math.cos(P.h),rz=-Math.sin(P.h),Y=(a,b)=>gy(P.x+fx*a+rx*b,P.z+fz*a+rz*b);
@@ -679,9 +686,9 @@ function draw(dt){
   const vn=P.v/VMAX;
   spin+=P.v*dt;
   player.root.rotation.order='YXZ';
-  poseCar(player,P.s,P.d,P.yaw,-P.steer*.42,P.steer*vn*.07,spin);
+  poseCar(player,P.s,P.d,P.yaw,-P.steer*.42*(1-1.3*P.dr),P.steer*vn*.07,spin);
   {const br=keys.b&&run&&!demo;if(br!==lastBr){lastBr=br;CM.tail.color.set(br?'#ff3a4c':'#e0142a')}for(const g of player.glows){g.material.opacity=br?.85:.32+.4*duskE;g.scale.set(br?1.5:.9,br?1:.6,1)}}
-  player.root.position.x=P.x;player.root.position.z=P.z;player.root.rotation.y=P.h;player.root.position.y=P.y;player.root.rotation.x=P.pit;player.root.rotation.z=P.rol;updDust(dt);
+  player.root.position.x=P.x;player.root.position.z=P.z;player.root.rotation.y=P.h+P.slip;player.root.position.y=P.y;player.root.rotation.x=P.pit;player.root.rotation.z=P.rol;updDust(dt);if(P.dr>.25&&!paused)emitSmoke(dt,P.dr);updSmoke(dt);
   player.body.position.y=0;
   for(const c of traffic){c.dist=(c.dist||0)+Math.abs(c.v)*dt;poseCar(c.m,c.s,c.d,c.on?Math.PI:0,0,0,c.dist)}
   // camera
@@ -721,6 +728,22 @@ function updDust(dt){
   for(let i=0;i<DN;i++){if(dAge[i]>9)continue;dAge[i]+=dt;if(dAge[i]>1.2){dAge[i]=99;dPos[i*3+1]=-999;continue}
     dPos[i*3]+=dVel[i*3]*dt;dPos[i*3+1]+=dVel[i*3+1]*dt;dPos[i*3+2]+=dVel[i*3+2]*dt;dVel[i*3+1]*=.97}
   dGeo.attributes.position.needsUpdate=true;
+}
+/* ---------- tyre smoke while drifting ---------- */
+const SN=400,sPos=new Float32Array(SN*3).fill(-999),sVel=new Float32Array(SN*3),sAge=new Float32Array(SN).fill(99);let sI=0,sAcc=0;
+const sGeo=new THREE.BufferGeometry();sGeo.setAttribute('position',new THREE.BufferAttribute(sPos,3));
+const smoke=new THREE.Points(sGeo,new THREE.PointsMaterial({size:2.6,map:puff,color:'#ece4dc',transparent:true,opacity:.3,depthWrite:false}));smoke.frustumCulled=false;scene.add(smoke);
+function emitSmoke(dt,k){
+  sAcc+=dt*70*k;
+  while(sAcc>1){sAcc--;const sx=Math.random()<.5?-.84:.84;wv.set(sx,.15,1.35);player.root.localToWorld(wv);
+    const i=sI++%SN;sPos[i*3]=wv.x;sPos[i*3+1]=wv.y;sPos[i*3+2]=wv.z;sVel[i*3]=(Math.random()-.5)*2.5;sVel[i*3+1]=.4+Math.random()*.9;sVel[i*3+2]=(Math.random()-.5)*2.5;sAge[i]=0}
+}
+let sLive=false;
+function updSmoke(dt){
+  if(!sLive&&P.dr<=.25)return;sLive=false;
+  for(let i=0;i<SN;i++){if(sAge[i]>9)continue;sAge[i]+=dt;if(sAge[i]>1.6){sAge[i]=99;sPos[i*3+1]=-999;continue}sLive=true;
+    sPos[i*3]+=sVel[i*3]*dt;sPos[i*3+1]+=sVel[i*3+1]*dt;sPos[i*3+2]+=sVel[i*3+2]*dt;sVel[i*3+1]*=.98}
+  sGeo.attributes.position.needsUpdate=true;
 }
 /* ---------- colours: authored in sRGB, rendered in linear space ---------- */
 const linDone=new WeakSet();
@@ -768,7 +791,7 @@ function setPause(p){if(!run)return;paused=p;$('pz').textContent=p?'▶':'II';if
 function setMute(m){muted=m;$('snd').textContent=m?'Audio no':'Audio sì'}
 function start(){
   audioInit();if(AC&&AC.state==='suspended')AC.resume();
-  demo=false;run=true;paused=false;P.v=0;P.steer=0;P.yaw=0;P.d=LANE;{const o=place(P.s,LANE,{});P.x=o.x;P.z=o.z;P.h=o.t}lastTen=0;P.s0=P.s;P.odo=0;resetTraffic(0);duskT=0;setDusk(0);
+  demo=false;run=true;paused=false;P.v=0;P.steer=0;P.yaw=0;P.dr=0;P.slip=0;P.d=LANE;{const o=place(P.s,LANE,{});P.x=o.x;P.z=o.z;P.h=o.t}lastTen=0;P.s0=P.s;P.odo=0;resetTraffic(0);duskT=0;setDusk(0);
   $('start').classList.add('hidden');$('hud').classList.remove('hidden');$('touch').classList.remove('hidden');
   say('Via!',1);
 }
