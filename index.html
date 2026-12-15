@@ -720,8 +720,22 @@ let carPaint=null;
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.85,.82),st);`);
     };
   }
+  // licence plate "AUREX": drawn on a canvas and mapped flat onto the model's plate (seen from behind, so u runs from +x to -x)
+  function plate(o,model){
+    const c=document.createElement('canvas');c.width=512;c.height=132;const x=c.getContext('2d');
+    x.fillStyle='#f4f1e8';x.fillRect(0,0,512,132);x.strokeStyle='#1d2a4a';x.lineWidth=6;x.strokeRect(7,7,498,118);
+    x.fillStyle='#1d2a4a';x.font='700 92px "Arial Black",Arial,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('AUREX',256,72);
+    const tex=new THREE.CanvasTexture(c);tex.encoding=THREE.sRGBEncoding;tex.anisotropy=4;
+    model.updateMatrixWorld(true);const g=o.geometry,p=g.attributes.position,v=new THREE.Vector3(),pts=[];
+    for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);pts.push(v.x,v.y)}
+    let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(let i=0;i<pts.length;i+=2){x0=Math.min(x0,pts[i]);x1=Math.max(x1,pts[i]);y0=Math.min(y0,pts[i+1]);y1=Math.max(y1,pts[i+1])}
+    const uv=new Float32Array(p.count*2);for(let i=0;i<p.count;i++){uv[i*2]=(x1-pts[i*2])/(x1-x0);uv[i*2+1]=(pts[i*2+1]-y0)/(y1-y0)}
+    g.setAttribute('uv',new THREE.BufferAttribute(uv,2));
+    o.material=new THREE.MeshStandardMaterial({map:tex,roughness:.45,metalness:0});linDone.add(o.material);
+  }
   const onCar=g=>{
     const model=g.scene,holder=new THREE.Group();
+    model.traverse(o=>{if(o.isMesh&&o.material&&o.material.name==='material_0')plate(o,model)});
     carInv.value.copy(model.matrixWorld).invert();
     model.traverse(o=>{if(o.isMesh&&o.material&&o.material.name==='Material.004')o.onBeforeRender=()=>carInv.value.copy(model.matrixWorld).invert()});
     holder.rotation.y=Math.PI;holder.add(model); // model: +z is the front; the game car faces -z
