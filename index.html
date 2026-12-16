@@ -80,7 +80,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     <div id="car" role="radiogroup" aria-label="Auto"><button role="radio" data-c="corvette">Corvette</button><button role="radio" data-c="jeep">Jeep</button><button role="radio" data-c="stelvio">Stelvio</button><button role="radio" data-c="lambo">Lambo nera</button><button role="radio" data-c="lambog">Lambo gialla</button><button role="radio" data-c="panda">Panda</button><button role="radio" data-c="ape">Ape</button></div><br>
     <button id="go">Parti</button>
     <p class="keys">← → sterza · ↓ frena · freno + sterzo: derapata</p>
-    <p class="keys" style="opacity:.6;font-size:11px;max-width:none">Musica: "Bama Country" e "Island Meet and Greet", Kevin MacLeod (incompetech.com) · Auto: "Chevrolet Corvette Stingray", JUST GAME (Sketchfab), CC BY 4.0 · "2015 Jeep Renegade", ActsOfDoge (Sketchfab), Sketchfab Standard · "2017 Alfa Romeo Stelvio Quadrifoglio", tonielpro520 e "Lamborghini Aventador", Arion Digital e "Piaggio Ape 50", hakonbraga (Sketchfab), CC BY 4.0 · "FIAT Panda 4x4", Duhyeen (Sketchfab), Sketchfab Standard</p>
+    <p class="keys" style="opacity:.6;font-size:11px;max-width:none">Musica: "Bama Country", "Island Meet and Greet" e "Echoes of Time", Kevin MacLeod (incompetech.com) · Auto: "Chevrolet Corvette Stingray", JUST GAME (Sketchfab), CC BY 4.0 · "2015 Jeep Renegade", ActsOfDoge (Sketchfab), Sketchfab Standard · "2017 Alfa Romeo Stelvio Quadrifoglio", tonielpro520 e "Lamborghini Aventador", Arion Digital e "Piaggio Ape 50", hakonbraga (Sketchfab), CC BY 4.0 · "FIAT Panda 4x4", Duhyeen (Sketchfab), Sketchfab Standard</p>
   </div>
 </div>
 
@@ -1396,9 +1396,9 @@ function audioInit(){
 /* ---------- radio: "Bama Country" in the desert, "Island Meet and Greet" on the island, both by Kevin MacLeod (CC BY 4.0), decoded once and looped inside Web Audio ---------- */
 const Radio=(()=>{
   let ctx=null,out=null,src=null,on=true,lvl=0,cardT=null,lp=null,fx=null,stG=null;
-  function card(){const c=$('song');if(!c)return;c.textContent=ISL?'📻 Island Meet and Greet · Kevin MacLeod':'📻 Bama Country · Kevin MacLeod';c.style.opacity=1;clearTimeout(cardT);cardT=setTimeout(()=>c.style.opacity=0,4500)}
+  function card(){const c=$('song');if(!c)return;c.textContent=NEVE?'📻 Echoes of Time · Kevin MacLeod':ISL?'📻 Island Meet and Greet · Kevin MacLeod':'📻 Bama Country · Kevin MacLeod';c.style.opacity=1;clearTimeout(cardT);cardT=setTimeout(()=>c.style.opacity=0,4500)}
   async function load(){
-    try{const ab=await (await fetch(ISL?'music/island-meet-and-greet.mp3':'music/bama-country.mp3')).arrayBuffer();
+    try{const ab=await (await fetch(NEVE?'music/echoes-of-time.mp3':ISL?'music/island-meet-and-greet.mp3':'music/bama-country.mp3')).arrayBuffer();
       // decoded once by the game's own audio context: no second context, no resampling while playing
       const buf=await new Promise((res,rej)=>ctx.decodeAudioData(ab,res,rej));
       src=ctx.createBufferSource();src.buffer=buf;src.loop=true;src.connect(out);src.start();
