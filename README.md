@@ -3,11 +3,13 @@
 Gioco di guida infinito al tramonto, in 3D (Three.js r128).
 Nessun traffico, nessun limite: si guida quanto si vuole, anche fuori strada.
 
-Due scenari, da scegliere all'avvio:
+Tre scenari, da scegliere all'avvio:
 - **Deserto**: strada americana con cactus, pali della luce, mesas e canyon.
 - **Isola**: ispirata a Fuerteventura, con la strada lungo il mare e quattro zone che si alternano:
   zona verde con palme e cespugli, dune bianche, sabbia nera vulcanica con un vulcano in eruzione
   e un sentiero tra le rocce, valle con palme, fichi d'India e un paese di case bianche.
+- **Neve**: strada tra campi innevati e foreste di abeti, un lago ghiacciato, montagne bianche,
+  baite con le finestre accese e neve che cade; col buio compaiono le stelle e l'aurora boreale.
 
 Sette auto, da scegliere all'avvio: Corvette rossa con strisce bianche, Jeep Renegade nera,
 Alfa Romeo Stelvio Quadrifoglio rossa, Lamborghini Aventador nera o gialla, Fiat Panda 4x4 bordeaux, Ape Piaggio 50.
@@ -20,7 +22,7 @@ ad esempio `python3 -m http.server` nella cartella). Su telefono si usano i tast
 su computer le frecce.
 
 ## Crediti
-- Musica alla radio: "Bama Country" (deserto) e "Island Meet and Greet" (isola) di Kevin MacLeod (incompetech.com),
+- Musica alla radio: "Bama Country" (deserto) e "Island Meet and Greet" (isola e neve) di Kevin MacLeod (incompetech.com),
   licenza Creative Commons Attribution 4.0 — https://creativecommons.org/licenses/by/4.0/
   (il file è stato equalizzato per suonare come una radio).
 - Auto: "Chevrolet Corvette Stingray" di JUST GAME (https://sketchfab.com/JUSTGAME), da Sketchfab,
