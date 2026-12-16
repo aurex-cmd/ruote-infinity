@@ -303,7 +303,8 @@ if(ISL){
   const dk=new THREE.Color(),lt=new THREE.Color(),hot=new THREE.Color('#ff6a2a');
   VOL={g,update(dt,dusk,cx,cz,ct){
     // it keeps to the right of the road's general direction, turning only very slowly as the road winds
-    const tgt=ct-.42;if(vh===null||Math.abs(Math.atan2(Math.sin(tgt-vh),Math.cos(tgt-vh)))>1.3)vh=tgt;vh+=Math.atan2(Math.sin(tgt-vh),Math.cos(tgt-vh))*(1-Math.exp(-dt/30));
+    // fixed in the landscape like a far mountain; it is moved ahead only while it is well behind the camera, out of sight
+    const tgt=ct-.42;if(vh===null||Math.abs(Math.atan2(Math.sin(tgt-vh),Math.cos(tgt-vh)))>2.1)vh=tgt;
     g.position.x=cx-Math.sin(vh)*2900;g.position.z=cz-Math.cos(vh)*2900;g.rotation.y=-Math.atan2(Math.cos(vh),Math.sin(vh)); // lava side faces the road
     {const vb=Math.atan2(-Math.cos(vh),-Math.sin(vh));for(const m of mts.children){const d=Math.abs(Math.atan2(Math.sin(Math.atan2(m.position.z,m.position.x)-vb),Math.cos(Math.atan2(m.position.z,m.position.x)-vb)));m.visible=d>(m.visible?.3:.36)}} // keep the horizon hills from standing in front of it
     const T=performance.now()/1000,fl=.85+.15*Math.sin(T*3.1)*Math.sin(T*1.7+1);
