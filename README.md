@@ -27,5 +27,5 @@ su computer le frecce.
   licenza Sketchfab Standard — riverniciata in nera. Questa licenza non permette di ridistribuire il modello
   da solo, quindi `models/jeep.json` non è in questo repository: scaricalo da
   https://sketchfab.com/3d-models/2015-jeep-renegade-3021f548074648e3b723396ac8833710 e convertilo in glTF JSON.
-  Senza il file, scegliendo la Jeep compare l'auto disegnata semplice.
+  Senza il file, scegliendo la Jeep compare la Corvette.
 - Three.js (licenza MIT), caricato da cdnjs.

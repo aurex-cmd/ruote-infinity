@@ -1179,11 +1179,16 @@ let carPaint=null;
   };
   // the drawn car stays hidden while the model loads; it comes back only if the model fails or takes too long
   player.root.visible=false;const showOld=()=>{player.root.visible=true};setTimeout(showOld,12000);
-  fetch(JEEP?'models/jeep.json':'models/corvette.json').then(r=>r.text()).then(txt=>{
+  const loadModel=(file,cb,fail)=>fetch('models/'+file+'.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text()}).then(txt=>{
     const cib=window.createImageBitmap;
-    try{window.createImageBitmap=undefined;new THREE.GLTFLoader().parse(txt,'models/',JEEP?onJeep:onCar,e=>{console.warn('car',e);showOld()})}
+    try{window.createImageBitmap=undefined;new THREE.GLTFLoader().parse(txt,'models/',cb,fail)}
     finally{window.createImageBitmap=cib}
-  }).catch(e=>{console.warn('car',e);showOld()});
+  }).catch(fail);
+  // a car whose file is missing (the Jeep is not in the public GitHub copy) falls back to the Corvette, with its own light places
+  const want=(JEEP?'jeep':'corvette');
+  loadModel(want,JEEP?onJeep:onCar,e=>{console.warn('car',e);if(want==='corvette'){showOld();return}
+    headL.position.set(0,.75,-2.3);heads.forEach((h,i)=>h.position.set((i?1:-1)*.72,.66,-2.28));
+    loadModel('corvette',onCar,e2=>{console.warn('car',e2);showOld()})});
 })();
 const P={s:30,s0:30,d:LANE,v:0,steer:0,yaw:0,x:0,z:0,h:0,y:0,pit:0,rol:0,vy:0,air:false,odo:0,bo:0,bv:0,dr:0,slip:0};
 {const o=place(30,LANE,{});P.x=o.x;P.z=o.z;P.h=o.t}
