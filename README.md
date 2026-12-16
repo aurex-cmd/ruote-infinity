@@ -9,8 +9,8 @@ Due scenari, da scegliere all'avvio:
   zona verde con palme e cespugli, dune bianche, sabbia nera vulcanica con un vulcano in eruzione
   e un sentiero tra le rocce, valle con palme, fichi d'India e un paese di case bianche.
 
-Quattro auto, da scegliere all'avvio: Corvette rossa con strisce bianche, Jeep Renegade nera,
-Alfa Romeo Stelvio Quadrifoglio rossa, Lamborghini Aventador nera.
+Cinque auto, da scegliere all'avvio: Corvette rossa con strisce bianche, Jeep Renegade nera,
+Alfa Romeo Stelvio Quadrifoglio rossa, Lamborghini Aventador nera o gialla.
 
 ## Come giocare
 Apri `index.html` in un browser (meglio servito da un server web, per la radio:
@@ -31,6 +31,7 @@ su computer le frecce.
   licenza Creative Commons Attribution 4.0 — alleggerita, riverniciata in rosso e convertita in glTF (`models/stelvio.json`).
   Originale: https://sketchfab.com/3d-models/2017-alfa-romeo-stelvio-quadrifoglio-b6e382aee4a44fb3b1222d7191470640
 - "Lamborghini Aventador" di Arion Digital (https://sketchfab.com/andrewswihart), da Sketchfab,
-  licenza Creative Commons Attribution 4.0 — riverniciata in nero e convertita in glTF (`models/aventador.json`).
+  licenza Creative Commons Attribution 4.0 — riverniciata in nero (`models/aventador.json`) e nel giallo originale
+  (`models/aventador-gialla.json`), convertita in glTF.
   Originale: https://sketchfab.com/3d-models/lamborghini-aventador-888e37a3641d4f7b94bc1a39396e2441
 - Three.js (licenza MIT), caricato da cdnjs.
