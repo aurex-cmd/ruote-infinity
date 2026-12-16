@@ -37,6 +37,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .touch #tb{width:110px;height:64px;border-radius:32px;font-size:16px}
 .touch .on{background:rgba(255,255,255,.35)}
 @media (pointer:coarse){.touch{display:flex}}
+@media (max-width:600px){.tb{flex-direction:column;align-items:flex-end}.dash{gap:12px;padding:6px 12px 8px}.sp b{font-size:34px}.od b{font-size:18px}.lab{font-size:12px}}
 #song{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(18px,env(safe-area-inset-bottom)) + 84px);background:rgba(24,12,28,.55);border-radius:999px;padding:6px 14px;font:600 14px 'Barlow Condensed',system-ui,sans-serif;white-space:nowrap;opacity:0;transition:opacity .6s;pointer-events:none}
 #msg{position:fixed;top:30%;left:0;right:0;text-align:center;font:700 clamp(30px,6vw,52px) Sora,system-ui,sans-serif;text-shadow:0 6px 24px rgba(60,20,60,.5);opacity:0;transition:opacity .25s;pointer-events:none}
 #fl{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
