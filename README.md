@@ -1,7 +1,15 @@
 # Route Infinita
 
-Gioco di guida infinito su una strada del deserto americano al tramonto, in 3D (Three.js r128).
-Nessun traffico, nessun limite: si guida quanto si vuole, anche fuori strada sulle dune.
+Gioco di guida infinito al tramonto, in 3D (Three.js r128).
+Nessun traffico, nessun limite: si guida quanto si vuole, anche fuori strada.
+
+Due scenari, da scegliere all'avvio:
+- **Deserto**: strada americana con cactus, pali della luce, mesas e canyon.
+- **Isola**: ispirata a Fuerteventura, con la strada lungo il mare e quattro zone che si alternano:
+  zona verde con palme e cespugli, dune bianche, sabbia nera vulcanica con un vulcano in eruzione
+  e un sentiero tra le rocce, valle con palme, fichi d'India e un paese di case bianche.
+
+Due auto, da scegliere all'avvio: Corvette rossa con strisce bianche, oppure Jeep Renegade nera.
 
 ## Come giocare
 Apri `index.html` in un browser (meglio servito da un server web, per la radio:
@@ -9,10 +17,15 @@ ad esempio `python3 -m http.server` nella cartella). Su telefono si usano i tast
 su computer le frecce.
 
 ## Crediti
-- Musica alla radio: "Bama Country" di Kevin MacLeod (incompetech.com),
+- Musica alla radio: "Bama Country" (deserto) e "Island Meet and Greet" (isola) di Kevin MacLeod (incompetech.com),
   licenza Creative Commons Attribution 4.0 — https://creativecommons.org/licenses/by/4.0/
   (il file è stato equalizzato per suonare come una radio).
 - Auto: "Chevrolet Corvette Stingray" di JUST GAME (https://sketchfab.com/JUSTGAME), da Sketchfab,
   licenza Creative Commons Attribution 4.0 — riverniciata in rosso e convertita in glTF (`models/corvette.json`).
   Originale: https://sketchfab.com/3d-models/chevrolet-corvette-stingray-9dbce926ee86443f9ec8d7c4a1d231cd
+- Auto alternativa: "2015 Jeep Renegade" di ActsOfDoge (https://sketchfab.com/ActsOfDoge), da Sketchfab,
+  licenza Sketchfab Standard — riverniciata in nera. Questa licenza non permette di ridistribuire il modello
+  da solo, quindi `models/jeep.json` non è in questo repository: scaricalo da
+  https://sketchfab.com/3d-models/2015-jeep-renegade-3021f548074648e3b723396ac8833710 e convertilo in glTF JSON.
+  Senza il file, scegliendo la Jeep compare l'auto disegnata semplice.
 - Three.js (licenza MIT), caricato da cdnjs.
