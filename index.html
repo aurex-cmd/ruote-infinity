@@ -596,7 +596,7 @@ function opuntiaTpl(seed){const c=[];let k=0;const pad=(x,y,z,a,t,s,d)=>{k++;c.p
     if(d>0)for(let i=0;i<1+(hash(seed+k*2.7)*2.2|0);i++){const t2=t+(hash(seed+k*3.1+i)-.5)*1.4,a2=a+(hash(seed+k*4.3+i)-.5)*1.2;pad(x-Math.sin(t2)*.75*s,y+Math.cos(t2)*.78*s,z,a2,t2,s*.92,d-1)}};
   for(let i=0;i<3;i++)pad((i-1)*.5,.45,(hash(seed+i)-.5)*.6,hash(seed+i*5)*3,(hash(seed+i*2)-.5)*.6,1,3);return merge(c)}
 const OPUNTIA=[opuntiaTpl(3),opuntiaTpl(19),opuntiaTpl(37)];
-const BUSH=[0,1,2].map(j=>merge([0,1,2,3,4].map(i=>[lavaRockGeo(j*11+i*2.3,1,.22),new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(i*1.9+j)*(i?.9:0),.9+(i?hash(j+i)*.6:.4),Math.sin(i*1.9+j)*(i?.9:0)),new THREE.Quaternion(),new THREE.Vector3(1.2,1,1.2))])));
+const BUSH=[0,1,2].map(j=>merge([0,1,2,3,4].map(i=>[lavaRockGeo(j*11+i*2.3,1,.22),new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(i*1.9+j)*(i?.9:0),.42+(i?hash(j+i)*.45:.4),Math.sin(i*1.9+j)*(i?.9:0)),new THREE.Quaternion(),new THREE.Vector3(1.2,1,1.2))])));
 const TARAJ=[tarajalTpl(3,4.5),tarajalTpl(17,5.5),tarajalTpl(29,3.8)],CARDON=[cardonTpl(5),cardonTpl(23),cardonTpl(41)];
 const POST=merge([[ni(new THREE.BoxGeometry(.13,1.05,.13)),mat4(0,.52,0)]]),REFL=merge([[ni(new THREE.BoxGeometry(.09,.16,.02)),mat4(0,.86,-.07)]]);
 const POLE=merge([[ni(new THREE.CylinderGeometry(.12,.17,9,7)),mat4(0,4.5,0)],[ni(new THREE.BoxGeometry(2.3,.16,.16)),mat4(0,8.4,0)]]);
