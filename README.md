@@ -22,7 +22,7 @@ ad esempio `python3 -m http.server` nella cartella). Su telefono si usano i tast
 su computer le frecce.
 
 ## Crediti
-- Musica alla radio: "Bama Country" (deserto) e "Island Meet and Greet" (isola) e "Echoes of Time" (neve) di Kevin MacLeod (incompetech.com),
+- Musica alla radio: "Bama Country" (deserto), "Island Meet and Greet" (isola) e "Echoes of Time" (neve) di Kevin MacLeod (incompetech.com),
   licenza Creative Commons Attribution 4.0 — https://creativecommons.org/licenses/by/4.0/
   (il file è stato equalizzato per suonare come una radio).
 - Auto: "Chevrolet Corvette Stingray" di JUST GAME (https://sketchfab.com/JUSTGAME), da Sketchfab,
