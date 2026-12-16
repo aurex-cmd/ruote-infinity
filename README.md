@@ -9,7 +9,8 @@ Due scenari, da scegliere all'avvio:
   zona verde con palme e cespugli, dune bianche, sabbia nera vulcanica con un vulcano in eruzione
   e un sentiero tra le rocce, valle con palme, fichi d'India e un paese di case bianche.
 
-Due auto, da scegliere all'avvio: Corvette rossa con strisce bianche, oppure Jeep Renegade nera.
+Quattro auto, da scegliere all'avvio: Corvette rossa con strisce bianche, Jeep Renegade nera,
+Alfa Romeo Stelvio Quadrifoglio rossa, Lamborghini Aventador nera.
 
 ## Come giocare
 Apri `index.html` in un browser (meglio servito da un server web, per la radio:
@@ -26,4 +27,10 @@ su computer le frecce.
 - Auto alternativa: "2015 Jeep Renegade" di ActsOfDoge (https://sketchfab.com/ActsOfDoge), da Sketchfab,
   licenza Sketchfab Standard — riverniciata in nera e convertita in glTF (`models/jeep.json`).
   Originale: https://sketchfab.com/3d-models/2015-jeep-renegade-3021f548074648e3b723396ac8833710
+- "2017 Alfa Romeo Stelvio Quadrifoglio" di tonielpro520 (https://sketchfab.com/tonielpro520), da Sketchfab,
+  licenza Creative Commons Attribution 4.0 — alleggerita, riverniciata in rosso e convertita in glTF (`models/stelvio.json`).
+  Originale: https://sketchfab.com/3d-models/2017-alfa-romeo-stelvio-quadrifoglio-b6e382aee4a44fb3b1222d7191470640
+- "Lamborghini Aventador" di Arion Digital (https://sketchfab.com/andrewswihart), da Sketchfab,
+  licenza Creative Commons Attribution 4.0 — riverniciata in nero e convertita in glTF (`models/aventador.json`).
+  Originale: https://sketchfab.com/3d-models/lamborghini-aventador-888e37a3641d4f7b94bc1a39396e2441
 - Three.js (licenza MIT), caricato da cdnjs.
