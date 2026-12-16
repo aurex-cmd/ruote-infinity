@@ -24,8 +24,6 @@ su computer le frecce.
   licenza Creative Commons Attribution 4.0 — riverniciata in rosso e convertita in glTF (`models/corvette.json`).
   Originale: https://sketchfab.com/3d-models/chevrolet-corvette-stingray-9dbce926ee86443f9ec8d7c4a1d231cd
 - Auto alternativa: "2015 Jeep Renegade" di ActsOfDoge (https://sketchfab.com/ActsOfDoge), da Sketchfab,
-  licenza Sketchfab Standard — riverniciata in nera. Questa licenza non permette di ridistribuire il modello
-  da solo, quindi `models/jeep.json` non è in questo repository: scaricalo da
-  https://sketchfab.com/3d-models/2015-jeep-renegade-3021f548074648e3b723396ac8833710 e convertilo in glTF JSON.
-  Senza il file, scegliendo la Jeep compare la Corvette.
+  licenza Sketchfab Standard — riverniciata in nera e convertita in glTF (`models/jeep.json`).
+  Originale: https://sketchfab.com/3d-models/2015-jeep-renegade-3021f548074648e3b723396ac8833710
 - Three.js (licenza MIT), caricato da cdnjs.
