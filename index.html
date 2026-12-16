@@ -91,14 +91,16 @@ const $=id=>document.getElementById(id);
 if(!window.THREE){$('start').querySelector('p').textContent='Non è stato possibile caricare la grafica 3D. Ricarica la pagina.';throw new Error('three missing')}
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 // scenario: the desert at sunset, or the island road by the sea; chosen on the start screen and remembered
-const SCN=(()=>{const h=location.hash.slice(1);if(h==='isola'||h==='deserto')return h;try{return localStorage.getItem('route-infinita-scn')==='isola'?'isola':'deserto'}catch(e){return 'deserto'}})();
+// the choices also travel in the address (#isola,jeep): inside Claude's viewer the page may not be allowed to keep localStorage
+const HT=location.hash.slice(1).split(',');
+const SCN=(()=>{for(const h of HT)if(h==='isola'||h==='deserto')return h;try{return localStorage.getItem('route-infinita-scn')==='isola'?'isola':'deserto'}catch(e){return 'deserto'}})();
 const ISL=SCN==='isola',SEA_Y=-1.4;
 for(const b of document.querySelectorAll('#scn button')){b.setAttribute('aria-checked',String(b.dataset.s===SCN));
-  b.addEventListener('click',()=>{if(b.dataset.s===SCN)return;try{localStorage.setItem('route-infinita-scn',b.dataset.s)}catch(e){}location.hash='#'+b.dataset.s;location.reload()})}
+  b.addEventListener('click',()=>{if(b.dataset.s===SCN)return;try{localStorage.setItem('route-infinita-scn',b.dataset.s)}catch(e){}location.hash='#'+b.dataset.s+','+CAR;location.reload()})}
 // car: the red Corvette, or a black Jeep Renegade as the alternative; also chosen on the start screen and remembered
-const CAR=(()=>{try{return localStorage.getItem('route-infinita-car')==='jeep'?'jeep':'corvette'}catch(e){return 'corvette'}})(),JEEP=CAR==='jeep';
+const CAR=(()=>{for(const h of HT)if(h==='jeep'||h==='corvette')return h;try{return localStorage.getItem('route-infinita-car')==='jeep'?'jeep':'corvette'}catch(e){return 'corvette'}})(),JEEP=CAR==='jeep';
 for(const b of document.querySelectorAll('#car button')){b.setAttribute('aria-checked',String(b.dataset.c===CAR));
-  b.addEventListener('click',()=>{if(b.dataset.c===CAR)return;try{localStorage.setItem('route-infinita-car',b.dataset.c)}catch(e){}location.reload()})}
+  b.addEventListener('click',()=>{if(b.dataset.c===CAR)return;try{localStorage.setItem('route-infinita-car',b.dataset.c)}catch(e){}location.hash='#'+SCN+','+b.dataset.c;location.reload()})}
 if(ISL)$('sub').innerHTML='Una strada senza fine lungo il mare, al tramonto.<br>Guida quanto vuoi.';
 
 /* ---------- endless road ---------- */
