@@ -171,15 +171,13 @@ const LDIR=new THREE.Vector3(SUNDIR.x,.32,SUNDIR.z).normalize(),SUN0=SUNDIR.clon
 // physically-inspired sunset sky
 {
   const g=new THREE.SphereGeometry(2600,48,24);
-  const mat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{sun:{value:SUNDIR},dusk:{value:0},H0:{value:SKC.H0},H1:{value:SKC.H1},M0:{value:SKC.M0},M1:{value:SKC.M1},Z0:{value:SKC.Z0},Z1:{value:SKC.Z1},G0:{value:SKC.G0},G1:{value:SKC.G1}},
+  const mat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{sun:{value:SUNDIR},dusk:{value:0},glow:{value:1},H0:{value:SKC.H0},H1:{value:SKC.H1},M0:{value:SKC.M0},M1:{value:SKC.M1},Z0:{value:SKC.Z0},Z1:{value:SKC.Z1},G0:{value:SKC.G0},G1:{value:SKC.G1}},
     vertexShader:'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader:`uniform vec3 sun,H0,H1,M0,M1,Z0,Z1,G0,G1;uniform float dusk;varying vec3 vD;
+    fragmentShader:`uniform vec3 sun,H0,H1,M0,M1,Z0,Z1,G0,G1;uniform float dusk,glow;varying vec3 vD;
       void main(){vec3 d=normalize(vD);float h=d.y,s=max(dot(d,sun),0.),t=clamp(h,0.,1.);
         vec3 hor=mix(H0,H1,dusk),mid=mix(M0,M1,dusk),zen=mix(Z0,Z1,dusk);
         vec3 c=mix(hor,mid,smoothstep(0.,.14,t));c=mix(c,zen,smoothstep(.1,.7,t));
-        c+=vec3(1.,.45,.18)*pow(s,5.)*.6*(1.-t*.7)*(1.-dusk*.35);
-        c+=vec3(1.,.7,.4)*pow(s,60.)*1.5;
-        c+=vec3(1.,.92,.75)*smoothstep(.9992,.99975,s)*6.;
+        c+=(vec3(1.,.45,.18)*pow(s,5.)*.6*(1.-t*.7)*(1.-dusk*.35)+vec3(1.,.7,.4)*pow(s,60.)*1.5+vec3(1.,.92,.75)*smoothstep(.9992,.99975,s)*6.)*glow;
         if(h<0.)c=mix(hor,mix(G0,G1,dusk),clamp(-h*6.,0.,1.));
         gl_FragColor=vec4(c,1.);
         #include <tonemapping_fragment>
@@ -1481,11 +1479,13 @@ function update(dt){
    P.slip+=(-P.steer*.3*P.dr-P.slip)*(1-Math.exp(-dt*5))}
   if(B)P.v-=(24-12*P.dr)*dt;else P.v+=11*(1.06-vn)*dt;
   offroad=Math.abs(P.d)>HALF+.6&&!onTrail;
+  // frozen lake: smooth ice drives like the road
+  const onIce=NEVE&&offroad&&!P.air&&gy(P.x,P.z)<SEA_Y+.05;
   if(onTrail&&P.v>VMAX*.62)P.v-=Math.min(14,(P.v-VMAX*.62)*.8)*dt;
-  if(offroad&&P.v>Math.min(VOFF,VMAX))P.v-=Math.min(20,(P.v-Math.min(VOFF,VMAX))*1.2)*dt;
+  if(offroad&&!onIce&&P.v>Math.min(VOFF,VMAX))P.v-=Math.min(20,(P.v-Math.min(VOFF,VMAX))*1.2)*dt;
   P.v=Math.max(0,Math.min(demo?VMAX*.6:VMAX,P.v));
   // the car goes where it points: steering turns it, the road does not
-  P.h-=P.steer*rate*(P.air?.25:offroad?.7:1)*(1+.35*P.dr)*dt;
+  P.h-=P.steer*rate*(P.air?.25:offroad&&!onIce?.7:1)*(1+.35*P.dr)*dt;
   P.x-=Math.sin(P.h)*P.v*dt;P.z-=Math.cos(P.h)*P.v*dt;
   project();trailsUpdate();
   if(ISL&&Math.abs(P.d)>14)for(const t of tiles.values()){const H=t.grp.userData.houses;if(H)for(const [hx,hz,w,d,rot] of H){
@@ -1721,12 +1721,15 @@ function snowUpdate(dt,cx,cy,cz){
 /* ---------- the sun goes down while you drive ---------- */
 const DUSK_T=ISL?(NEVE?600:480):960; // seconds of driving from golden hour to dusk: the desert sunset lasts longerlet duskT=0;
 const lin=h=>new THREE.Color(h).convertSRGBToLinear();
+let NGL=1;const NMOON=new THREE.Color(.22,.27,.45);const NH1=SKC.H1.clone(),NH1N=new THREE.Vector3(.09,.1,.2);
 const DK={fog0:FOGC.clone(),fog1:NEVE?new THREE.Color(.13,.12,.22):ISL?new THREE.Color(.8,.6,.72):new THREE.Color(.5,.25,.19),sun0:sunL.color.clone(),sun1:lin(NEVE?'#ff7a5a':ISL?'#ff6a60':'#ff6a3a'),
   hs0:hemiL.color.clone(),hs1:lin(NEVE?'#34407a':ISL?'#6d6a9c':'#7c5a86'),hg0:hemiL.groundColor.clone(),hg1:lin(NEVE?'#1c2230':ISL?'#4a3a30':'#5c3426'),gm:ground.material,
   deep0:lin(NEVE?'#9ab2c6':'#0e6c8e'),deep1:lin(NEVE?'#0c1424':'#0a1e30')};
 const CNY={hs:new THREE.Color('#8a1c0c').convertSRGBToLinear(),hg:new THREE.Color('#1a0402').convertSRGBToLinear(),fog:new THREE.Color('#5a1408').convertSRGBToLinear()};
 function setDusk(u){
   const e=u*u*(3-2*u);
+  // snow: deep in the night the sunset glow fades out and only the aurora is left
+  if(NEVE){const q=Math.min(1,Math.max(0,(e-.6)/.35));NGL=1-q*q*(3-2*q);skyMat.uniforms.glow.value=NGL;sunGlow.material.opacity=NGL;sunDisc.visible=NGL>.01;SKC.H1.copy(NH1).lerp(NH1N,1-NGL)}
   SUNDIR.set(SUN0.x,SUN0.y+(-.035-SUN0.y)*e,SUN0.z).normalize();
   LDIR.set(SUNDIR.x,.32-.2*e,SUNDIR.z).normalize();
   skyMat.uniforms.dusk.value=e;
@@ -1736,11 +1739,12 @@ function setDusk(u){
   sandMat.emissiveIntensity=DK.gm.emissiveIntensity=.55-.42*e;
   CM.paint.envMapIntensity=1.2-.8*e;if(carPaint)carPaint.envMapIntensity=CM.paint.envMapIntensity*(JEEP?.45:CAR==='lambo'?.4:1);CM.glass.envMapIntensity=1.6-1.0*e;
   R.toneMappingExposure=1.1-.1*e;duskE=e;
+  if(NEVE&&NGL<1)sunL.color.lerp(NMOON,1-NGL);
   if(cin>.001){const k=cin;sunL.intensity*=1-.85*k;hemiL.color.lerp(CNY.hs,k);hemiL.groundColor.lerp(CNY.hg,k);hemiL.intensity*=1-.75*k;
     sandMat.emissiveIntensity*=1-.95*k;FOGC.lerp(CNY.fog,k*.8);scene.fog.color.copy(FOGC);R.toneMappingExposure*=1-.15*k}
   trailMat.emissiveIntensity=sandMat.emissiveIntensity;
   {const lk=Math.max(Math.min(1,Math.max(0,(e-.5)/.35)),Math.min(1,cin*1.5));headL.intensity=24*lk;for(const h of heads)h.material.opacity=.95*lk}
-  if(seaMat){const U=seaMat.uniforms;U.sun.value.copy(SUNDIR);U.hor.value.copy(SKC.H0).lerp(SKC.H1,e);U.zen.value.copy(SKC.Z0).lerp(SKC.Z1,e);U.deep.value.copy(DK.deep0).lerp(DK.deep1,e);U.sc.value.copy(sunL.color);U.glint.value=1-.5*e}
+  if(seaMat){const U=seaMat.uniforms;U.sun.value.copy(SUNDIR);U.hor.value.copy(SKC.H0).lerp(SKC.H1,e);U.zen.value.copy(SKC.Z0).lerp(SKC.Z1,e);U.deep.value.copy(DK.deep0).lerp(DK.deep1,e);U.sc.value.copy(sunL.color);U.glint.value=(1-.5*e)*(NEVE?NGL:1)}
   glowU.value=.45+2.4*cin;beamMat.opacity=.1+.5*cin;
   if(NEVE){AUR.k.value=.72*ss((e-.33)/.45);stars.material.opacity=ss((e-.42)/.4);snow.material.color.setScalar(1-.55*e);seaMat.uniforms.au.value.setRGB(.05,.4,.18).multiplyScalar(AUR.k.value)}
 }
