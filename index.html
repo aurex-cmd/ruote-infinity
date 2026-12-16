@@ -15,7 +15,8 @@
 <style>
 :root{color-scheme:dark}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:#e89a62;overflow:hidden;font-family:Sora,system-ui,sans-serif;color:#fff;touch-action:none;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;overscroll-behavior:none;background:#e89a62;overflow:hidden;font-family:Sora,system-ui,sans-serif;color:#fff;touch-action:none;-webkit-user-select:none;user-select:none}
+body{position:fixed;inset:0}
 #g{position:fixed;inset:0;width:100%;height:100%;display:block}
 .hud{position:fixed;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none}
 .dash{background:rgba(40,24,52,.4);border-radius:14px;padding:8px 16px 10px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;gap:20px;align-items:flex-end}
@@ -1103,12 +1104,19 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>{if(KM[e.key]){keys[KM[e.key]]=false;e.preventDefault()}});
 for(const [id,k] of [['tl','l'],['tr','r'],['tb','b']]){
   const b=$(id);
-  const on=e=>{e.preventDefault();keys[k]=true;b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch(_){}};
+  // pressing a control while paused resumes the drive
+  const on=e=>{e.preventDefault();if(paused)setPause(false);keys[k]=true;b.classList.add('on');if(e.pointerId!==undefined)try{b.setPointerCapture(e.pointerId)}catch(_){}};
   const off=()=>{keys[k]=false;b.classList.remove('on')};
   b.addEventListener('pointerdown',e=>{if(AC&&AC.state!=='running')AC.resume().catch(()=>{});on(e)});b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('lostpointercapture',off);
+  // plain touch events as well: on iPhone they keep working if pointer events stall after a rotation
+  b.addEventListener('touchstart',e=>{if(!keys[k])on(e)},{passive:false});b.addEventListener('touchend',e=>{if(!e.targetTouches.length)off()});b.addEventListener('touchcancel',off);
   b.addEventListener('contextmenu',e=>e.preventDefault());
 }
-addEventListener('blur',()=>{keys.l=keys.r=keys.b=false;if(run&&!paused)setPause(true)});
+// a rotation can blur the page on iPhone: only let go of the controls (pause comes when the app is really left)
+const releaseAll=()=>{keys.l=keys.r=keys.b=false;for(const id of ['tl','tr','tb'])$(id).classList.remove('on')};
+addEventListener('blur',releaseAll);
+const settle=()=>{releaseAll();scrollTo(0,0);document.documentElement.scrollTop=document.body.scrollTop=0};
+addEventListener('orientationchange',()=>{settle();setTimeout(settle,350)});addEventListener('resize',settle);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&run&&!paused)setPause(true)});
 }
 </script>
