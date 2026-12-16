@@ -1425,8 +1425,8 @@ function audioTick(vn){
   if(!AC||(aTick++&3))return;
  const t=AC.currentTime,fr=70+vn*230,on=!(muted||paused||!run);
   eng[0].frequency.setTargetAtTime(fr,t,.06);eng[1].frequency.setTargetAtTime(fr*.5+1.5,t,.06);eng[2].frequency.setTargetAtTime(fr*2.01,t,.06);
-  filt.frequency.setTargetAtTime(700+vn*2600,t,.06);gain.gain.setTargetAtTime(on?.04:0,t,.1);
-  wf.frequency.setTargetAtTime(500+vn*1500+(offroad?-200:0),t,.1);wg.gain.setTargetAtTime(on?(.01+vn*.07)*(offroad?1.5:1):0,t,.15);Radio.level(on?.5:0);
+  filt.frequency.setTargetAtTime(700+vn*2600,t,.06);gain.gain.setTargetAtTime(on?(NEVE?.018:.04):0,t,.1);
+  wf.frequency.setTargetAtTime(500+vn*1500+(offroad?-200:0),t,.1);wg.gain.setTargetAtTime(on?(.01+vn*.07)*(offroad?1.5:1):0,t,.15);Radio.level(on?(NEVE?.85:.5):0);
   if(sg)sg.gain.setTargetAtTime(on?P.dr*P.dr*.9:0,t,.08);
   if(cwG)cwG.gain.setTargetAtTime(on?cin*.5:0,t,.4);
   Radio.interf(cin,on);
@@ -1462,7 +1462,7 @@ function project(){
 }
 const tmpF={x:0,z:0,t:0};
 const SHZ=(NEVE?['#c2c9d4','#c2c9d4']:['#83725f','#3e3c3c']).map(h=>new THREE.Color(h).convertSRGBToLinear());
-const DUSTZ=NEVE?['#f2f5fa','#f2f5fa','#f2f5fa','#f2f5fa']:['#b59572','#efe2c6','#3a3836','#8a7050'].map(h=>new THREE.Color(h).convertSRGBToLinear());
+const DUSTZ=(NEVE?['#f4f7fc','#f4f7fc','#f4f7fc','#f4f7fc']:['#b59572','#efe2c6','#3a3836','#8a7050']).map(h=>new THREE.Color(h).convertSRGBToLinear());
 // on the island the car rides on the sea's surface where the ground is under water
 const carY=(x,z)=>{const y=gy(x,z);return ISL&&y<SEA_Y+.02?SEA_Y+.02:y};
 function update(dt){
