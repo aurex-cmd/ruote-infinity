@@ -1687,8 +1687,8 @@ if(NEVE){
         float ends=smoothstep(0.,.12,vL)*smoothstep(1.,.88,vL);
         float pulse=.65+.35*sin(t*.35+u*5.)*sin(t*.21-u*2.3);
         vec3 c=mix(vec3(.12,1.,.42),vec3(.7,.22,1.),smoothstep(.18,.75,v));
-        float a=k*ends*pulse*(rays*1.3+.18)*(bot*1.7+.22*top)*top;
-        gl_FragColor=vec4(c*a*1.1,1.);}`});
+        float a=k*ends*pulse*(rays*1.2+.18)*(bot*1.25+.22*top)*top;
+        gl_FragColor=vec4(c*min(a,.34),1.);}`});
   const ribbon=(a0,a1,dist,y0,H,seed)=>{const n=160,pos=[],nrm=[],uv=[],uv2=[],idx=[];
     for(let i=0;i<=n;i++){const f=i/n,a=a0+(a1-a0)*f,d=dist*(1+.12*Math.sin(f*5+seed)),x=Math.sin(a)*d,z=-Math.cos(a)*d,yb=y0+60*Math.sin(f*4+seed*2);
       for(const v of [0,1]){pos.push(x,yb+v*H,z);nrm.push(Math.sin(a),0,-Math.cos(a));uv.push(f,v);uv2.push(f*(a1-a0)*3+seed,v)}
