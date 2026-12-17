@@ -436,7 +436,67 @@ const gMap=SAND.clone();gMap.needsUpdate=true;gMap.repeat.set(800,800);const gN=
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(4000,4000).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({map:gMap,normalMap:gN,normalScale:new THREE.Vector2(.55,.55),roughness:1,emissive:'#5e2416',emissiveIntensity:.55}));
 ground.position.y=ISL?SEA_Y-8:-.6;ground.receiveShadow=true;scene.add(ground);
 const rTex=asphaltTex();
-// the sea (island only): small moving waves from two scrolling normal maps, sky reflection with Fresnel, a glitter path under the sun
+// the frozen lake (snow): two scrolling normal maps, sky reflection with Fresnel, a glitter path under the sun.
+// the island's sea (SEA2): long swells computed in the shader + fine ripples from the normal map, colour by the
+// water's depth (a small map of the sea floor around the car), see-through and turquoise in the shallows, foam on the shore
+const SEAD={S:128,M:5,tex:null,cx:1e9,cz:1e9,job:null};
+function SEA2(){
+  const S=SEAD.S;SEAD.data=new Uint8Array(S*S*4).fill(255);SEAD.tex=new THREE.DataTexture(SEAD.data,S,S,THREE.RGBAFormat);SEAD.tex.magFilter=SEAD.tex.minFilter=THREE.LinearFilter;SEAD.tex.needsUpdate=true;
+  return new THREE.ShaderMaterial({fog:true,transparent:true,depthWrite:false,
+  uniforms:THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{t:{value:0},sun:{value:new THREE.Vector3()},hor:{value:new THREE.Vector3()},zen:{value:new THREE.Vector3()},deep:{value:new THREE.Color()},sc:{value:new THREE.Color()},au:{value:new THREE.Color(0,0,0)},glint:{value:1},
+    dc:{value:new THREE.Vector3(1e9,1e9,1/640)},shal:{value:new THREE.Color()}}]),
+  vertexShader:`varying vec3 vW;
+    #include <fog_pars_vertex>
+    void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vec4 mvPosition=viewMatrix*w;gl_Position=projectionMatrix*mvPosition;
+    #include <fog_vertex>
+    }`,
+  fragmentShader:`uniform float t,glint;uniform sampler2D nm,dm;uniform vec3 sun,hor,zen,deep,sc,au,shal,dc;varying vec3 vW;
+    #include <fog_pars_fragment>
+    // one swell: returns (d height/dx, d height/dz, height)
+    // smooth, slightly peaked crests and wide troughs: h = A*exp(q*(sin-1))
+    vec3 sw(vec2 p,vec2 d,float L,float A,float sp){float k=6.2832/L,ph=dot(d,p)*k-t*sp*k;float h=exp(1.6*(sin(ph)-1.));
+      return vec3(d*A*k*1.6*h*cos(ph),A*(h-.35));}
+    void main(){vec2 p=vW.xz;
+      vec3 v=normalize(cameraPosition-vW);float dist=length(cameraPosition-vW);
+      float fa=1.-smoothstep(60.,700.,dist),fb=1.-smoothstep(15.,160.,dist);
+      vec2 dd=(p-dc.xy)*dc.z+.5;float dep=(dd.x>0.&&dd.x<1.&&dd.y>0.&&dd.y<1.)?texture2D(dm,dd).r*8.:8.;
+      float calm=smoothstep(0.,2.5,dep)*.7+.3;
+      // swells from the open sea, a little crossed; they flatten in the shallows
+      vec3 g=sw(p,normalize(vec2(.8,.6)),37.,.30,3.7)+sw(p,normalize(vec2(.55,.83)),21.,.16,2.8)+sw(p,normalize(vec2(.97,-.25)),13.,.08,2.2)+sw(p,normalize(vec2(.2,.98)),7.7,.045,1.7)+sw(p,normalize(vec2(.9,.45)),4.6,.022,1.3);
+      g*=calm;
+      vec3 a=texture2D(nm,p*.045+vec2(t*.02,t*.012)).xyz*2.-1.,b=texture2D(nm,p*.11-vec2(t*.018,-t*.03)).xyz*2.-1.,e=texture2D(nm,p*.31+vec2(t*.07,-t*.05)).xyz*2.-1.;
+      vec2 rp=(a.xy*.55+b.xy*.4)*fa+e.xy*.35*fb;
+      vec3 n=normalize(vec3(-g.x*fa*.8+rp.x*.16,1.,-g.y*fa*.8+rp.y*.16));
+      float cs=max(dot(n,v),0.);float F=.02+.98*pow(1.-cs,5.);
+      vec3 r=reflect(-v,n);r.y=abs(r.y);
+      vec3 sky=mix(hor,zen,pow(r.y,.55))+au*smoothstep(.06,.25,r.y)*(1.-smoothstep(.45,.75,r.y));
+      float sd=max(dot(r,sun),0.);
+      // water body: dark blue-green in the deep, turquoise over sand; light through the wave crests
+      float ab=1.-exp(-dep*.45);
+      vec3 body=mix(shal,deep,ab);
+      body+=shal*.35*max(g.z,0.)*fa*(.4+.6*max(dot(-v.xz,normalize(sun.xz)),0.))*(1.-ab*.5);
+      vec3 col=mix(body,sky,F)+sc*(pow(sd,900.)*40.+pow(sd,60.)*.45)*glint;
+      // foam: a broken white band where the water meets the beach, and a few whitecaps on the swell crests
+      float fn=texture2D(nm,p*.09+vec2(t*.03,0.)).x*.5+texture2D(nm,p*.23-vec2(0.,t*.04)).y*.5;
+      float shore=smoothstep(.55,.03,dep)*smoothstep(.3,.6,fn+.25*sin(dep*9.-t*1.6));
+      float caps=smoothstep(.3,.42,g.z)*smoothstep(.55,.75,fn)*fa*.6;
+      col=mix(col,vec3(.92,.93,.95)*(sc*.35+hor*.75),clamp(shore+caps,0.,1.)*.85);
+      float al=clamp(max(1.-exp(-dep*1.3),F)+shore,0.,1.);al=max(al,smoothstep(200.,600.,dist));
+      gl_FragColor=vec4(col,al);
+      #include <tonemapping_fragment>
+      #include <encodings_fragment>
+      #include <fog_fragment>
+    }`})}
+// the sea-floor map around the car: 128 x 128 points 5 m apart, refilled a few rows per frame when the car has moved on
+function seaDepthTick(x,z){
+  const S=SEAD.S,M=SEAD.M,H=S*M/2;
+  if(!SEAD.job){if(Math.hypot(x-SEAD.cx,z-SEAD.cz)<H*.4)return;
+    const cx=Math.round(x/M)*M,cz=Math.round(z/M)*M;SEAD.job={cx,cz,row:0,buf:new Uint8Array(S*S*4)}}
+  const J=SEAD.job,first=SEAD.cx>1e8,rows=first?S:6;
+  for(let k=0;k<rows&&J.row<S;k++,J.row++){const zz=J.cz-H+(J.row+.5)*M;
+    for(let i=0;i<S;i++){const d=SEA_Y-gy(J.cx-H+(i+.5)*M,zz),o=(J.row*S+i)*4,v=Math.max(0,Math.min(255,d/8*255));J.buf[o]=J.buf[o+1]=J.buf[o+2]=v;J.buf[o+3]=255}}
+  if(J.row>=S){SEAD.data.set(J.buf);SEAD.tex.needsUpdate=true;SEAD.cx=J.cx;SEAD.cz=J.cz;seaMat.uniforms.dc.value.set(J.cx,J.cz,1/(S*M));SEAD.job=null}
+}
 function waveNormal(){
   // fixed wave directions spread all round, so the pattern is never streaky
   const S=256,h=new Float32Array(S*S),W=[[1,2],[-2,1],[3,-1],[-1,-3],[2,3],[-3,2],[4,1],[-1,4],[3,3],[-4,-2],[1,-4],[5,2],[-2,5],[4,-3]].map(([a,b],i)=>[a,b,hash(i*7.3+1)*6.28,1/(1+i*.3)]);
@@ -446,7 +506,7 @@ function waveNormal(){
     img.data[o]=(nx/l*.5+.5)*255;img.data[o+1]=(ny/l*.5+.5)*255;img.data[o+2]=(1/l*.5+.5)*255;img.data[o+3]=255}
   cx.putImageData(img,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;
 }
-const seaMat=ISL?new THREE.ShaderMaterial({fog:true,
+const seaMat=NEVE?new THREE.ShaderMaterial({fog:true,
   uniforms:THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{t:{value:0},sun:{value:new THREE.Vector3()},hor:{value:new THREE.Vector3()},zen:{value:new THREE.Vector3()},deep:{value:new THREE.Color()},sc:{value:new THREE.Color()},au:{value:new THREE.Color(0,0,0)},glint:{value:1}}]),
   vertexShader:`varying vec3 vW;
     #include <fog_pars_vertex>
@@ -469,9 +529,9 @@ const seaMat=ISL?new THREE.ShaderMaterial({fog:true,
       #include <tonemapping_fragment>
       #include <encodings_fragment>
       #include <fog_fragment>
-    }`}):null;
+    }`}):ISL?SEA2():null;
 let sea=null;
-if(ISL){seaMat.uniforms.nm={value:waveNormal()};sea=new THREE.Mesh(new THREE.PlaneGeometry(9000,9000).rotateX(-Math.PI/2),seaMat);sea.position.y=SEA_Y;sea.renderOrder=-.5;scene.add(sea)}
+if(ISL){seaMat.uniforms.nm={value:waveNormal()};if(!NEVE)seaMat.uniforms.dm={value:SEAD.tex};sea=new THREE.Mesh(new THREE.PlaneGeometry(9000,9000).rotateX(-Math.PI/2),seaMat);sea.position.y=SEA_Y;sea.renderOrder=-.5;scene.add(sea)}
 
 // dunes: flat by the road, rising away from it
 
@@ -1666,7 +1726,7 @@ function draw(dt){
   sunGlow.position.copy(cam.position).addScaledVector(SUNDIR,2250);
   for(const b of BEAMS)b.rotation.y=Math.atan2(cam.position.x-b.position.x,cam.position.z-b.position.z);
   ground.position.x=Math.round(carX/40)*40;ground.position.z=Math.round(carZ/40)*40;
-  if(sea){sea.position.x=Math.round(carX/50)*50;sea.position.z=Math.round(carZ/50)*50;if(!NEVE)waterT.value+=dt;seaMat.uniforms.t.value=waterT.value}
+  if(sea){sea.position.x=Math.round(carX/50)*50;sea.position.z=Math.round(carZ/50)*50;if(!NEVE){waterT.value+=dt;seaDepthTick(carX,carZ)}seaMat.uniforms.t.value=waterT.value}
   sunL.position.set(carX+LDIR.x*80,LDIR.y*80,carZ+LDIR.z*80);sunL.target.position.set(carX,0,carZ);
   $('fl').style.opacity=flash*.7;
   R.render(scene,cam);
@@ -1833,7 +1893,7 @@ const lin=h=>new THREE.Color(h).convertSRGBToLinear();
 let NGL=1;const NMOON=new THREE.Color(.22,.27,.45);const NH1=SKC.H1.clone(),NH1N=new THREE.Vector3(.09,.1,.2);
 const DK={fog0:FOGC.clone(),fog1:NEVE?new THREE.Color(.13,.12,.22):ISL?new THREE.Color(.8,.6,.72):new THREE.Color(.5,.25,.19),sun0:sunL.color.clone(),sun1:lin(NEVE?'#ff7a5a':ISL?'#ff6a60':'#ff6a3a'),
   hs0:hemiL.color.clone(),hs1:lin(NEVE?'#34407a':ISL?'#6d6a9c':'#7c5a86'),hg0:hemiL.groundColor.clone(),hg1:lin(NEVE?'#1c2230':ISL?'#4a3a30':'#5c3426'),gm:ground.material,
-  deep0:lin(NEVE?'#9ab2c6':'#0e6c8e'),deep1:lin(NEVE?'#0c1424':'#0a1e30')};
+  deep0:lin(NEVE?'#9ab2c6':'#06384f'),deep1:lin(NEVE?'#0c1424':'#06141f'),shal0:lin('#3fb7ad'),shal1:lin('#1d4f5a')};
 const CNY={hs:new THREE.Color('#8a1c0c').convertSRGBToLinear(),hg:new THREE.Color('#1a0402').convertSRGBToLinear(),fog:new THREE.Color('#5a1408').convertSRGBToLinear()};
 function setDusk(u){
   const e=u*u*(3-2*u);
@@ -1855,7 +1915,7 @@ function setDusk(u){
     sandMat.emissiveIntensity*=1-.95*k;FOGC.lerp(CNY.fog,k*.8);scene.fog.color.copy(FOGC);R.toneMappingExposure*=1-.15*k}
   trailMat.emissiveIntensity=sandMat.emissiveIntensity;
   {const lk=Math.max(Math.min(1,Math.max(0,(e-.5)/.35)),Math.min(1,cin*1.5));headL.intensity=24*lk;for(const h of heads)h.material.opacity=.95*lk}
-  if(seaMat){const U=seaMat.uniforms;U.sun.value.copy(SUNDIR);U.hor.value.copy(SKC.H0).lerp(SKC.H1,e);U.zen.value.copy(SKC.Z0).lerp(SKC.Z1,e);U.deep.value.copy(DK.deep0).lerp(DK.deep1,e);U.sc.value.copy(sunL.color);U.glint.value=(1-.5*e)*(NEVE?NGL:1)}
+  if(seaMat){const U=seaMat.uniforms;U.sun.value.copy(SUNDIR);U.hor.value.copy(SKC.H0).lerp(SKC.H1,e);U.zen.value.copy(SKC.Z0).lerp(SKC.Z1,e);U.deep.value.copy(DK.deep0).lerp(DK.deep1,e);if(U.shal)U.shal.value.copy(DK.shal0).lerp(DK.shal1,e);U.sc.value.copy(sunL.color);U.glint.value=(1-.5*e)*(NEVE?NGL:1)}
   glowU.value=.45+2.4*cin;beamMat.opacity=.1+.5*cin;
   if(NEVE){AUR.k.value=.72*ss((e-.33)/.45);stars.material.opacity=ss((e-.42)/.4);snow.material.color.setScalar(1-.55*e);seaMat.uniforms.au.value.setRGB(.05,.4,.18).multiplyScalar(AUR.k.value)}
 }
