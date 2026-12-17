@@ -31,10 +31,14 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #start h1{font-weight:700;font-size:clamp(40px,8vw,80px);line-height:1.05;letter-spacing:-.02em;margin:0;text-shadow:0 6px 30px rgba(60,20,60,.45)}
 #start p{font-size:17px;max-width:32em;margin:14px auto 22px;line-height:1.4;text-shadow:0 2px 10px rgba(40,10,40,.6)}
 #start .keys{font-size:15px;opacity:.9;margin-top:20px}
-#scn,#car{display:inline-flex;gap:4px;background:rgba(40,24,52,.38);padding:5px;border-radius:999px;margin:0 0 20px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
-#scn button,#car button{border:0;border-radius:999px;min-height:42px;padding:0 22px;background:transparent;font-size:16px}
-#scn button[aria-checked=true],#car button[aria-checked=true]{background:#fff;color:#3a1c30}
-#car{display:inline-grid;grid-template-columns:1fr 1fr;border-radius:26px}#car button{padding:0 16px;font-size:15px}#car button:last-child{grid-column:1/-1;justify-self:center}@media (min-width:640px){#car{grid-template-columns:repeat(4,auto)}#car button:last-child{grid-column:auto}}
+#pick{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:0 0 24px}
+.dd{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left}
+.dd span{font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.85;padding-left:16px;text-shadow:0 1px 6px rgba(40,10,40,.6)}
+.dd select{-webkit-appearance:none;appearance:none;width:220px;min-height:48px;padding:0 44px 0 18px;border:1px solid rgba(255,255,255,.35);border-radius:999px;
+  background:rgba(40,24,52,.38) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 18px center;
+  color:#fff;font:600 17px Sora,system-ui,sans-serif;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);cursor:pointer}
+.dd select:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.dd option{color:#3a1c30;background:#fff}
 #go{font-size:20px;background:#d3202a;border-color:#d3202a;padding:0 44px;min-height:56px;border-radius:28px}
 .touch{position:fixed;bottom:max(18px,env(safe-area-inset-bottom));left:0;right:0;display:none;justify-content:space-between;align-items:flex-end;padding:0 18px;pointer-events:none}
 .touch button{pointer-events:auto;width:86px;height:86px;font-size:28px;border-radius:50%}
@@ -76,8 +80,10 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   <div>
     <h1>Route Infinita</h1>
     <p id="sub">Una strada senza fine nel deserto, al tramonto.<br>Guida quanto vuoi.</p>
-    <div id="scn" role="radiogroup" aria-label="Scenario"><button role="radio" data-s="deserto">Deserto</button><button role="radio" data-s="isola">Isola</button><button role="radio" data-s="neve">Neve</button></div><br>
-    <div id="car" role="radiogroup" aria-label="Auto"><button role="radio" data-c="corvette">Corvette</button><button role="radio" data-c="jeep">Jeep</button><button role="radio" data-c="stelvio">Stelvio</button><button role="radio" data-c="lambo">Lambo nera</button><button role="radio" data-c="lambog">Lambo gialla</button><button role="radio" data-c="panda">Panda</button><button role="radio" data-c="ape">Ape</button></div><br>
+    <div id="pick">
+      <label class="dd"><span>Paesaggio</span><select id="scnSel"><option value="deserto">Deserto</option><option value="isola">Isola</option><option value="neve">Neve</option></select></label>
+      <label class="dd"><span>Auto</span><select id="carSel"><option value="corvette">Corvette</option><option value="jeep">Jeep</option><option value="stelvio">Stelvio</option><option value="lambo">Lambo nera</option><option value="lambog">Lambo gialla</option><option value="panda">Panda</option><option value="ape">Ape</option></select></label>
+    </div>
     <button id="go">Parti</button>
     <p class="keys">← → sterza · ↓ frena · freno + sterzo: derapata</p>
     <p class="keys" style="opacity:.6;font-size:11px;max-width:none">Musica: "Bama Country", "Island Meet and Greet" e "Echoes of Time", Kevin MacLeod (incompetech.com) · Auto: "Chevrolet Corvette Stingray", JUST GAME (Sketchfab), CC BY 4.0 · "2015 Jeep Renegade", ActsOfDoge (Sketchfab), Sketchfab Standard · "2017 Alfa Romeo Stelvio Quadrifoglio", tonielpro520 e "Lamborghini Aventador", Arion Digital e "Piaggio Ape 50", hakonbraga (Sketchfab), CC BY 4.0 · "FIAT Panda 4x4", Duhyeen (Sketchfab), Sketchfab Standard</p>
@@ -97,13 +103,13 @@ const HT=location.hash.slice(1).split(',');
 const SCN=(()=>{for(const h of HT)if(h==='isola'||h==='deserto'||h==='neve')return h;try{const v=localStorage.getItem('route-infinita-scn');return v==='isola'||v==='neve'?v:'deserto'}catch(e){return 'deserto'}})();
 // the snow scenario reuses the island's machinery: its "sea" is a frozen lake beside the road, its land snowfields, fir forests and mountains
 const NEVE=SCN==='neve',ISL=SCN==='isola'||NEVE,SEA_Y=-1.4;
-for(const b of document.querySelectorAll('#scn button')){b.setAttribute('aria-checked',String(b.dataset.s===SCN));
-  b.addEventListener('click',()=>{if(b.dataset.s===SCN)return;try{localStorage.setItem('route-infinita-scn',b.dataset.s)}catch(e){}location.hash='#'+b.dataset.s+','+CAR;location.reload()})}
+$('scnSel').value=SCN;
+$('scnSel').addEventListener('change',e=>{const v=e.target.value;if(v===SCN)return;try{localStorage.setItem('route-infinita-scn',v)}catch(_){}location.hash='#'+v+','+CAR;location.reload()});
 // car: the red Corvette, or a black Jeep Renegade as the alternative; also chosen on the start screen and remembered
 const CARS=['corvette','jeep','stelvio','lambo','lambog','panda','ape'];
 const CAR=(()=>{for(const h of HT)if(CARS.includes(h))return h;try{const c=localStorage.getItem('route-infinita-car');return CARS.includes(c)?c:'corvette'}catch(e){return 'corvette'}})(),JEEP=CAR==='jeep',TALL=JEEP||CAR==='stelvio'||CAR==='panda'||CAR==='ape';
-for(const b of document.querySelectorAll('#car button')){b.setAttribute('aria-checked',String(b.dataset.c===CAR));
-  b.addEventListener('click',()=>{if(b.dataset.c===CAR)return;try{localStorage.setItem('route-infinita-car',b.dataset.c)}catch(e){}location.hash='#'+SCN+','+b.dataset.c;location.reload()})}
+$('carSel').value=CAR;
+$('carSel').addEventListener('change',e=>{const v=e.target.value;if(v===CAR)return;try{localStorage.setItem('route-infinita-car',v)}catch(_){}location.hash='#'+SCN+','+v;location.reload()});
 if(ISL)$('sub').innerHTML='Una strada senza fine lungo il mare, al tramonto.<br>Guida quanto vuoi.';
 if(NEVE)$('sub').innerHTML='Una strada senza fine nella neve, verso la notte e l\'aurora boreale.<br>Guida quanto vuoi.';
 
