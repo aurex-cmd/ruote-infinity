@@ -144,6 +144,12 @@ function place(s,d,o){road(s,o);o.x+=Math.cos(o.t)*d;o.z-=Math.sin(o.t)*d;return
 /* ---------- renderer / scene ---------- */
 const cv=$('g');
 const R=new THREE.WebGLRenderer({canvas:cv,antialias:true});
+// the phone's status bar takes the colour of the page's background: twice a second it is set to the sky at the top of the picture
+const TT={n:0,px:new Uint8Array(4),meta:document.querySelector('meta[name=theme-color]'),last:''};
+function topTint(){if(++TT.n%30)return;const gl=R.getContext(),w=gl.drawingBufferWidth,h=gl.drawingBufferHeight;
+  gl.readPixels(w>>1,h-2,1,1,gl.RGBA,gl.UNSIGNED_BYTE,TT.px);
+  const c='#'+[0,1,2].map(i=>TT.px[i].toString(16).padStart(2,'0')).join('');if(c===TT.last)return;TT.last=c;
+  document.documentElement.style.background=document.body.style.background=c;if(TT.meta)TT.meta.content=c}
 R.setPixelRatio(Math.min(devicePixelRatio||1,1.75));
 R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
 R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.1;
@@ -1598,6 +1604,7 @@ function draw(dt){
   sunL.position.set(carX+LDIR.x*80,LDIR.y*80,carZ+LDIR.z*80);sunL.target.position.set(carX,0,carZ);
   $('fl').style.opacity=flash*.7;
   R.render(scene,cam);
+  topTint();
 }
 
 /* ---------- dust ---------- */
