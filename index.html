@@ -86,12 +86,12 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     <h1>Route Infinita</h1>
     <p id="sub">Una strada senza fine nel deserto, al tramonto.<br>Guida quanto vuoi.</p>
     <div id="pick">
-      <label class="dd"><span>Paesaggio</span><select id="scnSel"><option value="deserto">Deserto</option><option value="isola">Isola</option><option value="neve">Neve</option></select></label>
+      <label class="dd"><span>Paesaggio</span><select id="scnSel"><option value="deserto">Deserto</option><option value="isola">Isola</option><option value="neve">Neve</option><option value="citta">Città</option></select></label>
       <label class="dd"><span>Auto</span><select id="carSel"><option value="corvette">Corvette</option><option value="jeep">Jeep</option><option value="stelvio">Stelvio</option><option value="lambo">Lambo nera</option><option value="lambog">Lambo gialla</option><option value="panda">Panda</option><option value="ape">Ape</option><option value="delorean">DeLorean</option><option value="tank">Carro armato</option><option value="camel">Biplano</option><option value="baron">Barone Rosso</option><option value="santa">Slitta di Babbo Natale</option></select></label>
     </div>
     <button id="go">Parti</button>
     <p class="keys" id="keysHint">← → sterza · ↓ frena · freno + sterzo: derapata</p>
-    <p class="keys" style="opacity:.6;font-size:11px;max-width:none">Musica: "Bama Country", "Island Meet and Greet" e "Echoes of Time", Kevin MacLeod (incompetech.com) · Auto: "Chevrolet Corvette Stingray", JUST GAME (Sketchfab), CC BY 4.0 · "2015 Jeep Renegade", ActsOfDoge (Sketchfab), Sketchfab Standard · "2017 Alfa Romeo Stelvio Quadrifoglio", tonielpro520 e "Lamborghini Aventador", Arion Digital e "Piaggio Ape 50", hakonbraga (Sketchfab), CC BY 4.0 · "FIAT Panda 4x4", Duhyeen (Sketchfab), Sketchfab Standard · "1985 DeLorean DMC-12 Time Machine BTTF", Ddiaz Design (Sketchfab), CC BY-NC-SA 4.0 · "Abrams M1A1 [Free]", DerpDude (Sketchfab), CC BY 4.0 · "Sopwith Camel", bradacvojtech e "The Red Baron", DFS studio (Sketchfab), CC BY 4.0 · "Santa Claus", MATB e "Santa Reindeer", Brian Trepanier (Sketchfab), CC BY 4.0</p>
+    <p class="keys" style="opacity:.6;font-size:11px;max-width:none">Musica: "Bama Country", "Island Meet and Greet", "Echoes of Time" e "Neon Laser Horizon", Kevin MacLeod (incompetech.com) · Auto: "Chevrolet Corvette Stingray", JUST GAME (Sketchfab), CC BY 4.0 · "2015 Jeep Renegade", ActsOfDoge (Sketchfab), Sketchfab Standard · "2017 Alfa Romeo Stelvio Quadrifoglio", tonielpro520 e "Lamborghini Aventador", Arion Digital e "Piaggio Ape 50", hakonbraga (Sketchfab), CC BY 4.0 · "FIAT Panda 4x4", Duhyeen (Sketchfab), Sketchfab Standard · "1985 DeLorean DMC-12 Time Machine BTTF", Ddiaz Design (Sketchfab), CC BY-NC-SA 4.0 · "Abrams M1A1 [Free]", DerpDude (Sketchfab), CC BY 4.0 · "Sopwith Camel", bradacvojtech e "The Red Baron", DFS studio (Sketchfab), CC BY 4.0 · "Santa Claus", MATB e "Santa Reindeer", Brian Trepanier (Sketchfab), CC BY 4.0</p>
   </div>
 </div>
 
@@ -105,9 +105,10 @@ const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 // scenario: the desert at sunset, or the island road by the sea; chosen on the start screen and remembered
 // the choices also travel in the address (#isola,jeep): inside Claude's viewer the page may not be allowed to keep localStorage
 const HT=location.hash.slice(1).split(',');
-const SCN=(()=>{for(const h of HT)if(h==='isola'||h==='deserto'||h==='neve')return h;try{const v=localStorage.getItem('route-infinita-scn');return v==='isola'||v==='neve'?v:'deserto'}catch(e){return 'deserto'}})();
+const SCN=(()=>{for(const h of HT)if(h==='isola'||h==='deserto'||h==='neve'||h==='citta')return h;try{const v=localStorage.getItem('route-infinita-scn');return v==='isola'||v==='neve'||v==='citta'?v:'deserto'}catch(e){return 'deserto'}})();
 // the snow scenario reuses the island's machinery: its "sea" is a frozen lake beside the road, its land snowfields, fir forests and mountains
-const NEVE=SCN==='neve',ISL=SCN==='isola'||NEVE,SEA_Y=-1.4;
+// the neon city: an elevated motorway on piers above an endless city (ground at CITY_G), a river or a bay now and then
+const CITY=SCN==='citta',NEVE=SCN==='neve',ISL=SCN==='isola'||NEVE||CITY,SEA_Y=CITY?-19:-1.4,CITY_G=-15;
 $('scnSel').value=SCN;
 $('scnSel').addEventListener('change',e=>{const v=e.target.value;if(v===SCN)return;try{localStorage.setItem('route-infinita-scn',v)}catch(_){}location.hash='#'+v+','+CAR;location.reload()});
 // car: the red Corvette, or a black Jeep Renegade as the alternative; also chosen on the start screen and remembered
@@ -117,6 +118,7 @@ $('carSel').value=CAR;
 $('carSel').addEventListener('change',e=>{const v=e.target.value;if(v===CAR)return;try{localStorage.setItem('route-infinita-car',v)}catch(_){}location.hash='#'+SCN+','+v;location.reload()});
 if(ISL)$('sub').innerHTML='Una strada senza fine lungo il mare, al tramonto.<br>Guida quanto vuoi.';
 if(CANFLY)$('keysHint').textContent+=PLANE?' · F: decolla / atterra':' · F: vola / atterra';if(PLANE)$('fly').textContent='DECOLLA';
+if(CITY)$('sub').innerHTML='Una superstrada senza fine sopra la città, verso la notte e le luci al neon.<br>Guida quanto vuoi.';
 if(NEVE)$('sub').innerHTML='Una strada senza fine nella neve, verso la notte e l\'aurora boreale.<br>Guida quanto vuoi.';
 
 /* ---------- endless road ---------- */
@@ -169,10 +171,11 @@ R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
 R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.1;
 const scene=new THREE.Scene();
 const V3=(a,b,c)=>new THREE.Vector3(a,b,c);
-const SKC=NEVE?{H0:V3(1,.64,.46),H1:V3(.34,.2,.32),M0:V3(.78,.58,.8),M1:V3(.07,.07,.18),Z0:V3(.34,.48,.8),Z1:V3(.015,.02,.075),G0:V3(.7,.66,.74),G1:V3(.06,.06,.12)}
+const SKC=CITY?{H0:V3(1,.56,.36),H1:V3(.5,.2,.34),M0:V3(.72,.42,.6),M1:V3(.13,.07,.26),Z0:V3(.22,.28,.58),Z1:V3(.02,.02,.08),G0:V3(.5,.4,.45),G1:V3(.1,.06,.12)}
+  :NEVE?{H0:V3(1,.64,.46),H1:V3(.34,.2,.32),M0:V3(.78,.58,.8),M1:V3(.07,.07,.18),Z0:V3(.34,.48,.8),Z1:V3(.015,.02,.075),G0:V3(.7,.66,.74),G1:V3(.06,.06,.12)}
   :ISL?{H0:V3(1,.58,.46),H1:V3(.95,.4,.48),M0:V3(.78,.36,.7),M1:V3(.45,.18,.55),Z0:V3(.28,.14,.6),Z1:V3(.1,.04,.24),G0:V3(.5,.42,.46),G1:V3(.2,.12,.2)}
   :{H0:V3(1,.56,.3),H1:V3(.8,.3,.17),M0:V3(.78,.27,.16),M1:V3(.3,.12,.2),Z0:V3(.08,.07,.2),Z1:V3(.025,.025,.08),G0:V3(.6,.28,.16),G1:V3(.25,.11,.09)};
-const FOGC=NEVE?new THREE.Color(.84,.75,.86):ISL?new THREE.Color(.87,.72,.84):new THREE.Color(1,.56,.3);
+const FOGC=CITY?new THREE.Color(.82,.6,.62):NEVE?new THREE.Color(.84,.75,.86):ISL?new THREE.Color(.87,.72,.84):new THREE.Color(1,.56,.3);
 scene.background=FOGC;scene.fog=new THREE.FogExp2(FOGC,.0022);
 const SUNDIR=new THREE.Vector3(-.2,.1,-1).normalize();
 const cam=new THREE.PerspectiveCamera(60,1,1,NEVE?5200:4000);
@@ -180,8 +183,8 @@ let baseFov=60;
 function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;baseFov=w<h?74:60;cam.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
 
-const hemiL=NEVE?new THREE.HemisphereLight('#dfe4f4','#8a8ea0',1.3):ISL?new THREE.HemisphereLight('#e6dce4','#6c5c50',1.35):new THREE.HemisphereLight('#ffd0a8','#c27a58',1.45);scene.add(hemiL);
-const sunL=new THREE.DirectionalLight(NEVE?'#ffd4b4':ISL?'#ffd6a8':'#ffb77a',2.6);
+const hemiL=CITY?new THREE.HemisphereLight('#e8d8e0','#5a5058',1.3):NEVE?new THREE.HemisphereLight('#dfe4f4','#8a8ea0',1.3):ISL?new THREE.HemisphereLight('#e6dce4','#6c5c50',1.35):new THREE.HemisphereLight('#ffd0a8','#c27a58',1.45);scene.add(hemiL);
+const sunL=new THREE.DirectionalLight(CITY?'#ffc8a0':NEVE?'#ffd4b4':ISL?'#ffd6a8':'#ffb77a',2.6);
 sunL.castShadow=true;sunL.shadow.mapSize.set(2048,2048);sunL.shadow.radius=3;
 Object.assign(sunL.shadow.camera,{left:-32,right:32,top:32,bottom:-32,near:1,far:200});
 sunL.shadow.bias=-.0006;
@@ -296,14 +299,14 @@ function snowMt(seed,n){
 if(NEVE){// two rings: a nearer one and, between its gaps, a farther line of bigger peaks (the far shore of the lake)
   for(let k=0;k<14;k++){const m=snowMt(k*4.3+2,124),a=k/14*Math.PI*2+hash(k+3)*.3,dist=1900+hash(k+40)*700;m.position.x=Math.cos(a)*dist;m.position.z=Math.sin(a)*dist;mts.add(m)}
   for(let k=0;k<12;k++){const m=snowMt(k*6.1+50,108),a=(k+.5)/12*Math.PI*2+hash(k+13)*.25,dist=2900+hash(k+60)*500;m.scale.set(1.25,1.35,1.25);m.position.x=Math.cos(a)*dist;m.position.z=Math.sin(a)*dist;m.position.y-=20;mts.add(m)}}
-else if(ISL)for(let k=0;k<13;k++){const m=isle(k*4.3+2),a=k/13*Math.PI*2+hash(k+3)*.35,dist=1700+hash(k+40)*900;m.position.x=Math.cos(a)*dist;m.position.z=Math.sin(a)*dist;mts.add(m)}
+else if(CITY){}if(ISL)for(let k=0;k<13;k++){const m=isle(k*4.3+2),a=k/13*Math.PI*2+hash(k+3)*.35,dist=1700+hash(k+40)*900;m.position.x=Math.cos(a)*dist;m.position.z=Math.sin(a)*dist;mts.add(m)}
 else for(let k=0;k<16;k++){const ty=hash(k+70)<.45?0:1,m=mesa(k*3.7+1,ty),a=k/16*Math.PI*2+hash(k)*.3,dist=1500+hash(k+40)*800;m.position.x=Math.cos(a)*dist;m.position.z=Math.sin(a)*dist;mts.add(m);
   if(hash(k+90)<.5){const sp=mesa(k*5.1+2,2),o=a+(hash(k+91)-.5)*.14,dd=dist+(hash(k+92)-.5)*300;sp.position.set(Math.cos(o)*dd,-25,Math.sin(o)*dd);mts.add(sp)}}
 scene.add(mts);
 // the island's volcano, far off ahead and to the right of the road: a dark cone with a glowing crater,
 // lava streams down its flanks, a lava fountain and a drifting plume of ash
 let VOL=null;
-if(ISL&&!NEVE){
+if(ISL&&!NEVE&&!CITY){
   const g=new THREE.Group(),R0=1050,Hv=560,cr=.15,nA=240,nT=80,pos=[],col=[],idx=[],c=new THREE.Color();
   const N=(a,k,o)=>noise2(Math.cos(a)*k+o,Math.sin(a)*k+o*1.7);
   // erosion: radial gullies of ash and scoria, twisting a little down the slope; ch=0 in a gully, 1 on a ridge
@@ -419,7 +422,7 @@ function grainTex(){
 const SAND=ISL?grainTex():sandTex(),SANDN=rippleNormal();
 const waterT={value:0};
 const hazeFar=m=>{const prev=m.onBeforeCompile,pk=m.customProgramCacheKey?m.customProgramCacheKey():'';m.customProgramCacheKey=()=>pk+'|haze';m.onBeforeCompile=(sh,r)=>{if(prev)prev.call(m,sh,r);sh.fragmentShader=sh.fragmentShader.replace('#include <fog_fragment>','#ifdef USE_FOG\n float fogFactor=1.0-exp(-fogDensity*fogDensity*2.2*fogDepth*fogDepth);\n gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,fogFactor);\n#endif')};return m};
-const sandMat=ISL?new THREE.MeshStandardMaterial({map:SAND,normalMap:SANDN,normalScale:new THREE.Vector2(NEVE?.12:.55,NEVE?.12:.55),roughness:NEVE?.85:1,vertexColors:true,emissive:NEVE?'#283048':'#2c241c',emissiveIntensity:.55})
+const sandMat=ISL?new THREE.MeshStandardMaterial({map:SAND,normalMap:SANDN,normalScale:new THREE.Vector2(NEVE||CITY?.12:.55,NEVE||CITY?.12:.55),roughness:NEVE?.85:1,vertexColors:true,emissive:CITY?'#14141c':NEVE?'#283048':'#2c241c',emissiveIntensity:.55})
   :new THREE.MeshStandardMaterial({map:SAND,normalMap:SANDN,normalScale:new THREE.Vector2(.55,.55),roughness:1,emissive:'#5e2416',emissiveIntensity:.55});
 if(ISL)sandMat.onBeforeCompile=sh=>{
   sh.uniforms.uT=waterT;
@@ -547,12 +550,13 @@ function roadNear(x,z){
   for(let j=Math.max(0,bj-10);j<=bj+10&&j<RX.length;j++){const dx=x-RX[j],dz=z-RZ[j],q=dx*dx+dz*dz;if(q<m){m=q;bj=j}}
   const t=RT[bj];return [Math.sqrt(m),(x-RX[bj])*Math.cos(t)-(z-RZ[bj])*Math.sin(t),bj];
 }
-const coastAt=s=>15+9*noise(s/260)+420*ss((noise(s/2600+3)-.74)/.14)*ss((s-1500)/600);
+const coastAt=CITY?s=>150+600*ss((noise(s/1900+7)-.5)/.22):s=>15+9*noise(s/260)+420*ss((noise(s/2600+3)-.74)/.14)*ss((s-1500)/600);
 // three zones in bands 3 km deep across the island (the road heads roughly toward -z), with wavy edges, blending over about half a kilometre:
 // green (palms, scrub), white dunes, volcanic (black sand, lava rocks), Fuerteventura scrub woodland (tamarisks, palms, cardones, tabaibas);
 // returns their weights [green, dunes, volcanic, woods]
 const ZP=12000,ZL=3000,ZB=450;
-function zoneW(x,z){if(NEVE){const u=(((-z+400+900*(noise2(x/1400+3,z/1400)-.5))%5000)+5000)%5000,f=ss((u-300)/350)*(1-ss((u-3000)/350));return [1-f,0,0,f]}
+function zoneW(x,z){if(CITY){const u=(((-z+200+900*(noise2(x/1400+3,z/1400)-.5))%4400)+4400)%4400,f=ss((u-200)/400)*(1-ss((u-2600)/400));return [1-f,0,0,f]}
+  if(NEVE){const u=(((-z+400+900*(noise2(x/1400+3,z/1400)-.5))%5000)+5000)%5000,f=ss((u-300)/350)*(1-ss((u-3000)/350));return [1-f,0,0,f]}
   const u=(((-z+600+700*(noise2(x/1400+3,z/1400)-.5))%ZP)+ZP)%ZP;
   const w=k=>{let a=u-k*ZL;if(a<-ZP/2)a+=ZP;if(a>ZP/2)a-=ZP;return ss((a+ZB)/(2*ZB))*(1-ss((a-ZL+ZB)/(2*ZB)))};
   const g=w(0),d=w(1),v=w(2),f=w(3),t=g+d+v+f||1;return [g/t,d/t,v/t,f/t]}
@@ -560,7 +564,7 @@ let ZG=1,ZD=0,ZV=0,ZF=0,NZ=0;
 // volcanic trail: in the black-sand zone a track of packed sand leaves the road on the right, wanders among lava rocks
 // for 1.5 km and rejoins it. It is described in road coordinates: along s, at a sideways offset trailD(s)
 const TRS=1800,TRL=1500,TRAILS=new Map();
-function trailAt(s){if(!ISL||NEVE||s<2000)return null;const n=Math.floor(s/TRS);let t=TRAILS.get(n);
+function trailAt(s){if(!ISL||NEVE||CITY||s<2000)return null;const n=Math.floor(s/TRS);let t=TRAILS.get(n);
   if(t===undefined){t=null;const s0=n*TRS+150,o={};let ok=true;for(let u=0;u<=1;u+=.25){place(s0+u*TRL,40,o);if(zoneW(o.x,o.z)[2]<.97){ok=false;break}}
     if(ok)t={n,s0,s1:s0+TRL,A:65+45*hash(n*3.7+1),ph:hash(n*5.1+2)*6.28,built:null};TRAILS.set(n,t)}
   return t&&s>=t.s0&&s<=t.s1?t:null}
@@ -572,6 +576,7 @@ function islandY(x,z){IPD=1e9;const y=islandY0(x,z);
 let ROADJ=0;
 function islandY0(x,z){
   const [r,sd,j]=roadNear(x,z);IR=r;ISD=sd;ROADJ=j;[ZG,ZD,ZV,ZF]=zoneW(x,z);
+  if(CITY){NZ=0;IC=coastAt(j*STEP);if(r<1e4&&sd<0&&r>IC)return CITY_G+(SEA_Y-4-CITY_G)*ss((r-IC)/6);return CITY_G}
   if(r<=14){IC=coastAt(j*STEP);return 0}
   const fine=noise2(x/23+9,z/19)*.3;
   const S=ZD+ZV;NZ=S;
@@ -583,7 +588,7 @@ function islandY0(x,z){
 }
 // ground colour on the island: golden beach, ochre scrubland, brown hills with darker gullies and a few green patches
 // palettes per zone (the last entry is green scrub, or rust-red oxide in the volcanic zone)
-const PALZ=NEVE?[0,1,2,3].map(()=>['#d4dbe6','#e2e7ef','#d8dfea','#8a909c','#c8d2e0'].map(h=>new THREE.Color(h))):[['#dba660','#b57a42','#7a7444','#4e4430','#4f8a26'],['#efd6a4','#ebcf98','#e6c88e','#dab97e','#ebcf98'],['#222123','#1c1b1d','#1c1b1d','#171618','#1c1b1d'],['#d6b88c','#6c7c38','#7d7c40','#6a4a32','#4c7428']].map(a=>a.map(h=>new THREE.Color(h)));
+const PALZ=CITY?[0,1,2,3].map(()=>['#4a4a50','#2e2e34','#34343a','#222228','#2a3628'].map(h=>new THREE.Color(h))):NEVE?[0,1,2,3].map(()=>['#d4dbe6','#e2e7ef','#d8dfea','#8a909c','#c8d2e0'].map(h=>new THREE.Color(h))):[['#dba660','#b57a42','#7a7444','#4e4430','#4f8a26'],['#efd6a4','#ebcf98','#e6c88e','#dab97e','#ebcf98'],['#222123','#1c1b1d','#1c1b1d','#171618','#1c1b1d'],['#d6b88c','#6c7c38','#7d7c40','#6a4a32','#4c7428']].map(a=>a.map(h=>new THREE.Color(h)));
 const IC_={beach:new THREE.Color(),land:new THREE.Color(),hill:new THREE.Color(),dark:new THREE.Color(),green:new THREE.Color(),c:new THREE.Color()};
 const ICK=['beach','land','hill','dark','green'];
 function islandCol(x,z,y,out,o){
@@ -601,7 +606,7 @@ const gy=ISL?islandY:(x,z)=>{const r=roadDist(x,z);if(r<=14)return 0;let d=dune(
 const WALLS=new Set();
 const M={
   road:new THREE.MeshStandardMaterial({map:rTex,roughness:.88}),
-  shoulder:new THREE.MeshStandardMaterial({color:NEVE?'#c2c9d4':ISL?'#83725f':'#8f6352',roughness:1}),
+  shoulder:new THREE.MeshStandardMaterial({color:CITY?'#55555c':NEVE?'#c2c9d4':ISL?'#83725f':'#8f6352',roughness:1}),
   line:new THREE.MeshStandardMaterial({color:'#e8e2d8',roughness:.55,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),
   cactus:hazeFar(new THREE.MeshStandardMaterial({color:'#4c7a4a',roughness:.75})),
   shrub:hazeFar(new THREE.MeshStandardMaterial({color:NEVE?'#5a5446':ISL?'#3f7a22':'#76703e',roughness:1,flatShading:true})),
@@ -748,6 +753,122 @@ const SPOLE=merge([[ni(new THREE.CylinderGeometry(.045,.05,2.1,6)),mat4(0,1.05,0
 const POST=merge([[ni(new THREE.BoxGeometry(.13,1.05,.13)),mat4(0,.52,0)]]),REFL=merge([[ni(new THREE.BoxGeometry(.09,.16,.02)),mat4(0,.86,-.07)]]);
 const POLE=merge([[ni(new THREE.CylinderGeometry(.12,.17,9,7)),mat4(0,4.5,0)],[ni(new THREE.BoxGeometry(2.3,.16,.16)),mat4(0,8.4,0)]]);
 
+/* ---------- the neon city ---------- */
+// facades: a tiled texture of floors and windows (map) and the windows that are lit (emissive map); three styles
+function facadeTex(style){const N=512,C=8,CX=6,cw=N/CX,cs=N/C,a=document.createElement('canvas'),b=document.createElement('canvas');a.width=a.height=b.width=b.height=N;
+  const x=a.getContext('2d'),y=b.getContext('2d');let r=style*7.7+1.3;const R_=()=>(r=hash(r*71.3+9.1),r);
+  const wall=['#8a8278','#2e3a48','#7a4a3c'][style],frame=['#5e5850','#3c4a58','#4e3028'][style],glass=['#3a4656','#52687e','#33404e'][style];
+  x.fillStyle=wall;x.fillRect(0,0,N,N);y.fillStyle='#0a080e';y.fillRect(0,0,N,N);
+  // fewer, larger windows in tidy rows: 6 across and 8 floors per texture; a plain band between floors
+  const mx=[13,5,14][style],my=[18,8,18][style];
+  for(let i=0;i<CX;i++)for(let j=0;j<C;j++){const X=i*cw,Y=j*cs;x.fillStyle=frame;x.fillRect(X,Y,cw,3);x.fillRect(X,Y,2,cs);
+    x.fillStyle=glass;x.fillRect(X+mx,Y+my,cw-2*mx,cs-my-5);x.fillStyle='rgba(255,255,255,.06)';x.fillRect(X+mx,Y+my,cw-2*mx,(cs-my-5)*.35);
+    // at night only some windows are lit, almost all with a warm light; lit windows come in small runs, like flats
+    if(R_()<[.24,.2,.26][style]){const k=R_(),col=k<.7?'#ffcf94':k<.95?'#ffe6c4':'#d8e6ff',lv=.6+.4*R_();y.globalAlpha=lv;y.fillStyle=col;y.fillRect(X+mx,Y+my,cw-2*mx,cs-my-5);y.globalAlpha=1;
+      if(R_()<.25){y.fillStyle='rgba(0,0,0,.5)';y.fillRect(X+mx,Y+my,(cw-2*mx)*.5,cs-my-5)}}}
+  const t1=new THREE.CanvasTexture(a),t2=new THREE.CanvasTexture(b);for(const t of [t1,t2]){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;t.encoding=THREE.sRGBEncoding}return [t1,t2]}
+// a box with its sides mapped to the facade texture at a fixed scale (one texture = 8 windows across, 8 floors up), roof left plain
+function cityBox(w,h,d,ox,oy){const g=ni(new THREE.BoxGeometry(w,h,d)),uv=g.attributes.uv;
+  for(let f=0;f<6;f++)for(let k=0;k<6;k++){const i=f*6+k;if(f===2||f===3){uv.setXY(i,.001,.001);continue}const fw=f<2?d:w;uv.setXY(i,uv.getX(i)*fw/22+ox,uv.getY(i)*h/26+oy)}
+  return g}
+let CM_=null;
+function cityMats(){if(CM_)return CM_;
+  const fac=[0,1,2].map(st=>{const [m,e]=facadeTex(st);return new THREE.MeshStandardMaterial({map:m,emissiveMap:e,emissive:'#ffffff',emissiveIntensity:.3,roughness:st===1?.35:.85,metalness:st===1?.4:0})});
+  const sky=[0,1,2].map(st=>{const m=fac[st].clone();m.fog=false;m.color.set('#8a7f92');return m});
+  // neon signs: glowing tube lettering on black, drawn into one atlas, shown with additive blending
+  const c=document.createElement('canvas');c.width=512;c.height=512;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,512,512);
+  const W=[['HOTEL','#ff3ca0'],['BAR','#3cf0ff'],['CINEMA','#b45aff'],['RAMEN','#ff8a2a'],['24H','#4dff7a'],['PIZZA','#ff3b3b'],['CLUB','#ffe03c'],['MOTEL','#4a8bff']];
+  W.forEach(([t,col],k)=>{const y=k*64+34;x.font='bold 44px Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';
+    x.shadowColor=col;x.shadowBlur=18;x.strokeStyle=col;x.lineWidth=5;x.strokeText(t,256,y);x.shadowBlur=6;x.fillStyle='#ffffff';x.fillText(t,256,y);x.shadowBlur=0;
+    x.strokeStyle=col;x.globalAlpha=.6;x.lineWidth=3;x.strokeRect(40,k*64+6,432,54);x.globalAlpha=1});
+  const nt=new THREE.CanvasTexture(c);
+  const neon=new THREE.MeshBasicMaterial({map:nt,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,side:THREE.DoubleSide});
+  const gl=new THREE.PointsMaterial({map:glowTex(),color:'#ffb060',size:7,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:0});
+  const st=new THREE.PointsMaterial({map:glowTex(),color:'#ffa850',size:3.2,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:0});
+  const pc=document.createElement('canvas');pc.width=pc.height=128;{const q=pc.getContext('2d'),g=q.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.5,'rgba(255,255,255,.45)');g.addColorStop(1,'rgba(255,255,255,0)');q.fillStyle=g;q.fillRect(0,0,128,128)}
+  const pool=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(pc),color:'#ffb066',transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:0,polygonOffset:true,polygonOffsetFactor:-3});
+  const conc=new THREE.MeshStandardMaterial({color:'#8c8a88',roughness:.9,side:THREE.DoubleSide}),head=new THREE.MeshBasicMaterial({color:'#ffe2b8'});
+  const board=new THREE.MeshStandardMaterial({color:'#18181e',roughness:.7});
+  // open spaces between the blocks: parks (lawn and round trees), paved squares, car parks
+  const grass=new THREE.MeshStandardMaterial({color:'#3f5a32',roughness:1}),pave=new THREE.MeshStandardMaterial({color:'#8a8278',roughness:.95}),
+    lot=new THREE.MeshStandardMaterial({color:'#38383e',roughness:.9}),leaf=new THREE.MeshStandardMaterial({color:'#35602c',roughness:.9,flatShading:true}),
+    trunk=new THREE.MeshStandardMaterial({color:'#4a3626',roughness:1}),lines=new THREE.MeshBasicMaterial({color:'#c8c4bc'});
+  const edge=['#ff4fb8','#3ce8ff','#a46bff'].map(c=>new THREE.MeshBasicMaterial({color:c,fog:false}));
+  return CM_={fac,sky,neon,gl,st,pool,conc,head,edge,board,grass,pave,lot,leaf,trunk,lines}}
+// a vertical band along the road at a sideways offset d, from height y0 to y1
+function vstrip(i0,i1,d,y0,y1){const pos=[],nor=[],idx=[];
+  for(let i=i0;i<=i1;i++){const c=Math.cos(RT[i]),s=-Math.sin(RT[i]),x=RX[i]+c*d,z=RZ[i]+s*d,n=Math.sign(d)||1;pos.push(x,y0,z,x,y1,z);nor.push(-c*n,0,-s*n,-c*n,0,-s*n);
+    if(i<i1){const o=(i-i0)*2;idx.push(o,o+2,o+1,o+1,o+2,o+3)}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setIndex(idx);return g}
+const LAMP=CITY?merge([[ni(new THREE.CylinderGeometry(.1,.15,10,7)),mat4(0,5,0)],[ni(new THREE.BoxGeometry(2.6,.14,.14)),mat4(-1.25,9.95,0)]]):null,LHEAD=CITY?merge([[ni(new THREE.BoxGeometry(1,.16,.42)),mat4(-2.4,9.85,0)]]):null;
+function cityDeck(i0,i1,add,grp){const C=cityMats();
+  // jersey barriers on both edges, the deck's side faces and underside
+  for(const sg of [-1,1]){add(vstrip(i0,i1,sg*8.5,-.02,1.02),C.conc);add(vstrip(i0,i1,sg*8.95,-1.9,1.02),C.conc)}
+  add(strips(i0,i1,[[-8.95,-8.5],[8.5,8.95]],1.02,10),C.conc);add(strips(i0,i1,[[-8.95,8.95]],-1.9,10),C.conc);
+  const pier=[],lamps=[],heads=[],pools=[],gp=[];
+  for(let i=Math.ceil(i0/10)*10;i<i1;i+=10){place(i*STEP,0,tmp);pier.push([ni(new THREE.BoxGeometry(6.5,-CITY_G-1.8,2.2)),mat4(tmp.x,(CITY_G-1.8)/2,tmp.z,tmp.t)]);pier.push([ni(new THREE.BoxGeometry(17,1.2,2.6)),mat4(tmp.x,-2.5,tmp.z,tmp.t)])}
+  for(let i=Math.ceil(i0/9)*9;i<i1;i+=9){const sg=(i/9)%2?1:-1;place(i*STEP,sg*8.75,tmp);const m=mat4(tmp.x,1,tmp.z,tmp.t+(sg>0?0:Math.PI));lamps.push([LAMP,m]);heads.push([LHEAD,m]);
+    place(i*STEP,sg*6.35,tmp2);gp.push(tmp2.x,10.6,tmp2.z);pools.push([ni(new THREE.PlaneGeometry(17,17).rotateX(-Math.PI/2)),mat4(tmp2.x,.07,tmp2.z,tmp2.t)])}
+  if(pier.length)add(merge(pier),C.conc,true);add(merge(lamps),M.pole,true);add(merge(heads),C.head);
+  if(pools.length){const me=new THREE.Mesh(merge(pools,true),C.pool);me.renderOrder=1;grp.add(me)}
+  if(gp.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(gp,3));const pt=new THREE.Points(g,C.gl);grp.add(pt)}
+  // big neon billboards on poles just outside the barriers, turned to face the traffic
+  const bb=[],bk=[];
+  for(let i=Math.ceil(i0/22)*22;i<i1;i+=22){if(hash(i*.37)<.45||!neonStrip(i*STEP))continue;const sg=hash(i*.91)<.5?-1:1,k=hash(i*1.3)*8|0,W=14+hash(i*2.1)*8,H=W/7.4,y=5+hash(i*3.7)*5;
+    place(i*STEP,sg*(13+hash(i*4.3)*6),tmp);const t=tmp.t,g=ni(new THREE.PlaneGeometry(W,H)),u=g.attributes.uv;for(let q=0;q<u.count;q++)u.setY(q,1-(k+1-u.getY(q))/8);
+    bb.push([g,mat4(tmp.x,y,tmp.z,t)]);bk.push([ni(new THREE.BoxGeometry(W+.8,H+.8,.3)),mat4(tmp.x-Math.sin(t)*.25,y,tmp.z-Math.cos(t)*.25,t)]);
+    for(const o of [-W/3,W/3])bk.push([ni(new THREE.CylinderGeometry(.18,.22,y-CITY_G,6)),mat4(tmp.x+Math.cos(t)*o-Math.sin(t)*.3,(y+CITY_G)/2,tmp.z-Math.sin(t)*o-Math.cos(t)*.3,t)])}
+  if(bb.length){add(merge(bk),C.board,true);const me=new THREE.Mesh(merge(bb,true),C.neon);grp.add(me)}
+}
+// city blocks on a 50 m grid: lots of offices and flats, towers downtown, neon signs on the facades that face the motorway,
+// and the street lights of the grid below
+// nightlife strips: stretches of the motorway where the buildings beside it carry neon signs; elsewhere none
+const neonStrip=s=>noise(s/1100+5.3)>.6;
+// one building style per neighbourhood (stone or brick), glass only for the tall towers
+const hoodStyle=(x,z,sd)=>{const n=noise2(x/650+11,z/650+3);return hash(sd)<.15?(n>.5?2:0):n>.5?0:2};
+function cityBlocks(tx,tz,grp){const C=cityMats(),x0=tx*TS,z0=tz*TS,out=[],parts=[[],[],[]],signs=[],edges=[[],[],[]],BS=50,open={grass:[],pave:[],lot:[],leaf:[],trunk:[],lines:[]};
+  const UB=ni(new THREE.BoxGeometry(1,1,1)),TR=ni(new THREE.CylinderGeometry(.25,.35,1,6)),CR=ni(new THREE.IcosahedronGeometry(1,0));
+  for(let bx=0;bx<4;bx++)for(let bz=0;bz<4;bz++){const cx=x0+bx*BS+BS/2,cz=z0+bz*BS+BS/2,sd=tx*977.3+tz*1531.7+bx*31.1+bz*7.3;
+    if(gy(cx,cz)<CITY_G-.5)continue;const dt=zoneW(cx,cz)[3],sp=hash(sd),split=sp<.35?1:sp<.7?2:4;
+    // about one block in four is left open: a park, a paved square or a car park (fewer in the downtown core)
+    const ob=hash(sd+91.7);if(ob<.27-.12*dt&&roadDist(cx,cz)>24){const kind=ob<.13?'park':ob<.2?'square':'lot',S=44;
+      open[kind==='park'?'grass':kind==='square'?'pave':'lot'].push([UB,new THREE.Matrix4().compose(new THREE.Vector3(cx,CITY_G+.06,cz),new THREE.Quaternion(),new THREE.Vector3(S,.12,S))]);
+      if(kind==='lot')for(let r=-3;r<=3;r++)open.lines.push([UB,new THREE.Matrix4().compose(new THREE.Vector3(cx+r*5.5,CITY_G+.14,cz),new THREE.Quaternion(),new THREE.Vector3(.15,.02,S*.8))]);
+      const nT=kind==='park'?9+hash(sd+3)*6|0:kind==='square'?4:0;
+      for(let t=0;t<nT;t++){const a=hash(sd+t*7.7),b=hash(sd+t*3.1),px=kind==='square'?cx+((t&1)?15:-15):cx+(a-.5)*36,pz=kind==='square'?cz+((t&2)?15:-15):cz+(b-.5)*36,th=2.2+hash(sd+t*5.3)*1.6,cr=2.2+hash(sd+t*9.1)*1.6;
+        open.trunk.push([TR,new THREE.Matrix4().compose(new THREE.Vector3(px,CITY_G+th/2,pz),new THREE.Quaternion(),new THREE.Vector3(1,th,1))]);
+        open.leaf.push([CR,new THREE.Matrix4().compose(new THREE.Vector3(px,CITY_G+th+cr*.7,pz),new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),a*6),new THREE.Vector3(cr,cr*.9,cr))])}
+      continue}
+    for(let l=0;l<split;l++){let w=34,d=34,ox=0,oz=0;if(split===2){if(hash(sd+2)<.5){w=16;ox=l?9:-9}else{d=16;oz=l?9:-9}}else if(split===4){w=d=16;ox=(l&1)?9:-9;oz=(l&2)?9:-9}
+      const x=cx+ox,z=cz+oz,ww=w*(.82+.18*hash(sd+l*5)),dd=d*(.82+.18*hash(sd+l*7)),rr=roadNear(x,z)[0];if(rr<30+Math.max(ww,dd)*.72)continue;
+      if(gy(x+ww/2,z+dd/2)<CITY_G-.5||gy(x-ww/2,z-dd/2)<CITY_G-.5)continue;
+      // low buildings by the motorway, the tall towers further back
+      const q=hash(sd*1.7+l*3.3),near=rr>1e5?1:.15+.85*ss((rr-60)/520);let h=((8+q*24)*(1-dt)+(28+Math.pow(q,1.4)*190)*dt)*near+6;if(rr<1e5)h=Math.min(h,rr<90?10+q*12:18+(rr-90)*.45);
+      const st=h>60?1:hoodStyle(x,z,sd+l*11),uo=hash(sd+l*13),vo=hash(sd+l*17);
+      parts[st].push([cityBox(ww,h,dd,uo,vo),mat4(x,CITY_G+h/2,z)]);
+      if(h>55&&hash(sd+l*19)<.6){const h2=h*(.15+.2*hash(sd+l*23));parts[st].push([cityBox(ww*.62,h2,dd*.62,uo,vo),mat4(x,CITY_G+h+h2/2,z)])}
+      out.push([x,z,ww/2,dd/2,0]);
+      if(rr<1e5&&hash(sd+l*47)<.1){const k=hash(sd+l*53)*3|0,yt=CITY_G+h-.6,B=ni(new THREE.BoxGeometry(1,1,1));
+        for(const [a,b,sx,sz] of [[0,dd/2,ww,.3],[0,-dd/2,ww,.3],[ww/2,0,.3,dd],[-ww/2,0,.3,dd]])edges[k].push([B,new THREE.Matrix4().compose(new THREE.Vector3(x+a,yt,z+b),new THREE.Quaternion(),new THREE.Vector3(sx+.3,.3,sz+.3))])}
+      // a neon sign on the side facing the motorway
+      if(rr<1e5&&rr<260&&hash(sd+l*29)<.7&&neonStrip(roadNear(x,z)[2]*STEP)){const [,,j]=roadNear(x,z),vx=RX[j]-x,vz=RZ[j]-z,ax=Math.abs(vx)>Math.abs(vz),sg=Math.sign(ax?vx:vz),fw=ax?dd:ww,k=hash(sd+l*31)*8|0,W=Math.min(fw*.9,12+hash(sd+l*37)*14);
+        const g=ni(new THREE.PlaneGeometry(W,W/7.4)),u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setY(i,1-(k+1-u.getY(i))/8);
+        const roof=h<34&&hash(sd+l*43)<.6,yy=roof?CITY_G+h+W/14+.6:CITY_G+Math.min(h-W/14-1,13+hash(sd+l*41)*16);
+        const off=roof?0:W/2+.3,px=ax?x+sg*(ww/2+off):x,pz=ax?z:z+sg*(dd/2+off);signs.push([g,mat4(px,yy,pz,RT[j])])}}}
+  parts.forEach((p,i)=>{if(p.length){const m=new THREE.Mesh(merge(p,true),C.fac[i]);m.castShadow=m.receiveShadow=true;grp.add(m)}});
+  if(signs.length)grp.add(new THREE.Mesh(merge(signs,true),C.neon));
+  edges.forEach((e,i)=>{if(e.length)grp.add(new THREE.Mesh(merge(e),C.edge[i]))});
+  for(const k in open)if(open[k].length){const m=new THREE.Mesh(merge(open[k]),C[k]);m.receiveShadow=true;m.castShadow=k==='leaf'||k==='trunk';grp.add(m)}
+  // street lights along the streets of the grid
+  const sp=[];for(let i=0;i<=4;i++)for(let k=0;k<20;k++){const a=x0+i*BS,b=z0+k*10+5;for(const [px,pz] of [[a,b],[b-z0+x0,a-x0+z0]]){if(gy(px,pz)<CITY_G-.5)continue;sp.push(px,CITY_G+5.5,pz)}}
+  if(sp.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));grp.add(new THREE.Points(g,C.st))}
+  return out}
+// the skyline all round on the horizon: towers in clusters, their windows lighting up at night
+if(CITY){const C=cityMats(),parts=[[],[],[]];
+  for(let k=0;k<340;k++){const a=hash(k*1.91+.3)*Math.PI*2,cl=.5+.5*Math.sin(a*3+1)*Math.sin(a*7+2),dist=1500+hash(k*2.7)*900,w=22+hash(k*3.3)*45,d=22+hash(k*4.1)*45,h=40+Math.pow(hash(k*5.9),1.5)*(160+260*cl);
+    parts[k%3].push([cityBox(w,h,d,hash(k*6.1),hash(k*7.3)),mat4(Math.cos(a)*dist,CITY_G-6+h/2,Math.sin(a)*dist,hash(k*8.7)*3)])}
+  parts.forEach((p,i)=>mts.add(new THREE.Mesh(merge(p,true),C.sky[i])))}
+
 /* ---------- chunks: road, poles, wires, cacti ---------- */
 const chunks=new Map();
 const tmp={x:0,z:0,t:0},tmp2={x:0,z:0,t:0};
@@ -778,7 +899,8 @@ function buildChunk(c){
   add(dashes(i0,i1,[[-3.67,-3.53],[3.53,3.67]],.03),M.line);
   // poles + wires
   const poles=[],wires=[];
-  if(ISL){const pp=[],rr=[];for(let i=Math.ceil(i0/12)*12;i<i1;i+=12)for(const d of [-9.4,9.4]){place(i*STEP,d,tmp);pp.push([NEVE?SPOLE:POST,mat4(tmp.x,0,tmp.z,tmp.t)]);rr.push([REFL,mat4(tmp.x,0,tmp.z,tmp.t+(d<0?0:Math.PI))])}
+  if(CITY)cityDeck(i0,i1,add,grp);
+  else if(ISL){const pp=[],rr=[];for(let i=Math.ceil(i0/12)*12;i<i1;i+=12)for(const d of [-9.4,9.4]){place(i*STEP,d,tmp);pp.push([NEVE?SPOLE:POST,mat4(tmp.x,0,tmp.z,tmp.t)]);rr.push([REFL,mat4(tmp.x,0,tmp.z,tmp.t+(d<0?0:Math.PI))])}
     if(pp.length){add(merge(pp),NEVE?M.spole:M.post,true);add(merge(rr),M.refl)}
     // dry-stone walls (stacked lava stones) along the right of the road through the green valley, with gaps
     const wl=[];for(let i=Math.ceil(i0/3)*3;i<i1;i+=3){place(i*STEP+6,12.6,tmp);if(NEVE||zoneW(tmp.x,tmp.z)[3]<.6||hash(i*.71)<.12)continue;WALLS.add(i/3);
@@ -1041,8 +1163,8 @@ function* tileJob(tx,tz,seg){
   for(let j=0;j<seg;j++)for(let i=0;i<seg;i++){const a=j*n+i;idx.push(a,a+n,a+1,a+1,a+n,a+n+1)}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));if(col){g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setAttribute('nz',new THREE.BufferAttribute(nzA,1))}g.setIndex(idx);g.computeVertexNormals();yield;
   const me=new THREE.Mesh(g,sandMat);me.receiveShadow=true;grp.add(me);
-  const HS=ISL?(NEVE?cabins(tx,tz,grp):village(tx,tz,grp)):[];grp.userData.houses=HS;
-  if(seg>=25){
+  const HS=ISL?(CITY?cityBlocks(tx,tz,grp):NEVE?cabins(tx,tz,grp):village(tx,tz,grp)):[];grp.userData.houses=HS;
+  if(seg>=25&&!CITY){
     const cs=[],sh=[],rk=[],seed=tx*7919+tz*104729;
     const put=(list,tpl,k,sc,yo)=>{const x=x0+hash(seed+k*1.31)*TS,z=z0+hash(seed+k*2.77)*TS;if(roadDist(x,z)<14||rockHit(x,z,16,1))return null;if(ISL&&(gy(x,z)<SEA_Y+1.2||IPD<12))return null;const m=mat4(x,gy(x,z)+yo*sc,z,hash(seed+k*3.9)*6.3,0,sc);list.push([tpl,m]);return m};
     const Z=ISL?zoneW(x0+TS/2,z0+TS/2):[1,0,0,0],pt=[],pf=[],lv=[],pb=[],tt=[],tp=[],tl=[],tb=[],ta=[],fn=[],fs=[],fl=[],sb=[];
@@ -1561,9 +1683,9 @@ function audioInit(){
 /* ---------- radio: "Bama Country" in the desert, "Island Meet and Greet" on the island, both by Kevin MacLeod (CC BY 4.0), decoded once and looped inside Web Audio ---------- */
 const Radio=(()=>{
   let ctx=null,out=null,src=null,on=true,lvl=0,cardT=null,lp=null,fx=null,stG=null;
-  function card(){const c=$('song');if(!c)return;c.textContent=NEVE?'📻 Echoes of Time · Kevin MacLeod':ISL?'📻 Island Meet and Greet · Kevin MacLeod':'📻 Bama Country · Kevin MacLeod';c.style.opacity=1;clearTimeout(cardT);cardT=setTimeout(()=>c.style.opacity=0,4500)}
+  function card(){const c=$('song');if(!c)return;c.textContent=CITY?'📻 Neon Laser Horizon · Kevin MacLeod':NEVE?'📻 Echoes of Time · Kevin MacLeod':ISL?'📻 Island Meet and Greet · Kevin MacLeod':'📻 Bama Country · Kevin MacLeod';c.style.opacity=1;clearTimeout(cardT);cardT=setTimeout(()=>c.style.opacity=0,4500)}
   async function load(){
-    try{const ab=await (await fetch(NEVE?'music/echoes-of-time.mp3':ISL?'music/island-meet-and-greet.mp3':'music/bama-country.mp3')).arrayBuffer();
+    try{const ab=await (await fetch(CITY?'music/neon-laser-horizon.mp3':NEVE?'music/echoes-of-time.mp3':ISL?'music/island-meet-and-greet.mp3':'music/bama-country.mp3')).arrayBuffer();
       // decoded once by the game's own audio context: no second context, no resampling while playing
       const buf=await new Promise((res,rej)=>ctx.decodeAudioData(ab,res,rej));
       src=ctx.createBufferSource();src.buffer=buf;src.loop=true;src.connect(out);src.start();
@@ -1629,10 +1751,10 @@ function project(){
   P.s=bs;P.d=bd;
 }
 const tmpF={x:0,z:0,t:0};
-const SHZ=(NEVE?['#c2c9d4','#c2c9d4']:['#83725f','#3e3c3c']).map(h=>new THREE.Color(h).convertSRGBToLinear());
+const SHZ=(CITY?['#55555c','#55555c']:NEVE?['#c2c9d4','#c2c9d4']:['#83725f','#3e3c3c']).map(h=>new THREE.Color(h).convertSRGBToLinear());
 const DUSTZ=(NEVE?['#f4f7fc','#f4f7fc','#f4f7fc','#f4f7fc']:['#b59572','#efe2c6','#3a3836','#8a7050']).map(h=>new THREE.Color(h).convertSRGBToLinear());
 // on the island the car rides on the sea's surface where the ground is under water
-const carY=(x,z)=>{const y=gy(x,z);return ISL&&y<SEA_Y+.02?SEA_Y+.02:y};
+const carY=CITY?()=>0:(x,z)=>{const y=gy(x,z);return ISL&&y<SEA_Y+.02?SEA_Y+.02:y};
 function update(dt){
   {const e=FLY.k*FLY.k*(3-2*FLY.k);VM=VMAX+(VFLY-VMAX)*e}
   const vn=P.v/VM,k=kAt(P.s);
@@ -1661,6 +1783,7 @@ function update(dt){
   P.h-=P.steer*rate*(FLY.k>.15?1:P.air?.25:offroad&&!onIce?.7:1)*(1+.35*P.dr)*dt;
   P.x-=Math.sin(P.h)*P.v*dt;P.z-=Math.cos(P.h)*P.v*dt;
   project();trailsUpdate();
+  if(CITY&&FLY.k<.15&&Math.abs(P.d)>7.75){const sg=Math.sign(P.d),o=place(P.s,sg*7.75,{});P.x=o.x;P.z=o.z;P.d=sg*7.75;glance(-sg*Math.cos(o.t),sg*Math.sin(o.t))}
   if(ISL&&Math.abs(P.d)>14&&FLY.k<.15)for(const t of tiles.values()){const H=t.grp.userData.houses;if(H)for(const [hx,hz,w,d,rot] of H){
     const c=Math.cos(rot),sn=Math.sin(rot),dx=P.x-hx,dz=P.z-hz,lx=dx*c-dz*sn,lz=dx*sn+dz*c,px=w+1.3-Math.abs(lx),pz=d+1.3-Math.abs(lz);
     if(px>0&&pz>0){let nx=lx,nz=lz,ax=0,az=0;if(px<pz){nx=Math.sign(lx)*(w+1.3);ax=Math.sign(lx)}else{nz=Math.sign(lz)*(d+1.3);az=Math.sign(lz)}P.x=hx+nx*c+nz*sn;P.z=hz-nx*sn+nz*c;glance(ax*c+az*sn,-ax*sn+az*c)}}}
@@ -1706,7 +1829,7 @@ if(FLY.k<.15)siteCollide();{const tg=canyonDepth();cin+=(tg-cin)*(1-Math.exp(-dt
   shk=Math.max(0,shk-dt*1.8);flash=Math.max(0,flash-dt*2.5);
   if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').style.opacity=0}
   if(run&&!demo){P.odo+=P.v*dt;const mi=P.odo/1609;if(Math.floor(mi/10)>lastTen){lastTen=Math.floor(mi/10);say(lastTen*10+' miglia!',1.6)}if(mi>best)best=mi}
-  if(ISL){const [g,d,v,f]=zoneW(P.x,P.z);scene.fog.density=.0022*(1-.5*v);M.shoulder.color.copy(SHZ[0]).lerp(SHZ[1],v);dust.material.color.setRGB(DUSTZ[0].r*g+DUSTZ[1].r*d+DUSTZ[2].r*v+DUSTZ[3].r*f,DUSTZ[0].g*g+DUSTZ[1].g*d+DUSTZ[2].g*v+DUSTZ[3].g*f,DUSTZ[0].b*g+DUSTZ[1].b*d+DUSTZ[2].b*v+DUSTZ[3].b*f)}
+  if(ISL){const [g,d,v,f]=zoneW(P.x,P.z);scene.fog.density=(CITY?.0012:.0022)*(1-.5*v);M.shoulder.color.copy(SHZ[0]).lerp(SHZ[1],v);dust.material.color.setRGB(DUSTZ[0].r*g+DUSTZ[1].r*d+DUSTZ[2].r*v+DUSTZ[3].r*f,DUSTZ[0].g*g+DUSTZ[1].g*d+DUSTZ[2].g*v+DUSTZ[3].g*f,DUSTZ[0].b*g+DUSTZ[1].b*d+DUSTZ[2].b*v+DUSTZ[3].b*f)}
   updChunks(P.s);updSites(P.s,true);{road(P.s+300,tmpF);const dx=tmpF.x-P.x,dz=tmpF.z-P.z,dl=Math.hypot(dx,dz)||1;updTiles(P.x,P.z,tiles.size<tWant.length?5:2,dx/dl,dz/dl)}
 }
 
@@ -1812,6 +1935,7 @@ function updSmoke(dt){sLive=false;
 /* ---------- colours: authored in sRGB, rendered in linear space ---------- */
 const linDone=new WeakSet();
 function linMat(m){if(!m||linDone.has(m))return;linDone.add(m);for(const k of ['color','emissive'])if(m[k]&&m[k].isColor&&!(m.vertexColors&&k==='color'))m[k].convertSRGBToLinear();if(m.map)m.map.encoding=THREE.sRGBEncoding;m.needsUpdate=true}
+if(CITY){const C=cityMats();for(const m of [...C.fac,...C.sky,C.neon,C.conc,C.head,C.board,C.grass,C.pave,C.lot,C.leaf,C.trunk,C.lines])linMat(m)}
 function linAll(){scene.traverse(o=>{if(o.material)[].concat(o.material).forEach(linMat);if(o.isLight&&!linDone.has(o)){linDone.add(o);o.color.convertSRGBToLinear();if(o.groundColor)o.groundColor.convertSRGBToLinear()}})}
 ensure(1200);updSites(P.s,false);updTiles(P.x,P.z,1e9);
 linAll();
@@ -1933,12 +2057,12 @@ function snowUpdate(dt,cx,cy,cz){
 }
 
 /* ---------- the sun goes down while you drive ---------- */
-const DUSK_T=ISL?(NEVE?600:480):960; // seconds of driving from golden hour to dusk: the desert sunset lasts longerlet duskT=0;
+const DUSK_T=ISL?(NEVE||CITY?600:480):960; // seconds of driving from golden hour to dusk: the desert sunset lasts longerlet duskT=0;
 const lin=h=>new THREE.Color(h).convertSRGBToLinear();
 let NGL=1;const NMOON=new THREE.Color(.22,.27,.45);const NH1=SKC.H1.clone(),NH1N=new THREE.Vector3(.09,.1,.2);
-const DK={fog0:FOGC.clone(),fog1:NEVE?new THREE.Color(.13,.12,.22):ISL?new THREE.Color(.8,.6,.72):new THREE.Color(.5,.25,.19),sun0:sunL.color.clone(),sun1:lin(NEVE?'#ff7a5a':ISL?'#ff6a60':'#ff6a3a'),
-  hs0:hemiL.color.clone(),hs1:lin(NEVE?'#34407a':ISL?'#6d6a9c':'#7c5a86'),hg0:hemiL.groundColor.clone(),hg1:lin(NEVE?'#1c2230':ISL?'#4a3a30':'#5c3426'),gm:ground.material,
-  deep0:lin(NEVE?'#9ab2c6':'#06384f'),deep1:lin(NEVE?'#0c1424':'#06141f'),shal0:lin('#3fb7ad'),shal1:lin('#1d4f5a')};
+const DK={fog0:FOGC.clone(),fog1:CITY?new THREE.Color(.16,.09,.2):NEVE?new THREE.Color(.13,.12,.22):ISL?new THREE.Color(.8,.6,.72):new THREE.Color(.5,.25,.19),sun0:sunL.color.clone(),sun1:lin(CITY?'#ff6a48':NEVE?'#ff7a5a':ISL?'#ff6a60':'#ff6a3a'),
+  hs0:hemiL.color.clone(),hs1:lin(CITY?'#3a3070':NEVE?'#34407a':ISL?'#6d6a9c':'#7c5a86'),hg0:hemiL.groundColor.clone(),hg1:lin(CITY?'#1a1420':NEVE?'#1c2230':ISL?'#4a3a30':'#5c3426'),gm:ground.material,
+  deep0:lin(CITY?'#1c3a52':NEVE?'#9ab2c6':'#06384f'),deep1:lin(CITY?'#04060e':NEVE?'#0c1424':'#06141f'),shal0:lin('#3fb7ad'),shal1:lin('#1d4f5a')};
 const CNY={hs:new THREE.Color('#8a1c0c').convertSRGBToLinear(),hg:new THREE.Color('#1a0402').convertSRGBToLinear(),fog:new THREE.Color('#5a1408').convertSRGBToLinear()};
 function setDusk(u){
   const e=u*u*(3-2*u);
@@ -1962,6 +2086,7 @@ function setDusk(u){
   {const lk=Math.max(Math.min(1,Math.max(0,(e-.5)/.35)),Math.min(1,cin*1.5));headL.intensity=24*lk;for(const h of heads)h.material.opacity=.95*lk}
   if(seaMat){const U=seaMat.uniforms;U.sun.value.copy(SUNDIR);U.hor.value.copy(SKC.H0).lerp(SKC.H1,e);U.zen.value.copy(SKC.Z0).lerp(SKC.Z1,e);U.deep.value.copy(DK.deep0).lerp(DK.deep1,e);if(U.shal)U.shal.value.copy(DK.shal0).lerp(DK.shal1,e);U.sc.value.copy(sunL.color);U.glint.value=(1-.5*e)*(NEVE?NGL:1)}
   glowU.value=.45+2.4*cin;beamMat.opacity=.1+.5*cin;
+  if(CITY&&CM_){const C=CM_,lt=ss((e-.15)/.55);for(const m of C.fac)m.emissiveIntensity=.25+1.5*e;for(const m of C.sky)m.emissiveIntensity=.2+1.9*e;C.neon.color.setScalar(.45+.75*e);C.edge.forEach((m,i)=>m.color.set(['#ff4fb8','#3ce8ff','#a46bff'][i]).multiplyScalar(.35+.9*e));C.gl.opacity=.95*lt;C.pool.opacity=.5*lt;C.st.opacity=.95*ss((e-.2)/.5)}
   if(NEVE){AUR.k.value=.72*ss((e-.33)/.45);stars.material.opacity=ss((e-.42)/.4);snow.material.color.setScalar(1-.55*e);seaMat.uniforms.au.value.setRGB(.05,.4,.18).multiplyScalar(AUR.k.value)}
 }
 let duskE=0;
