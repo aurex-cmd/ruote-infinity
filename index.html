@@ -55,6 +55,10 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #msg{position:fixed;top:30%;left:0;right:0;text-align:center;font:700 clamp(30px,6vw,52px) Sora,system-ui,sans-serif;text-shadow:0 6px 24px rgba(60,20,60,.5);opacity:0;transition:opacity .25s;pointer-events:none}
 #fl{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
 .hidden{display:none!important}
+#cf{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(20,8,24,.45);pointer-events:auto}
+#cf .box{background:rgba(40,24,52,.82);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.25);border-radius:22px;padding:22px 24px 20px;max-width:300px;margin:0 18px;text-align:center}
+#cf h2{margin:0 0 6px;font-size:20px}#cf p{margin:0 0 18px;font-size:14px;opacity:.85}
+#cf .row{display:flex;gap:10px;justify-content:center}#cf button{min-height:46px;padding:0 18px;white-space:nowrap;border-radius:23px;font-size:15px}#cf #cfY{background:#d3202a;border-color:#d3202a}
 @media (prefers-reduced-motion:reduce){#msg{transition:none}}
 </style>
 </head>
@@ -68,9 +72,10 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     <div class="od"><b id="mi">0.0</b><span class="lab">miglia</span></div>
     <div class="od"><b id="best">0.0</b><span class="lab">record</span></div>
   </div>
-  <div class="tb"><button id="snd" aria-label="Attiva o disattiva l'audio">Audio sì</button><button id="rad" aria-label="Accendi o spegni la radio">Radio sì</button><button id="pz" aria-label="Pausa">II</button></div>
+  <div class="tb"><button id="mn" aria-label="Ferma la corsa e torna al menu">Menu</button><button id="snd" aria-label="Attiva o disattiva l'audio">Audio sì</button><button id="rad" aria-label="Accendi o spegni la radio">Radio sì</button><button id="pz" aria-label="Pausa">II</button></div>
 </div>
 
+<div id="cf" class="hidden" role="dialog" aria-modal="true" aria-labelledby="cfT"><div class="box"><h2 id="cfT">Tornare al menu?</h2><p>La corsa finisce qui. Il record resta salvato.</p><div class="row"><button id="cfN">Continua</button><button id="cfY">Torna al menu</button></div></div></div>
 <button id="fly" class="hidden" aria-label="Vola o atterra">VOLA</button>
 <div class="touch hidden" id="touch">
   <button id="tl" aria-label="Sinistra">◀</button>
@@ -90,8 +95,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
       <label class="dd"><span>Auto</span><select id="carSel"><option value="corvette">Corvette</option><option value="jeep">Jeep</option><option value="stelvio">Stelvio</option><option value="lambo">Lambo nera</option><option value="lambog">Lambo gialla</option><option value="panda">Panda</option><option value="ape">Ape</option><option value="delorean">DeLorean</option><option value="tank">Carro armato</option><option value="camel">Biplano</option><option value="baron">Barone Rosso</option><option value="santa">Slitta di Babbo Natale</option><option value="police">Polizia '73</option></select></label>
     </div>
     <button id="go">Parti</button>
-    <p class="keys" id="keysHint">← → sterza · ↓ frena · freno + sterzo: derapata</p>
-    <p class="keys" style="opacity:.6;font-size:11px;max-width:none">Musica: "Bama Country", "Island Meet and Greet", "Echoes of Time" e "Neon Laser Horizon", Kevin MacLeod (incompetech.com) · Auto: "Chevrolet Corvette Stingray", JUST GAME (Sketchfab), CC BY 4.0 · "2015 Jeep Renegade", ActsOfDoge (Sketchfab), Sketchfab Standard · "2017 Alfa Romeo Stelvio Quadrifoglio", tonielpro520 e "Lamborghini Aventador", Arion Digital e "Piaggio Ape 50", hakonbraga (Sketchfab), CC BY 4.0 · "FIAT Panda 4x4", Duhyeen (Sketchfab), Sketchfab Standard · "1985 DeLorean DMC-12 Time Machine BTTF", Ddiaz Design (Sketchfab), CC BY-NC-SA 4.0 · "Abrams M1A1 [Free]", DerpDude (Sketchfab), CC BY 4.0 · "Sopwith Camel", bradacvojtech e "The Red Baron", DFS studio (Sketchfab), CC BY 4.0 · "Santa Claus", MATB e "Santa Reindeer", Brian Trepanier (Sketchfab), CC BY 4.0 · "Chapman '73 Cop cruiser", Daniel Zhabotinsky (Sketchfab), CC BY 4.0</p>
+    <p class="keys" id="keysHint">← → sterza · ↓ frena · freno + sterzo: derapata · Q: menu</p>
+    <p class="keys" style="opacity:.5;font-size:8.5px;line-height:1.35;max-width:none">Musica: "Bama Country", "Island Meet and Greet", "Echoes of Time" e "Neon Laser Horizon", Kevin MacLeod (incompetech.com) · Auto: "Chevrolet Corvette Stingray", JUST GAME (Sketchfab), CC BY 4.0 · "2015 Jeep Renegade", ActsOfDoge (Sketchfab), Sketchfab Standard · "2017 Alfa Romeo Stelvio Quadrifoglio", tonielpro520 e "Lamborghini Aventador", Arion Digital e "Piaggio Ape 50", hakonbraga (Sketchfab), CC BY 4.0 · "FIAT Panda 4x4", Duhyeen (Sketchfab), Sketchfab Standard · "1985 DeLorean DMC-12 Time Machine BTTF", Ddiaz Design (Sketchfab), CC BY-NC-SA 4.0 · "Abrams M1A1 [Free]", DerpDude (Sketchfab), CC BY 4.0 · "Sopwith Camel", bradacvojtech e "The Red Baron", DFS studio (Sketchfab), CC BY 4.0 · "Santa Claus", MATB e "Santa Reindeer", Brian Trepanier (Sketchfab), CC BY 4.0 · "Chapman '73 Cop cruiser", Daniel Zhabotinsky (Sketchfab), CC BY 4.0</p>
   </div>
 </div>
 
@@ -2129,13 +2134,21 @@ function frame(now){
   if(!paused)update(dt);
   draw(paused?0:dt);
   if(run&&!paused){duskT=Math.min(DUSK_T,duskT+dt);setDusk(duskT/DUSK_T)}
-  if(run){hud();audioTick(Math.min(1.3,P.v/VMAX));saveT+=dt;if(saveT>3){saveT=0;saveBest()}}
+  if(run){hud();audioTick(Math.min(1.3,P.v/VMAX));saveT+=dt;if(saveT>3){saveT=0;saveBest()}}else audioTick(0);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 
 /* ---------- input ---------- */
 function setPause(p){if(!run)return;paused=p;$('pz').textContent=p?'▶':'II';if(p){say('Pausa',1e9);saveBest()}else{$('msg').style.opacity=0;msgT=0}}
+// back to the start screen without leaving the page: the run ends (the record is kept), the car goes back to driving itself
+let cfWas=false;
+function askMenu(){if(!run||!$('cf').classList.contains('hidden'))return;cfWas=paused;setPause(true);$('msg').style.opacity=0;$('cf').classList.remove('hidden');$('cfN').focus()}
+function closeAsk(yes){if($('cf').classList.contains('hidden'))return;$('cf').classList.add('hidden');if(yes)toMenu();else if(!cfWas)setPause(false)}
+function toMenu(){if(!run)return;saveBest();run=false;demo=true;paused=false;$('pz').textContent='II';
+  FLY.on=false;POL.on=false;$('fly').classList.remove('on');$('fly').textContent=POLICE?'SIRENA':PLANE?'DECOLLA':'VOLA';
+  keys.l=keys.r=keys.b=false;for(const id of ['tl','tr','tb'])$(id).classList.remove('on');$('msg').style.opacity=0;msgT=0;
+  $('hud').classList.add('hidden');$('touch').classList.add('hidden');$('fly').classList.add('hidden');$('start').classList.remove('hidden');$('mn').blur()}
 function setMute(m){muted=m;$('snd').textContent=m?'Audio no':'Audio sì'}
 function start(){
   audioInit();if(AC&&AC.state==='suspended')AC.resume();
@@ -2147,11 +2160,15 @@ $('go').addEventListener('click',start);
 $('snd').addEventListener('click',()=>{audioInit();setMute(!muted)});
 $('rad').addEventListener('click',()=>{audioInit();const o=Radio.toggle();$('rad').textContent=o?'Radio sì':'Radio no'});
 $('pz').addEventListener('click',()=>setPause(!paused));
+$('mn').addEventListener('click',()=>{$('mn').blur();askMenu()});
+$('cfY').addEventListener('click',()=>closeAsk(true));$('cfN').addEventListener('click',()=>closeAsk(false));
 const KM={ArrowLeft:'l',a:'l',A:'l',ArrowRight:'r',d:'r',D:'r',ArrowDown:'b',s:'b',S:'b',' ':'b'};
 addEventListener('keydown',e=>{
+  if(!$('cf').classList.contains('hidden')){if(e.key==='Escape'){e.preventDefault();closeAsk(false)}else if(e.key==='Enter'&&document.activeElement!==$('cfN')&&document.activeElement!==$('cfY')){e.preventDefault();closeAsk(true)}return}
   if(KM[e.key]){keys[KM[e.key]]=true;e.preventDefault()}
   else if(e.key==='p'||e.key==='P'||e.key==='Escape')setPause(!paused);
   else if(e.key==='m'||e.key==='M')setMute(!muted);
+  else if((e.key==='q'||e.key==='Q')&&run)askMenu();
   else if(e.key==='r'||e.key==='R')$('rad').click();
   else if((e.key==='f'||e.key==='F'||e.key==='v'||e.key==='V')&&run&&CANFLY)setFly(!FLY.on);
   else if((e.key==='f'||e.key==='F'||e.key==='l'||e.key==='L')&&run&&POLICE)setSiren(!POL.on);
