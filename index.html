@@ -311,7 +311,7 @@ function snowMt(seed,n){
 if(NEVE){// two rings: a nearer one and, between its gaps, a farther line of bigger peaks (the far shore of the lake)
   for(let k=0;k<14;k++){const m=snowMt(k*4.3+2,124),a=k/14*Math.PI*2+hash(k+3)*.3,dist=1900+hash(k+40)*700;m.position.x=Math.cos(a)*dist;m.position.z=Math.sin(a)*dist;mts.add(m)}
   for(let k=0;k<12;k++){const m=snowMt(k*6.1+50,108),a=(k+.5)/12*Math.PI*2+hash(k+13)*.25,dist=2900+hash(k+60)*500;m.scale.set(1.25,1.35,1.25);m.position.x=Math.cos(a)*dist;m.position.z=Math.sin(a)*dist;m.position.y-=20;mts.add(m)}}
-else if(CITY){}if(ISL)for(let k=0;k<13;k++){const m=isle(k*4.3+2),a=k/13*Math.PI*2+hash(k+3)*.35,dist=1700+hash(k+40)*900;m.position.x=Math.cos(a)*dist;m.position.z=Math.sin(a)*dist;mts.add(m)}
+else if(CITY){}else if(ISL)for(let k=0;k<13;k++){const m=isle(k*4.3+2),a=k/13*Math.PI*2+hash(k+3)*.35,dist=1700+hash(k+40)*900;m.position.x=Math.cos(a)*dist;m.position.z=Math.sin(a)*dist;mts.add(m)}
 else for(let k=0;k<16;k++){const ty=hash(k+70)<.45?0:1,m=mesa(k*3.7+1,ty),a=k/16*Math.PI*2+hash(k)*.3,dist=1500+hash(k+40)*800;m.position.x=Math.cos(a)*dist;m.position.z=Math.sin(a)*dist;mts.add(m);
   if(hash(k+90)<.5){const sp=mesa(k*5.1+2,2),o=a+(hash(k+91)-.5)*.14,dd=dist+(hash(k+92)-.5)*300;sp.position.set(Math.cos(o)*dd,-25,Math.sin(o)*dd);mts.add(sp)}}
 scene.add(mts);
