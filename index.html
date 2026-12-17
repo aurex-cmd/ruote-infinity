@@ -1730,7 +1730,7 @@ function draw(dt){
   // sleigh: the reindeer gallop (each with its own beat, faster with speed); in the air a trail of golden sparkles
   if(FLY.deer){const e=FLY.k*FLY.k*(3-2*FLY.k),am=Math.min(1,P.v/6)*(1-.4*e);
     // on the road the beat follows the speed (up to a gallop); in the air it slows to a calm, floating stride
-    FLY.gal+=dt*((2+Math.min(P.v,40)*.12)*(1-e)+2.6*e);
+    FLY.gal+=dt*((2.4+Math.min(P.v,40)*.14)*(1-e)+4.2*e);
     for(const g of FLY.deer){const a=FLY.gal+g.userData.ph;g.position.y=Math.abs(Math.sin(a))*.12*am;g.rotation.z=Math.sin(a)*.06*am}}
   if(SLEIGH)sparkTick(dt);
   if(CAR==='delorean'){const e=FLY.k*FLY.k*(3-2*FLY.k);
