@@ -60,4 +60,7 @@ su computer le frecce.
 - "Santa Reindeer" di Brian Trepanier, da Sketchfab, licenza Creative Commons Attribution 4.0 —
   semplificata (da 611 mila a 22 mila triangoli) e convertita in glTF (`models/reindeer.json`).
   Originale: https://sketchfab.com/3d-models/santa-reindeer-9390ef7065484d0099cc957bb07aabff
+- "The Red Baron" di DFS studio, da Sketchfab, licenza Creative Commons Attribution 4.0 — il triplano Fokker Dr.I,
+  tenuto come modello fisso (il file scaricato era incompleto), elica separata, convertito in glTF (`models/baron.json`).
+  Originale: https://sketchfab.com/3d-models/the-red-baron-de29b67d3f58437eb01c965f642cf873
 - Three.js (licenza MIT), caricato da cdnjs.

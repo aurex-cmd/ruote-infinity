@@ -87,11 +87,11 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     <p id="sub">Una strada senza fine nel deserto, al tramonto.<br>Guida quanto vuoi.</p>
     <div id="pick">
       <label class="dd"><span>Paesaggio</span><select id="scnSel"><option value="deserto">Deserto</option><option value="isola">Isola</option><option value="neve">Neve</option></select></label>
-      <label class="dd"><span>Auto</span><select id="carSel"><option value="corvette">Corvette</option><option value="jeep">Jeep</option><option value="stelvio">Stelvio</option><option value="lambo">Lambo nera</option><option value="lambog">Lambo gialla</option><option value="panda">Panda</option><option value="ape">Ape</option><option value="delorean">DeLorean</option><option value="tank">Carro armato</option><option value="camel">Biplano</option><option value="santa">Slitta di Babbo Natale</option></select></label>
+      <label class="dd"><span>Auto</span><select id="carSel"><option value="corvette">Corvette</option><option value="jeep">Jeep</option><option value="stelvio">Stelvio</option><option value="lambo">Lambo nera</option><option value="lambog">Lambo gialla</option><option value="panda">Panda</option><option value="ape">Ape</option><option value="delorean">DeLorean</option><option value="tank">Carro armato</option><option value="camel">Biplano</option><option value="baron">Barone Rosso</option><option value="santa">Slitta di Babbo Natale</option></select></label>
     </div>
     <button id="go">Parti</button>
     <p class="keys" id="keysHint">← → sterza · ↓ frena · freno + sterzo: derapata</p>
-    <p class="keys" style="opacity:.6;font-size:11px;max-width:none">Musica: "Bama Country", "Island Meet and Greet" e "Echoes of Time", Kevin MacLeod (incompetech.com) · Auto: "Chevrolet Corvette Stingray", JUST GAME (Sketchfab), CC BY 4.0 · "2015 Jeep Renegade", ActsOfDoge (Sketchfab), Sketchfab Standard · "2017 Alfa Romeo Stelvio Quadrifoglio", tonielpro520 e "Lamborghini Aventador", Arion Digital e "Piaggio Ape 50", hakonbraga (Sketchfab), CC BY 4.0 · "FIAT Panda 4x4", Duhyeen (Sketchfab), Sketchfab Standard · "1985 DeLorean DMC-12 Time Machine BTTF", Ddiaz Design (Sketchfab), CC BY-NC-SA 4.0 · "Abrams M1A1 [Free]", DerpDude (Sketchfab), CC BY 4.0 · "Sopwith Camel", bradacvojtech (Sketchfab), CC BY 4.0 · "Santa Claus", MATB e "Santa Reindeer", Brian Trepanier (Sketchfab), CC BY 4.0</p>
+    <p class="keys" style="opacity:.6;font-size:11px;max-width:none">Musica: "Bama Country", "Island Meet and Greet" e "Echoes of Time", Kevin MacLeod (incompetech.com) · Auto: "Chevrolet Corvette Stingray", JUST GAME (Sketchfab), CC BY 4.0 · "2015 Jeep Renegade", ActsOfDoge (Sketchfab), Sketchfab Standard · "2017 Alfa Romeo Stelvio Quadrifoglio", tonielpro520 e "Lamborghini Aventador", Arion Digital e "Piaggio Ape 50", hakonbraga (Sketchfab), CC BY 4.0 · "FIAT Panda 4x4", Duhyeen (Sketchfab), Sketchfab Standard · "1985 DeLorean DMC-12 Time Machine BTTF", Ddiaz Design (Sketchfab), CC BY-NC-SA 4.0 · "Abrams M1A1 [Free]", DerpDude (Sketchfab), CC BY 4.0 · "Sopwith Camel", bradacvojtech e "The Red Baron", DFS studio (Sketchfab), CC BY 4.0 · "Santa Claus", MATB e "Santa Reindeer", Brian Trepanier (Sketchfab), CC BY 4.0</p>
   </div>
 </div>
 
@@ -111,8 +111,8 @@ const NEVE=SCN==='neve',ISL=SCN==='isola'||NEVE,SEA_Y=-1.4;
 $('scnSel').value=SCN;
 $('scnSel').addEventListener('change',e=>{const v=e.target.value;if(v===SCN)return;try{localStorage.setItem('route-infinita-scn',v)}catch(_){}location.hash='#'+v+','+CAR;location.reload()});
 // car: the red Corvette, or a black Jeep Renegade as the alternative; also chosen on the start screen and remembered
-const CARS=['corvette','jeep','stelvio','lambo','lambog','panda','ape','delorean','tank','camel','santa'];
-const CAR=(()=>{for(const h of HT)if(CARS.includes(h))return h;try{const c=localStorage.getItem('route-infinita-car');return CARS.includes(c)?c:'corvette'}catch(e){return 'corvette'}})(),JEEP=CAR==='jeep',TALL=JEEP||CAR==='stelvio'||CAR==='panda'||CAR==='ape'||CAR==='tank',PLANE=CAR==='camel',SLEIGH=CAR==='santa',BIG=CAR==='tank'||PLANE||SLEIGH,CANFLY=CAR==='delorean'||PLANE||SLEIGH;
+const CARS=['corvette','jeep','stelvio','lambo','lambog','panda','ape','delorean','tank','camel','baron','santa'];
+const CAR=(()=>{for(const h of HT)if(CARS.includes(h))return h;try{const c=localStorage.getItem('route-infinita-car');return CARS.includes(c)?c:'corvette'}catch(e){return 'corvette'}})(),JEEP=CAR==='jeep',TALL=JEEP||CAR==='stelvio'||CAR==='panda'||CAR==='ape'||CAR==='tank',PLANE=CAR==='camel'||CAR==='baron',SLEIGH=CAR==='santa',BIG=CAR==='tank'||PLANE||SLEIGH,CANFLY=CAR==='delorean'||PLANE||SLEIGH;
 $('carSel').value=CAR;
 $('carSel').addEventListener('change',e=>{const v=e.target.value;if(v===CAR)return;try{localStorage.setItem('route-infinita-car',v)}catch(_){}location.hash='#'+SCN+','+v;location.reload()});
 if(ISL)$('sub').innerHTML='Una strada senza fine lungo il mare, al tramonto.<br>Guida quanto vuoi.';
@@ -126,7 +126,7 @@ const noise=x=>{const i=Math.floor(x),t=x-i,s=t*t*(3-2*t),a=hash(i);return a+(ha
 // top speed per car in m/s (90 m/s = 200 mph): Jeep 170 mph, Lamborghini 250 mph, Ape 150 mph, biplane 120 mph, the others 200 mph
 const SCL_D=100,ROT_D=Math.PI,ROT_T=0;
 // VM: the top speed right now. The DeLorean and the biplane in the air go up to 350 mph (156.5 m/s)
-const VMAX={jeep:76,tank:76,lambo:111.8,lambog:111.8,ape:67,camel:54,santa:80}[CAR]||90,VFLY=CANFLY?156.5:VMAX;let VM=VMAX;
+const VMAX={jeep:76,tank:76,lambo:111.8,lambog:111.8,ape:67,camel:54,baron:54,santa:80}[CAR]||90,VFLY=CANFLY?156.5:VMAX;let VM=VMAX;
 // top speed on sand: 80 mph, the Lamborghini 120 mph
 const VOFF=CAR==='lambo'||CAR==='lambog'?53.6:35.8;
 const STEP=4,CHUNK=50,CLEN=STEP*CHUNK,HALF=7.6,LANE=1.8;
@@ -1262,7 +1262,7 @@ const player=makeCar();scene.add(player.root);
 // headlights: a real spot light on the road ahead plus two glows, switched on as the sun goes down (and inside the canyons)
 const headL=new THREE.SpotLight('#ffe2b5',0,80,.5,.8,1.4);headL.position.set(0,.75,-2.3);headL.target.position.set(0,0,-26);player.root.add(headL,headL.target);
 // head- and tail-light places for the cars that are not the Corvette: [head x, head y, head z, tail x, tail y]
-const LGT={jeep:[.65,.98,-2.3,.7,1.02],stelvio:[.7,.86,-2.36,.7,1.05],lambo:[.72,.62,-2.45,.72,.78],lambog:[.72,.62,-2.45,.72,.78],panda:[.55,.72,-1.75,.58,.78],ape:[.1,.78,-1.22,.42,.5],delorean:[.62,.6,-2.12,.62,.72],tank:[1.25,1.45,-3.9,1.35,1.4],camel:[.35,1.5,-2.4,.2,1.3],santa:[.5,1,-2.3,.5,1]}[CAR];
+const LGT={jeep:[.65,.98,-2.3,.7,1.02],stelvio:[.7,.86,-2.36,.7,1.05],lambo:[.72,.62,-2.45,.72,.78],lambog:[.72,.62,-2.45,.72,.78],panda:[.55,.72,-1.75,.58,.78],ape:[.1,.78,-1.22,.42,.5],delorean:[.62,.6,-2.12,.62,.72],tank:[1.25,1.45,-3.9,1.35,1.4],camel:[.35,1.5,-2.4,.2,1.3],baron:[.3,1.2,-2.3,.2,1.2],santa:[.5,1,-2.3,.5,1]}[CAR];
 if(LGT)headL.position.set(0,LGT[1]-.03,LGT[2]-.05);
 const heads=[-.66,.66].map(x=>{const s=glowSprite();s.material.color.set('#fff0d2');s.material.opacity=0;if(LGT)s.position.set(Math.sign(x)*LGT[0],LGT[1],LGT[2]);else s.position.set(x/.66*.72,.66,-2.28);s.scale.set(.75,.45,1);player.root.add(s);return s});
 /* ---------- photoreal car: "Chevrolet Corvette Stingray" by JUST GAME (sketchfab.com), CC BY 4.0, repainted red ---------- */
@@ -1383,6 +1383,9 @@ let carPaint=null;
     // Santa's sleigh: "Santa Claus" by MATB (CC BY 4.0), Santa already sitting in the sleigh, front towards -x; four copies of
     // "Santa Reindeer" by Brian Trepanier (CC BY 4.0, simplified, facing +z) pull it in two pairs, added once the sleigh is in
     santa:{file:'santa',scale:1.6,rot:-Math.PI/2,none:true,deer:true},
+    // "The Red Baron" by DFS studio (CC BY 4.0): the Fokker Dr.I triplane. The file came cut short, so its skeleton and animation
+    // are gone and it is kept as a still model, the propeller (with the rotary engine) cut out into the node 'prop'; nose towards -z
+    baron:{file:'baron',scale:.085,rot:0,none:true,yoff:1.62,pax:[0,0,-1]},
     camel:{file:'camel',scale:.006,rot:-Math.PI/2,none:true,pax:[-.9533,.3018,0]},
     ape:{file:'ape',cyl:[[.155,.21,.875,.09,.235],[-.34,.21,-.685,.12,.235],[.655,.21,-.69,.12,.235]],off:-.155}}[CAR];
   function splitCyl(model,cyl){
@@ -1420,6 +1423,7 @@ let carPaint=null;
     else if(C.none){}
     else{wheels=splitQuad(model,C.spin);steers=splitQuad(model,C.steer)}
     if(C.off)model.position.x+=C.off;
+    if(C.yoff)model.position.y+=C.yoff;
     if(PLANE)model.traverse(o=>{if(o.name==='prop'&&!FLY.prop){FLY.prop=o;FLY.pax=new THREE.Vector3().fromArray(C.pax).normalize();FLY.pq=o.quaternion.clone()}});
     holder.rotation.y=C.rot!==undefined?C.rot:Math.PI;holder.add(model);
     model.traverse(o=>{
@@ -1430,6 +1434,7 @@ let carPaint=null;
         // DeLorean: the two big rear vents are black, as on the car in the film
         if(/Grille1ADetails/.test(m.name)){m.color.setRGB(.035,.035,.04);m.metalness=.35;m.roughness=.55}
         // Santa's sleigh: a deeper, more saturated red (less washed out by the sky's reflection)
+        if(CAR==='baron'&&m.name==='baron'){m.color.setRGB(.82,0,.008);m.roughness=.8;m.envMapIntensity=.3;m.emissive.setRGB(.07,0,.002)}
         if(CAR==='santa'&&m.name==='Material.002'){m.color.setRGB(.9,0,.006);m.roughness=.38;m.envMapIntensity=.3;m.emissive.setRGB(.09,0,.002)}
         if(m.name==='Lamborginhi_base_phong'){m.clearcoat=.3;m.clearcoatRoughness=.12;carPaint=m}
         if(/glass|gls_clear/i.test(m.name)){m.roughness=.05;m.envMapIntensity=1.5}
@@ -1726,7 +1731,7 @@ function draw(dt){
   // biplane: the propeller always turns, faster with speed
   if(FLY.prop){FLY.pa+=dt*(18+P.v*.9);FLY.prop.quaternion.setFromAxisAngle(FLY.pax,FLY.pa).multiply(FLY.pq)}
   // it sits tail-down on the road (a tail-dragger) and flies level once in the air
-  if(PLANE){const e=FLY.k*FLY.k*(3-2*FLY.k);player.body.rotation.x=-.26*e}
+  if(CAR==='camel'){const e=FLY.k*FLY.k*(3-2*FLY.k);player.body.rotation.x=-.26*e}
   // sleigh: the reindeer gallop (each with its own beat, faster with speed); in the air a trail of golden sparkles
   if(FLY.deer){const e=FLY.k*FLY.k*(3-2*FLY.k),am=Math.min(1,P.v/6)*(1-.4*e);
     // on the road the beat follows the speed (up to a gallop); in the air it slows to a calm, floating stride
