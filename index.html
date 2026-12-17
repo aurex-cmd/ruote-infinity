@@ -98,11 +98,11 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     <p id="sub">Una strada senza fine nel deserto, al tramonto.<br>Guida quanto vuoi.</p>
     <div id="pick">
       <label class="dd"><span>Paesaggio</span><select id="scnSel"><option value="deserto">Deserto</option><option value="isola">Isola</option><option value="neve">Neve</option><option value="citta">Città</option></select></label>
-      <label class="dd"><span>Auto</span><select id="carSel"><option value="corvette">Corvette</option><option value="jeep">Jeep</option><option value="stelvio">Stelvio</option><option value="lambo">Lambo nera</option><option value="lambog">Lambo gialla</option><option value="panda">Panda</option><option value="ape">Ape</option><option value="delorean">DeLorean</option><option value="tank">Carro armato</option><option value="camel">Biplano</option><option value="baron">Barone Rosso</option><option value="santa">Slitta di Babbo Natale</option><option value="police">Polizia '73</option></select></label>
+      <label class="dd"><span>Auto</span><select id="carSel"><option value="corvette">Corvette</option><option value="jeep">Jeep</option><option value="stelvio">Stelvio</option><option value="lambo">Lambo nera</option><option value="lambog">Lambo gialla</option><option value="panda">Panda</option><option value="ape">Ape</option><option value="delorean">DeLorean</option><option value="tank">Carro armato</option><option value="camel">Biplano</option><option value="baron">Barone Rosso</option><option value="santa">Slitta di Babbo Natale</option><option value="police">Polizia '73</option><option value="tumbler">Batmobile Tumbler</option></select></label>
     </div>
     <button id="go">Parti</button>
     <p class="keys" id="keysHint">← → sterza · ↓ frena · freno + sterzo: derapata · Q: menu</p>
-    <p class="keys" style="opacity:.5;font-size:8.5px;line-height:1.35;max-width:none">Musica: "Bama Country", "Island Meet and Greet" e "Neon Laser Horizon", Kevin MacLeod (incompetech.com) · "Valhalla", Alexander Nakarada (CreatorChords), CC BY 4.0 · Auto: "Chevrolet Corvette Stingray", JUST GAME (Sketchfab), CC BY 4.0 · "2015 Jeep Renegade", ActsOfDoge (Sketchfab), Sketchfab Standard · "2017 Alfa Romeo Stelvio Quadrifoglio", tonielpro520 e "Lamborghini Aventador", Arion Digital e "Piaggio Ape 50", hakonbraga (Sketchfab), CC BY 4.0 · "FIAT Panda 4x4", Duhyeen (Sketchfab), Sketchfab Standard · "1985 DeLorean DMC-12 Time Machine BTTF", Ddiaz Design (Sketchfab), CC BY-NC-SA 4.0 · "Abrams M1A1 [Free]", DerpDude (Sketchfab), CC BY 4.0 · "Sopwith Camel", bradacvojtech e "The Red Baron", DFS studio (Sketchfab), CC BY 4.0 · "Santa Claus", MATB e "Santa Reindeer", Brian Trepanier (Sketchfab), CC BY 4.0 · "Chapman '73 Cop cruiser", Daniel Zhabotinsky (Sketchfab), CC BY 4.0</p>
+    <p class="keys" style="opacity:.5;font-size:8.5px;line-height:1.35;max-width:none">Musica: "Bama Country", "Island Meet and Greet" e "Neon Laser Horizon", Kevin MacLeod (incompetech.com) · "Valhalla", Alexander Nakarada (CreatorChords), CC BY 4.0 · Auto: "Chevrolet Corvette Stingray", JUST GAME (Sketchfab), CC BY 4.0 · "2015 Jeep Renegade", ActsOfDoge (Sketchfab), Sketchfab Standard · "2017 Alfa Romeo Stelvio Quadrifoglio", tonielpro520 e "Lamborghini Aventador", Arion Digital e "Piaggio Ape 50", hakonbraga (Sketchfab), CC BY 4.0 · "FIAT Panda 4x4", Duhyeen (Sketchfab), Sketchfab Standard · "1985 DeLorean DMC-12 Time Machine BTTF", Ddiaz Design (Sketchfab), CC BY-NC-SA 4.0 · "Abrams M1A1 [Free]", DerpDude (Sketchfab), CC BY 4.0 · "Sopwith Camel", bradacvojtech e "The Red Baron", DFS studio (Sketchfab), CC BY 4.0 · "Santa Claus", MATB e "Santa Reindeer", Brian Trepanier (Sketchfab), CC BY 4.0 · "Chapman '73 Cop cruiser", Daniel Zhabotinsky (Sketchfab), CC BY 4.0 · "The Batman Begin Tumbler", XGLOL235 (Sketchfab), CC BY 4.0</p>
   </div>
 </div>
 
@@ -123,8 +123,8 @@ const CITY=SCN==='citta',NEVE=SCN==='neve',ISL=SCN==='isola'||NEVE||CITY,SEA_Y=C
 $('scnSel').value=SCN;
 $('scnSel').addEventListener('change',e=>{const v=e.target.value;if(v===SCN)return;try{localStorage.setItem('route-infinita-scn',v)}catch(_){}location.hash='#'+v+','+CAR;location.reload()});
 // car: the red Corvette, or a black Jeep Renegade as the alternative; also chosen on the start screen and remembered
-const CARS=['corvette','jeep','stelvio','lambo','lambog','panda','ape','delorean','tank','camel','baron','santa','police'];
-const CAR=(()=>{for(const h of HT)if(CARS.includes(h))return h;try{const c=localStorage.getItem('route-infinita-car');return CARS.includes(c)?c:'corvette'}catch(e){return 'corvette'}})(),JEEP=CAR==='jeep',TALL=JEEP||CAR==='stelvio'||CAR==='panda'||CAR==='ape'||CAR==='tank',PLANE=CAR==='camel'||CAR==='baron',SLEIGH=CAR==='santa',BIG=CAR==='tank'||PLANE||SLEIGH,CANFLY=CAR==='delorean'||PLANE||SLEIGH,POLICE=CAR==='police';
+const CARS=['corvette','jeep','stelvio','lambo','lambog','panda','ape','delorean','tank','camel','baron','santa','police','tumbler'];
+const CAR=(()=>{for(const h of HT)if(CARS.includes(h))return h;try{const c=localStorage.getItem('route-infinita-car');return CARS.includes(c)?c:'corvette'}catch(e){return 'corvette'}})(),JEEP=CAR==='jeep',TALL=JEEP||CAR==='stelvio'||CAR==='panda'||CAR==='ape'||CAR==='tank'||CAR==='tumbler',PLANE=CAR==='camel'||CAR==='baron',SLEIGH=CAR==='santa',BIG=CAR==='tank'||PLANE||SLEIGH,CANFLY=CAR==='delorean'||PLANE||SLEIGH,POLICE=CAR==='police';
 $('carSel').value=CAR;
 $('carSel').addEventListener('change',e=>{const v=e.target.value;if(v===CAR)return;try{localStorage.setItem('route-infinita-car',v)}catch(_){}location.hash='#'+SCN+','+v;location.reload()});
 if(ISL)$('sub').innerHTML='Una strada senza fine lungo il mare, al tramonto.<br>Guida quanto vuoi.';
@@ -1409,7 +1409,7 @@ const player=makeCar();scene.add(player.root);
 // headlights: a real spot light on the road ahead plus two glows, switched on as the sun goes down (and inside the canyons)
 const headL=new THREE.SpotLight('#ffe2b5',0,80,.5,.8,1.4);headL.position.set(0,.75,-2.3);headL.target.position.set(0,0,-26);player.root.add(headL,headL.target);
 // head- and tail-light places for the cars that are not the Corvette: [head x, head y, head z, tail x, tail y]
-const LGT={jeep:[.65,.98,-2.3,.7,1.02],stelvio:[.7,.86,-2.36,.7,1.05],lambo:[.72,.62,-2.45,.72,.78],lambog:[.72,.62,-2.45,.72,.78],panda:[.55,.72,-1.75,.58,.78],ape:[.1,.78,-1.22,.42,.5],delorean:[.62,.6,-2.12,.62,.72],tank:[1.25,1.45,-3.9,1.35,1.4],camel:[.35,1.5,-2.4,.2,1.3],baron:[.3,1.2,-2.3,.2,1.2],santa:[.5,1,-2.3,.5,1],police:[.66,.68,-2.55,.66,.62]}[CAR];
+const LGT={jeep:[.65,.98,-2.3,.7,1.02],stelvio:[.7,.86,-2.36,.7,1.05],lambo:[.72,.62,-2.45,.72,.78],lambog:[.72,.62,-2.45,.72,.78],panda:[.55,.72,-1.75,.58,.78],ape:[.1,.78,-1.22,.42,.5],delorean:[.62,.6,-2.12,.62,.72],tank:[1.25,1.45,-3.9,1.35,1.4],camel:[.35,1.5,-2.4,.2,1.3],baron:[.3,1.2,-2.3,.2,1.2],santa:[.5,1,-2.3,.5,1],police:[.66,.68,-2.55,.66,.62],tumbler:[.6,.9,-3,1.2,1.1]}[CAR];
 if(LGT)headL.position.set(0,LGT[1]-.03,LGT[2]-.05);
 const heads=[-.66,.66].map(x=>{const s=glowSprite();s.material.color.set('#fff0d2');s.material.opacity=0;if(LGT)s.position.set(Math.sign(x)*LGT[0],LGT[1],LGT[2]);else s.position.set(x/.66*.72,.66,-2.28);s.scale.set(.75,.45,1);player.root.add(s);return s});
 /* ---------- photoreal car: "Chevrolet Corvette Stingray" by JUST GAME (sketchfab.com), CC BY 4.0, repainted red ---------- */
@@ -1535,6 +1535,9 @@ let carPaint=null;
     baron:{file:'baron',scale:.085,rot:0,none:true,yoff:1.62,pax:[0,0,-1]},
     // police car: "Chapman '73 Cop cruiser - Low poly model" by Daniel Zhabotinsky (CC BY 4.0), front towards +x, real size; rear doors repainted white.
     // The light bar's glass is cut into a red half (driver's side) and a blue half that flash in turn
+    // "The Batman Begin Tumbler" by XGLOL235 (CC BY 4.0), centred along its length, front +z, ground y=0; a big machine,
+    // about 6.2 m long. The two rear tyres are one mesh: each wheel is cut out as a cylinder [x,y,z,half width,radius]
+    tumbler:{file:'tumbler',scale:.242,cyl:[[-1.355,.753,-2.343,.44,.78],[1.355,.753,-2.343,.44,.78],[-.831,.573,2.526,.38,.59],[.831,.573,2.526,.38,.59]]},
     police:{file:'police',rot:Math.PI/2,wheelRe:/^Chapman73_WheelStock_(FL|FR|RL|RR)$/,bar:true},
     camel:{file:'camel',scale:.006,rot:-Math.PI/2,none:true,pax:[-.9533,.3018,0]},
     ape:{file:'ape',cyl:[[.155,.21,.875,.09,.235],[-.34,.21,-.685,.12,.235],[.655,.21,-.69,.12,.235]],off:-.155}}[CAR];

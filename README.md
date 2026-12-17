@@ -68,4 +68,7 @@ su computer le frecce.
 - "Chapman '73 Cop cruiser - Low poly model" di Daniel Zhabotinsky, da Sketchfab, licenza Creative Commons Attribution 4.0 —
   l'auto della polizia, portiere posteriori ridipinte di bianco, lampeggianti separati, convertita in glTF (`models/police.json`).
   Originale: https://sketchfab.com/3d-models/chapman-73-cop-cruiser-low-poly-model-b71558486d024ecc8dc4abbb1263f022
+- "The Batman Begin Tumbler" di XGLOL235, da Sketchfab, licenza Creative Commons Attribution 4.0 — la Tumbler,
+  centrata e ingrandita (circa 6,2 m), ruote posteriori separate, convertita in glTF (`models/tumbler.json`).
+  Originale: https://sketchfab.com/3d-models/the-batman-begin-tumbler-83b64fe11adc43dba84a3f27aa0e7ec1
 - Three.js (licenza MIT), caricato da cdnjs.
