@@ -63,4 +63,7 @@ su computer le frecce.
 - "The Red Baron" di DFS studio, da Sketchfab, licenza Creative Commons Attribution 4.0 — il triplano Fokker Dr.I,
   tenuto come modello fisso (il file scaricato era incompleto), elica separata, convertito in glTF (`models/baron.json`).
   Originale: https://sketchfab.com/3d-models/the-red-baron-de29b67d3f58437eb01c965f642cf873
+- "Chapman '73 Cop cruiser - Low poly model" di Daniel Zhabotinsky, da Sketchfab, licenza Creative Commons Attribution 4.0 —
+  l'auto della polizia, portiere posteriori ridipinte di bianco, lampeggianti separati, convertita in glTF (`models/police.json`).
+  Originale: https://sketchfab.com/3d-models/chapman-73-cop-cruiser-low-poly-model-b71558486d024ecc8dc4abbb1263f022
 - Three.js (licenza MIT), caricato da cdnjs.

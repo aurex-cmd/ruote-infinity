@@ -87,11 +87,11 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     <p id="sub">Una strada senza fine nel deserto, al tramonto.<br>Guida quanto vuoi.</p>
     <div id="pick">
       <label class="dd"><span>Paesaggio</span><select id="scnSel"><option value="deserto">Deserto</option><option value="isola">Isola</option><option value="neve">Neve</option><option value="citta">Città</option></select></label>
-      <label class="dd"><span>Auto</span><select id="carSel"><option value="corvette">Corvette</option><option value="jeep">Jeep</option><option value="stelvio">Stelvio</option><option value="lambo">Lambo nera</option><option value="lambog">Lambo gialla</option><option value="panda">Panda</option><option value="ape">Ape</option><option value="delorean">DeLorean</option><option value="tank">Carro armato</option><option value="camel">Biplano</option><option value="baron">Barone Rosso</option><option value="santa">Slitta di Babbo Natale</option></select></label>
+      <label class="dd"><span>Auto</span><select id="carSel"><option value="corvette">Corvette</option><option value="jeep">Jeep</option><option value="stelvio">Stelvio</option><option value="lambo">Lambo nera</option><option value="lambog">Lambo gialla</option><option value="panda">Panda</option><option value="ape">Ape</option><option value="delorean">DeLorean</option><option value="tank">Carro armato</option><option value="camel">Biplano</option><option value="baron">Barone Rosso</option><option value="santa">Slitta di Babbo Natale</option><option value="police">Polizia '73</option></select></label>
     </div>
     <button id="go">Parti</button>
     <p class="keys" id="keysHint">← → sterza · ↓ frena · freno + sterzo: derapata</p>
-    <p class="keys" style="opacity:.6;font-size:11px;max-width:none">Musica: "Bama Country", "Island Meet and Greet", "Echoes of Time" e "Neon Laser Horizon", Kevin MacLeod (incompetech.com) · Auto: "Chevrolet Corvette Stingray", JUST GAME (Sketchfab), CC BY 4.0 · "2015 Jeep Renegade", ActsOfDoge (Sketchfab), Sketchfab Standard · "2017 Alfa Romeo Stelvio Quadrifoglio", tonielpro520 e "Lamborghini Aventador", Arion Digital e "Piaggio Ape 50", hakonbraga (Sketchfab), CC BY 4.0 · "FIAT Panda 4x4", Duhyeen (Sketchfab), Sketchfab Standard · "1985 DeLorean DMC-12 Time Machine BTTF", Ddiaz Design (Sketchfab), CC BY-NC-SA 4.0 · "Abrams M1A1 [Free]", DerpDude (Sketchfab), CC BY 4.0 · "Sopwith Camel", bradacvojtech e "The Red Baron", DFS studio (Sketchfab), CC BY 4.0 · "Santa Claus", MATB e "Santa Reindeer", Brian Trepanier (Sketchfab), CC BY 4.0</p>
+    <p class="keys" style="opacity:.6;font-size:11px;max-width:none">Musica: "Bama Country", "Island Meet and Greet", "Echoes of Time" e "Neon Laser Horizon", Kevin MacLeod (incompetech.com) · Auto: "Chevrolet Corvette Stingray", JUST GAME (Sketchfab), CC BY 4.0 · "2015 Jeep Renegade", ActsOfDoge (Sketchfab), Sketchfab Standard · "2017 Alfa Romeo Stelvio Quadrifoglio", tonielpro520 e "Lamborghini Aventador", Arion Digital e "Piaggio Ape 50", hakonbraga (Sketchfab), CC BY 4.0 · "FIAT Panda 4x4", Duhyeen (Sketchfab), Sketchfab Standard · "1985 DeLorean DMC-12 Time Machine BTTF", Ddiaz Design (Sketchfab), CC BY-NC-SA 4.0 · "Abrams M1A1 [Free]", DerpDude (Sketchfab), CC BY 4.0 · "Sopwith Camel", bradacvojtech e "The Red Baron", DFS studio (Sketchfab), CC BY 4.0 · "Santa Claus", MATB e "Santa Reindeer", Brian Trepanier (Sketchfab), CC BY 4.0 · "Chapman '73 Cop cruiser", Daniel Zhabotinsky (Sketchfab), CC BY 4.0</p>
   </div>
 </div>
 
@@ -112,11 +112,12 @@ const CITY=SCN==='citta',NEVE=SCN==='neve',ISL=SCN==='isola'||NEVE||CITY,SEA_Y=C
 $('scnSel').value=SCN;
 $('scnSel').addEventListener('change',e=>{const v=e.target.value;if(v===SCN)return;try{localStorage.setItem('route-infinita-scn',v)}catch(_){}location.hash='#'+v+','+CAR;location.reload()});
 // car: the red Corvette, or a black Jeep Renegade as the alternative; also chosen on the start screen and remembered
-const CARS=['corvette','jeep','stelvio','lambo','lambog','panda','ape','delorean','tank','camel','baron','santa'];
-const CAR=(()=>{for(const h of HT)if(CARS.includes(h))return h;try{const c=localStorage.getItem('route-infinita-car');return CARS.includes(c)?c:'corvette'}catch(e){return 'corvette'}})(),JEEP=CAR==='jeep',TALL=JEEP||CAR==='stelvio'||CAR==='panda'||CAR==='ape'||CAR==='tank',PLANE=CAR==='camel'||CAR==='baron',SLEIGH=CAR==='santa',BIG=CAR==='tank'||PLANE||SLEIGH,CANFLY=CAR==='delorean'||PLANE||SLEIGH;
+const CARS=['corvette','jeep','stelvio','lambo','lambog','panda','ape','delorean','tank','camel','baron','santa','police'];
+const CAR=(()=>{for(const h of HT)if(CARS.includes(h))return h;try{const c=localStorage.getItem('route-infinita-car');return CARS.includes(c)?c:'corvette'}catch(e){return 'corvette'}})(),JEEP=CAR==='jeep',TALL=JEEP||CAR==='stelvio'||CAR==='panda'||CAR==='ape'||CAR==='tank',PLANE=CAR==='camel'||CAR==='baron',SLEIGH=CAR==='santa',BIG=CAR==='tank'||PLANE||SLEIGH,CANFLY=CAR==='delorean'||PLANE||SLEIGH,POLICE=CAR==='police';
 $('carSel').value=CAR;
 $('carSel').addEventListener('change',e=>{const v=e.target.value;if(v===CAR)return;try{localStorage.setItem('route-infinita-car',v)}catch(_){}location.hash='#'+SCN+','+v;location.reload()});
 if(ISL)$('sub').innerHTML='Una strada senza fine lungo il mare, al tramonto.<br>Guida quanto vuoi.';
+if(POLICE){$('keysHint').textContent+=' · F: sirena e lampeggianti';$('fly').textContent='SIRENA';$('fly').setAttribute('aria-label','Sirena e lampeggianti')}
 if(CANFLY)$('keysHint').textContent+=PLANE?' · F: decolla / atterra':' · F: vola / atterra';if(PLANE)$('fly').textContent='DECOLLA';
 if(CITY)$('sub').innerHTML='Una superstrada senza fine sopra la città, verso la notte e le luci al neon.<br>Guida quanto vuoi.';
 if(NEVE)$('sub').innerHTML='Una strada senza fine nella neve, verso la notte e l\'aurora boreale.<br>Guida quanto vuoi.';
@@ -128,7 +129,7 @@ const noise=x=>{const i=Math.floor(x),t=x-i,s=t*t*(3-2*t),a=hash(i);return a+(ha
 // top speed per car in m/s (90 m/s = 200 mph): Jeep 170 mph, Lamborghini 250 mph, Ape 150 mph, biplane 120 mph, the others 200 mph
 const SCL_D=100,ROT_D=Math.PI,ROT_T=0;
 // VM: the top speed right now. The DeLorean and the biplane in the air go up to 350 mph (156.5 m/s)
-const VMAX={jeep:76,tank:76,lambo:111.8,lambog:111.8,ape:67,camel:54,baron:54,santa:80}[CAR]||90,VFLY=CANFLY?156.5:VMAX;let VM=VMAX;
+const VMAX={jeep:76,tank:76,lambo:111.8,lambog:111.8,ape:67,camel:54,baron:54,santa:80,police:98.3}[CAR]||90,VFLY=CANFLY?156.5:VMAX;let VM=VMAX;
 // top speed on sand: 80 mph, the Lamborghini 120 mph
 const VOFF=CAR==='lambo'||CAR==='lambog'?53.6:35.8;
 const STEP=4,CHUNK=50,CLEN=STEP*CHUNK,HALF=7.6,LANE=1.8;
@@ -1390,7 +1391,7 @@ const player=makeCar();scene.add(player.root);
 // headlights: a real spot light on the road ahead plus two glows, switched on as the sun goes down (and inside the canyons)
 const headL=new THREE.SpotLight('#ffe2b5',0,80,.5,.8,1.4);headL.position.set(0,.75,-2.3);headL.target.position.set(0,0,-26);player.root.add(headL,headL.target);
 // head- and tail-light places for the cars that are not the Corvette: [head x, head y, head z, tail x, tail y]
-const LGT={jeep:[.65,.98,-2.3,.7,1.02],stelvio:[.7,.86,-2.36,.7,1.05],lambo:[.72,.62,-2.45,.72,.78],lambog:[.72,.62,-2.45,.72,.78],panda:[.55,.72,-1.75,.58,.78],ape:[.1,.78,-1.22,.42,.5],delorean:[.62,.6,-2.12,.62,.72],tank:[1.25,1.45,-3.9,1.35,1.4],camel:[.35,1.5,-2.4,.2,1.3],baron:[.3,1.2,-2.3,.2,1.2],santa:[.5,1,-2.3,.5,1]}[CAR];
+const LGT={jeep:[.65,.98,-2.3,.7,1.02],stelvio:[.7,.86,-2.36,.7,1.05],lambo:[.72,.62,-2.45,.72,.78],lambog:[.72,.62,-2.45,.72,.78],panda:[.55,.72,-1.75,.58,.78],ape:[.1,.78,-1.22,.42,.5],delorean:[.62,.6,-2.12,.62,.72],tank:[1.25,1.45,-3.9,1.35,1.4],camel:[.35,1.5,-2.4,.2,1.3],baron:[.3,1.2,-2.3,.2,1.2],santa:[.5,1,-2.3,.5,1],police:[.66,.68,-2.55,.66,.62]}[CAR];
 if(LGT)headL.position.set(0,LGT[1]-.03,LGT[2]-.05);
 const heads=[-.66,.66].map(x=>{const s=glowSprite();s.material.color.set('#fff0d2');s.material.opacity=0;if(LGT)s.position.set(Math.sign(x)*LGT[0],LGT[1],LGT[2]);else s.position.set(x/.66*.72,.66,-2.28);s.scale.set(.75,.45,1);player.root.add(s);return s});
 /* ---------- photoreal car: "Chevrolet Corvette Stingray" by JUST GAME (sketchfab.com), CC BY 4.0, repainted red ---------- */
@@ -1514,6 +1515,9 @@ let carPaint=null;
     // "The Red Baron" by DFS studio (CC BY 4.0): the Fokker Dr.I triplane. The file came cut short, so its skeleton and animation
     // are gone and it is kept as a still model, the propeller (with the rotary engine) cut out into the node 'prop'; nose towards -z
     baron:{file:'baron',scale:.085,rot:0,none:true,yoff:1.62,pax:[0,0,-1]},
+    // police car: "Chapman '73 Cop cruiser - Low poly model" by Daniel Zhabotinsky (CC BY 4.0), front towards +x, real size; rear doors repainted white.
+    // The light bar's glass is cut into a red half (driver's side) and a blue half that flash in turn
+    police:{file:'police',rot:Math.PI/2,wheelRe:/^Chapman73_WheelStock_(FL|FR|RL|RR)$/,bar:true},
     camel:{file:'camel',scale:.006,rot:-Math.PI/2,none:true,pax:[-.9533,.3018,0]},
     ape:{file:'ape',cyl:[[.155,.21,.875,.09,.235],[-.34,.21,-.685,.12,.235],[.655,.21,-.69,.12,.235]],off:-.155}}[CAR];
   function splitCyl(model,cyl){
@@ -1553,6 +1557,14 @@ let carPaint=null;
     if(C.off)model.position.x+=C.off;
     if(C.yoff)model.position.y+=C.yoff;
     if(PLANE)model.traverse(o=>{if(o.name==='prop'&&!FLY.prop){FLY.prop=o;FLY.pax=new THREE.Vector3().fromArray(C.pax).normalize();FLY.pq=o.quaternion.clone()}});
+    if(C.bar){let lb=null;model.updateMatrixWorld(true);model.traverse(o=>{if(o.isMesh&&/^Chapman73_Lightbar_Glass/.test(o.name)&&!lb)lb=o});
+      if(lb){const geo=lb.geometry,pos=geo.attributes.position,idx=geo.index,M=lb.matrixWorld.clone(),v=new THREE.Vector3(),T=[[],[]];
+        const n=idx?idx.count:pos.count;for(let i=0;i<n;i+=3){let z=0;const ii=[0,1,2].map(k=>idx?idx.getX(i+k):i+k);for(const k of ii)z+=v.fromBufferAttribute(pos,k).applyMatrix4(M).z;T[z<0?0:1].push(...ii)}
+        POL.mats=['#ff1020','#1040ff'].map((c,q)=>{const m=new THREE.MeshBasicMaterial({color:c});m.userData.c=new THREE.Color(c);const g2=new THREE.BufferGeometry();for(const k in geo.attributes)g2.setAttribute(k,geo.attributes[k]);g2.setIndex(T[q]);
+          const me=new THREE.Mesh(g2,m);M.decompose(me.position,me.quaternion,me.scale);model.add(me);return m});lb.parent.remove(lb);
+        // halos over the two halves, and a wide soft wash around the car that tints the road at night
+        POL.sp=[-1,1].map(sz=>{const sp=glowSprite();sp.material.color.set(sz<0?'#ff2030':'#3060ff');sp.material.opacity=0;sp.material.depthTest=false;sp.renderOrder=3;sp.scale.set(1.5,1.5,1);sp.position.set(-.23,1.64,sz*.5);model.add(sp);return sp});
+        POL.wash=glowSprite();POL.wash.material.opacity=0;POL.wash.scale.set(9,4,1);POL.wash.position.set(0,1.2,0);model.add(POL.wash)}}
     holder.rotation.y=C.rot!==undefined?C.rot:Math.PI;holder.add(model);
     model.traverse(o=>{
       if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;
@@ -1614,6 +1626,15 @@ const P={s:30,s0:30,d:LANE,v:0,steer:0,yaw:0,x:0,z:0,h:0,y:0,pit:0,rol:0,vy:0,ai
 {const o=place(30,LANE,{});P.x=o.x;P.z=o.z;P.h=o.t}
 // DeLorean: it can fly. on = the wish, k = 0 on the road .. 1 in the air (it takes a couple of seconds either way)
 const FLY={on:false,k:0,H:PLANE?40:SLEIGH?32:26,glow:null,prop:null,pa:0,deer:null,gal:0,sp:null};
+// police car: the light bar and the siren go on and off together
+const POL={on:false,t:0,mats:null,sp:null,wash:null};
+function setSiren(v){if(!POLICE||demo)return;POL.on=v;$('fly').textContent=v?'SPEGNI':'SIRENA';$('fly').classList.toggle('on',v)}
+function polTick(dt){if(!POL.mats)return;POL.t+=dt;
+  // a quick double flash on each side in turn, twice a second
+  const ph=(POL.t*1.6)%1,fl=k=>{const q=(ph-k*.5+1)%1;return POL.on&&q<.5&&((q*8|0)%2===0)?1:0},a=[fl(0),fl(1)];
+  POL.mats.forEach((m,i)=>m.color.copy(m.userData.c).multiplyScalar(a[i]?1:.18));
+  POL.sp.forEach((s,i)=>{s.material.opacity=a[i]*(.75+.25*duskE)});
+  POL.wash.material.opacity=POL.on?(a[0]||a[1]?.1+.22*duskE:0):0;POL.wash.material.color.set(a[0]?'#ff2030':'#3060ff')}
 function setFly(v){if(!CANFLY||demo)return;FLY.on=v;$('fly').textContent=v?'ATTERRA':PLANE?'DECOLLA':'VOLA';$('fly').classList.toggle('on',v);say(v?(PLANE?'Rullaggio… decollo!':SLEIGH?'Oh oh oh! Si vola!':'Si vola!'):'Atterraggio',.9)}
 
 const COLS=['#ece8e1','#2d3036','#9aa1aa','#3a6ea5','#c9bfae','#5b6470'];
@@ -1634,7 +1655,7 @@ function resetTraffic(n){for(const c of traffic)scene.remove(c.m.root);traffic.l
 resetTraffic(0);
 
 /* ---------- audio ---------- */
-let AC=null,eng,filt,gain,PA=null,wind,wf,wg,sg=null,cwG=null,muted=false,unlockEl=null;
+let sirG=null,AC=null,eng,filt,gain,PA=null,wind,wf,wg,sg=null,cwG=null,muted=false,unlockEl=null;
 function silentWav(){ // 2 minutes of silence: keeps iPhone audio in "playback" mode (silent switch) without restarting every half second
   const rate=4000,n=rate*120,b=new ArrayBuffer(44+n),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
   w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
@@ -1664,6 +1685,11 @@ function audioInit(){
       const wh=AC.createGain();wh.gain.value=0;const wm=AC.createGain();wm.gain.value=.5;const wl=AC.createOscillator();wl.type='sine';const wd=AC.createGain();wd.gain.value=.5;
       wl.connect(wd);wd.connect(wm.gain);ns.connect(nf);nf.connect(wm);wm.connect(wh);wh.connect(AC.destination);ns.start();wl.start();PA={pl,wl,wh,nf}}
     gain.connect(AC.destination);
+    // siren: a wailing tone that sweeps up and down every few seconds (two detuned oscillators, a little rough, through a horn-like band)
+    if(POLICE){const s1=AC.createOscillator(),s2=AC.createOscillator();s1.type='sawtooth';s2.type='square';s1.frequency.value=s2.frequency.value=1000;s2.detune.value=8;
+      const lf=AC.createOscillator(),ld=AC.createGain();lf.type='triangle';lf.frequency.value=.24;ld.gain.value=420;lf.connect(ld);ld.connect(s1.frequency);ld.connect(s2.frequency);
+      const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=1300;bp.Q.value=.9;const mx=AC.createGain();mx.gain.value=.5;s1.connect(bp);s2.connect(mx);mx.connect(bp);
+      sirG=AC.createGain();sirG.gain.value=0;bp.connect(sirG);sirG.connect(AC.destination);s1.start();s2.start();lf.start()}
     // wind / tyre noise that grows with speed: audible even on small phone speakers
     const len=AC.sampleRate*2,nb=AC.createBuffer(1,len,AC.sampleRate),d=nb.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
     wind=AC.createBufferSource();wind.buffer=nb;wind.loop=true;wf=AC.createBiquadFilter();wf.type='bandpass';wf.frequency.value=600;wf.Q.value=.7;
@@ -1718,6 +1744,7 @@ function audioTick(vn){
     PA.nf.frequency.setTargetAtTime(260+vn*260,t,.1);PA.wh.gain.setTargetAtTime(on?(NEVE?.02:.035)*(.4+vn):0,t,.15)}
   wf.frequency.setTargetAtTime(500+vn*1500+(offroad?-200:0),t,.1);wg.gain.setTargetAtTime(on?(.01+vn*.07)*(offroad?1.5:1):0,t,.15);Radio.level(on?(NEVE?.85:.5):0);
   if(sg)sg.gain.setTargetAtTime(on?P.dr*P.dr*.9:0,t,.08);
+  if(sirG)sirG.gain.setTargetAtTime(on&&POL.on?(NEVE?.035:.06):0,t,.05);
   if(cwG)cwG.gain.setTargetAtTime(on?cin*.5:0,t,.4);
   Radio.interf(cin,on);
 }
@@ -1867,6 +1894,7 @@ function draw(dt){
     FLY.gal+=dt*((2.4+Math.min(P.v,40)*.14)*(1-e)+4.2*e);
     for(const g of FLY.deer){const a=FLY.gal+g.userData.ph;g.position.y=Math.abs(Math.sin(a))*.12*am;g.rotation.z=Math.sin(a)*.06*am}}
   if(SLEIGH)sparkTick(dt);
+  if(POLICE)polTick(dt);
   if(CAR==='delorean'){const e=FLY.k*FLY.k*(3-2*FLY.k);
     // the wheels fold flat under the car, and glow blue-white underneath like hover pads
     if(e>0&&!FLY.glow&&player.ws.length===4){FLY.glow=player.ws.map(w=>{const sp=glowSprite();sp.material.color.set('#9fdcff');sp.scale.set(1.1,1.1,1);sp.position.copy(w.p.position);sp.position.y-=.12;player.root.add(sp);return sp})}
@@ -2112,7 +2140,7 @@ function setMute(m){muted=m;$('snd').textContent=m?'Audio no':'Audio sì'}
 function start(){
   audioInit();if(AC&&AC.state==='suspended')AC.resume();
   demo=false;run=true;paused=false;P.v=0;P.steer=0;P.yaw=0;P.dr=0;P.slip=0;P.d=LANE;{const o=place(P.s,LANE,{});P.x=o.x;P.z=o.z;P.h=o.t}lastTen=0;P.s0=P.s;P.odo=0;resetTraffic(0);duskT=0;setDusk(0);
-  $('start').classList.add('hidden');$('hud').classList.remove('hidden');$('touch').classList.remove('hidden');if(CANFLY)$('fly').classList.remove('hidden');FLY.on=false;
+  $('start').classList.add('hidden');$('hud').classList.remove('hidden');$('touch').classList.remove('hidden');if(CANFLY||POLICE)$('fly').classList.remove('hidden');FLY.on=false;if(POLICE)setSiren(false);
   say('Via!',1);
 }
 $('go').addEventListener('click',start);
@@ -2126,9 +2154,10 @@ addEventListener('keydown',e=>{
   else if(e.key==='m'||e.key==='M')setMute(!muted);
   else if(e.key==='r'||e.key==='R')$('rad').click();
   else if((e.key==='f'||e.key==='F'||e.key==='v'||e.key==='V')&&run&&CANFLY)setFly(!FLY.on);
+  else if((e.key==='f'||e.key==='F'||e.key==='l'||e.key==='L')&&run&&POLICE)setSiren(!POL.on);
   else if(e.key==='Enter'&&!run)start();
 });
-$('fly').addEventListener('click',e=>{e.preventDefault();if(paused)setPause(false);setFly(!FLY.on);$('fly').blur()});
+$('fly').addEventListener('click',e=>{e.preventDefault();if(paused)setPause(false);if(POLICE)setSiren(!POL.on);else setFly(!FLY.on);$('fly').blur()});
 addEventListener('keyup',e=>{if(KM[e.key]){keys[KM[e.key]]=false;e.preventDefault()}});
 for(const [id,k] of [['tl','l'],['tr','r'],['tb','b']]){
   const b=$(id);
