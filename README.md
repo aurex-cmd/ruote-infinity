@@ -54,4 +54,10 @@ su computer le frecce.
 - "Sopwith Camel" di bradacvojtech, da Sketchfab, licenza Creative Commons Attribution 4.0 —
   semplificato, tolto il piano a terra, elica separata per farla girare, convertito in glTF (`models/camel.json`).
   Originale: https://sketchfab.com/3d-models/sopwith-camel-70ad9a87976e4d4eaeedaa4cd78dc94b
+- "Santa Claus" di MATB, da Sketchfab, licenza Creative Commons Attribution 4.0 — Babbo Natale sulla slitta,
+  semplificato e convertito in glTF (`models/santa.json`).
+  Originale: https://sketchfab.com/3d-models/santa-claus-fff7fc4dd7b84e0992ffbb10aeb4a3b1
+- "Santa Reindeer" di Brian Trepanier, da Sketchfab, licenza Creative Commons Attribution 4.0 —
+  semplificata (da 611 mila a 22 mila triangoli) e convertita in glTF (`models/reindeer.json`).
+  Originale: https://sketchfab.com/3d-models/santa-reindeer-9390ef7065484d0099cc957bb07aabff
 - Three.js (licenza MIT), caricato da cdnjs.
