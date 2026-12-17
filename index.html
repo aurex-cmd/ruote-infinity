@@ -142,7 +142,7 @@ const SCL_D=100,ROT_D=Math.PI,ROT_T=0;
 // VM: the top speed right now. The DeLorean and the biplane in the air go up to 350 mph (156.5 m/s)
 const VMAX={jeep:76,tank:76,lambo:111.8,lambog:111.8,ape:67,camel:54,baron:54,santa:80,police:98.3}[CAR]||90,VFLY=CANFLY?156.5:VMAX;let VM=VMAX;
 // top speed on sand: 80 mph, the Lamborghini 120 mph
-const VOFF=CAR==='lambo'||CAR==='lambog'?53.6:35.8;
+const VOFF=CAR==='tumbler'?76:CAR==='lambo'||CAR==='lambog'?53.6:35.8; // off the road: 80 mph, 120 for the Lambos, 170 for the Tumbler, built for rough ground
 const STEP=4,CHUNK=50,CLEN=STEP*CHUNK,HALF=7.6,LANE=1.8;
 const SITE0=5000,SITESP=10000,SITE_R=200,SITE_L=SITE_R*Math.PI/2,SIDES=[];
 // the bend into each canyon turns back toward the road's overall direction, so the road never curls round onto itself
