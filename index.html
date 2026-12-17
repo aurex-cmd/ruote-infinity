@@ -45,6 +45,10 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 @media (orientation:landscape){.touch #tl,.touch #tr{width:clamp(120px,22vw,190px);border-radius:43px}}
 .touch #tb{width:110px;height:64px;border-radius:32px;font-size:16px}
 .touch .on{background:rgba(255,255,255,.35)}
+#fly{position:fixed;right:18px;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 100px);min-height:52px;padding:0 30px;border-radius:26px;font-size:16px;letter-spacing:.06em;
+  background:rgba(60,140,220,.45);border-color:rgba(160,220,255,.7);pointer-events:auto;z-index:5}
+#fly.on{background:rgba(255,140,60,.5);border-color:rgba(255,200,150,.8)}
+@media (pointer:fine){#fly{right:24px;bottom:24px}}
 @media (pointer:coarse){.touch{display:flex}}
 @media (max-width:600px){.tb{flex-direction:column;align-items:flex-end}.dash{gap:12px;padding:6px 12px 8px}.sp b{font-size:34px}.od b{font-size:18px}.lab{font-size:12px}}
 #song{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(18px,env(safe-area-inset-bottom)) + 84px);background:rgba(24,12,28,.55);border-radius:999px;padding:6px 14px;font:600 14px 'Barlow Condensed',system-ui,sans-serif;white-space:nowrap;opacity:0;transition:opacity .6s;pointer-events:none}
@@ -67,6 +71,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   <div class="tb"><button id="snd" aria-label="Attiva o disattiva l'audio">Audio sì</button><button id="rad" aria-label="Accendi o spegni la radio">Radio sì</button><button id="pz" aria-label="Pausa">II</button></div>
 </div>
 
+<button id="fly" class="hidden" aria-label="Vola o atterra">VOLA</button>
 <div class="touch hidden" id="touch">
   <button id="tl" aria-label="Sinistra">◀</button>
   <button id="tb" aria-label="Freno">FRENO</button>
@@ -82,11 +87,11 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     <p id="sub">Una strada senza fine nel deserto, al tramonto.<br>Guida quanto vuoi.</p>
     <div id="pick">
       <label class="dd"><span>Paesaggio</span><select id="scnSel"><option value="deserto">Deserto</option><option value="isola">Isola</option><option value="neve">Neve</option></select></label>
-      <label class="dd"><span>Auto</span><select id="carSel"><option value="corvette">Corvette</option><option value="jeep">Jeep</option><option value="stelvio">Stelvio</option><option value="lambo">Lambo nera</option><option value="lambog">Lambo gialla</option><option value="panda">Panda</option><option value="ape">Ape</option></select></label>
+      <label class="dd"><span>Auto</span><select id="carSel"><option value="corvette">Corvette</option><option value="jeep">Jeep</option><option value="stelvio">Stelvio</option><option value="lambo">Lambo nera</option><option value="lambog">Lambo gialla</option><option value="panda">Panda</option><option value="ape">Ape</option><option value="delorean">DeLorean</option><option value="tank">Carro armato</option><option value="camel">Biplano</option></select></label>
     </div>
     <button id="go">Parti</button>
-    <p class="keys">← → sterza · ↓ frena · freno + sterzo: derapata</p>
-    <p class="keys" style="opacity:.6;font-size:11px;max-width:none">Musica: "Bama Country", "Island Meet and Greet" e "Echoes of Time", Kevin MacLeod (incompetech.com) · Auto: "Chevrolet Corvette Stingray", JUST GAME (Sketchfab), CC BY 4.0 · "2015 Jeep Renegade", ActsOfDoge (Sketchfab), Sketchfab Standard · "2017 Alfa Romeo Stelvio Quadrifoglio", tonielpro520 e "Lamborghini Aventador", Arion Digital e "Piaggio Ape 50", hakonbraga (Sketchfab), CC BY 4.0 · "FIAT Panda 4x4", Duhyeen (Sketchfab), Sketchfab Standard</p>
+    <p class="keys" id="keysHint">← → sterza · ↓ frena · freno + sterzo: derapata</p>
+    <p class="keys" style="opacity:.6;font-size:11px;max-width:none">Musica: "Bama Country", "Island Meet and Greet" e "Echoes of Time", Kevin MacLeod (incompetech.com) · Auto: "Chevrolet Corvette Stingray", JUST GAME (Sketchfab), CC BY 4.0 · "2015 Jeep Renegade", ActsOfDoge (Sketchfab), Sketchfab Standard · "2017 Alfa Romeo Stelvio Quadrifoglio", tonielpro520 e "Lamborghini Aventador", Arion Digital e "Piaggio Ape 50", hakonbraga (Sketchfab), CC BY 4.0 · "FIAT Panda 4x4", Duhyeen (Sketchfab), Sketchfab Standard · "1985 DeLorean DMC-12 Time Machine BTTF", Ddiaz Design (Sketchfab), CC BY-NC-SA 4.0 · "Abrams M1A1 [Free]", DerpDude (Sketchfab), CC BY 4.0 · "Sopwith Camel", bradacvojtech (Sketchfab), CC BY 4.0</p>
   </div>
 </div>
 
@@ -106,19 +111,22 @@ const NEVE=SCN==='neve',ISL=SCN==='isola'||NEVE,SEA_Y=-1.4;
 $('scnSel').value=SCN;
 $('scnSel').addEventListener('change',e=>{const v=e.target.value;if(v===SCN)return;try{localStorage.setItem('route-infinita-scn',v)}catch(_){}location.hash='#'+v+','+CAR;location.reload()});
 // car: the red Corvette, or a black Jeep Renegade as the alternative; also chosen on the start screen and remembered
-const CARS=['corvette','jeep','stelvio','lambo','lambog','panda','ape'];
-const CAR=(()=>{for(const h of HT)if(CARS.includes(h))return h;try{const c=localStorage.getItem('route-infinita-car');return CARS.includes(c)?c:'corvette'}catch(e){return 'corvette'}})(),JEEP=CAR==='jeep',TALL=JEEP||CAR==='stelvio'||CAR==='panda'||CAR==='ape';
+const CARS=['corvette','jeep','stelvio','lambo','lambog','panda','ape','delorean','tank','camel'];
+const CAR=(()=>{for(const h of HT)if(CARS.includes(h))return h;try{const c=localStorage.getItem('route-infinita-car');return CARS.includes(c)?c:'corvette'}catch(e){return 'corvette'}})(),JEEP=CAR==='jeep',TALL=JEEP||CAR==='stelvio'||CAR==='panda'||CAR==='ape'||CAR==='tank',PLANE=CAR==='camel',BIG=CAR==='tank'||PLANE,CANFLY=CAR==='delorean'||PLANE;
 $('carSel').value=CAR;
 $('carSel').addEventListener('change',e=>{const v=e.target.value;if(v===CAR)return;try{localStorage.setItem('route-infinita-car',v)}catch(_){}location.hash='#'+SCN+','+v;location.reload()});
 if(ISL)$('sub').innerHTML='Una strada senza fine lungo il mare, al tramonto.<br>Guida quanto vuoi.';
+if(CANFLY)$('keysHint').textContent+=PLANE?' · F: decolla / atterra':' · F: vola / atterra';if(PLANE)$('fly').textContent='DECOLLA';
 if(NEVE)$('sub').innerHTML='Una strada senza fine nella neve, verso la notte e l\'aurora boreale.<br>Guida quanto vuoi.';
 
 /* ---------- endless road ---------- */
 const hash=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)};
 const ss=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
 const noise=x=>{const i=Math.floor(x),t=x-i,s=t*t*(3-2*t),a=hash(i);return a+(hash(i+1)-a)*s};
-// top speed per car in m/s (90 m/s = 200 mph): Jeep 170 mph, Lamborghini 250 mph, Ape 150 mph, the others 200 mph
-const VMAX={jeep:76,lambo:111.8,lambog:111.8,ape:67}[CAR]||90;
+// top speed per car in m/s (90 m/s = 200 mph): Jeep 170 mph, Lamborghini 250 mph, Ape 150 mph, biplane 120 mph, the others 200 mph
+const SCL_D=100,ROT_D=Math.PI,ROT_T=0;
+// VM: the top speed right now. The DeLorean and the biplane in the air go up to 350 mph (156.5 m/s)
+const VMAX={jeep:76,tank:76,lambo:111.8,lambog:111.8,ape:67,camel:54}[CAR]||90,VFLY=CANFLY?156.5:VMAX;let VM=VMAX;
 // top speed on sand: 80 mph, the Lamborghini 120 mph
 const VOFF=CAR==='lambo'||CAR==='lambog'?53.6:35.8;
 const STEP=4,CHUNK=50,CLEN=STEP*CHUNK,HALF=7.6,LANE=1.8;
@@ -1194,7 +1202,7 @@ const player=makeCar();scene.add(player.root);
 // headlights: a real spot light on the road ahead plus two glows, switched on as the sun goes down (and inside the canyons)
 const headL=new THREE.SpotLight('#ffe2b5',0,80,.5,.8,1.4);headL.position.set(0,.75,-2.3);headL.target.position.set(0,0,-26);player.root.add(headL,headL.target);
 // head- and tail-light places for the cars that are not the Corvette: [head x, head y, head z, tail x, tail y]
-const LGT={jeep:[.65,.98,-2.3,.7,1.02],stelvio:[.7,.86,-2.36,.7,1.05],lambo:[.72,.62,-2.45,.72,.78],lambog:[.72,.62,-2.45,.72,.78],panda:[.55,.72,-1.75,.58,.78],ape:[.1,.78,-1.22,.42,.5]}[CAR];
+const LGT={jeep:[.65,.98,-2.3,.7,1.02],stelvio:[.7,.86,-2.36,.7,1.05],lambo:[.72,.62,-2.45,.72,.78],lambog:[.72,.62,-2.45,.72,.78],panda:[.55,.72,-1.75,.58,.78],ape:[.1,.78,-1.22,.42,.5],delorean:[.62,.6,-2.12,.62,.72],tank:[1.25,1.45,-3.9,1.35,1.4],camel:[.35,1.5,-2.4,.2,1.3]}[CAR];
 if(LGT)headL.position.set(0,LGT[1]-.03,LGT[2]-.05);
 const heads=[-.66,.66].map(x=>{const s=glowSprite();s.material.color.set('#fff0d2');s.material.opacity=0;if(LGT)s.position.set(Math.sign(x)*LGT[0],LGT[1],LGT[2]);else s.position.set(x/.66*.72,.66,-2.28);s.scale.set(.75,.45,1);player.root.add(s);return s});
 /* ---------- photoreal car: "Chevrolet Corvette Stingray" by JUST GAME (sketchfab.com), CC BY 4.0, repainted red ---------- */
@@ -1307,6 +1315,12 @@ let carPaint=null;
     // Panda: "FIAT Panda 4x4" by Duhyeen (Sketchfab Standard), front is -x
     panda:{file:'panda',scale:.01,rot:-Math.PI/2,wheelRe:/^wheel[1-4]$/},
     // Ape: "Piaggio Ape 50" by hakonbraga (CC BY 4.0), a 3D scan in one piece: the three wheels are cut out as cylinders [x,y,z,half width,radius]
+    // DeLorean: "1985 DeLorean DMC-12 Time Machine BTTF" by Ddiaz Design (CC BY-NC-SA 4.0), simplified; its four wheels are separate nodes
+    delorean:{file:'delorean',scale:SCL_D,rot:ROT_D,wheelRe:/^3DWheel (Front|Rear) (L|R)$/},
+    // tank: "Abrams M1A1 [Free]" by DerpDude (CC BY 4.0): one solid body, no wheels to turn
+    tank:{file:'tank',scale:.01,rot:ROT_T,none:true},
+    // biplane: "Sopwith Camel" by bradacvojtech (CC BY 4.0), nose towards -x; the propeller was cut out into its own node 'prop', pax = its shaft (the hub's axis)
+    camel:{file:'camel',scale:.006,rot:-Math.PI/2,none:true,pax:[-.9533,.3018,0]},
     ape:{file:'ape',cyl:[[.155,.21,.875,.09,.235],[-.34,.21,-.685,.12,.235],[.655,.21,-.69,.12,.235]],off:-.155}}[CAR];
   function splitCyl(model,cyl){
     const G=cyl.map(()=>{const g=new THREE.Group();model.add(g);return g});model.updateMatrixWorld(true);
@@ -1340,14 +1354,18 @@ let carPaint=null;
     let wheels=[],steers=[];
     if(C.wheelRe)model.traverse(o=>{if(C.wheelRe.test(o.name))wheels.push(o)});
     else if(C.cyl)wheels=splitCyl(model,C.cyl);
+    else if(C.none){}
     else{wheels=splitQuad(model,C.spin);steers=splitQuad(model,C.steer)}
     if(C.off)model.position.x+=C.off;
+    if(PLANE)model.traverse(o=>{if(o.name==='prop'&&!FLY.prop){FLY.prop=o;FLY.pax=new THREE.Vector3().fromArray(C.pax).normalize();FLY.pq=o.quaternion.clone()}});
     holder.rotation.y=C.rot!==undefined?C.rot:Math.PI;holder.add(model);
     model.traverse(o=>{
       if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;
       for(const m of [].concat(o.material)){if(linDone.has(m))continue;linDone.add(m);m.envMap=envMap;m.envMapIntensity=1;
         if(C.paint&&C.paint.includes(m.name)){m.map=null;m.color.set(C.col).convertSRGBToLinear();m.metalness=.3;m.roughness=.3;m.envMapIntensity=1.2;carPaint=m}
         if(m.name==='EXT_rim'){m.color.setScalar(.42)}
+        // DeLorean: the two big rear vents are black, as on the car in the film
+        if(/Grille1ADetails/.test(m.name)){m.color.setRGB(.035,.035,.04);m.metalness=.35;m.roughness=.55}
         if(m.name==='Lamborginhi_base_phong'){m.clearcoat=.3;m.clearcoatRoughness=.12;carPaint=m}
         if(/glass|gls_clear/i.test(m.name)){m.roughness=.05;m.envMapIntensity=1.5}
         m.needsUpdate=true}});
@@ -1383,6 +1401,9 @@ let carPaint=null;
 })();
 const P={s:30,s0:30,d:LANE,v:0,steer:0,yaw:0,x:0,z:0,h:0,y:0,pit:0,rol:0,vy:0,air:false,odo:0,bo:0,bv:0,dr:0,slip:0};
 {const o=place(30,LANE,{});P.x=o.x;P.z=o.z;P.h=o.t}
+// DeLorean: it can fly. on = the wish, k = 0 on the road .. 1 in the air (it takes a couple of seconds either way)
+const FLY={on:false,k:0,H:PLANE?40:26,glow:null,prop:null,pa:0};
+function setFly(v){if(!CANFLY||demo)return;FLY.on=v;$('fly').textContent=v?'ATTERRA':PLANE?'DECOLLA':'VOLA';$('fly').classList.toggle('on',v);say(v?(PLANE?'Rullaggio… decollo!':'Si vola!'):'Atterraggio',.9)}
 
 const COLS=['#ece8e1','#2d3036','#9aa1aa','#3a6ea5','#c9bfae','#5b6470'];
 const traffic=[];
@@ -1402,7 +1423,7 @@ function resetTraffic(n){for(const c of traffic)scene.remove(c.m.root);traffic.l
 resetTraffic(0);
 
 /* ---------- audio ---------- */
-let AC=null,eng,filt,gain,wind,wf,wg,sg=null,cwG=null,muted=false,unlockEl=null;
+let AC=null,eng,filt,gain,PA=null,wind,wf,wg,sg=null,cwG=null,muted=false,unlockEl=null;
 function silentWav(){ // 2 minutes of silence: keeps iPhone audio in "playback" mode (silent switch) without restarting every half second
   const rate=4000,n=rate*120,b=new ArrayBuffer(44+n),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
   w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
@@ -1421,7 +1442,17 @@ function audioInit(){
   try{AC=new (window.AudioContext||window.webkitAudioContext)();
     const o1=AC.createOscillator(),o2=AC.createOscillator(),o3=AC.createOscillator();o1.type='sawtooth';o2.type='square';o3.type='sawtooth';
     filt=AC.createBiquadFilter();filt.type='lowpass';filt.frequency.value=800;filt.Q.value=2;gain=AC.createGain();gain.gain.value=0;
-    o1.connect(filt);o2.connect(filt);o3.connect(filt);filt.connect(gain);gain.connect(AC.destination);o1.start();o2.start();o3.start();eng=[o1,o2,o3];
+    o1.connect(filt);o2.connect(filt);o3.connect(filt);o1.start();o2.start();o3.start();eng=[o1,o2,o3];
+    if(!PLANE)filt.connect(gain);
+    else{// biplane: a rotary engine. The low tone goes through a gate opened and shut by a fast pulse (the cylinders
+      // firing: a rough "brrr"), and a breathy whoosh rises and falls with the propeller blades
+      const pg=AC.createGain();pg.gain.value=.55;const pl=AC.createOscillator();pl.type='square';const pd=AC.createGain();pd.gain.value=.45;
+      pl.connect(pd);pd.connect(pg.gain);filt.connect(pg);pg.connect(gain);pl.start();
+      const nl=AC.sampleRate*2,nb2=AC.createBuffer(1,nl,AC.sampleRate),d2=nb2.getChannelData(0);for(let i=0;i<nl;i++)d2[i]=Math.random()*2-1;
+      const ns=AC.createBufferSource();ns.buffer=nb2;ns.loop=true;const nf=AC.createBiquadFilter();nf.type='bandpass';nf.frequency.value=320;nf.Q.value=1.2;
+      const wh=AC.createGain();wh.gain.value=0;const wm=AC.createGain();wm.gain.value=.5;const wl=AC.createOscillator();wl.type='sine';const wd=AC.createGain();wd.gain.value=.5;
+      wl.connect(wd);wd.connect(wm.gain);ns.connect(nf);nf.connect(wm);wm.connect(wh);wh.connect(AC.destination);ns.start();wl.start();PA={pl,wl,wh,nf}}
+    gain.connect(AC.destination);
     // wind / tyre noise that grows with speed: audible even on small phone speakers
     const len=AC.sampleRate*2,nb=AC.createBuffer(1,len,AC.sampleRate),d=nb.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
     wind=AC.createBufferSource();wind.buffer=nb;wind.loop=true;wf=AC.createBiquadFilter();wf.type='bandpass';wf.frequency.value=600;wf.Q.value=.7;
@@ -1468,9 +1499,12 @@ const Radio=(()=>{
 let aTick=0;
 function audioTick(vn){
   if(!AC||(aTick++&3))return;
- const t=AC.currentTime,fr=70+vn*230,on=!(muted||paused||!run);
+ const t=AC.currentTime,fr=PA?42+vn*70:70+vn*230,on=!(muted||paused||!run);
   eng[0].frequency.setTargetAtTime(fr,t,.06);eng[1].frequency.setTargetAtTime(fr*.5+1.5,t,.06);eng[2].frequency.setTargetAtTime(fr*2.01,t,.06);
-  filt.frequency.setTargetAtTime(700+vn*2600,t,.06);gain.gain.setTargetAtTime(on?(NEVE?.018:.04):0,t,.1);
+  filt.frequency.setTargetAtTime(PA?380+vn*900:700+vn*2600,t,.06);gain.gain.setTargetAtTime(on?(NEVE?.018:.04)*(PA?1.6:1):0,t,.1);
+  // biplane: the firing pulse and the blade whoosh speed up with the engine; a little irregular, like an old rotary
+  if(PA){PA.pl.frequency.setTargetAtTime(9+vn*16+Math.random()*1.5,t,.05);PA.wl.frequency.setTargetAtTime(5+vn*11,t,.1);
+    PA.nf.frequency.setTargetAtTime(260+vn*260,t,.1);PA.wh.gain.setTargetAtTime(on?(NEVE?.02:.035)*(.4+vn):0,t,.15)}
   wf.frequency.setTargetAtTime(500+vn*1500+(offroad?-200:0),t,.1);wg.gain.setTargetAtTime(on?(.01+vn*.07)*(offroad?1.5:1):0,t,.15);Radio.level(on?(NEVE?.85:.5):0);
   if(sg)sg.gain.setTargetAtTime(on?P.dr*P.dr*.9:0,t,.08);
   if(cwG)cwG.gain.setTargetAtTime(on?cin*.5:0,t,.4);
@@ -1511,7 +1545,8 @@ const DUSTZ=(NEVE?['#f4f7fc','#f4f7fc','#f4f7fc','#f4f7fc']:['#b59572','#efe2c6'
 // on the island the car rides on the sea's surface where the ground is under water
 const carY=(x,z)=>{const y=gy(x,z);return ISL&&y<SEA_Y+.02?SEA_Y+.02:y};
 function update(dt){
-  const vn=P.v/VMAX,k=kAt(P.s);
+  {const e=FLY.k*FLY.k*(3-2*FLY.k);VM=VMAX+(VFLY-VMAX)*e}
+  const vn=P.v/VM,k=kAt(P.s);
   const rate=(1.0-.2*vn)*Math.min(1,P.v/8);
   let u=(keys.r?1:0)-(keys.l?1:0),B=keys.b;
   if(demo){
@@ -1524,30 +1559,46 @@ function update(dt){
    const want=(B&&u!==0&&P.v>22&&!sa&&!P.air&&!demo)?1:0;
    P.dr+=(want-P.dr)*(1-Math.exp(-dt*(want?4:1.8)));if(P.dr<.002)P.dr=0;
    P.slip+=(-P.steer*.3*P.dr-P.slip)*(1-Math.exp(-dt*5))}
-  if(B)P.v-=(24-12*P.dr)*dt;else P.v+=11*(1.06-vn)*dt;
+  if(B)P.v-=(24-12*P.dr)*dt;else P.v+=11*(1.06-vn)*(VM>VMAX?Math.min(2.7,1+VM/VMAX):1)*dt;
   offroad=Math.abs(P.d)>HALF+.6&&!onTrail;
   // frozen lake: smooth ice drives like the road
   const onIce=NEVE&&offroad&&!P.air&&gy(P.x,P.z)<SEA_Y+.05;
   if(onTrail&&P.v>VMAX*.62)P.v-=Math.min(14,(P.v-VMAX*.62)*.8)*dt;
-  if(offroad&&!onIce&&P.v>Math.min(VOFF,VMAX))P.v-=Math.min(20,(P.v-Math.min(VOFF,VMAX))*1.2)*dt;
-  P.v=Math.max(0,Math.min(demo?VMAX*.6:VMAX,P.v));
+  if(offroad&&!onIce&&FLY.k<.15&&P.v>Math.min(VOFF,VMAX))P.v-=Math.min(20,(P.v-Math.min(VOFF,VMAX))*1.2)*dt;
+  // after landing the extra speed fades away instead of stopping dead
+  if(P.v>VM)P.v-=Math.min(40,(P.v-VM)*1.5)*dt;
+  P.v=Math.max(0,Math.min(demo?VMAX*.6:Math.max(VM,P.v),P.v));
   // the car goes where it points: steering turns it, the road does not
-  P.h-=P.steer*rate*(P.air?.25:offroad&&!onIce?.7:1)*(1+.35*P.dr)*dt;
+  P.h-=P.steer*rate*(FLY.k>.15?1:P.air?.25:offroad&&!onIce?.7:1)*(1+.35*P.dr)*dt;
   P.x-=Math.sin(P.h)*P.v*dt;P.z-=Math.cos(P.h)*P.v*dt;
   project();trailsUpdate();
-  if(ISL&&Math.abs(P.d)>14)for(const t of tiles.values()){const H=t.grp.userData.houses;if(H)for(const [hx,hz,w,d,rot] of H){
+  if(ISL&&Math.abs(P.d)>14&&FLY.k<.15)for(const t of tiles.values()){const H=t.grp.userData.houses;if(H)for(const [hx,hz,w,d,rot] of H){
     const c=Math.cos(rot),sn=Math.sin(rot),dx=P.x-hx,dz=P.z-hz,lx=dx*c-dz*sn,lz=dx*sn+dz*c,px=w+1.3-Math.abs(lx),pz=d+1.3-Math.abs(lz);
     if(px>0&&pz>0){let nx=lx,nz=lz;if(px<pz)nx=Math.sign(lx)*(w+1.3);else nz=Math.sign(lz)*(d+1.3);P.x=hx+nx*c+nz*sn;P.z=hz-nx*sn+nz*c;if(P.v>12)hit();P.v*=.3}}}
-  if(ISL&&P.d>11.6&&P.d<13.6&&WALLS.has(Math.floor(P.s/STEP/3))){const back=P.d<12.6?11.6:13.6;const o=place(P.s,back,{});P.x=o.x;P.z=o.z;if(P.v>12)hit();P.v*=.4}
-siteCollide();{const tg=canyonDepth();cin+=(tg-cin)*(1-Math.exp(-dt*1.5))}
+  if(ISL&&FLY.k<.15&&P.d>11.6&&P.d<13.6&&WALLS.has(Math.floor(P.s/STEP/3))){const back=P.d<12.6?11.6:13.6;const o=place(P.s,back,{});P.x=o.x;P.z=o.z;if(P.v>12)hit();P.v*=.4}
+if(FLY.k<.15)siteCollide();{const tg=canyonDepth();cin+=(tg-cin)*(1-Math.exp(-dt*1.5))}
   {const fx=-Math.sin(P.h),fz=-Math.cos(P.h),rx=Math.cos(P.h),rz=-Math.sin(P.h),Y=(a,b)=>carY(P.x+fx*a+rx*b,P.z+fz*a+rz*b);
    const yc=Y(0,0),pit=Math.atan2(Y(1.6,0)-Y(-1.6,0),3.2),rol=Math.atan2(Y(0,.9)-Y(0,-.9),1.8),k2=Math.min(1,dt*(offroad?5:10));
-   if(!P.air){const nvy=(Y(.5,0)-Y(-.5,0))*P.v,curv=(Y(5,0)-2*yc+Y(-5,0))/25;
+   // the biplane needs a run on the road first: it leaves the ground only above take-off speed
+   const up=FLY.on&&(!PLANE||FLY.k>0||P.v>26);
+   if(CANFLY&&(up||FLY.k>0)){
+     // flying: it climbs to a height above whatever is below and just ahead (hills, mountains), banks into the turns
+     FLY.k=Math.max(0,Math.min(1,FLY.k+(up?1:-1)*dt/(PLANE?4:2.2)));const e=FLY.k*FLY.k*(3-2*FLY.k);
+     // the height follows a slow, wide average of the ground (the highest point around and well ahead), so dunes
+     // and bumps do not shake it; it only climbs faster when a hill really comes up
+     let g=yc;for(const [a,b] of [[0,0],[30,0],[60,0],[100,0],[150,0],[-30,0],[40,25],[40,-25],[90,40],[90,-40]])g=Math.max(g,Y(a,b));
+     if(FLY.g===undefined||FLY.k<.02)FLY.g=yc;FLY.g+=(g-FLY.g)*(1-Math.exp(-dt*(g>FLY.g?.9:.25)));
+     const gT=yc+(Math.max(FLY.g,yc)+FLY.H-yc)*e;
+     const vy=(gT-P.y)*(1-Math.exp(-dt*1.6));P.y+=vy;if(P.y<yc+.3*e)P.y=yc+.3*e;P.air=false;P.vy=0;
+     FLY.vy=(FLY.vy||0)+(vy/Math.max(dt,1e-3)-(FLY.vy||0))*Math.min(1,dt*1.5);
+     P.pit+=(Math.max(-.2,Math.min(.2,(PLANE?.025:-.01)*FLY.vy))-P.pit)*Math.min(1,dt*2);P.rol+=(-P.steer*(PLANE?.6:.38)*e-P.rol)*Math.min(1,dt*3);
+     if(FLY.k===0&&!up){P.y=yc}}
+   else if(!P.air){const nvy=(Y(.5,0)-Y(-.5,0))*P.v,curv=(Y(5,0)-2*yc+Y(-5,0))/25;
      if(P.v>14&&P.v*P.v*curv<-24&&nvy>-2){P.air=true;P.vy=nvy;P.y=yc+nvy*dt}
      else{P.vy=nvy;P.y=yc;P.pit+=(pit-P.pit)*k2;P.rol+=(rol-P.rol)*k2;P.v-=9.8*Math.sin(P.pit)*dt*.8;if(P.v<0)P.v=0}}
    else{P.vy-=18*dt;P.y+=P.vy*dt;P.pit+=(-.12-P.pit)*dt*.8;P.rol*=1-dt*2;
      if(P.y<=yc){if(P.vy<-8){P.bv=Math.max(-3,P.vy*.12);if(!demo)boom()}P.y=yc;P.air=false;P.vy=0}}
-   if((offroad||onTrail)&&!P.air){if(ISL&&gy(P.x,P.z)<SEA_Y+.05)emitSmoke(dt,.6+vn);else emitDust(dt,vn)}}
+   if((offroad||onTrail)&&!P.air&&FLY.k<.05){if(ISL&&gy(P.x,P.z)<SEA_Y+.05)emitSmoke(dt,.6+vn);else emitDust(dt,vn)}}
   ensure(Math.floor((P.s+4000)/STEP));
   const rt=road(P.s,cp).t;let y=P.h-rt;y=Math.atan2(Math.sin(y),Math.cos(y));P.yaw=y;
   // traffic
@@ -1580,11 +1631,20 @@ function poseCar(m,s,d,yaw,steer,roll,dist){
 }
 let lastBr=null;
 function draw(dt){
-  const vn=P.v/VMAX;
+  const vn=Math.min(1.3,P.v/VMAX);
   spin+=P.v*dt;
   player.root.rotation.order='YXZ';
   poseCar(player,P.s,P.d,P.yaw,-P.steer*.42*(1-1.3*P.dr),P.steer*vn*.07,spin);
-  {const br=keys.b&&run&&!demo;if(br!==lastBr){lastBr=br;CM.tail.color.set(br?'#ff3a4c':'#e0142a')}for(const g of player.glows){g.material.opacity=br?.85:.32+.4*duskE;g.scale.set(br?1.5:.9,br?1:.6,1)}}
+  // biplane: the propeller always turns, faster with speed
+  if(FLY.prop){FLY.pa+=dt*(18+P.v*.9);FLY.prop.quaternion.setFromAxisAngle(FLY.pax,FLY.pa).multiply(FLY.pq)}
+  // it sits tail-down on the road (a tail-dragger) and flies level once in the air
+  if(PLANE){const e=FLY.k*FLY.k*(3-2*FLY.k);player.body.rotation.x=-.26*e}
+  if(CANFLY&&!PLANE){const e=FLY.k*FLY.k*(3-2*FLY.k);
+    // the wheels fold flat under the car, and glow blue-white underneath like hover pads
+    if(e>0&&!FLY.glow&&player.ws.length===4){FLY.glow=player.ws.map(w=>{const sp=glowSprite();sp.material.color.set('#9fdcff');sp.scale.set(1.1,1.1,1);sp.position.copy(w.p.position);sp.position.y-=.12;player.root.add(sp);return sp})}
+    player.ws.forEach(w=>{w.p.rotation.z=(w.p.position.x<0?-1:1)*e*Math.PI/2});
+    if(FLY.glow)FLY.glow.forEach((g,i)=>{g.material.opacity=e*(.55+.25*Math.sin(spin*.7+i))})}
+  {const br=keys.b&&run&&!demo;if(br!==lastBr){lastBr=br;CM.tail.color.set(br?'#ff3a4c':'#e0142a')}for(const g of player.glows){g.visible=!PLANE;g.material.opacity=br?.85:.32+.4*duskE;g.scale.set(br?1.5:.9,br?1:.6,1)}}
   player.root.position.x=P.x;player.root.position.z=P.z;player.root.rotation.y=P.h+P.slip;player.root.position.y=P.y;player.root.rotation.x=P.pit;player.root.rotation.z=P.rol;updDust(dt);if(P.dr>.25&&!paused)emitSmoke(dt,P.dr);updSmoke(dt);
   player.body.position.y=0;
   for(const c of traffic){c.dist=(c.dist||0)+Math.abs(c.v)*dt;poseCar(c.m,c.s,c.d,c.on?Math.PI:0,0,0,c.dist)}
@@ -1594,11 +1654,11 @@ function draw(dt){
   // frame-rate independent smoothing: same result whatever the frame timing (no jumps on a late frame)
   camT+=(ht-camT)*(1-Math.exp(-dt*(offroad?2.2:3.2)));
   if(camY===null||!run)camY=P.y;camY+=(P.y-camY)*(1-Math.exp(-dt*10));
-  const back=(TALL?7.1:6.6)+vn*3.5,hgt=TALL?2.75:2.3;
+  const back=(BIG?11.5:TALL?7.1:6.6)+vn*3.5+FLY.k*4,hgt=(BIG?4.2:TALL?2.75:2.3)+FLY.k*2.5;
   P.bv+=(-70*P.bo-9*P.bv)*Math.min(dt,.05);P.bo+=P.bv*Math.min(dt,.05);
   // camera rigidly attached behind the car along the smoothed heading: it does not trail the car's motion
   cam.position.set(carX+Math.sin(camT)*back,hgt+camY+(RM?0:P.bo),carZ+Math.cos(camT)*back);
-  look.set(carX-Math.sin(camT)*12,(TALL?1.35:1.1)+camY,carZ-Math.cos(camT)*12);cam.lookAt(look);
+  look.set(carX-Math.sin(camT)*12,(BIG?2:TALL?1.35:1.1)+camY-FLY.k*3,carZ-Math.cos(camT)*12);cam.lookAt(look);
   const fov=baseFov+vn*3;if(Math.abs(cam.fov-fov)>.01){cam.fov=fov;cam.updateProjectionMatrix()}
   // world followers
   sky.position.copy(cam.position);mts.position.set(cam.position.x,0,cam.position.z);if(NEVE&&MTW>=0&&++MTW>4){MTW=-1;for(const m of mts.children)m.frustumCulled=true}if(VOL)VOL.update(dt,duskE,cam.position.x,cam.position.z,camT);if(NEVE)snowUpdate(dt,cam.position.x,cam.position.y,cam.position.z);
@@ -1811,7 +1871,7 @@ function frame(now){
   if(!paused)update(dt);
   draw(paused?0:dt);
   if(run&&!paused){duskT=Math.min(DUSK_T,duskT+dt);setDusk(duskT/DUSK_T)}
-  if(run){hud();audioTick(P.v/VMAX);saveT+=dt;if(saveT>3){saveT=0;saveBest()}}
+  if(run){hud();audioTick(Math.min(1.3,P.v/VMAX));saveT+=dt;if(saveT>3){saveT=0;saveBest()}}
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
@@ -1822,7 +1882,7 @@ function setMute(m){muted=m;$('snd').textContent=m?'Audio no':'Audio sì'}
 function start(){
   audioInit();if(AC&&AC.state==='suspended')AC.resume();
   demo=false;run=true;paused=false;P.v=0;P.steer=0;P.yaw=0;P.dr=0;P.slip=0;P.d=LANE;{const o=place(P.s,LANE,{});P.x=o.x;P.z=o.z;P.h=o.t}lastTen=0;P.s0=P.s;P.odo=0;resetTraffic(0);duskT=0;setDusk(0);
-  $('start').classList.add('hidden');$('hud').classList.remove('hidden');$('touch').classList.remove('hidden');
+  $('start').classList.add('hidden');$('hud').classList.remove('hidden');$('touch').classList.remove('hidden');if(CANFLY)$('fly').classList.remove('hidden');FLY.on=false;
   say('Via!',1);
 }
 $('go').addEventListener('click',start);
@@ -1835,8 +1895,10 @@ addEventListener('keydown',e=>{
   else if(e.key==='p'||e.key==='P'||e.key==='Escape')setPause(!paused);
   else if(e.key==='m'||e.key==='M')setMute(!muted);
   else if(e.key==='r'||e.key==='R')$('rad').click();
+  else if((e.key==='f'||e.key==='F'||e.key==='v'||e.key==='V')&&run&&CANFLY)setFly(!FLY.on);
   else if(e.key==='Enter'&&!run)start();
 });
+$('fly').addEventListener('click',e=>{e.preventDefault();if(paused)setPause(false);setFly(!FLY.on);$('fly').blur()});
 addEventListener('keyup',e=>{if(KM[e.key]){keys[KM[e.key]]=false;e.preventDefault()}});
 for(const [id,k] of [['tl','l'],['tr','r'],['tb','b']]){
   const b=$(id);

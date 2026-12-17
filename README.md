@@ -44,4 +44,14 @@ su computer le frecce.
 - "Piaggio Ape 50" di hakonbraga (https://sketchfab.com/hakonbraga), da Sketchfab,
   licenza Creative Commons Attribution 4.0 — convertita in glTF (`models/ape.json`).
   Originale: https://sketchfab.com/3d-models/piaggio-ape-50-ad3b7b35ff674dc8bea02acec144ddf6
+- "1985 DeLorean DMC-12 Time Machine BTTF" di Ddiaz Design, da Sketchfab,
+  licenza Creative Commons Attribution-NonCommercial-ShareAlike 4.0 — semplificata, prese d'aria posteriori scurite,
+  convertita in glTF (`models/delorean.json`).
+  Originale: https://sketchfab.com/3d-models/1985-delorean-dmc-12-time-machine-bttf-c6d865257d344523be373f543323ae18
+- "Abrams M1A1 [Free]" di DerpDude, da Sketchfab, licenza Creative Commons Attribution 4.0 —
+  alleggerito e convertito in glTF (`models/tank.json`).
+  Originale: https://sketchfab.com/3d-models/abrams-m1a1-free-1b4a0b196df14e67bce38ed6fef7d944
+- "Sopwith Camel" di bradacvojtech, da Sketchfab, licenza Creative Commons Attribution 4.0 —
+  semplificato, tolto il piano a terra, elica separata per farla girare, convertito in glTF (`models/camel.json`).
+  Originale: https://sketchfab.com/3d-models/sopwith-camel-70ad9a87976e4d4eaeedaa4cd78dc94b
 - Three.js (licenza MIT), caricato da cdnjs.
