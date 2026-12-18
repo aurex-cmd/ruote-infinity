@@ -105,7 +105,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     </div>
     <button id="go">Parti</button>
     <p class="keys" id="keysHint">← → sterza · ↓ frena · freno + sterzo: derapata · Q: menu</p>
-    <p class="keys" style="opacity:.5;font-size:8.5px;line-height:1.35;max-width:none">Musica: "Bama Country", "Island Meet and Greet" e "Neon Laser Horizon", Kevin MacLeod (incompetech.com) · "Valhalla", Alexander Nakarada (CreatorChords), CC BY 4.0 · Auto: "Chevrolet Corvette Stingray", JUST GAME (Sketchfab), CC BY 4.0 · "2015 Jeep Renegade", ActsOfDoge (Sketchfab), Sketchfab Standard · "2017 Alfa Romeo Stelvio Quadrifoglio", tonielpro520 e "Lamborghini Aventador", Arion Digital (Sketchfab), CC BY 4.0 · "FIAT Panda 4x4", Duhyeen (Sketchfab), Sketchfab Standard · "1985 DeLorean DMC-12 Time Machine BTTF", Ddiaz Design (Sketchfab), CC BY-NC-SA 4.0 · "Abrams M1A1 [Free]", DerpDude (Sketchfab), CC BY 4.0 · "Sopwith Camel", bradacvojtech e "The Red Baron", DFS studio (Sketchfab), CC BY 4.0 · "Santa Claus", MATB e "Santa Reindeer", Brian Trepanier (Sketchfab), CC BY 4.0 · "Chapman '73 Cop cruiser", Daniel Zhabotinsky (Sketchfab), CC BY 4.0 · "The Batman Begin Tumbler", XGLOL235 (Sketchfab), CC BY 4.0 · "Motel", YD92 (Sketchfab), CC BY 4.0 · "Gas Station", ChocolateEmpire (Sketchfab), CC BY 4.0 · "PSX/Low Poly Pickup", domi236 (Sketchfab) · "Water Tower", cepela (Sketchfab) · "Old Trash Bin", Filipe Ribeiro (Sketchfab) · "Cactus | Pack", Erroratten (Sketchfab), CC BY 4.0</p>
+    <p class="keys" style="opacity:.5;font-size:8.5px;line-height:1.35;max-width:none">Musica: "Bama Country", "Island Meet and Greet" e "Neon Laser Horizon", Kevin MacLeod (incompetech.com) · "Valhalla", Alexander Nakarada (CreatorChords), CC BY 4.0 · Auto: "Chevrolet Corvette Stingray", JUST GAME (Sketchfab), CC BY 4.0 · "2015 Jeep Renegade", ActsOfDoge (Sketchfab), Sketchfab Standard · "2017 Alfa Romeo Stelvio Quadrifoglio", tonielpro520 e "Lamborghini Aventador", Arion Digital (Sketchfab), CC BY 4.0 · "FIAT Panda 4x4", Duhyeen (Sketchfab), Sketchfab Standard · "1985 DeLorean DMC-12 Time Machine BTTF", Ddiaz Design (Sketchfab), CC BY-NC-SA 4.0 · "Abrams M1A1 [Free]", DerpDude (Sketchfab), CC BY 4.0 · "Sopwith Camel", bradacvojtech e "The Red Baron", DFS studio (Sketchfab), CC BY 4.0 · "Santa Claus", MATB e "Santa Reindeer", Brian Trepanier (Sketchfab), CC BY 4.0 · "Chapman '73 Cop cruiser", Daniel Zhabotinsky (Sketchfab), CC BY 4.0 · "The Batman Begin Tumbler", XGLOL235 (Sketchfab), CC BY 4.0 · "Motel", YD92 (Sketchfab), CC BY 4.0 · "PSX/Low Poly Pickup", domi236 (Sketchfab) · "Water Tower", cepela (Sketchfab) · "Cactus | Pack", Erroratten (Sketchfab), CC BY 4.0</p>
   </div>
 </div>
 
@@ -1019,22 +1019,20 @@ function neonSign(lines,w,h,col,bg){const c=document.createElement('canvas');c.w
 function route66(k,grp,ch){
   const c=stopC(k),g=new THREE.Group();g.position.set(c.x,.05,c.z);g.rotation.y=Math.atan2(Math.cos(c.t),-Math.sin(c.t));grp.add(g);
   // local frame: x along the road, -z toward the road (the road's edge is at z about -35)
-  // only the models: a gas station, a motel, a water tower, an old pickup and trash bins (loaded once, then copied); see modelPut
+  // only the models: a motel, a water tower and an old pickup (loaded once, then copied); see modelPut
   g.userData.houses=[];
-  modelPut(g,'motel');modelPut(g,'gas');modelPut(g,'pickup');modelPut(g,'tower');modelPut(g,'bin');
+  modelPut(g,'motel');modelPut(g,'pickup');modelPut(g,'tower');
   STOPT.push({grp:g,ch});
 }
 // roadside models, loaded once the first time a stop is built, then copied into every stop:
-// "Motel" by YD92 (CC BY 4.0), "Gas Station" by ChocolateEmpire (CC BY 4.0), "PSX/Low Poly Pickup" by domi236 and "Water Tower" by cepela and "Old Trash Bin" by Filipe Ribeiro (Sketchfab Standard)
+// "Motel" by YD92 (CC BY 4.0), "PSX/Low Poly Pickup" by domi236 and "Water Tower" by cepela (Sketchfab Standard)
 // w: largest horizontal size in metres; at: several places [x,z,turn] instead of x,z,r; x,z: place in the stop (z grows away from the road); r: turn; hit: collision box scale (x,z), or none
 // y0: the model's ground level in its own units (default: its lowest point)
-// clip: drops the triangles a model should not keep (here the gas station's floating base and its side pipes), in the model's own units
+// clip: drops the triangles a model should not keep, in the model's own units (fn(x,y,z,lowest y) of each triangle)
 const MODELS={
-  motel:{url:'models/motel.json',w:44,x:0,z:36,r:Math.PI,hit:[.92,.8]},
-  gas:{url:'models/gas.json',w:36,x:-27,z:2,r:Math.PI,hit:[.55,.45],y0:0,clip:(x,y,z,lo)=>y<-.3||lo<-1||x<-20.5},
-  tower:{url:'models/tower.json',w:12,x:34,z:20,r:2.2,hit:[.45,.45]},
-  bin:{url:'models/bin.json',w:.62,at:[[-8,-11,.3],[-7.1,-11.5,1.9],[7,24,.2],[7.8,24.4,2.6]]},
-  pickup:{url:'models/pickup.json',w:5.4,x:17,z:4,r:-1.2,hit:[.5,.5]}
+  motel:{url:'models/motel.json',w:44,x:0,z:-6,r:Math.PI,hit:[.92,.8]},
+  tower:{url:'models/tower.json',w:12,x:34,z:6,r:2.2,hit:[.45,.45]},
+  pickup:{url:'models/pickup.json',w:6.8,x:15,z:-25,r:-.45,hit:[.5,.5]}
 };
 function clipTris(root,fn){const v=new THREE.Vector3(),q=new THREE.Vector3();let lo;
   root.traverse(o=>{if(!o.isMesh)return;let g=o.geometry;if(!g.index)return;const P=g.attributes.position,I=g.index.array,keep=[];
