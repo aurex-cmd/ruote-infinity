@@ -139,7 +139,7 @@ if(CAR==='delorean'){$('dmcBox').style.display='';MyTune.get().then(m=>{if(m)$('
     try{await MyTune.put(f);$('dmcTxt').textContent='🎵 '+f.name.replace(/\.[^.]+$/,'');Radio.reload()}catch(_){$('dmcTxt').textContent='Errore, riprova'}})}
 if(ISL)$('sub').innerHTML='Una strada senza fine lungo il mare, al tramonto.<br>Guida quanto vuoi.';
 if(POLICE){$('keysHint').textContent+=' · F: sirena e lampeggianti';$('fly').textContent='SIRENA';$('fly').setAttribute('aria-label','Sirena e lampeggianti')}
-if(CANFLY)$('keysHint').textContent+=PLANE?' · F: decolla / atterra':' · F: vola / atterra';if(PLANE)$('fly').textContent='DECOLLA';
+if(CANFLY)$('keysHint').textContent+=PLANE?' · ↑: decolla · ↓: atterra':' · ↑: vola · ↓: atterra';if(PLANE)$('fly').textContent='DECOLLA';
 if(CITY)$('sub').innerHTML='Una superstrada senza fine sopra la città, verso la notte e le luci al neon.<br>Guida quanto vuoi.';
 if(NEVE)$('sub').innerHTML='Una strada senza fine nella neve, verso la notte e l\'aurora boreale.<br>Guida quanto vuoi.';
 
@@ -2299,6 +2299,8 @@ $('cfY').addEventListener('click',()=>closeAsk(true));$('cfN').addEventListener(
 const KM={ArrowLeft:'l',a:'l',A:'l',ArrowRight:'r',d:'r',D:'r',ArrowDown:'b',s:'b',S:'b',' ':'b'};
 addEventListener('keydown',e=>{
   if(!$('cf').classList.contains('hidden')){if(e.key==='Escape'){e.preventDefault();closeAsk(false)}else if(e.key==='Enter'&&document.activeElement!==$('cfN')&&document.activeElement!==$('cfY')){e.preventDefault();closeAsk(true)}return}
+  // flyers: arrow up takes off, arrow down lands (on the ground arrow down still brakes)
+  if(CANFLY&&run&&!demo&&(e.key==='ArrowUp'||(e.key==='ArrowDown'&&(FLY.on||FLY.k>0)))){e.preventDefault();if(e.key==='ArrowUp'){if(!FLY.on)setFly(true)}else if(FLY.on)setFly(false);return}
   if(KM[e.key]){keys[KM[e.key]]=true;e.preventDefault()}
   else if(e.key==='p'||e.key==='P'||e.key==='Escape')setPause(!paused);
   else if(e.key==='m'||e.key==='M')setMute(!muted);
