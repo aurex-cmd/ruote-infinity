@@ -1676,7 +1676,7 @@ let carPaint=null;
 const P={s:30,s0:30,d:LANE,v:0,steer:0,yaw:0,x:0,z:0,h:0,y:0,pit:0,rol:0,vy:0,air:false,odo:0,bo:0,bv:0,dr:0,slip:0};
 {const o=place(30,LANE,{});P.x=o.x;P.z=o.z;P.h=o.t}
 // DeLorean: it can fly. on = the wish, k = 0 on the road .. 1 in the air (it takes a couple of seconds either way)
-const FLY={on:false,k:0,H:PLANE?150:SLEIGH?120:110,glow:null,prop:null,pa:0,deer:null,gal:0,sp:null};
+const FLY={on:false,k:0,H:PLANE?150:SLEIGH?120:CAR==='delorean'?65:110,glow:null,prop:null,pa:0,deer:null,gal:0,sp:null};
 // police car: the light bar and the siren go on and off together
 const POL={on:false,t:0,mats:null,sp:null,wash:null};
 function setSiren(v){if(!POLICE||demo)return;POL.on=v;$('fly').textContent=v?'SPEGNI':'SIRENA';$('fly').classList.toggle('on',v)}
@@ -2022,11 +2022,11 @@ function draw(dt){
   // frame-rate independent smoothing: same result whatever the frame timing (no jumps on a late frame)
   camT+=(ht-camT)*(1-Math.exp(-dt*(offroad?2.2:3.2)));
   if(camY===null||!run)camY=P.y;camY+=(P.y-camY)*(1-Math.exp(-dt*10));
-  const back=(SLEIGH?12:BIG?11.5:TALL?7.1:6.6)+vn*3.5+FLY.k*4,hgt=(SLEIGH?5.2:BIG?4.2:TALL?2.75:2.3)+FLY.k*2.5;
+  const back=(SLEIGH?12:BIG?11.5:TALL?7.1:6.6)+Math.min(1,vn)*3.5*(1-.6*FLY.k)-FLY.k*(BIG?2.5:1),hgt=(SLEIGH?5.2:BIG?4.2:TALL?2.75:2.3)+FLY.k*(BIG?4.5:3.2);
   P.bv+=(-70*P.bo-9*P.bv)*Math.min(dt,.05);P.bo+=P.bv*Math.min(dt,.05);
   // camera rigidly attached behind the car along the smoothed heading: it does not trail the car's motion
   cam.position.set(carX+Math.sin(camT)*back,hgt+camY+(RM?0:P.bo),carZ+Math.cos(camT)*back);
-  look.set(carX-Math.sin(camT)*12,(BIG?2:TALL?1.35:1.1)+camY+FLY.k*1.7,carZ-Math.cos(camT)*12);cam.lookAt(look);
+  look.set(carX-Math.sin(camT)*12,(BIG?2:TALL?1.35:1.1)+camY-FLY.k*.8,carZ-Math.cos(camT)*12);cam.lookAt(look);
   const fov=baseFov+vn*3;if(Math.abs(cam.fov-fov)>.01){cam.fov=fov;cam.updateProjectionMatrix()}
   // world followers
   sky.position.copy(cam.position);mts.position.set(cam.position.x,0,cam.position.z);if(NEVE&&MTW>=0&&++MTW>4){MTW=-1;for(const m of mts.children)m.frustumCulled=true}if(VOL)VOL.update(dt,duskE,cam.position.x,cam.position.z,camT);if(NEVE)snowUpdate(dt,cam.position.x,cam.position.y,cam.position.z);
