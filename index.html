@@ -2467,14 +2467,46 @@ const MOON=CITY||!ISL?(()=>{const c=document.createElement('canvas');c.width=c.h
   return {m,h,dir:new THREE.Vector3(.3,.21,-.93).normalize()}})():null;
 // desert night: a dark blue haze, and a sky full of stars with the Milky Way across it
 const DNF=new THREE.Color(.05,.05,.1),DNH=lin('#26305a');let DSTAR=null;
-if(!ISL){const sp=[],sc=[],c=new THREE.Color(),ax=new THREE.Vector3(.35,.6,.72).normalize(),u1=new THREE.Vector3(1,0,0).cross(ax).normalize(),u2=ax.clone().cross(u1);
-  const put=(v,b,warm)=>{if(v.y<.02)return;v.multiplyScalar(2350);sp.push(v.x,v.y,v.z);c.setRGB(b*(warm?1:.85),b*.9,b*(warm?.8:1));sc.push(c.r,c.g,c.b)};
-  for(let i=0;i<3000;i++){const a=hash(i*1.37+.5)*6.2832,y=hash(i*2.71+.3)*.98+.02,r=Math.sqrt(1-y*y);put(new THREE.Vector3(Math.cos(a)*r,y,Math.sin(a)*r),.35+.65*Math.pow(hash(i*3.3),3),hash(i*5.1)<.3)}
-  // the Milky Way: a band of thousands of faint stars along a great circle, thicker in the middle
-  for(let i=0;i<9000;i++){const a=hash(i*.731+7)*6.2832,w=(hash(i*1.913+3)+hash(i*2.37+1)+hash(i*3.1+9)-1.5)*.16*(1+.6*Math.cos(a*2)),v=u1.clone().multiplyScalar(Math.cos(a)).addScaledVector(u2,Math.sin(a)).addScaledVector(ax,w).normalize();put(v,.18+.3*hash(i*4.7),hash(i*6.1)<.5)}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));g.setAttribute('color',new THREE.Float32BufferAttribute(sc,3));
-  DSTAR=new THREE.Points(g,new THREE.PointsMaterial({size:1.7,sizeAttenuation:false,vertexColors:true,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));DSTAR.renderOrder=-2.5;DSTAR.frustumCulled=false;DSTAR.visible=false;scene.add(DSTAR)}
+if(!ISL){DSTAR=new THREE.Group();DSTAR.visible=false;DSTAR.userData.mats=[];scene.add(DSTAR);
+  // the galaxy's frame: P its pole, C toward its centre (the bright, warm core, up in the sky), B the third axis;
+  // the core rises about 15 degrees above the horizon and the band climbs steeply from it, leaning a little, as in desert photos
+  const AZ=2.4,EL=.26,C=new THREE.Vector3(Math.sin(AZ)*Math.cos(EL),Math.sin(EL),Math.cos(AZ)*Math.cos(EL)),P=new THREE.Vector3(Math.cos(AZ),.32,-Math.sin(AZ)).normalize();P.addScaledVector(C,-P.dot(C)).normalize();const B=P.clone().cross(C);
+  const c=new THREE.Color(),gal=(v,o)=>{const b=Math.asin(v.dot(P)),l=Math.atan2(v.dot(B),v.dot(C));o.b=b;o.l=l;return o},go={};
+  const pts=(n,size,gen)=>{const sp=[],sc=[],v=new THREE.Vector3();for(let i=0;i<n;i++){const r=gen(i,v);if(!r||v.y<.015)continue;v.multiplyScalar(2350);sp.push(v.x,v.y,v.z);sc.push(r.r,r.g,r.b)}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));g.setAttribute('color',new THREE.Float32BufferAttribute(sc,3));
+    const m=new THREE.PointsMaterial({size,sizeAttenuation:false,vertexColors:true,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,fog:false});
+    const o=new THREE.Points(g,m);o.renderOrder=-2.4;o.frustumCulled=false;DSTAR.add(o);DSTAR.userData.mats.push(m)};
+  // star colours by temperature: blue-white, white, yellow, orange
+  const tint=(h,b)=>{const t=h<.12?[.75,.85,1]:h<.55?[1,1,1]:h<.85?[1,.92,.75]:[1,.78,.55];return c.setRGB(t[0]*b,t[1]*b,t[2]*b)};
+  const sphere=(i,v,k)=>{const a=hash(i*1.37+k)*6.2832,y=hash(i*2.71+k*.3)*2-1,r=Math.sqrt(1-y*y);return v.set(Math.cos(a)*r,y,Math.sin(a)*r)};
+  // a few bright stars, many faint ones everywhere, and a dense dust of very faint ones that crowds into the band
+  pts(220,2.6,(i,v)=>{sphere(i,v,.5);return tint(hash(i*5.1),.75+.25*hash(i*3.3))});
+  pts(5200,1.6,(i,v)=>{sphere(i,v,1.5);return tint(hash(i*5.7),.25+.5*Math.pow(hash(i*3.9),2))});
+  pts(26000,1.05,(i,v)=>{sphere(i,v,2.5);gal(v,go);const d=Math.exp(-go.b*go.b/(.028+.03*Math.exp(-go.l*go.l*2)));if(hash(i*7.3)>.12+.88*d)return null;return tint(hash(i*6.1),.12+.32*hash(i*4.7))});
+  // the glow: a dome with the Milky Way's light drawn on it (star clouds, a bulging core, and the dark dust lanes of the Great Rift), fading near the horizon
+  const m=new THREE.ShaderMaterial({uniforms:{op:{value:0},P:{value:P},C:{value:C},B:{value:B}},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.BackSide,fog:false,
+    vertexShader:'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:`varying vec3 vD;uniform float op;uniform vec3 P,C,B;
+float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float fbm(vec3 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*vn(p);p=p*2.03+vec3(1.7,9.2,3.1);a*=.5;}return s;}
+void main(){vec3 d=normalize(vD);float b=asin(clamp(dot(d,P),-1.,1.)),l=atan(dot(d,B),dot(d,C));
+  float core=exp(-l*l*1.6),w=.075+.09*core,band=exp(-b*b/(w*w)),halo=exp(-b*b/(w*w*5.));
+  float bulge=exp(-(l*l*3.+b*b*14.));
+  // star clouds, and the dark dust lanes of the Great Rift along the middle
+  float n=fbm(d*7.),n2=fbm(d*19.+5.);float clouds=.35+1.3*smoothstep(.3,.75,n)*(.6+.8*n2);
+  float bo=.018*sin(l*2.3+1.)+.012*(fbm(d*4.)-.5);
+  float rift=exp(-pow((b-bo)/(.016+.022*core),2.))*smoothstep(2.3,.2,abs(l))*smoothstep(.35,.6,fbm(d*11.+2.));
+  float lanes=smoothstep(.55,.75,fbm(d*15.+8.))*band;
+  float I=(band*clouds*(.45+.75*core)+halo*.18+bulge*1.1)*(1.-.88*clamp(rift*1.4,0.,1.))*(1.-.5*lanes);
+  vec3 col=mix(vec3(.62,.68,.86),vec3(1.,.84,.62),clamp(core*.9+bulge,0.,1.));
+  // dimmer close to the horizon, where the light crosses more air
+  float hz=smoothstep(.02,.3,d.y);
+  gl_FragColor=vec4(col*I*hz*op*.3,1.);}`});
+  const dome=new THREE.Mesh(new THREE.SphereGeometry(2380,64,32),m);dome.renderOrder=-2.6;dome.frustumCulled=false;DSTAR.add(dome);DSTAR.userData.mats.push(m)}
 let NGL=1;const DAWN=CITY?{d0:new THREE.Color('#ffd04a'),d1:new THREE.Color('#e8180a'),g0:new THREE.Color('#ffe08a'),g1:new THREE.Color('#ff3018'),l:lin('#ff3a22'),f:new THREE.Color(.62,.2,.2)}:null;const NMOON=new THREE.Color(.22,.27,.45);const NH1=SKC.H1.clone(),NH1N=new THREE.Vector3(.09,.1,.2);
+// the desert's night sky is a deep blue with a touch of violet (darker than the dusk's), so the Milky Way can stand out
+const DM1=SKC.M1.clone(),DM1N=new THREE.Vector3(.058,.042,.108),DZ1=SKC.Z1.clone(),DZ1N=new THREE.Vector3(.011,.009,.036);
 const DK={fog0:FOGC.clone(),fog1:CITY?new THREE.Color(.16,.09,.2):NEVE?new THREE.Color(.13,.12,.22):ISL?new THREE.Color(.84,.62,.62):new THREE.Color(.5,.25,.19),sun0:sunL.color.clone(),sun1:lin(CITY?'#ff6a48':NEVE?'#ff7a5a':ISL?'#ff6a60':'#ff6a3a'),
   hs0:hemiL.color.clone(),hs1:lin(CITY?'#3a3070':NEVE?'#34407a':ISL?'#6d6a9c':'#7c5a86'),hg0:hemiL.groundColor.clone(),hg1:lin(CITY?'#1a1420':NEVE?'#1c2230':ISL?'#4a3a30':'#5c3426'),gm:ground.material,
   deep0:lin(CITY?'#1c3a52':NEVE?'#9ab2c6':'#06384f'),deep1:lin(CITY?'#04060e':NEVE?'#0c1424':'#06141f'),shal0:lin('#3fb7ad'),shal1:lin('#1d4f5a')};
@@ -2484,7 +2516,7 @@ function setDusk(u){
   // snow: deep in the night the sunset glow fades out and only the aurora is left
   // city: the glow of dawn is already full when the sun's edge appears (e .75)
   // the desert goes on into the night: after dusk the glow fades and the stars come out
-  if(NEVE||CITY||!ISL){const q=Math.min(1,Math.max(0,CITY?(e-.76)/.17:!ISL?(e-.72)/.26:(e-.6)/.35));NGL=1-q*q*(3-2*q);skyMat.uniforms.glow.value=NGL;sunGlow.material.opacity=NGL;sunDisc.visible=NGL>.01;SKC.H1.copy(NH1).lerp(NH1N,1-NGL)}
+  if(NEVE||CITY||!ISL){const q=Math.min(1,Math.max(0,CITY?(e-.76)/.17:!ISL?(e-.72)/.26:(e-.6)/.35));NGL=1-q*q*(3-2*q);skyMat.uniforms.glow.value=NGL;sunGlow.material.opacity=NGL;sunDisc.visible=NGL>.01;SKC.H1.copy(NH1).lerp(NH1N,1-NGL);if(!ISL){SKC.M1.copy(DM1).lerp(DM1N,1-NGL);SKC.Z1.copy(DZ1).lerp(DZ1N,1-NGL)}}
   // city: the sun climbs well clear of the skyline, so the red disc is seen rising above the towers
   SUNDIR.set(SUN0.x,CITY?.24-.32*e:SUN0.y+(-.035-SUN0.y)*e,SUN0.z).normalize();
   LDIR.set(SUNDIR.x,.32-.2*e,SUNDIR.z).normalize();
@@ -2499,7 +2531,7 @@ function setDusk(u){
   R.toneMappingExposure=1.1-.1*e;duskE=e;
   if((NEVE||CITY||!ISL)&&NGL<1)sunL.color.lerp(NMOON,1-NGL);
   if(!ISL){const n=1-NGL;FOGC.lerp(DNF,n*.85);scene.fog.color.copy(FOGC);hemiL.intensity*=1-.45*n;hemiL.color.lerp(DNH,n*.7);sandMat.emissiveIntensity=DK.gm.emissiveIntensity=(.55-.42*e)*(1-.7*n);
-    if(DSTAR){DSTAR.material.opacity=n;DSTAR.visible=n>.01}MOON.m.material.opacity=n;MOON.h.material.opacity=.5*n;MOON.m.visible=MOON.h.visible=n>.01;
+    if(DSTAR){for(const m of DSTAR.userData.mats){if(m.uniforms)m.uniforms.op.value=n;else m.opacity=n}DSTAR.visible=n>.01}MOON.m.material.opacity=n;MOON.h.material.opacity=.5*n;MOON.m.visible=MOON.h.visible=n>.01;
     for(const m of STOPN)m.color.setScalar(.6+.7*e)}
   // city: the sun comes up red, then turns golden as it climbs
   if(CITY){const rd=NGL*ss((e-.08)/.4);const mo=ss((e-.8)/.15);MOON.m.material.opacity=mo;MOON.h.material.opacity=.5*mo;MOON.m.visible=MOON.h.visible=mo>.01;skyMat.uniforms.red.value=rd;sunDisc.material.color.copy(DAWN.d0).lerp(DAWN.d1,rd);sunGlow.material.color.copy(DAWN.g0).lerp(DAWN.g1,rd);sunGlow.material.opacity=NGL*(1-.75*rd);
