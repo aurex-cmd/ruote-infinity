@@ -1615,11 +1615,25 @@ let carPaint=null;
         if(CAR==='santa'&&m.name==='Material.002'){m.color.setRGB(.9,0,.006);m.roughness=.38;m.envMapIntensity=.3;m.emissive.setRGB(.09,0,.002)}
         if(m.name==='Lamborginhi_base_phong'){m.clearcoat=.3;m.clearcoatRoughness=.12;carPaint=m}
         if(/glass|gls_clear/i.test(m.name)){m.roughness=.05;m.envMapIntensity=1.5}
+        // VW T1: its windows were almost clear (the seats showed through); a dark tinted glass that reflects the sky
+        if(CAR==='t1'&&m.name==='glass'){m.color.setRGB(.035,.045,.06);m.opacity=1;m.transparent=false;m.depthWrite=true;m.side=THREE.DoubleSide;m.metalness=.4;m.roughness=.04;m.envMapIntensity=2.2}
         m.needsUpdate=true}});
     for(const c of player.body.children.filter(c=>!player.glows.includes(c)))player.body.remove(c);
     for(const w of player.ws)player.root.remove(w.p);
     player.body.scale.set(1,1,1);player.body.rotation.set(0,0,0);player.body.position.set(0,0,0);
     player.body.add(holder);
+    // VW T1: the model has no rear window, only an opening into the cabin; a pane of the same tinted glass with rounded corners fills the window between the two rear pillars
+    if(CAR==='t1'){let gm=null;model.traverse(o=>{if(o.isMesh&&o.material&&o.material.name==='glass')gm=o.material});
+      if(gm){const W=.63,H=.26,r=.11,sh=new THREE.Shape();sh.moveTo(-W+r,-H);sh.lineTo(W-r,-H);sh.quadraticCurveTo(W,-H,W,-H+r);sh.lineTo(W,H-r);sh.quadraticCurveTo(W,H,W-r,H);sh.lineTo(-W+r,H);sh.quadraticCurveTo(-W,H,-W,H-r);sh.lineTo(-W,-H+r);sh.quadraticCurveTo(-W,-H,-W+r,-H);
+        const pane=new THREE.Mesh(new THREE.ShapeGeometry(sh,8),gm);pane.position.set(0,1.97,2.39);pane.rotation.x=-.254;player.body.add(pane);
+        // the wrap-around rear corner windows are only partly glazed: a curved band of the same glass follows each one,
+        // from the rear pillar round to the side (bottom and top edges measured on the model, in cm, then scaled)
+        const bot=[[65,-239],[80,-236.5],[88,-232.5],[93,-225],[95.5,-210]],top=[[65,-227.5],[72,-222.5],[78,-219],[82,-215],[84,-210]];
+        for(const sd of [-1,1]){const pos=[],idx=[];
+          for(let i=0;i<5;i++){pos.push(-sd*bot[i][0]*.0099,1.84*.01*100-.137+.005,-bot[i][1]*.0099,-sd*top[i][0]*.0099,2.33-.137,-top[i][1]*.0099)}
+          for(let i=0;i<4;i++){const b=i*2;idx.push(b,b+2,b+1,b+1,b+2,b+3)}
+          const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
+          player.body.add(new THREE.Mesh(g,gm))}}}
     const rp=player.root.position.clone(),rq=player.root.quaternion.clone();player.root.position.set(0,0,0);player.root.quaternion.identity();
     player.root.updateMatrixWorld(true);
     const v=new THREE.Vector3(),ws=[],bb=new THREE.Box3();
