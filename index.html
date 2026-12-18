@@ -1578,7 +1578,7 @@ let carPaint=null;
       if(/^wheel_[0-3]/.test(o.name.replace(/\./g,''))&&!o.isMesh)wheels.push(o);
       if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;
       for(const m of [].concat(o.material)){linDone.add(m);m.envMap=envMap;m.envMapIntensity=1;
-        if(m.name==='Material_2.002'||m.name==='Material_2.002_0'){m.map=null;m.color.set('#060607').convertSRGBToLinear();m.metalness=0;m.roughness=.3;m.envMapIntensity=.7;m.clearcoat=.35;m.clearcoatRoughness=.12;if(m.name==='Material_2.002')carPaint=m}
+        if(m.name==='Material_2.002'||m.name==='Material_2.002_0'){/* the model's own charcoal grey, without its road grime */m.map=null;m.color.setScalar(.0343985);m.metalness=0;m.roughness=.38;m.envMapIntensity=.7;m.clearcoat=1;m.clearcoatRoughness=.07;if(m.name==='Material_2.002')carPaint=m}
         if(m.name==='Material_73.002_1')m.color.setScalar(.5);
         if(m.name==='Material_31.002'||m.name==='Material_31.002_0'){m.color.set('#202428').convertSRGBToLinear();m.opacity=.72;m.transparent=true;m.roughness=.05;m.metalness=.3;m.envMapIntensity=1.5;m.depthWrite=false}
         m.needsUpdate=true}});
