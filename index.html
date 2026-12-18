@@ -614,7 +614,10 @@ function islandY0(x,z){
     if(r<C)return land;return land+(SEA_Y-5-land)*ss((r-C)/30)}
   const H=noise2(x/420,z/420)*58+noise2(x/130+4,z/130)*14+noise2(x/37,z/41)*2.2;
   // white and black zones: the same rolling sand dunes as the desert scenario
-  return H*(NEVE?1.3:1)*(ZG+ZF*.8)*ss((r-14)/260)*ss((r-14)/40)+fine*(ZG+ZF)+(S>0?S*dune(x,z)*ss((r-14)/34):0);
+  const h=H*(NEVE?1.3:1)*(ZG+ZF*.8)*ss((r-14)/260)*ss((r-14)/40)+fine*(ZG+ZF)+(S>0?S*dune(x,z)*ss((r-14)/34):0);
+  // far from the road (only seen when flying) the hills come down to the sea, so the land never ends in a wall where
+  // another stretch of road, with the sea on its side, becomes the nearest one
+  const f=ss((r-450)/350);return h+(SEA_Y-5-h)*f;
 }
 // ground colour on the island: golden beach, ochre scrubland, brown hills with darker gullies and a few green patches
 // palettes per zone (the last entry is green scrub, or rust-red oxide in the volcanic zone)
