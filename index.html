@@ -98,7 +98,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     <p id="sub">Una strada senza fine nel deserto, al tramonto.<br>Guida quanto vuoi.</p>
     <div id="pick">
       <label class="dd"><span>Paesaggio</span><select id="scnSel"><option value="deserto">Deserto</option><option value="isola">Isola</option><option value="neve">Neve</option><option value="citta">Città</option></select></label>
-      <label class="dd"><span>Auto</span><select id="carSel"><option value="corvette">Corvette</option><option value="jeep">Jeep</option><option value="stelvio">Stelvio</option><option value="giulia">Giulia</option><option value="kart">Mario Kart</option><option value="lee">General Lee</option><option value="f500">Fiat 500</option><option value="f10">Ferrari F10</option><option value="t2">Volkswagen T2</option><option value="lambo">Lambo nera</option><option value="lambog">Lambo gialla</option><option value="panda">Panda</option><option value="delorean">DeLorean</option><option value="tank">Carro armato</option><option value="camel">Biplano</option><option value="baron">Barone Rosso</option><option value="santa">Slitta di Babbo Natale</option><option value="police">Polizia '73</option><option value="tumbler">Batmobile Tumbler</option></select></label>
+      <label class="dd"><span>Auto</span><select id="carSel"><option value="corvette">Corvette</option><option value="jeep">Jeep</option><option value="stelvio">Stelvio</option><option value="giulia">Giulia</option><option value="kart">Mario Kart</option><option value="lee">General Lee</option><option value="f500">Fiat 500</option><option value="f10">Ferrari F10</option><option value="t1">Volkswagen T1</option><option value="lambo">Lambo nera</option><option value="lambog">Lambo gialla</option><option value="panda">Panda</option><option value="delorean">DeLorean</option><option value="tank">Carro armato</option><option value="camel">Biplano</option><option value="baron">Barone Rosso</option><option value="santa">Slitta di Babbo Natale</option><option value="police">Polizia '73</option><option value="tumbler">Batmobile Tumbler</option></select></label>
     </div>
     <button id="go">Parti</button>
     <p class="keys" id="keysHint">← → sterza · ↓ frena · freno + sterzo: derapata · Q: menu</p>
@@ -123,8 +123,8 @@ const CITY=SCN==='citta',NEVE=SCN==='neve',ISL=SCN==='isola'||NEVE||CITY,SEA_Y=C
 $('scnSel').value=SCN;
 $('scnSel').addEventListener('change',e=>{const v=e.target.value;if(v===SCN)return;try{localStorage.setItem('route-infinita-scn',v)}catch(_){}location.hash='#'+v+','+CAR;location.reload()});
 // car: the red Corvette, or a black Jeep Renegade as the alternative; also chosen on the start screen and remembered
-const CARS=['corvette','jeep','stelvio','giulia','kart','lee','f500','f10','t2','lambo','lambog','panda','delorean','tank','camel','baron','santa','police','tumbler'];
-const CAR=(()=>{for(const h of HT)if(CARS.includes(h))return h;try{const c=localStorage.getItem('route-infinita-car');return CARS.includes(c)?c:'corvette'}catch(e){return 'corvette'}})(),JEEP=CAR==='jeep',TALL=JEEP||CAR==='t2'||CAR==='stelvio'||CAR==='panda'||CAR==='tank'||CAR==='tumbler',PLANE=CAR==='camel'||CAR==='baron',SLEIGH=CAR==='santa',BIG=CAR==='tank'||PLANE||SLEIGH,CANFLY=CAR==='delorean'||PLANE||SLEIGH,POLICE=CAR==='police';
+const CARS=['corvette','jeep','stelvio','giulia','kart','lee','f500','f10','t1','lambo','lambog','panda','delorean','tank','camel','baron','santa','police','tumbler'];
+const CAR=(()=>{for(const h of HT)if(CARS.includes(h))return h;try{const c=localStorage.getItem('route-infinita-car');return CARS.includes(c)?c:'corvette'}catch(e){return 'corvette'}})(),JEEP=CAR==='jeep',TALL=JEEP||CAR==='t1'||CAR==='stelvio'||CAR==='panda'||CAR==='tank'||CAR==='tumbler',PLANE=CAR==='camel'||CAR==='baron',SLEIGH=CAR==='santa',BIG=CAR==='tank'||PLANE||SLEIGH,CANFLY=CAR==='delorean'||PLANE||SLEIGH,POLICE=CAR==='police';
 $('carSel').value=CAR;
 $('carSel').addEventListener('change',e=>{const v=e.target.value;if(v===CAR)return;try{localStorage.setItem('route-infinita-car',v)}catch(_){}location.hash='#'+SCN+','+v;location.reload()});
 if(ISL)$('sub').innerHTML='Una strada senza fine lungo il mare, al tramonto.<br>Guida quanto vuoi.';
@@ -140,7 +140,7 @@ const noise=x=>{const i=Math.floor(x),t=x-i,s=t*t*(3-2*t),a=hash(i);return a+(ha
 // top speed per car in m/s (90 m/s = 200 mph): Jeep 170 mph, Lamborghini 250 mph, biplane 120 mph, the others 200 mph
 const SCL_D=100,ROT_D=Math.PI,ROT_T=0;
 // VM: the top speed right now. The DeLorean and the biplane in the air go up to 350 mph (156.5 m/s)
-const VMAX={jeep:76,tank:76,lambo:111.8,lambog:111.8,camel:54,baron:54,santa:80,police:98.3,kart:67,lee:67,f500:40.2,f10:93.9,t2:44.7}[CAR]||90,VFLY=CANFLY?156.5:VMAX;let VM=VMAX;
+const VMAX={jeep:76,tank:76,lambo:111.8,lambog:111.8,camel:54,baron:54,santa:80,police:98.3,kart:67,lee:67,f500:40.2,f10:93.9,t1:44.7}[CAR]||90,VFLY=CANFLY?156.5:VMAX;let VM=VMAX;
 // top speed on sand: 80 mph, the Lamborghini 120 mph
 const VOFF=CAR==='tumbler'?76:CAR==='lambo'||CAR==='lambog'?53.6:35.8; // off the road: 80 mph, 120 for the Lambos, 170 for the Tumbler, built for rough ground
 const STEP=4,CHUNK=50,CLEN=STEP*CHUNK,HALF=7.6,LANE=1.8;
@@ -1409,7 +1409,7 @@ const player=makeCar();scene.add(player.root);
 // headlights: a real spot light on the road ahead plus two glows, switched on as the sun goes down (and inside the canyons)
 const headL=new THREE.SpotLight('#ffe2b5',0,80,.5,.8,1.4);headL.position.set(0,.75,-2.3);headL.target.position.set(0,0,-26);player.root.add(headL,headL.target);
 // head- and tail-light places for the cars that are not the Corvette: [head x, head y, head z, tail x, tail y]
-const LGT={jeep:[.65,.98,-2.3,.7,1.02],stelvio:[.7,.86,-2.36,.7,1.05],giulia:[.58,.55,-2.1,.7,.7],kart:[.3,.5,-1.25,.42,.55],lee:[.7,.65,-2.45,.75,.67],f500:[.5,.62,-1.45,.5,.66],f10:[.3,.3,-2.6,0,.42],t2:[.62,.8,-2.18,.75,.75],lambo:[.72,.62,-2.45,.72,.78],lambog:[.72,.62,-2.45,.72,.78],panda:[.55,.72,-1.75,.58,.78],delorean:[.62,.6,-2.12,.62,.72],tank:[1.25,1.45,-3.9,1.35,1.4],camel:[.35,1.5,-2.4,.2,1.3],baron:[.3,1.2,-2.3,.2,1.2],santa:[.5,1,-2.3,.5,1],police:[.66,.68,-2.55,.66,.62],tumbler:[.6,.9,-3,0,1.86]}[CAR];
+const LGT={jeep:[.65,.98,-2.3,.7,1.02],stelvio:[.7,.86,-2.36,.7,1.05],giulia:[.58,.55,-2.1,.7,.7],kart:[.3,.5,-1.25,.42,.55],lee:[.7,.65,-2.45,.75,.67],f500:[.5,.62,-1.45,.5,.66],f10:[.3,.3,-2.6,0,.42],t1:[.75,1.05,-2.6,.8,.86],lambo:[.72,.62,-2.45,.72,.78],lambog:[.72,.62,-2.45,.72,.78],panda:[.55,.72,-1.75,.58,.78],delorean:[.62,.6,-2.12,.62,.72],tank:[1.25,1.45,-3.9,1.35,1.4],camel:[.35,1.5,-2.4,.2,1.3],baron:[.3,1.2,-2.3,.2,1.2],santa:[.5,1,-2.3,.5,1],police:[.66,.68,-2.55,.66,.62],tumbler:[.6,.9,-3,0,1.86]}[CAR];
 if(LGT)headL.position.set(0,LGT[1]-.03,LGT[2]-.05);
 const heads=[-.66,.66].map(x=>{const s=glowSprite();s.material.color.set('#fff0d2');s.material.opacity=0;if(LGT)s.position.set(Math.sign(x)*LGT[0],LGT[1],LGT[2]);else s.position.set(x/.66*.72,.66,-2.28);s.scale.set(.75,.45,1);player.root.add(s);return s});
 /* ---------- photoreal car: "Chevrolet Corvette Stingray" by JUST GAME (sketchfab.com), CC BY 4.0, repainted red ---------- */
@@ -1530,9 +1530,9 @@ let carPaint=null;
     f500:{file:'f500',scale:1.5,yoff:.66,cyl:[[-.57,-.4125,.9825,.11,.27],[.57,-.4125,.9825,.11,.27],[-.57,-.4125,-.86,.11,.27],[.57,-.4125,-.86,.11,.27]]},
     // "2010 Ferrari F10" by Dave Love (CC BY 4.0): real size, front +z; the wheels are cut out as cylinders (wider at the back)
     f10:{file:'f10',cyl:[[-.7085,.32,1.4445,.16,.34],[.7085,.32,1.4445,.16,.34],[-.6955,.32,-1.911,.2,.34],[.6955,.32,-1.911,.2,.34]]},
-    // "Volkswagen T2 Campervan" by TheoClarke (CC BY 4.0): in centimetres, one mesh; the blue lower half repainted red in the texture,
-    // wheels cut out as cylinders
-    t2:{file:'t2',scale:.01,cyl:[[-.705,.27,-1.233,.14,.3],[.705,.27,-1.233,.14,.3],[-.705,.27,1.135,.14,.3],[.705,.27,1.135,.14,.3]]},
+    // "VW T1 style Bus Free" by Libau Media / robinmikart (CC BY 4.0): red and cream, front +z, kept at the model's own size (about 5.6 m long);
+    // four separate wheel nodes
+    t1:{file:'t1',scale:.01,yoff:-.137,wheelRe:/^(Cylinder|wheel (rl|fr|rr))$/},
     lambo:{file:'aventador',scale:.01,wheelRe:/^Wheel_(FL|FR|RL|RR)/,tail:[.78,-2.3]},
     lambog:{file:'aventador-gialla',scale:.01,wheelRe:/^Wheel_(FL|FR|RL|RR)/,tail:[.78,-2.3]},
     // Panda: "FIAT Panda 4x4" by Duhyeen (Sketchfab Standard), front is -x

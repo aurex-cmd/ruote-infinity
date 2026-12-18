@@ -12,7 +12,7 @@ Tre scenari, da scegliere all'avvio:
   baite con le finestre accese e neve che cade; col buio compaiono le stelle e l'aurora boreale.
 
 Le auto si scelgono all'avvio: Corvette rossa con strisce bianche, Jeep Renegade nera,
-Alfa Romeo Stelvio Quadrifoglio nera, Alfa Romeo Giulia Quadrifoglio rossa, Mario Kart (150 mph), General Lee, Fiat 500, Ferrari F10 (210 mph), Volkswagen T2 rosso e bianco, Lamborghini Aventador nera o gialla, Fiat Panda 4x4 bordeaux.
+Alfa Romeo Stelvio Quadrifoglio nera, Alfa Romeo Giulia Quadrifoglio rossa, Mario Kart (150 mph), General Lee, Fiat 500, Ferrari F10 (210 mph), Volkswagen T1 rosso e crema, Lamborghini Aventador nera o gialla, Fiat Panda 4x4 bordeaux.
 Velocità massime: 200 mph (Corvette, Stelvio, Panda), 170 mph (Jeep), 250 mph (Lamborghini, 120 mph sulla sabbia);
 sulla sabbia le altre arrivano a 80 mph.
 
@@ -83,7 +83,7 @@ su computer le frecce.
 - "2010 Ferrari F10" di Dave Love (https://sketchfab.com/Tyler_Dave), da Sketchfab, licenza Creative Commons Attribution 4.0 —
   ruote separate, texture ridotte, convertita in glTF (`models/f10.json`).
   Originale: https://sketchfab.com/3d-models/2010-ferrari-f10-7ae43257b15c4c8fb59b49f8fc6eb5b4
-- "Volkswagen T2 Campervan" di TheoClarke (https://sketchfab.com/TheoClarke), da Sketchfab, licenza Creative Commons
-  Attribution 4.0 — parte inferiore ridipinta in rosso, ruote separate, convertito in glTF (`models/t2.json`).
-  Originale: https://sketchfab.com/3d-models/volkswagen-t2-campervan-96ec638bcdbd44a08be3197d9dece5d5
+- "VW T1 style Bus Free" di Libau Media (https://sketchfab.com/robinmikart), da Sketchfab, licenza Creative Commons
+  Attribution 4.0 — convertito in glTF (`models/t1.json`).
+  Originale: https://sketchfab.com/3d-models/vw-t1-style-bus-free-c6dc0d2275524bb1a43ddc398d2be3bc
 - Three.js (licenza MIT), caricato da cdnjs.
