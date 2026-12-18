@@ -571,7 +571,7 @@ if(ISL){seaMat.uniforms.nm={value:waveNormal()};if(!NEVE)seaMat.uniforms.dm={val
 const dune=(x,z)=>{const q=1-Math.abs(noise2(x/75,z/60)*2-1),q2=1-Math.abs(noise2(x/160+3,z/130+7)*2-1);return q*q*5+q2*q2*q2*9+noise2(x/23+9,z/19)*.3+noise2(x/400,z/350)*6};
 const SITES=[];
 // island: left of the road the land drops to a beach and the sea (the coast sometimes moves far off); right, smooth brown hills
-let ISD=0,IR=0,IC=0;
+let ISD=0,IR=0,IC=0,IL=0;
 function roadNear(x,z){
   const r=roadDist(x,z);if(r<70){const j=RDJ,t=RT[j];return [r,(x-RX[j])*Math.cos(t)-(z-RZ[j])*Math.sin(t),j]}
   const cx=Math.floor(x/RC2),cz=Math.floor(z/RC2);let m=1e18,bj=0;
@@ -616,11 +616,13 @@ function islandYb(x,z){
   if(r<=14){IC=coastAt(j*STEP);return 0}
   const fine=noise2(x/23+9,z/19)*.3;
   const S=ZD+ZV;NZ=S;
-  if(NEVE){// snow: the road runs inland among the same snowy hills on both sides; the lakes are scattered in the landscape
-    // (now and then one comes close to the road, never nearer than about 30 m), so the ground is the same whichever stretch of road is nearest
+  {// snow and island: the road runs inland among the same hills on both sides; the lakes (snow) or the sea's bays and
+    // inlets (island) are scattered in the landscape (now and then one comes close to the road, never nearer than about 30 m),
+    // so the ground is the same whichever stretch of road is nearest. Near the water the land flattens into a beach
     IC=1e4;const H=noise2(x/420,z/420)*58+noise2(x/130+4,z/130)*14+noise2(x/37,z/41)*2.2;
-    const l=noise2(x/700+11,z/700-3)*.75+noise2(x/260+5,z/260+9)*.25,w=ss((l-.6)/.05)*ss((r-30)/25);
-    const h=H*1.3*(ZG+ZF*.8)*ss((r-14)/260)*ss((r-14)/40)*(1-ss((l-.38)/.2))+fine*(ZG+ZF);
+    const l=IL=NEVE?noise2(x/700+11,z/700-3)*.75+noise2(x/260+5,z/260+9)*.25:noise2(x/900+21,z/900-7)*.7+noise2(x/300+5,z/300+9)*.3,
+      w=ss((l-(NEVE?.6:.59))/.05)*ss((r-30)/25);
+    const h=H*(NEVE?1.3:1)*(ZG+ZF*.8)*ss((r-14)/260)*ss((r-14)/40)*(1-ss((l-(NEVE?.38:.37))/.2))+fine*(ZG+ZF)+(S>0?S*dune(x,z)*ss((r-14)/34)*(1-ss((l-.45)/.1)):0);
     return h+(SEA_Y-5-h)*w}
   if(sd<0){const C=IC=coastAt(j*STEP),du=dune(x,z),land=(du*.16+fine)*(1-S)*ss((r-14)/30)+S*du*ss((r-14)/34)*ss((C-r)/45);
     if(r<C)return land;return land+(SEA_Y-5-land)*ss((r-C)/30)}
@@ -639,9 +641,12 @@ const ICK=['beach','land','hill','dark','green'];
 function islandCol(x,z,y,out,o){
   for(let i=0;i<5;i++){const a=PALZ[0][i],b=PALZ[1][i],d=PALZ[2][i],f=PALZ[3][i];IC_[ICK[i]].setRGB(a.r*ZG+b.r*ZD+d.r*ZV+f.r*ZF,a.g*ZG+b.g*ZD+d.g*ZV+f.g*ZF,a.b*ZG+b.b*ZD+d.b*ZV+f.b*ZF)}
   const c=IC_.c;
-  if(ISD<0){c.copy(IC_.land);const b=ss((IR-IC+6)/14)*(1-ss((y-1.4)/1.2));c.lerp(IC_.beach,Math.max(b,ss((1.2-y)/1.5)*ss((IR-IC)/8)))}
-  else{c.copy(IC_.land).lerp(IC_.hill,ss((IR-30)/120));c.lerp(IC_.dark,ss((y-18)/40)*.6+.25*ss((noise2(x/45,z/38)-.55)/.2))}
-  const gk=(1-ss((y-25)/20))*(ISD<0?ss((IC-IR)/10):1),g=ss((noise2(x/70+5,z/64)-.52)/.14)*gk,g2=ss((noise2(x/13+11,z/12)-.5)/.15)*gk;c.lerp(IC_.green,Math.min(1,g*.8+g2*.45)*ZG);if(ZG>.01&&ISD>=0)c.lerp(IC_.green,ZG*.55*ss((y-14)/30)*ss((noise2(x/30+2,z/26)-.35)/.25));
+  const LEFT=NEVE&&ISD<0;
+  if(LEFT){c.copy(IC_.land);const b=ss((IR-IC+6)/14)*(1-ss((y-1.4)/1.2));c.lerp(IC_.beach,Math.max(b,ss((1.2-y)/1.5)*ss((IR-IC)/8)))}
+  else{c.copy(IC_.land).lerp(IC_.hill,ss((IR-30)/120)*(NEVE?1:1-ss((IL-.4)/.12)));c.lerp(IC_.dark,ss((y-18)/40)*.6+.25*ss((noise2(x/45,z/38)-.55)/.2))}
+  // island: golden beaches along the shores of the bays
+  const bch=!NEVE&&!CITY?ss((IL-.545)/.04)*(1-ss((y-1.6)/1.4)):0;if(bch>0)c.lerp(IC_.beach,bch);
+  const gk=(1-ss((y-25)/20))*(LEFT?ss((IC-IR)/10):1)*(1-bch),g=ss((noise2(x/70+5,z/64)-.52)/.14)*gk,g2=ss((noise2(x/13+11,z/12)-.5)/.15)*gk;c.lerp(IC_.green,Math.min(1,g*.8+g2*.45)*ZG);if(ZG>.01&&!LEFT)c.lerp(IC_.green,ZG*.55*ss((y-14)/30)*ss((noise2(x/30+2,z/26)-.35)/.25));
   if(ZF>.01){const n=noise2(x/9+3,z/8.5),n2=noise2(x/60+7,z/55);c.lerp(IC_.dark,ZF*.4*ss((n-.55)/.2)*(1-ss((IR-80)/60)));c.lerp(IC_.green,ZF*.5*ss((n2-.45)/.2))}
   c.convertSRGBToLinear();out[o]=c.r;out[o+1]=c.g;out[o+2]=c.b;
 }
@@ -1195,7 +1200,8 @@ function canyonDepth(){
 // the speed drops by how square the hit was, once; scraping along it costs almost nothing, so the car drives on.
 function glance(nx,nz){const fx=-Math.sin(P.h),fz=-Math.cos(P.h),vn=fx*nx+fz*nz;if(vn>=0)return;
   const imp=-vn;let gx=fx-vn*nx+nx*.07,gz=fz-vn*nz+nz*.07;const l=Math.hypot(gx,gz)||1;gx/=l;gz/=l;P.h=Math.atan2(-gx,-gz);
-  if(imp>.25&&P.v>12)hit();else if(imp>.1&&P.v>8)bump();P.v*=1-Math.min(.6,imp*.9);P.slip*=.5}
+  // only houses (and the city's buildings) are solid, and the car slides along them easily: a light knock, a little speed lost
+  if(imp>.3&&P.v>8)bump();P.v*=1-Math.min(.18,imp*.22);P.slip*=.7}
 function siteCollide(){
   const h=rockHit(P.x,P.z,1.6);if(!h)return;
   // push the car back out of the rock and turn it along the wall
@@ -1991,8 +1997,7 @@ function update(dt){
   if(ISL&&Math.abs(P.d)>14&&FLY.k<.15)for(const t of (SANTAT.length?[...tiles.values(),...SANTAT]:tiles.values())){const H=t.grp.userData.houses;if(H)for(const [hx,hz,w,d,rot] of H){
     const c=Math.cos(rot),sn=Math.sin(rot),dx=P.x-hx,dz=P.z-hz,lx=dx*c-dz*sn,lz=dx*sn+dz*c,px=w+1.3-Math.abs(lx),pz=d+1.3-Math.abs(lz);
     if(px>0&&pz>0){let nx=lx,nz=lz,ax=0,az=0;if(px<pz){nx=Math.sign(lx)*(w+1.3);ax=Math.sign(lx)}else{nz=Math.sign(lz)*(d+1.3);az=Math.sign(lz)}P.x=hx+nx*c+nz*sn;P.z=hz-nx*sn+nz*c;glance(ax*c+az*sn,-ax*sn+az*c)}}}
-  if(ISL&&FLY.k<.15&&P.d>11.6&&P.d<13.6&&WALLS.has(Math.floor(P.s/STEP/3))){const back=P.d<12.6?11.6:13.6,o=place(P.s,back,{}),sg=P.d<12.6?-1:1;P.x=o.x;P.z=o.z;glance(sg*Math.cos(o.t),-sg*Math.sin(o.t))}
-if(FLY.k<.15)siteCollide();{const tg=canyonDepth();cin+=(tg-cin)*(1-Math.exp(-dt*1.5))}
+{const tg=canyonDepth();cin+=(tg-cin)*(1-Math.exp(-dt*1.5))}
   {const fx=-Math.sin(P.h),fz=-Math.cos(P.h),rx=Math.cos(P.h),rz=-Math.sin(P.h),Y=(a,b)=>carY(P.x+fx*a+rx*b,P.z+fz*a+rz*b);
    const yc=Y(0,0),pit=Math.atan2(Y(1.6,0)-Y(-1.6,0),3.2),rol=Math.atan2(Y(0,.9)-Y(0,-.9),1.8),k2=Math.min(1,dt*(offroad?5:10));
    // the biplane needs a run on the road first: it leaves the ground only above take-off speed
@@ -2250,8 +2255,6 @@ function trailsUpdate(){
   for(const t of TRAILS.values())if(t&&t.built&&(P.s>t.s1+900||P.s<t.s0-2500)){scene.remove(t.built.grp);t.built.grp.traverse(o=>{if(o.geometry)o.geometry.dispose()});t.built=null}
   const t=trailAt(P.s);onTrail=!!t&&Math.abs(P.d-trailD(t,P.s))<3.6&&P.d>HALF;
   if(onTrail&&trailSaid!==t&&!demo){trailSaid=t;say('Sentiero vulcanico',1.6)}
-  // boulders are solid
-  if(t&&t.built)for(const [x,z,r] of t.built.coll){const dx=P.x-x,dz=P.z-z,q=Math.hypot(dx,dz),m=r+1.3;if(q<m){P.x=x+dx/q*m;P.z=z+dz/q*m;if(P.v>12)hit();P.v*=.5;break}}
 }
 for(const m of [M.fir,M.fsnow,M.snowb,M.spole,M.trunk,M.frond,M.lava,M.peb,M.post,M.refl,M.bark,M.pine,M.laurel,M.tabaiba,M.aulaga,M.opuntia,M.bush,M.wall])linMat(m);
 
