@@ -43,6 +43,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   background:rgba(40,24,52,.38) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 18px center;
   color:#fff;font:600 17px Sora,system-ui,sans-serif;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);cursor:pointer}
 .dd select:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.dmcb{width:220px;min-height:48px;padding:0 18px;border:1px solid rgba(255,255,255,.35);border-radius:999px;background:rgba(40,24,52,.38);color:#fff;font:600 17px Sora,system-ui,sans-serif;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);cursor:pointer;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dd option{color:#3a1c30;background:#fff}
 #go{font-size:20px;background:#d3202a;border-color:#d3202a;padding:0 44px;min-height:56px;border-radius:28px}
 .touch{position:fixed;bottom:max(18px,env(safe-area-inset-bottom));left:0;right:0;display:none;justify-content:space-between;align-items:flex-end;padding:0 18px;pointer-events:none}
@@ -99,6 +100,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     <div id="pick">
       <label class="dd"><span>Paesaggio</span><select id="scnSel"><option value="deserto">Deserto</option><option value="isola">Isola</option><option value="neve">Neve</option><option value="citta">Città</option></select></label>
       <label class="dd"><span>Auto</span><select id="carSel"><option value="corvette">Corvette</option><option value="jeep">Jeep</option><option value="stelvio">Stelvio</option><option value="giulia">Giulia</option><option value="kart">Mario Kart</option><option value="lee">General Lee</option><option value="f500">Fiat 500</option><option value="f10">Ferrari F10</option><option value="t1">Volkswagen T1</option><option value="lambo">Lambo nera</option><option value="lambog">Lambo gialla</option><option value="panda">Panda</option><option value="delorean">DeLorean</option><option value="tank">Carro armato</option><option value="camel">Biplano</option><option value="baron">Barone Rosso</option><option value="santa">Slitta di Babbo Natale</option><option value="police">Polizia '73</option><option value="tumbler">Batmobile Tumbler</option></select></label>
+      <label class="dd" id="dmcBox" style="display:none"><span>Musica DeLorean</span><button type="button" id="dmcBtn" class="dmcb">Scegli brano…</button><input type="file" id="dmcFile" accept="audio/*" style="display:none"></label>
     </div>
     <button id="go">Parti</button>
     <p class="keys" id="keysHint">← → sterza · ↓ frena · freno + sterzo: derapata · Q: menu</p>
@@ -127,6 +129,14 @@ const CARS=['corvette','jeep','stelvio','giulia','kart','lee','f500','f10','t1',
 const CAR=(()=>{for(const h of HT)if(CARS.includes(h))return h;try{const c=localStorage.getItem('route-infinita-car');return CARS.includes(c)?c:'corvette'}catch(e){return 'corvette'}})(),JEEP=CAR==='jeep',TALL=JEEP||CAR==='t1'||CAR==='stelvio'||CAR==='panda'||CAR==='tank'||CAR==='tumbler',PLANE=CAR==='camel'||CAR==='baron',SLEIGH=CAR==='santa',BIG=CAR==='tank'||PLANE||SLEIGH,CANFLY=CAR==='delorean'||PLANE||SLEIGH,POLICE=CAR==='police';
 $('carSel').value=CAR;
 $('carSel').addEventListener('change',e=>{const v=e.target.value;if(v===CAR)return;try{localStorage.setItem('route-infinita-car',v)}catch(_){}location.hash='#'+SCN+','+v;location.reload()});
+/* DeLorean: the player's own song, chosen from their device and kept only there (IndexedDB), never uploaded */
+const MyTune={db(){return new Promise((res,rej)=>{const r=indexedDB.open('route-infinita',1);r.onupgradeneeded=()=>r.result.createObjectStore('mus');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})},
+  async get(){try{const d=await this.db();return await new Promise(res=>{const q=d.transaction('mus').objectStore('mus').get('delorean');q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)})}catch(e){return null}},
+  async put(f){const d=await this.db();const ab=await f.arrayBuffer();return new Promise((res,rej)=>{const t=d.transaction('mus','readwrite');t.objectStore('mus').put({name:f.name,ab},'delorean');t.oncomplete=res;t.onerror=()=>rej(t.error)})}};
+if(CAR==='delorean'){$('dmcBox').style.display='';MyTune.get().then(m=>{if(m)$('dmcBtn').textContent='🎵 '+m.name.replace(/\.[^.]+$/,'')});
+  $('dmcBtn').addEventListener('click',()=>$('dmcFile').click());
+  $('dmcFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;$('dmcBtn').textContent='…';
+    try{await MyTune.put(f);$('dmcBtn').textContent='🎵 '+f.name.replace(/\.[^.]+$/,'');Radio.reload()}catch(_){$('dmcBtn').textContent='Errore, riprova'}})}
 if(ISL)$('sub').innerHTML='Una strada senza fine lungo il mare, al tramonto.<br>Guida quanto vuoi.';
 if(POLICE){$('keysHint').textContent+=' · F: sirena e lampeggianti';$('fly').textContent='SIRENA';$('fly').setAttribute('aria-label','Sirena e lampeggianti')}
 if(CANFLY)$('keysHint').textContent+=PLANE?' · F: decolla / atterra':' · F: vola / atterra';if(PLANE)$('fly').textContent='DECOLLA';
@@ -1706,7 +1716,7 @@ function resetTraffic(n){for(const c of traffic)scene.remove(c.m.root);traffic.l
 resetTraffic(0);
 
 /* ---------- audio ---------- */
-let sirG=null,AC=null,eng,filt,gain,PA=null,BX=null,wind,wf,wg,sg=null,cwG=null,muted=false,unlockEl=null;
+let sirG=null,AC=null,eng,filt,gain,PA=null,BX=null,HV=null,wind,wf,wg,sg=null,cwG=null,muted=false,unlockEl=null;
 function silentWav(){ // 2 minutes of silence: keeps iPhone audio in "playback" mode (silent switch) without restarting every half second
   const rate=4000,n=rate*120,b=new ArrayBuffer(44+n),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
   w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
@@ -1743,6 +1753,17 @@ function audioInit(){
       const wh=AC.createGain();wh.gain.value=0;const wm=AC.createGain();wm.gain.value=.5;const wl=AC.createOscillator();wl.type='sine';const wd=AC.createGain();wd.gain.value=.5;
       wl.connect(wd);wd.connect(wm.gain);ns.connect(nf);nf.connect(wm);wm.connect(wh);wh.connect(AC.destination);ns.start();wl.start();PA={pl,wl,wh,nf}}
     gain.connect(AC.destination);
+    if(CAR==='delorean'){// flying DeLorean: no pistons. A deep, smooth anti-gravity hum that throbs gently, a thin turbine whine
+      // that climbs with speed, and a soft rush of air; it fades in as the wheels fold and the car engine fades out
+      const hg=AC.createGain();hg.gain.value=.7;const tr=AC.createOscillator(),td=AC.createGain();tr.type='sine';tr.frequency.value=6;td.gain.value=.3;tr.connect(td);td.connect(hg.gain);
+      const h1=AC.createOscillator(),h2=AC.createOscillator(),h3=AC.createOscillator();h1.type='sine';h2.type='triangle';h3.type='sine';
+      const hl=AC.createBiquadFilter();hl.type='lowpass';hl.frequency.value=700;h1.connect(hl);h2.connect(hl);h3.connect(hl);hl.connect(hg);
+      const w=AC.createOscillator(),wv=AC.createOscillator(),wvd=AC.createGain();w.type='sine';wv.frequency.value=.7;wvd.gain.value=14;wv.connect(wvd);wvd.connect(w.frequency);
+      const wgn=AC.createGain();wgn.gain.value=.12;w.connect(wgn);
+      const nl=AC.sampleRate*2,nb3=AC.createBuffer(1,nl,AC.sampleRate),d3=nb3.getChannelData(0);for(let i=0;i<nl;i++)d3[i]=Math.random()*2-1;
+      const ns=AC.createBufferSource();ns.buffer=nb3;ns.loop=true;const af=AC.createBiquadFilter();af.type='lowpass';af.frequency.value=900;const ag=AC.createGain();ag.gain.value=.35;ns.connect(af);af.connect(ag);
+      const out=AC.createGain();out.gain.value=0;hg.connect(out);wgn.connect(out);ag.connect(out);out.connect(AC.destination);
+      for(const o of [tr,h1,h2,h3,w,wv,ns])o.start();HV={out,tr,h1,h2,h3,w,af}}
     // siren: a wailing tone that sweeps up and down every few seconds (two detuned oscillators, a little rough, through a horn-like band)
     if(POLICE){const s1=AC.createOscillator(),s2=AC.createOscillator();s1.type='sawtooth';s2.type='square';s1.frequency.value=s2.frequency.value=1000;s2.detune.value=8;
       const lf=AC.createOscillator(),ld=AC.createGain();lf.type='triangle';lf.frequency.value=.24;ld.gain.value=420;lf.connect(ld);ld.connect(s1.frequency);ld.connect(s2.frequency);
@@ -1767,9 +1788,11 @@ function audioInit(){
 /* ---------- radio: "Bama Country" in the desert, "Island Meet and Greet" on the island, both by Kevin MacLeod (CC BY 4.0), decoded once and looped inside Web Audio ---------- */
 const Radio=(()=>{
   let ctx=null,out=null,src=null,on=true,lvl=0,cardT=null,lp=null,fx=null,stG=null;
-  function card(){const c=$('song');if(!c)return;c.textContent=CITY?'📻 Neon Laser Horizon · Kevin MacLeod':NEVE?'📻 Valhalla · Alexander Nakarada':ISL?'📻 Island Meet and Greet · Kevin MacLeod':'📻 Bama Country · Kevin MacLeod';c.style.opacity=1;clearTimeout(cardT);cardT=setTimeout(()=>c.style.opacity=0,4500)}
+  function card(){const c=$('song');if(!c)return;c.textContent=myName?'📻 '+myName:CITY?'📻 Neon Laser Horizon · Kevin MacLeod':NEVE?'📻 Valhalla · Alexander Nakarada':ISL?'📻 Island Meet and Greet · Kevin MacLeod':'📻 Bama Country · Kevin MacLeod';c.style.opacity=1;clearTimeout(cardT);cardT=setTimeout(()=>c.style.opacity=0,4500)}
+  let myName=null;
   async function load(){
-    try{const ab=await (await fetch(CITY?'music/neon-laser-horizon.mp3':NEVE?'music/valhalla.mp3':ISL?'music/island-meet-and-greet.mp3':'music/bama-country.mp3')).arrayBuffer();
+    try{let ab=null;if(CAR==='delorean'){const m=await MyTune.get();if(m){ab=m.ab;myName=m.name.replace(/\.[^.]+$/,'')}}
+      if(!ab)ab=await (await fetch(CITY?'music/neon-laser-horizon.mp3':NEVE?'music/valhalla.mp3':ISL?'music/island-meet-and-greet.mp3':'music/bama-country.mp3')).arrayBuffer();
       // decoded once by the game's own audio context: no second context, no resampling while playing
       const buf=await new Promise((res,rej)=>ctx.decodeAudioData(ab,res,rej));
       src=ctx.createBufferSource();src.buffer=buf;src.loop=true;src.connect(out);src.start();
@@ -1789,14 +1812,17 @@ const Radio=(()=>{
     const drop=k>.04&&Math.random()<.45*mid?.08+Math.random()*.3:1;
     fx.gain.setTargetAtTime(Math.pow(Math.max(0,1-k),1.6)*drop,t,.015)}
   function level(v){if(!out)return;const target=on&&src?v:0;if(Math.abs(target-lvl)>.001){if(target>0&&lvl===0)card();lvl=target;out.gain.setTargetAtTime(target,ctx.currentTime,.25)}}
-  return {init,level,interf,toggle(){on=!on;if(on&&src)card();return on},get on(){return on}};
+  return {init,level,interf,reload(){if(!ctx)return;if(src){try{src.stop()}catch(_){}src.disconnect();src=null}lvl=0;load()},toggle(){on=!on;if(on&&src)card();return on},get on(){return on}};
 })();
 let aTick=0;
 function audioTick(vn){
   if(!AC||(aTick++&3))return;
  const t=AC.currentTime,fr=PA?42+vn*70:BX?48+vn*125:70+vn*230,on=!(muted||paused||!run);
   eng[0].frequency.setTargetAtTime(fr,t,.06);eng[1].frequency.setTargetAtTime(fr*.5+1.5,t,.06);eng[2].frequency.setTargetAtTime(fr*2.01,t,.06);
-  filt.frequency.setTargetAtTime(PA?380+vn*900:BX?420+vn*1100:700+vn*2600,t,.06);gain.gain.setTargetAtTime(on?(NEVE?.018:.04)*(PA?1.6:BX?1.7:1):0,t,.1);
+  filt.frequency.setTargetAtTime(PA?380+vn*900:BX?420+vn*1100:700+vn*2600,t,.06);const fe=HV?FLY.k*FLY.k*(3-2*FLY.k):0;gain.gain.setTargetAtTime(on?(NEVE?.018:.04)*(PA?1.6:BX?1.7:1)*(1-fe):0,t,.1);
+  if(HV){const v=Math.min(1.3,vn);HV.out.gain.setTargetAtTime(on?(NEVE?.05:.09)*fe:0,t,.15);HV.tr.frequency.setTargetAtTime(4+v*5,t,.2);
+    HV.h1.frequency.setTargetAtTime(72+v*30,t,.2);HV.h2.frequency.setTargetAtTime(108+v*45,t,.2);HV.h3.frequency.setTargetAtTime(145+v*62,t,.2);
+    HV.w.frequency.setTargetAtTime(950+v*800,t,.3);HV.af.frequency.setTargetAtTime(500+v*900,t,.2)}
   if(BX){BX.pl.frequency.setTargetAtTime(fr*.5*(.94+Math.random()*.12),t,.04);BX.nf.frequency.setTargetAtTime(1500+vn*1500,t,.1);BX.rg.gain.setTargetAtTime(on?(NEVE?.004:.008)*(.5+vn):0,t,.15)}
   // biplane: the firing pulse and the blade whoosh speed up with the engine; a little irregular, like an old rotary
   if(PA){PA.pl.frequency.setTargetAtTime(9+vn*16+Math.random()*1.5,t,.05);PA.wl.frequency.setTargetAtTime(5+vn*11,t,.1);
