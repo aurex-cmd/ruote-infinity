@@ -131,10 +131,11 @@ const CAR=(()=>{for(const h of HT)if(CARS.includes(h))return h;try{const c=local
 $('carSel').value=CAR;
 $('carSel').addEventListener('change',e=>{const v=e.target.value;if(v===CAR)return;try{localStorage.setItem('route-infinita-car',v)}catch(_){}location.hash='#'+SCN+','+v;location.reload()});
 /* DeLorean: the player's own song, chosen from their device and kept only there (IndexedDB), never uploaded */
-const MyTune={db(){return new Promise((res,rej)=>{const r=indexedDB.open('route-infinita',1);r.onupgradeneeded=()=>r.result.createObjectStore('mus');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})},
+const MyTune={keep(){try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}},
+  db(){return new Promise((res,rej)=>{const r=indexedDB.open('route-infinita',1);r.onupgradeneeded=()=>r.result.createObjectStore('mus');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})},
   async get(){try{const d=await this.db();return await new Promise(res=>{const q=d.transaction('mus').objectStore('mus').get('delorean');q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)})}catch(e){return null}},
-  async put(f){const d=await this.db();const ab=await f.arrayBuffer();return new Promise((res,rej)=>{const t=d.transaction('mus','readwrite');t.objectStore('mus').put({name:f.name,ab},'delorean');t.oncomplete=res;t.onerror=()=>rej(t.error)})}};
-if(CAR==='delorean'){$('dmcBox').style.display='';MyTune.get().then(m=>{if(m)$('dmcTxt').textContent='🎵 '+m.name.replace(/\.[^.]+$/,'')});
+  async put(f){const d=await this.db();const ab=await f.arrayBuffer();return new Promise((res,rej)=>{const t=d.transaction('mus','readwrite');t.objectStore('mus').put({name:f.name,ab},'delorean');t.oncomplete=()=>{this.keep();res()};t.onerror=()=>rej(t.error)})}};
+if(CAR==='delorean'){$('dmcBox').style.display='';MyTune.get().then(m=>{if(m)MyTune.keep();if(m)$('dmcTxt').textContent='🎵 '+m.name.replace(/\.[^.]+$/,'')});
   $('dmcFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;$('dmcTxt').textContent='…';
     try{await MyTune.put(f);$('dmcTxt').textContent='🎵 '+f.name.replace(/\.[^.]+$/,'');Radio.reload()}catch(_){$('dmcTxt').textContent='Errore, riprova'}})}
 if(ISL)$('sub').innerHTML='Una strada senza fine lungo il mare, al tramonto.<br>Guida quanto vuoi.';
