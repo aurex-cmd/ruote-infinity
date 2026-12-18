@@ -1915,7 +1915,9 @@ if(FLY.k<.15)siteCollide();{const tg=canyonDepth();cin+=(tg-cin)*(1-Math.exp(-dt
    const up=FLY.on&&(!PLANE||FLY.k>0||P.v>26);
    if(CANFLY&&(up||FLY.k>0)){
      // flying: it climbs to a height above whatever is below and just ahead (hills, mountains), banks into the turns
-     FLY.k=Math.max(0,Math.min(1,FLY.k+(up?1:-1)*dt/(PLANE?4:2.2)));const e=FLY.k*FLY.k*(3-2*FLY.k);
+     FLY.k=Math.max(0,Math.min(1,FLY.k+(up?1:-1)*dt/(PLANE?4:2.2)));
+     // landing: the flight does not end until it has really come down, so it never drops the last metres in one go
+     if(!up&&FLY.k<.02&&P.y-yc>.15)FLY.k=.02;const e=FLY.k*FLY.k*(3-2*FLY.k);
      // the height follows a slow, wide average of the ground (the highest point around and well ahead), so dunes
      // and bumps do not shake it; it only climbs faster when a hill really comes up
      let g=yc;for(const [a,b] of [[0,0],[30,0],[60,0],[100,0],[150,0],[-30,0],[40,25],[40,-25],[90,40],[90,-40]])g=Math.max(g,Y(a,b));
