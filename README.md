@@ -11,10 +11,10 @@ Tre scenari, da scegliere all'avvio:
 - **Neve**: strada tra campi innevati e foreste di abeti, un lago ghiacciato, montagne bianche,
   baite con le finestre accese e neve che cade; col buio compaiono le stelle e l'aurora boreale.
 
-Sette auto, da scegliere all'avvio: Corvette rossa con strisce bianche, Jeep Renegade nera,
-Alfa Romeo Stelvio Quadrifoglio nera, Alfa Romeo Giulia Quadrifoglio rossa, Mario Kart (150 mph), General Lee, Fiat 500, Lancer Evo rally, Ferrari F10 (210 mph), Volkswagen T2 rosso e bianco, Lamborghini Aventador nera o gialla, Fiat Panda 4x4 bordeaux, Ape Piaggio 50.
-Velocità massime: 200 mph (Corvette, Stelvio, Panda), 170 mph (Jeep), 250 mph (Lamborghini, 120 mph sulla sabbia),
-150 mph (Ape); sulla sabbia le altre arrivano a 80 mph.
+Le auto si scelgono all'avvio: Corvette rossa con strisce bianche, Jeep Renegade nera,
+Alfa Romeo Stelvio Quadrifoglio nera, Alfa Romeo Giulia Quadrifoglio rossa, Mario Kart (150 mph), General Lee, Fiat 500, Ferrari F10 (210 mph), Volkswagen T2 rosso e bianco, Lamborghini Aventador nera o gialla, Fiat Panda 4x4 bordeaux.
+Velocità massime: 200 mph (Corvette, Stelvio, Panda), 170 mph (Jeep), 250 mph (Lamborghini, 120 mph sulla sabbia);
+sulla sabbia le altre arrivano a 80 mph.
 
 ## Come giocare
 Apri `index.html` in un browser (meglio servito da un server web, per la radio:
@@ -43,9 +43,6 @@ su computer le frecce.
 - "FIAT Panda 4x4" di Duhyeen (https://sketchfab.com/veedduh), da Sketchfab, licenza Sketchfab Standard —
   alleggerita, riverniciata in bordeaux e convertita in glTF (`models/panda.json`).
   Originale: https://sketchfab.com/3d-models/fiat-panda-4x4-5f4f1ce29e884dd19c4eea5fb13606ae
-- "Piaggio Ape 50" di hakonbraga (https://sketchfab.com/hakonbraga), da Sketchfab,
-  licenza Creative Commons Attribution 4.0 — convertita in glTF (`models/ape.json`).
-  Originale: https://sketchfab.com/3d-models/piaggio-ape-50-ad3b7b35ff674dc8bea02acec144ddf6
 - "1985 DeLorean DMC-12 Time Machine BTTF" di Ddiaz Design, da Sketchfab,
   licenza Creative Commons Attribution-NonCommercial-ShareAlike 4.0 — semplificata, prese d'aria posteriori scurite,
   convertita in glTF (`models/delorean.json`).
@@ -83,9 +80,6 @@ su computer le frecce.
 - "Fiat Nuova 500F" di freeReef (https://sketchfab.com/freeReef), da Sketchfab, licenza Creative Commons Attribution 4.0 —
   portata a grandezza reale, ruote separate, convertita in glTF (`models/f500.json`).
   Originale: https://sketchfab.com/3d-models/fiat-nuova-500f-0d1548037b7641f2b8fb32da8556018e
-- "Evo Rally Car" di Mateusz Woliński (https://sketchfab.com/jeandiz), da Sketchfab, licenza Creative Commons
-  Attribution-NonCommercial 4.0 — senza scheletro e animazione, ridotta a grandezza reale, convertita in glTF (`models/evo.json`).
-  Originale: https://sketchfab.com/3d-models/evo-rally-car-9599f1489f71468ba1c057724b0a167b
 - "2010 Ferrari F10" di Dave Love (https://sketchfab.com/Tyler_Dave), da Sketchfab, licenza Creative Commons Attribution 4.0 —
   ruote separate, texture ridotte, convertita in glTF (`models/f10.json`).
   Originale: https://sketchfab.com/3d-models/2010-ferrari-f10-7ae43257b15c4c8fb59b49f8fc6eb5b4
