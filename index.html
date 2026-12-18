@@ -105,7 +105,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     </div>
     <button id="go">Parti</button>
     <p class="keys" id="keysHint">← → sterza · ↓ frena · freno + sterzo: derapata · Q: menu</p>
-    <p class="keys" style="opacity:.5;font-size:8.5px;line-height:1.35;max-width:none">Musica: "Bama Country", "Island Meet and Greet" e "Neon Laser Horizon", Kevin MacLeod (incompetech.com) · "Valhalla", Alexander Nakarada (CreatorChords), CC BY 4.0 · Auto: "Chevrolet Corvette Stingray", JUST GAME (Sketchfab), CC BY 4.0 · "2015 Jeep Renegade", ActsOfDoge (Sketchfab), Sketchfab Standard · "2017 Alfa Romeo Stelvio Quadrifoglio", tonielpro520 e "Lamborghini Aventador", Arion Digital (Sketchfab), CC BY 4.0 · "FIAT Panda 4x4", Duhyeen (Sketchfab), Sketchfab Standard · "1985 DeLorean DMC-12 Time Machine BTTF", Ddiaz Design (Sketchfab), CC BY-NC-SA 4.0 · "Abrams M1A1 [Free]", DerpDude (Sketchfab), CC BY 4.0 · "Sopwith Camel", bradacvojtech e "The Red Baron", DFS studio (Sketchfab), CC BY 4.0 · "Santa Claus", MATB e "Santa Reindeer", Brian Trepanier (Sketchfab), CC BY 4.0 · "Chapman '73 Cop cruiser", Daniel Zhabotinsky (Sketchfab), CC BY 4.0 · "The Batman Begin Tumbler", XGLOL235 (Sketchfab), CC BY 4.0</p>
+    <p class="keys" style="opacity:.5;font-size:8.5px;line-height:1.35;max-width:none">Musica: "Bama Country", "Island Meet and Greet" e "Neon Laser Horizon", Kevin MacLeod (incompetech.com) · "Valhalla", Alexander Nakarada (CreatorChords), CC BY 4.0 · Auto: "Chevrolet Corvette Stingray", JUST GAME (Sketchfab), CC BY 4.0 · "2015 Jeep Renegade", ActsOfDoge (Sketchfab), Sketchfab Standard · "2017 Alfa Romeo Stelvio Quadrifoglio", tonielpro520 e "Lamborghini Aventador", Arion Digital (Sketchfab), CC BY 4.0 · "FIAT Panda 4x4", Duhyeen (Sketchfab), Sketchfab Standard · "1985 DeLorean DMC-12 Time Machine BTTF", Ddiaz Design (Sketchfab), CC BY-NC-SA 4.0 · "Abrams M1A1 [Free]", DerpDude (Sketchfab), CC BY 4.0 · "Sopwith Camel", bradacvojtech e "The Red Baron", DFS studio (Sketchfab), CC BY 4.0 · "Santa Claus", MATB e "Santa Reindeer", Brian Trepanier (Sketchfab), CC BY 4.0 · "Chapman '73 Cop cruiser", Daniel Zhabotinsky (Sketchfab), CC BY 4.0 · "The Batman Begin Tumbler", XGLOL235 (Sketchfab), CC BY 4.0 · "Motel", YD92 (Sketchfab), CC BY 4.0 · "Gas Station", ChocolateEmpire (Sketchfab), CC BY 4.0 · "PSX/Low Poly Pickup", domi236 (Sketchfab) · "Water Tower", cepela (Sketchfab) · "Old Trash Bin", Filipe Ribeiro (Sketchfab) · "Cactus | Pack", Erroratten (Sketchfab), CC BY 4.0</p>
   </div>
 </div>
 
@@ -458,6 +458,13 @@ const waterT={value:0};
 const hazeFar=m=>{const prev=m.onBeforeCompile,pk=m.customProgramCacheKey?m.customProgramCacheKey():'';m.customProgramCacheKey=()=>pk+'|haze';m.onBeforeCompile=(sh,r)=>{if(prev)prev.call(m,sh,r);sh.fragmentShader=sh.fragmentShader.replace('#include <fog_fragment>','#ifdef USE_FOG\n float fogFactor=1.0-exp(-fogDensity*fogDensity*2.2*fogDepth*fogDepth);\n gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,fogFactor);\n#endif')};return m};
 const sandMat=ISL?new THREE.MeshStandardMaterial({map:SAND,normalMap:SANDN,normalScale:new THREE.Vector2(NEVE||CITY?.12:.55,NEVE||CITY?.12:.55),roughness:NEVE?.85:1,vertexColors:true,emissive:CITY?'#14141c':NEVE?'#283048':'#2c241c',emissiveIntensity:.55})
   :new THREE.MeshStandardMaterial({map:SAND,normalMap:SANDN,normalScale:new THREE.Vector2(.55,.55),roughness:1,emissive:'#5e2416',emissiveIntensity:.55});
+// desert: the salt flats are white, with a faint crust of polygonal cracks
+if(!ISL)sandMat.onBeforeCompile=sh=>{
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float salt;varying float vSalt;varying vec3 vWq;').replace('#include <begin_vertex>','#include <begin_vertex>\nvSalt=salt;vWq=(modelMatrix*vec4(transformed,1.)).xyz;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vSalt;varying vec3 vWq;').replace('#include <map_fragment>',`#include <map_fragment>
+    {vec2 q=vWq.xz/7.;vec2 i=floor(q),f=fract(q);float md=8.,m2=8.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(float(x),float(y));vec2 o=fract(sin(vec2(dot(i+g,vec2(127.1,311.7)),dot(i+g,vec2(269.5,183.3))))*43758.5453);float d=length(g+o-f);if(d<md){m2=md;md=d;}else if(d<m2)m2=d;}
+     float cr=smoothstep(.0,.09,m2-md);float lum=dot(diffuseColor.rgb,vec3(.33));
+     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.9,.87,.82)*(.86+.5*lum)*mix(.72,1.,cr),vSalt);}`).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n    totalEmissiveRadiance*=1.-.75*vSalt;')};
 if(ISL)sandMat.onBeforeCompile=sh=>{
   sh.uniforms.uT=waterT;
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWp;attribute float nz;varying float vNz;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWp=(modelMatrix*vec4(transformed,1.)).xyz;vNz=nz;');
@@ -654,7 +661,17 @@ function islandCol(x,z,y,out,o){
   if(ZF>.01){const n=noise2(x/9+3,z/8.5),n2=noise2(x/60+7,z/55);c.lerp(IC_.dark,ZF*.4*ss((n-.55)/.2)*(1-ss((IR-80)/60)));c.lerp(IC_.green,ZF*.5*ss((n2-.45)/.2))}
   c.convertSRGBToLinear();out[o]=c.r;out[o+1]=c.g;out[o+2]=c.b;
 }
-const gy=ISL?islandY:(x,z)=>{const r=roadDist(x,z);if(r<=14)return 0;let d=dune(x,z);if(SITES.length){const f=siteFlat(x,z);if(f>0)d*=1-f*.92}if(r>=48)return d;const t=(r-14)/34;return d*t*t*(3-2*t)};
+// desert zones, laid out over the land (not along the road): white salt flats, a forest of giant saguaros, a valley of
+// red buttes standing close to the road; elsewhere the orange dunes
+function DZ(x,z){const salt=ss((noise2(x/2600+37,z/2600+3)-.64)/.06),sag=ss((noise2(x/2200+13,z/2200-5)-.6)/.06)*(1-salt),mes=ss((noise2(x/2400-9,z/2400+17)-.58)/.06)*(1-salt);return [salt,sag,mes]}
+// Route 66 stops: a gas station, a diner, a motel sign and a water tower, every 5 km on the right of the road
+const STOP0=2500,STOPP=5000,STOPC=new Map();let STOPT=[];const STOPN=[];
+function stopC(k){let c=STOPC.get(k);if(!c){const o=place(STOP0+k*STOPP,44,{});c={x:o.x,z:o.z,t:o.t};STOPC.set(k,c)}return c}
+function stopD(x,z){if(ISL)return 1e9;roadDist(x,z);const k=Math.round((RDJ*STEP-STOP0)/STOPP);if(k<0)return 1e9;const c=stopC(k);return Math.hypot(x-c.x,z-c.z)}
+const gy=ISL?islandY:(x,z)=>{const r=roadDist(x,z);if(r<=14)return 0;const k=Math.round((RDJ*STEP-STOP0)/STOPP);let d=dune(x,z);if(SITES.length){const f=siteFlat(x,z);if(f>0)d*=1-f*.92}
+  d*=1-.97*DZ(x,z)[0];
+  if(k>=0){const c=stopC(k),q=Math.hypot(x-c.x,z-c.z);if(q<95)d*=ss((q-60)/35)}
+  if(r>=48)return d;const t=(r-14)/34;return d*t*t*(3-2*t)};
 
 /* ---------- materials ---------- */
 const WALLS=new Set();
@@ -955,12 +972,13 @@ function buildChunk(c){
   const add=(g,m,shadow)=>{const me=new THREE.Mesh(g,m);me.receiveShadow=true;if(shadow)me.castShadow=true;grp.add(me);return me};
   add(strips(i0,i1,CITY?[[-HALF,0],[0,HALF]]:[[-HALF,HALF]],0,10),M.road);
   if(NEVE)for(let k=Math.max(0,Math.ceil((i0*STEP-SANTA0)/SANTAP));SANTA0+k*SANTAP<i1*STEP;k++)santaHouse(k,grp);
+  if(!ISL)for(let k=Math.max(0,Math.ceil((i0*STEP-STOP0)/STOPP));STOP0+k*STOPP<i1*STEP;k++)route66(k,grp,c);
   add(strips(i0,i1,[[-HALF-.8,-HALF],[HALF,HALF+.8]],-.01,10),M.shoulder);
   add(strips(i0,i1,[[-HALF+.2,-HALF+.35],[HALF-.35,HALF-.2],[-.24,-.1],[.1,.24]],.03,10),M.line);
   add(dashes(i0,i1,(CITY?[3.6,7.2]:[3.6]).flatMap(o=>[[-o-.07,-o+.07],[o-.07,o+.07]]),.03),M.line);
-  // curve warning signs: red boards with a white arrow on the outside of the sharper bends, one every 20 m,
+  // curve warning signs (city only): red boards with a white arrow on the outside of the sharper bends, one every 20 m,
   // bright even in the dark (like retro-reflective signs caught in the headlights)
-  {if(!CHEV){const mk=left=>{const c=document.createElement('canvas');c.width=128;c.height=160;const x=c.getContext('2d');x.fillStyle='#c8102e';x.fillRect(0,0,128,160);
+  if(CITY){if(!CHEV){const mk=left=>{const c=document.createElement('canvas');c.width=128;c.height=160;const x=c.getContext('2d');x.fillStyle='#c8102e';x.fillRect(0,0,128,160);
       x.strokeStyle='#ffffff';x.lineWidth=5;x.strokeRect(5,5,118,150);x.fillStyle='#ffffff';x.beginPath();const f=v=>left?v:128-v;
       x.moveTo(f(86),24);x.lineTo(f(34),80);x.lineTo(f(86),136);x.lineTo(f(104),118);x.lineTo(f(70),80);x.lineTo(f(104),42);x.closePath();x.fill();
       const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return new THREE.MeshBasicMaterial({map:t})};
@@ -993,6 +1011,49 @@ function buildChunk(c){
   if(wires.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(wires,3));grp.add(new THREE.LineSegments(g,M.wire))}
   scene.add(grp);chunks.set(c,{grp,obs});
 }
+function neonSign(lines,w,h,col,bg){const c=document.createElement('canvas');c.width=512;c.height=Math.round(512*h/w);const x=c.getContext('2d');x.fillStyle=bg||'#14101a';x.fillRect(0,0,c.width,c.height);
+  const n=lines.length;lines.forEach(([t,cl],i)=>{const fs=Math.min(c.height/n*.62,512/t.length*1.45),y=c.height*(i+.5)/n;x.font='bold '+fs+'px Georgia, serif';x.textAlign='center';x.textBaseline='middle';
+    x.shadowColor=cl||col;x.shadowBlur=22;x.strokeStyle=cl||col;x.lineWidth=fs*.1;x.strokeText(t,256,y);x.shadowBlur=8;x.fillStyle='#fff8ee';x.fillText(t,256,y);x.shadowBlur=0});
+  x.strokeStyle=col;x.lineWidth=8;x.shadowColor=col;x.shadowBlur=16;x.strokeRect(10,10,c.width-20,c.height-20);
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;const m=new THREE.MeshBasicMaterial({map:t});STOPN.push(m);return m}
+function route66(k,grp,ch){
+  const c=stopC(k),g=new THREE.Group();g.position.set(c.x,.05,c.z);g.rotation.y=Math.atan2(Math.cos(c.t),-Math.sin(c.t));grp.add(g);
+  // local frame: x along the road, -z toward the road (the road's edge is at z about -35)
+  // only the models: a gas station, a motel, a water tower, an old pickup and trash bins (loaded once, then copied); see modelPut
+  g.userData.houses=[];
+  modelPut(g,'motel');modelPut(g,'gas');modelPut(g,'pickup');modelPut(g,'tower');modelPut(g,'bin');
+  STOPT.push({grp:g,ch});
+}
+// roadside models, loaded once the first time a stop is built, then copied into every stop:
+// "Motel" by YD92 (CC BY 4.0), "Gas Station" by ChocolateEmpire (CC BY 4.0), "PSX/Low Poly Pickup" by domi236 and "Water Tower" by cepela and "Old Trash Bin" by Filipe Ribeiro (Sketchfab Standard)
+// w: largest horizontal size in metres; at: several places [x,z,turn] instead of x,z,r; x,z: place in the stop (z grows away from the road); r: turn; hit: collision box scale (x,z), or none
+// y0: the model's ground level in its own units (default: its lowest point)
+// clip: drops the triangles a model should not keep (here the gas station's floating base and its side pipes), in the model's own units
+const MODELS={
+  motel:{url:'models/motel.json',w:44,x:0,z:36,r:Math.PI,hit:[.92,.8]},
+  gas:{url:'models/gas.json',w:36,x:-27,z:2,r:Math.PI,hit:[.55,.45],y0:0,clip:(x,y,z,lo)=>y<-.3||lo<-1||x<-20.5},
+  tower:{url:'models/tower.json',w:12,x:34,z:20,r:2.2,hit:[.45,.45]},
+  bin:{url:'models/bin.json',w:.62,at:[[-8,-11,.3],[-7.1,-11.5,1.9],[7,24,.2],[7.8,24.4,2.6]]},
+  pickup:{url:'models/pickup.json',w:5.4,x:17,z:4,r:-1.2,hit:[.5,.5]}
+};
+function clipTris(root,fn){const v=new THREE.Vector3(),q=new THREE.Vector3();let lo;
+  root.traverse(o=>{if(!o.isMesh)return;let g=o.geometry;if(!g.index)return;const P=g.attributes.position,I=g.index.array,keep=[];
+    for(let t=0;t<I.length;t+=3){v.set(0,0,0);lo=1e9;for(let k=0;k<3;k++){v.add(q.fromBufferAttribute(P,I[t+k]).applyMatrix4(o.matrixWorld));lo=Math.min(lo,q.y)}v.multiplyScalar(1/3);
+      if(!fn(v.x,v.y,v.z,lo))keep.push(I[t],I[t+1],I[t+2])}
+    if(keep.length<I.length){g=g.clone();g.setIndex(keep);o.geometry=g}if(!keep.length)o.visible=false})}
+const MOD={};
+function modelHit(g,M){const D=M.userData,r=g.rotation.y,cs=Math.cos(r),sn=Math.sin(r);if(!D.hx)return;
+  g.userData.houses.push([g.position.x+D.cx*cs+D.cz*sn,g.position.z-D.cx*sn+D.cz*cs,D.hx,D.hz,r+D.r])}
+function modelAdd(g,key,w){const A=MODELS[key].at;if(!A){g.add(w.clone());modelHit(g,w);return}for(const [x,z,r] of A){const c=w.clone();c.position.set(x,0,z);c.rotation.y=r;g.add(c)}}
+function modelPut(g,key){const S=MOD[key]||(MOD[key]={m:null,q:null});if(S.m){modelAdd(g,key,S.m);return}
+  if(S.q){S.q.push(g);return}S.q=[g];const C=MODELS[key];
+  fetch(C.url).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text()}).then(t=>{const cib=window.createImageBitmap;
+    try{window.createImageBitmap=undefined;new THREE.GLTFLoader().parse(t,'models/',G=>{const m=G.scene;m.updateMatrixWorld(true);if(C.clip)clipTris(m,C.clip);
+      const bb=new THREE.Box3().setFromObject(m),sz=bb.getSize(new THREE.Vector3()),c=bb.getCenter(new THREE.Vector3());
+      const k=C.w/Math.max(sz.x,sz.z),w=new THREE.Group(),h=new THREE.Group();h.add(m);h.position.set(-c.x*k,-(C.y0??bb.min.y)*k,-c.z*k);h.scale.setScalar(k);w.add(h);w.rotation.y=C.r||0;w.position.set(C.x||0,0,C.z||0);
+      m.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;const ms=Array.isArray(o.material)?o.material:[o.material];for(const q of ms){if(q.transparent&&q.map){q.alphaTest=.4;q.transparent=false;q.depthWrite=true}}}});
+      if(C.hit)Object.assign(w.userData,{hx:sz.x*k/2*C.hit[0],hz:sz.z*k/2*C.hit[1],cx:C.x,cz:C.z,r:C.r});
+      S.m=w;for(const q of S.q)modelAdd(q,key,w);S.q=[]},e=>console.warn(key,e))}finally{window.createImageBitmap=cib}}).catch(e=>console.warn(key,e))}
 function santaHouse(k,grp){
   const c=santaC(k),g=new THREE.Group();g.position.set(c.x,.2,c.z);g.rotation.y=Math.atan2(Math.cos(c.t),-Math.sin(c.t));grp.add(g);
   // local frame: x along the road, -z toward the road
@@ -1050,7 +1111,7 @@ const i0g=k=>SANTA0+k*SANTAP;
 function updChunks(s){
   const c0=Math.floor((s-80)/CLEN),c1=Math.floor((s+1600)/CLEN);
   for(let c=Math.max(0,c0);c<=c1;c++)if(!chunks.has(c)){buildChunk(c);chunks.get(c).grp.traverse(o=>{if(o.material)linMat(o.material)});return}
-  for(const [c,ch] of chunks)if(c<c0||c>c1){scene.remove(ch.grp);ch.grp.traverse(o=>{if(o.geometry)o.geometry.dispose()});chunks.delete(c);if(SANTAT.length)SANTAT=SANTAT.filter(e=>e.ch!==c)}
+  for(const [c,ch] of chunks)if(c<c0||c>c1){scene.remove(ch.grp);ch.grp.traverse(o=>{if(o.geometry)o.geometry.dispose()});chunks.delete(c);if(SANTAT.length)SANTAT=SANTAT.filter(e=>e.ch!==c);if(STOPT.length)STOPT=STOPT.filter(e=>e.ch!==c)}
 }
 for(let c=0;c<10;c++)buildChunk(c);
 
@@ -1284,19 +1345,28 @@ function village(tx,tz,grp){const x0=tx*TS,z0=tz*TS,seed=tx*3571+tz*8191+17,cx=x
     out.push([x,z,w,d,rot])}
   for(const k in L)if(L[k].length){const m=new THREE.Mesh(merge(L[k]),HM[k]);m.castShadow=m.receiveShadow=true;grp.add(m)}
   return out}
+let BUT=null;
 function* tileJob(tx,tz,seg){
   const grp=new THREE.Group(),x0=tx*TS,z0=tz*TS,n=seg+1,st=TS/seg,pos=new Float32Array(n*n*3),uv=new Float32Array(n*n*2),idx=[];
-  const col=ISL?new Float32Array(n*n*3):null,nzA=ISL?new Float32Array(n*n):null;
-  for(let j=0;j<n;j++){for(let i=0;i<n;i++){const x=x0+i*st,z=z0+j*st,k=j*n+i,y=gy(x,z);pos[k*3]=x;pos[k*3+1]=y-.08;pos[k*3+2]=z;uv[k*2]=x/6;uv[k*2+1]=z/6;if(col){islandCol(x,z,y,col,k*3);nzA[k]=NZ*ss((IPD-5)/16)}}yield}
+  const col=ISL?new Float32Array(n*n*3):null,nzA=ISL?new Float32Array(n*n):null,slt=ISL?null:new Float32Array(n*n);
+  for(let j=0;j<n;j++){for(let i=0;i<n;i++){const x=x0+i*st,z=z0+j*st,k=j*n+i,y=gy(x,z);pos[k*3]=x;pos[k*3+1]=y-.08;pos[k*3+2]=z;uv[k*2]=x/6;uv[k*2+1]=z/6;if(col){islandCol(x,z,y,col,k*3);nzA[k]=NZ*ss((IPD-5)/16)}if(slt)slt[k]=DZ(x,z)[0]}yield}
   for(let j=0;j<seg;j++)for(let i=0;i<seg;i++){const a=j*n+i;idx.push(a,a+n,a+1,a+1,a+n,a+n+1)}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));if(col){g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setAttribute('nz',new THREE.BufferAttribute(nzA,1))}g.setIndex(idx);g.computeVertexNormals();yield;
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));if(col){g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setAttribute('nz',new THREE.BufferAttribute(nzA,1))}if(slt)g.setAttribute('salt',new THREE.BufferAttribute(slt,1));g.setIndex(idx);g.computeVertexNormals();yield;
   const me=new THREE.Mesh(g,sandMat);me.receiveShadow=true;grp.add(me);
   const HS=ISL?(CITY?cityBlocks(tx,tz,grp):NEVE?cabins(tx,tz,grp):village(tx,tz,grp)):[];grp.userData.houses=HS;
   if(seg>=25&&!CITY){
     const cs=[],sh=[],rk=[],seed=tx*7919+tz*104729;
-    const put=(list,tpl,k,sc,yo)=>{const x=x0+hash(seed+k*1.31)*TS,z=z0+hash(seed+k*2.77)*TS;if(santaD(x,z)<34||roadDist(x,z)<14||rockHit(x,z,16,1))return null;if(ISL&&(gy(x,z)<SEA_Y+1.2||IPD<12))return null;const m=mat4(x,gy(x,z)+yo*sc,z,hash(seed+k*3.9)*6.3,0,sc);list.push([tpl,m]);return m};
+    const put=(list,tpl,k,sc,yo)=>{const x=x0+hash(seed+k*1.31)*TS,z=z0+hash(seed+k*2.77)*TS;if(!ISL&&(stopD(x,z)<70||DZ(x,z)[0]>.4))return null;if(santaD(x,z)<34||roadDist(x,z)<14||rockHit(x,z,16,1))return null;if(ISL&&(gy(x,z)<SEA_Y+1.2||IPD<12))return null;const m=mat4(x,gy(x,z)+yo*sc,z,hash(seed+k*3.9)*6.3,0,sc);list.push([tpl,m]);return m};
     const Z=ISL?zoneW(x0+TS/2,z0+TS/2):[1,0,0,0],pt=[],pf=[],lv=[],pb=[],tt=[],tp=[],tl=[],tb=[],ta=[],fn=[],fs=[],fl=[],sb=[];
+    const DZt=ISL?[0,0,0]:DZ(x0+TS/2,z0+TS/2);
     if(!ISL)for(let k=0;k<14;k++)put(cs,CACTI[(hash(seed+k*5.3)*3)|0],k,.8+hash(seed+k*4.4)*.9,-.04);
+    // the saguaro forest: many more cacti, and giants 9-14 m tall among them
+    if(!ISL&&DZt[1]>.05)for(let k=600;k<600+Math.round(46*DZt[1]);k++)put(cs,CACTI[(hash(seed+k*5.3)*2)|0],k,hash(seed+k*7.7)<.45?2.3+hash(seed+k*4.4)*1.2:1+hash(seed+k*4.4)*1.1,-.04);
+    // the valley of the buttes: red rock towers and small mesas standing between 90 and 600 m from the road
+    if(!ISL&&DZt[2]>.2){if(!BUT){BUT={g:[0,1,2,3,4,5].map(i=>{const m=mesa(900+i*17,i%3===0?1:2),g=m.geometry;m.material.dispose();const sc=i%3===0?.3:.24+.06*hash(i+3);g.scale(sc,sc*(.8+.3*hash(i+5)),sc);return g}),
+        m:new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true})};linMat(BUT.m)}
+      for(let k=700;k<700+Math.round(3*DZt[2]);k++){const x=x0+hash(seed+k*1.31)*TS,z=z0+hash(seed+k*2.77)*TS,rr=roadDist(x,z);if(rr<90||rr>600||stopD(x,z)<200||DZ(x,z)[0]>.2)continue;
+        const b=new THREE.Mesh(BUT.g[(hash(seed+k*5.1)*6)|0],BUT.m);b.position.set(x,gy(x,z)-3,z);b.rotation.y=hash(seed+k*3.9)*6.3;b.castShadow=seg>=50;b.receiveShadow=true;grp.add(b)}}
     for(let k=20;k<(ISL?20+Math.round((NEVE?12:100)*(Z[0]+.25*Z[1])):80);k++)put(sh,SHRUB,k,.5+hash(seed+k*4.4)*.9,-.05);
     for(let k=90;k<(ISL?90+Math.round(9*Z[0]+2*Z[1]):95);k++)put(rk,ROCK,k,.4+hash(seed+k*4.4)*1.6,.1);
     if(NEVE){const rot=k=>hash(seed+k*3.9)*6.3,cx=x0+TS/2,cz=z0+TS/2,O=Z[0],F=Z[3];
@@ -1341,11 +1411,26 @@ function* tileJob(tx,tz,seg){
     // plants chosen by their position (so a palm's trunk and fronds go together), fewer in the outer ring, shadows only close by
     const keep=ISL&&!NEVE&&!CITY?(seg>=50?.6:.35):1,near=seg>=50;
     const add=(l,m)=>{if(keep<1)l=l.filter(e=>hash(e[1].elements[12]*.37+e[1].elements[14]*.71)<keep);if(l.length){const o=new THREE.Mesh(merge(l),m);o.castShadow=near;o.receiveShadow=true;grp.add(o)}};
-    yield;add(cs,M.cactus);yield;add(sh,M.shrub);add(rk,M.rock);
+    yield;if(!ISL)cactusAdd(grp,cs,near);yield;add(sh,M.shrub);add(rk,M.rock);
     if(ISL){yield;add(pt,M.trunk);add(pf,M.frond);add(lv,M.lava);if(tt.length||tb.length||tp.length||tl.length||sb.length){yield;add(tt,M.bark);add(tp,M.bush);add(tl,M.opuntia);add(tb,M.tabaiba);add(ta,M.aulaga);if(fn.length){const o=new THREE.Mesh(merge(fn,true),M.fir);o.castShadow=o.receiveShadow=true;grp.add(o)}if(fs.length){const o=new THREE.Mesh(merge(fs,true),M.fsnow);o.receiveShadow=true;grp.add(o)}if(fl.length)grp.add(new THREE.Mesh(merge(fl,true),M.fsnow));add(sb,M.snowb)}if(pb.length)grp.add(new THREE.Mesh(merge(pb),M.peb))}
   }
   return {grp,seg};
 }
+// the cactus pack ("Cactus | Pack" by Erroratten, CC BY 4.0): nine textured saguaros, loaded once in the desert.
+// Each tile keeps its list of cacti: until the pack arrives (or if it fails) they are drawn with the simple templates, then swapped.
+let CPACK=null;
+// toNonIndexed scrambles this model's attributes in r128, so the triangles are unrolled here, one vertex at a time
+function unIndex(g){const I=g.index,n=I.count,G=new THREE.BufferGeometry();for(const k of ['position','normal','uv']){const A=g.attributes[k];if(!A)continue;const sz=A.itemSize,out=new Float32Array(n*sz);
+  for(let i=0;i<n;i++){const j=I.getX(i);out[i*sz]=A.getX(j);out[i*sz+1]=A.getY(j);if(sz>2)out[i*sz+2]=A.getZ(j)}G.setAttribute(k,new THREE.BufferAttribute(out,sz))}return G}
+function cactusAdd(grp,cs,near){const U=grp.userData;if(U.cact&&U.cact.mesh){grp.remove(U.cact.mesh);U.cact.mesh.geometry.dispose()}
+  if(!CPACK){U.cact={cs,near,mesh:null};if(!cs.length)return;const o=new THREE.Mesh(merge(cs),M.cactus);o.castShadow=near;o.receiveShadow=true;grp.add(o);U.cact.mesh=o;return}
+  U.cact=null;const B=CPACK.map(()=>[]);for(const e of cs){const v=(hash(e[1].elements[12]*.13+e[1].elements[14]*.29)*CPACK.length)|0;B[v].push([CPACK[v].g,e[1]])}
+  B.forEach((l,v)=>{if(!l.length)return;const o=new THREE.Mesh(merge(l,true),CPACK[v].m);o.castShadow=near;o.receiveShadow=true;grp.add(o)})}
+if(!ISL)fetch('models/cactus.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text()}).then(t=>{const cib=window.createImageBitmap;
+  try{window.createImageBitmap=undefined;new THREE.GLTFLoader().parse(t,'models/',G=>{G.scene.updateMatrixWorld(true);const L=[];
+    G.scene.traverse(o=>{if(!o.isMesh)return;const g=unIndex(o.geometry.clone().applyMatrix4(o.matrixWorld));g.computeBoundingBox();const b=g.boundingBox,c=b.getCenter(new THREE.Vector3()),k=4.4/(b.max.y-b.min.y);
+      g.translate(-c.x,-b.min.y,-c.z);g.scale(k,k,k);o.material.vertexTangents=false;hazeFar(o.material);L.push({g,m:o.material})});
+    CPACK=L;for(const t of tiles.values())if(t.grp.userData.cact)cactusAdd(t.grp,t.grp.userData.cact.cs,t.grp.userData.cact.near)},e=>console.warn('cactus',e))}finally{window.createImageBitmap=cib}}).catch(e=>console.warn('cactus',e));
 let tCell='',tWant=[],tIdle=false;
 function updTiles(x,z,budget,fx=0,fz=0){
   // work is only re-planned when the car enters a new tile, so nothing is allocated on ordinary frames
@@ -2016,7 +2101,7 @@ function update(dt){
   P.x-=Math.sin(P.h)*P.v*dt;P.z-=Math.cos(P.h)*P.v*dt;
   project();trailsUpdate();
   if(CITY&&FLY.k<.15&&Math.abs(P.d)>HALF+.15){const sg=Math.sign(P.d),o=place(P.s,sg*(HALF+.15),{});P.x=o.x;P.z=o.z;P.d=sg*(HALF+.15);glance(-sg*Math.cos(o.t),sg*Math.sin(o.t))}
-  if(ISL&&Math.abs(P.d)>14&&FLY.k<.15)for(const t of (SANTAT.length?[...tiles.values(),...SANTAT]:tiles.values())){const H=t.grp.userData.houses;if(H)for(const [hx,hz,w,d,rot] of H){
+  if((ISL||STOPT.length)&&Math.abs(P.d)>14&&FLY.k<.15)for(const t of (SANTAT.length||STOPT.length?[...tiles.values(),...SANTAT,...STOPT]:tiles.values())){const H=t.grp.userData.houses;if(H)for(const [hx,hz,w,d,rot] of H){
     const c=Math.cos(rot),sn=Math.sin(rot),dx=P.x-hx,dz=P.z-hz,lx=dx*c-dz*sn,lz=dx*sn+dz*c,px=w+1.3-Math.abs(lx),pz=d+1.3-Math.abs(lz);
     if(px>0&&pz>0){let nx=lx,nz=lz,ax=0,az=0;if(px<pz){nx=Math.sign(lx)*(w+1.3);ax=Math.sign(lx)}else{nz=Math.sign(lz)*(d+1.3);az=Math.sign(lz)}P.x=hx+nx*c+nz*sn;P.z=hz-nx*sn+nz*c;glance(ax*c+az*sn,-ax*sn+az*c)}}}
 {const tg=canyonDepth();cin+=(tg-cin)*(1-Math.exp(-dt*1.5))}
@@ -2128,6 +2213,32 @@ function backfireTick(dt){
     s.position.z+=u.v*dt;s.position.x+=u.x*dt;s.position.y+=u.y*dt;const sc=.22+.45*k;s.scale.set(sc,sc,1);
     s.material.color.setRGB(1,.75-.5*k,.25*(1-k));s.material.opacity=(1-k)*.9}
 }
+const DFX={tw:[],dd:[],mir:null,t:0};
+function desertFx(dt){
+  DFX.t+=dt;const day=1-ss((duskE-.35)/.4);
+  // tumbleweeds: tangled balls of dry brush rolling across the road in the wind, bouncing; the car goes straight through
+  if(!DFX.tw.length){const mat=new THREE.MeshStandardMaterial({color:'#a8804e',roughness:1});linMat(mat);
+    for(let i=0;i<5;i++){const parts=[];for(let k=0;k<9;k++){const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(hash(i*31+k)*6.3,hash(i*17+k*3)*6.3,hash(i*7+k*5)*6.3));
+        parts.push([ni(new THREE.TorusGeometry(.42+.12*hash(i+k*9),.022,4,14)),new THREE.Matrix4().compose(new THREE.Vector3((hash(k*3+i)-.5)*.12,(hash(k*5+i)-.5)*.12,(hash(k*7+i)-.5)*.12),q,new THREE.Vector3(1,1,1))])}
+      const m=new THREE.Mesh(merge(parts),mat);m.castShadow=true;m.visible=false;scene.add(m);DFX.tw.push({m,on:false,s:0,d:0,v:0,ph:0,sc:1})}}
+  for(const w of DFX.tw){
+    if(!w.on){if(run&&Math.random()<dt*.12){const side=Math.random()<.5?-1:1;w.on=true;w.s=P.s+90+Math.random()*220;w.d=-side*(30+Math.random()*20);w.v=side*(4.5+Math.random()*4);w.ph=Math.random()*6;w.sc=.8+Math.random()*.6;w.m.scale.setScalar(w.sc);w.m.visible=true}continue}
+    w.d+=w.v*dt;w.s+=(Math.random()-.4)*dt*2;w.ph+=dt*(3+Math.abs(w.v)*.5);
+    if(Math.abs(w.d)>60||w.s<P.s-30){w.on=false;w.m.visible=false;continue}
+    const o=place(w.s,w.d,tmp),r=.45*w.sc,b=Math.abs(Math.sin(w.ph))*.7*w.sc;w.m.position.set(o.x,gy(o.x,o.z)+r+b,o.z);w.m.rotation.set(w.ph*.3,o.t,-w.v*DFX.t*.9/w.sc)}
+  // dust devils: twisting columns of dust out on the sand, drifting slowly (only in daylight)
+  if(!DFX.dd.length){const tx=glowTex();for(let i=0;i<3;i++){const g=new THREE.Group(),sp=[];for(let k=0;k<26;k++){const m=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,color:'#c98a5a',transparent:true,opacity:.0,depthWrite:false}));g.add(m);sp.push(m)}
+      scene.add(g);DFX.dd.push({g,sp,s:0,d:0,t:99,life:1,h:14})}}
+  for(const q of DFX.dd){q.t+=dt;if(q.t>q.life){q.t=0;q.life=16+Math.random()*14;q.s=P.s+150+Math.random()*450;q.d=(Math.random()<.5?-1:1)*(70+Math.random()*250);q.h=10+Math.random()*14;q.vd=(Math.random()-.5)*4}
+    q.d+=q.vd*dt;const o=place(q.s,q.d,tmp),y0=gy(o.x,o.z),f=ss(q.t/3)*(1-ss((q.t-q.life+4)/4))*day*(DZ(o.x,o.z)[0]>.5?.4:1);q.g.position.set(o.x,y0,o.z);
+    q.sp.forEach((m,k)=>{const u=k/q.sp.length,a=DFX.t*5+u*14,r=.6+u*u*4.5;m.position.set(Math.cos(a)*r,u*q.h,Math.sin(a)*r);const sz=1.6+u*4;m.scale.set(sz,sz,1);m.material.opacity=f*(.32-.18*u)})}
+  // the mirage: on the hot road far ahead the sky seems to lie on the asphalt like water, shimmering
+  if(!DFX.mir){const c=document.createElement('canvas');c.width=64;c.height=256;const x=c.getContext('2d'),gr=x.createLinearGradient(0,0,0,256);gr.addColorStop(0,'rgba(255,255,255,0)');gr.addColorStop(.35,'rgba(255,255,255,.9)');gr.addColorStop(.7,'rgba(255,255,255,.9)');gr.addColorStop(1,'rgba(255,255,255,0)');
+    x.fillStyle=gr;x.fillRect(0,0,64,256);const gx=x.getImageData(0,0,64,256);for(let yy=0;yy<256;yy++)for(let xx=0;xx<64;xx++){const e=Math.min(xx,63-xx)/14;gx.data[(yy*64+xx)*4+3]*=Math.min(1,e)}x.putImageData(gx,0,0);
+    DFX.mir=new THREE.Mesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,opacity:0,fog:false}));DFX.mir.renderOrder=2;scene.add(DFX.mir)}
+  {const o=place(P.s+330,0,tmp),M_=DFX.mir;M_.position.set(o.x,.06,o.z);M_.rotation.y=o.t;M_.scale.set(2*HALF+1,1,240);M_.material.color.copy(FOGC);
+    M_.material.opacity=(.32+.1*Math.sin(DFX.t*3.1)+.06*Math.sin(DFX.t*7.3))*day*(FLY.k<.2?1:0);M_.visible=M_.material.opacity>.01}
+}
 function draw(dt){
   const vn=Math.min(1.3,P.v/VMAX);
   spin+=P.v*dt;
@@ -2170,6 +2281,7 @@ function draw(dt){
   // world followers
   sky.position.copy(cam.position);mts.position.set(cam.position.x,0,cam.position.z);if(NEVE&&MTW>=0&&++MTW>4){MTW=-1;for(const m of mts.children)m.frustumCulled=true}if(VOL)VOL.update(dt,duskE,cam.position.x,cam.position.z,camT);if(NEVE)snowUpdate(dt,cam.position.x,cam.position.y,cam.position.z);
   sunDisc.position.copy(cam.position).addScaledVector(SUNDIR,2300);sunDisc.lookAt(cam.position);
+  if(DSTAR&&DSTAR.visible)DSTAR.position.copy(cam.position);if(!ISL)desertFx(dt);
   if(MOON&&MOON.m.visible){MOON.m.position.copy(cam.position).addScaledVector(MOON.dir,2200);MOON.m.lookAt(cam.position);MOON.h.position.copy(MOON.m.position)}
   sunGlow.position.copy(cam.position).addScaledVector(SUNDIR,2250);
   for(const b of BEAMS)b.rotation.y=Math.atan2(cam.position.x-b.position.x,cam.position.z-b.position.z);
@@ -2342,7 +2454,7 @@ const timeU=()=>CITY?1-Math.max(0,duskT-NIGHT_T)/DUSK_T:duskT/DUSK_T;
 const lin=h=>new THREE.Color(h).convertSRGBToLinear();
 if(CITY){sunDisc.material.toneMapped=false;sunDisc.scale.setScalar(.75);scene.add(sunDisc)}
 // city: the moon, high ahead and to the right, while it is night; it fades away as the sky turns red
-const MOON=CITY?(()=>{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
+const MOON=CITY||!ISL?(()=>{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
   const g=x.createRadialGradient(110,104,10,128,128,120);g.addColorStop(0,'#fbf7ea');g.addColorStop(.85,'#e6e0cc');g.addColorStop(1,'#cfc8b2');
   x.fillStyle=g;x.beginPath();x.arc(128,128,120,0,6.2832);x.fill();
   // the dark seas and a few craters
@@ -2353,6 +2465,15 @@ const MOON=CITY?(()=>{const c=document.createElement('canvas');c.width=c.height=
   const m=new THREE.Mesh(new THREE.PlaneGeometry(110,110),new THREE.MeshBasicMaterial({map:tx,transparent:true,fog:false,depthWrite:false,toneMapped:false}));m.renderOrder=-1;scene.add(m);
   const h=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:'#8fa6ff',fog:false,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:.5}));h.scale.set(520,520,1);h.renderOrder=-2;scene.add(h);
   return {m,h,dir:new THREE.Vector3(.3,.21,-.93).normalize()}})():null;
+// desert night: a dark blue haze, and a sky full of stars with the Milky Way across it
+const DNF=new THREE.Color(.05,.05,.1),DNH=lin('#26305a');let DSTAR=null;
+if(!ISL){const sp=[],sc=[],c=new THREE.Color(),ax=new THREE.Vector3(.35,.6,.72).normalize(),u1=new THREE.Vector3(1,0,0).cross(ax).normalize(),u2=ax.clone().cross(u1);
+  const put=(v,b,warm)=>{if(v.y<.02)return;v.multiplyScalar(2350);sp.push(v.x,v.y,v.z);c.setRGB(b*(warm?1:.85),b*.9,b*(warm?.8:1));sc.push(c.r,c.g,c.b)};
+  for(let i=0;i<3000;i++){const a=hash(i*1.37+.5)*6.2832,y=hash(i*2.71+.3)*.98+.02,r=Math.sqrt(1-y*y);put(new THREE.Vector3(Math.cos(a)*r,y,Math.sin(a)*r),.35+.65*Math.pow(hash(i*3.3),3),hash(i*5.1)<.3)}
+  // the Milky Way: a band of thousands of faint stars along a great circle, thicker in the middle
+  for(let i=0;i<9000;i++){const a=hash(i*.731+7)*6.2832,w=(hash(i*1.913+3)+hash(i*2.37+1)+hash(i*3.1+9)-1.5)*.16*(1+.6*Math.cos(a*2)),v=u1.clone().multiplyScalar(Math.cos(a)).addScaledVector(u2,Math.sin(a)).addScaledVector(ax,w).normalize();put(v,.18+.3*hash(i*4.7),hash(i*6.1)<.5)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));g.setAttribute('color',new THREE.Float32BufferAttribute(sc,3));
+  DSTAR=new THREE.Points(g,new THREE.PointsMaterial({size:1.7,sizeAttenuation:false,vertexColors:true,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));DSTAR.renderOrder=-2.5;DSTAR.frustumCulled=false;DSTAR.visible=false;scene.add(DSTAR)}
 let NGL=1;const DAWN=CITY?{d0:new THREE.Color('#ffd04a'),d1:new THREE.Color('#e8180a'),g0:new THREE.Color('#ffe08a'),g1:new THREE.Color('#ff3018'),l:lin('#ff3a22'),f:new THREE.Color(.62,.2,.2)}:null;const NMOON=new THREE.Color(.22,.27,.45);const NH1=SKC.H1.clone(),NH1N=new THREE.Vector3(.09,.1,.2);
 const DK={fog0:FOGC.clone(),fog1:CITY?new THREE.Color(.16,.09,.2):NEVE?new THREE.Color(.13,.12,.22):ISL?new THREE.Color(.84,.62,.62):new THREE.Color(.5,.25,.19),sun0:sunL.color.clone(),sun1:lin(CITY?'#ff6a48':NEVE?'#ff7a5a':ISL?'#ff6a60':'#ff6a3a'),
   hs0:hemiL.color.clone(),hs1:lin(CITY?'#3a3070':NEVE?'#34407a':ISL?'#6d6a9c':'#7c5a86'),hg0:hemiL.groundColor.clone(),hg1:lin(CITY?'#1a1420':NEVE?'#1c2230':ISL?'#4a3a30':'#5c3426'),gm:ground.material,
@@ -2362,7 +2483,8 @@ function setDusk(u){
   const e=u*u*(3-2*u);
   // snow: deep in the night the sunset glow fades out and only the aurora is left
   // city: the glow of dawn is already full when the sun's edge appears (e .75)
-  if(NEVE||CITY){const q=Math.min(1,Math.max(0,CITY?(e-.76)/.17:(e-.6)/.35));NGL=1-q*q*(3-2*q);skyMat.uniforms.glow.value=NGL;sunGlow.material.opacity=NGL;sunDisc.visible=NGL>.01;SKC.H1.copy(NH1).lerp(NH1N,1-NGL)}
+  // the desert goes on into the night: after dusk the glow fades and the stars come out
+  if(NEVE||CITY||!ISL){const q=Math.min(1,Math.max(0,CITY?(e-.76)/.17:!ISL?(e-.72)/.26:(e-.6)/.35));NGL=1-q*q*(3-2*q);skyMat.uniforms.glow.value=NGL;sunGlow.material.opacity=NGL;sunDisc.visible=NGL>.01;SKC.H1.copy(NH1).lerp(NH1N,1-NGL)}
   // city: the sun climbs well clear of the skyline, so the red disc is seen rising above the towers
   SUNDIR.set(SUN0.x,CITY?.24-.32*e:SUN0.y+(-.035-SUN0.y)*e,SUN0.z).normalize();
   LDIR.set(SUNDIR.x,.32-.2*e,SUNDIR.z).normalize();
@@ -2375,7 +2497,10 @@ function setDusk(u){
   sandMat.emissiveIntensity=DK.gm.emissiveIntensity=.55-.42*e;
   CM.paint.envMapIntensity=1.2-.8*e;if(carPaint)carPaint.envMapIntensity=CM.paint.envMapIntensity*(JEEP?.45:CAR==='lambo'||CAR==='stelvio'?.4:1);CM.glass.envMapIntensity=1.6-1.0*e;
   R.toneMappingExposure=1.1-.1*e;duskE=e;
-  if((NEVE||CITY)&&NGL<1)sunL.color.lerp(NMOON,1-NGL);
+  if((NEVE||CITY||!ISL)&&NGL<1)sunL.color.lerp(NMOON,1-NGL);
+  if(!ISL){const n=1-NGL;FOGC.lerp(DNF,n*.85);scene.fog.color.copy(FOGC);hemiL.intensity*=1-.45*n;hemiL.color.lerp(DNH,n*.7);sandMat.emissiveIntensity=DK.gm.emissiveIntensity=(.55-.42*e)*(1-.7*n);
+    if(DSTAR){DSTAR.material.opacity=n;DSTAR.visible=n>.01}MOON.m.material.opacity=n;MOON.h.material.opacity=.5*n;MOON.m.visible=MOON.h.visible=n>.01;
+    for(const m of STOPN)m.color.setScalar(.6+.7*e)}
   // city: the sun comes up red, then turns golden as it climbs
   if(CITY){const rd=NGL*ss((e-.08)/.4);const mo=ss((e-.8)/.15);MOON.m.material.opacity=mo;MOON.h.material.opacity=.5*mo;MOON.m.visible=MOON.h.visible=mo>.01;skyMat.uniforms.red.value=rd;sunDisc.material.color.copy(DAWN.d0).lerp(DAWN.d1,rd);sunGlow.material.color.copy(DAWN.g0).lerp(DAWN.g1,rd);sunGlow.material.opacity=NGL*(1-.75*rd);
     sunL.color.lerp(DAWN.l,rd*.6);FOGC.lerp(DAWN.f,rd*.6);scene.fog.color.copy(FOGC)}
