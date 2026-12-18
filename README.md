@@ -12,7 +12,7 @@ Tre scenari, da scegliere all'avvio:
   baite con le finestre accese e neve che cade; col buio compaiono le stelle e l'aurora boreale.
 
 Sette auto, da scegliere all'avvio: Corvette rossa con strisce bianche, Jeep Renegade nera,
-Alfa Romeo Stelvio Quadrifoglio nera, Alfa Romeo Giulia Quadrifoglio rossa, Lamborghini Aventador nera o gialla, Fiat Panda 4x4 bordeaux, Ape Piaggio 50.
+Alfa Romeo Stelvio Quadrifoglio nera, Alfa Romeo Giulia Quadrifoglio rossa, Mario Kart (150 mph), Lamborghini Aventador nera o gialla, Fiat Panda 4x4 bordeaux, Ape Piaggio 50.
 Velocità massime: 200 mph (Corvette, Stelvio, Panda), 170 mph (Jeep), 250 mph (Lamborghini, 120 mph sulla sabbia),
 150 mph (Ape); sulla sabbia le altre arrivano a 80 mph.
 
@@ -74,4 +74,7 @@ su computer le frecce.
 - "2017 Alfa Romeo Giulia Quadrifoglio" di adrianaflak09 (https://sketchfab.com/adrianaflak09), da Sketchfab,
   licenza Creative Commons Attribution 4.0 — texture ridotte, compressa e convertita in glTF (`models/giulia.json`).
   Originale: https://sketchfab.com/3d-models/2017-alfa-romeo-giulia-quadrifoglio-6ab89536590d478598d64396ad4ac4ca
+- "Mario Kart" di TheShibeLord (https://sketchfab.com/TheShibeLord), da Sketchfab, licenza Creative Commons
+  Attribution 4.0 — ingrandito del 30%, ruote separate, convertito in glTF (`models/kart.json`).
+  Originale: https://sketchfab.com/3d-models/mario-kart-66cc131575344ab69238ec5872f24927
 - Three.js (licenza MIT), caricato da cdnjs.
