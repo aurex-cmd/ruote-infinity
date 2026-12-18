@@ -580,7 +580,7 @@ function roadNear(x,z){
   for(let j=Math.max(0,bj-10);j<=bj+10&&j<RX.length;j++){const dx=x-RX[j],dz=z-RZ[j],q=dx*dx+dz*dz;if(q<m){m=q;bj=j}}
   const t=RT[bj];return [Math.sqrt(m),(x-RX[bj])*Math.cos(t)-(z-RZ[bj])*Math.sin(t),bj];
 }
-const coastAt=CITY?s=>150+600*ss((noise(s/1900+7)-.5)/.22):s=>15+9*noise(s/260)+420*ss((noise(s/2600+3)-.74)/.14)*ss((s-1500)/600);
+const coastAt=CITY?s=>150+600*ss((noise(s/1900+7)-.5)/.22):NEVE?s=>15+9*noise(s/260)+900*ss((noise(s/3200+5)-.36)/.1)*ss((s-1800)/600):s=>15+9*noise(s/260)+420*ss((noise(s/2600+3)-.74)/.14)*ss((s-1500)/600);
 // three zones in bands 3 km deep across the island (the road heads roughly toward -z), with wavy edges, blending over about half a kilometre:
 // green (palms, scrub), white dunes, volcanic (black sand, lava rocks), Fuerteventura scrub woodland (tamarisks, palms, cardones, tabaibas);
 // returns their weights [green, dunes, volcanic, woods]
@@ -604,12 +604,24 @@ function islandY(x,z){IPD=1e9;const y=islandY0(x,z);
   if(ISD>0&&ZV>.5){const t=trailAt(ROADJ*STEP);if(t){const pd=Math.abs(ISD-trailD(t,ROADJ*STEP));IPD=pd;if(pd<34){const f=ss((pd-6)/26);return y*f+(1-f)*noise2(x/31,z/29)*.25}}}
   return y}
 let ROADJ=0;
-function islandY0(x,z){
+// Santa's house in the snow: one every 5 km, on the right of the road
+const SANTA0=2600,SANTAP=5000,SANTAC=new Map();let SANTAT=[];
+function santaC(k){let c=SANTAC.get(k);if(!c){const o=place(SANTA0+k*SANTAP,42,{});c={x:o.x,z:o.z,t:o.t};SANTAC.set(k,c)}return c}
+function santaD(x,z){if(!NEVE)return 1e9;roadDist(x,z);const k=Math.round((RDJ*STEP-SANTA0)/SANTAP);if(k<0)return 1e9;const c=santaC(k);return Math.hypot(x-c.x,z-c.z)}
+function islandY0(x,z){const y=islandYb(x,z);if(!NEVE)return y;const k=Math.round((ROADJ*STEP-SANTA0)/SANTAP);if(k<0)return y;const c=santaC(k),d=Math.hypot(x-c.x,z-c.z);
+  return d>60?y:y+(.2-y)*(1-ss((d-32)/28))}
+function islandYb(x,z){
   const [r,sd,j]=roadNear(x,z);IR=r;ISD=sd;ROADJ=j;[ZG,ZD,ZV,ZF]=zoneW(x,z);
   if(CITY){NZ=0;IC=coastAt(j*STEP);if(r<1e4&&sd<0&&r>IC)return CITY_G+(SEA_Y-4-CITY_G)*ss((r-IC)/6);return CITY_G}
   if(r<=14){IC=coastAt(j*STEP);return 0}
   const fine=noise2(x/23+9,z/19)*.3;
   const S=ZD+ZV;NZ=S;
+  if(NEVE){// snow: the road runs inland among the same snowy hills on both sides; the lakes are scattered in the landscape
+    // (now and then one comes close to the road, never nearer than about 30 m), so the ground is the same whichever stretch of road is nearest
+    IC=1e4;const H=noise2(x/420,z/420)*58+noise2(x/130+4,z/130)*14+noise2(x/37,z/41)*2.2;
+    const l=noise2(x/700+11,z/700-3)*.75+noise2(x/260+5,z/260+9)*.25,w=ss((l-.6)/.05)*ss((r-30)/25);
+    const h=H*1.3*(ZG+ZF*.8)*ss((r-14)/260)*ss((r-14)/40)*(1-ss((l-.38)/.2))+fine*(ZG+ZF);
+    return h+(SEA_Y-5-h)*w}
   if(sd<0){const C=IC=coastAt(j*STEP),du=dune(x,z),land=(du*.16+fine)*(1-S)*ss((r-14)/30)+S*du*ss((r-14)/34)*ss((C-r)/45);
     if(r<C)return land;return land+(SEA_Y-5-land)*ss((r-C)/30)}
   const H=noise2(x/420,z/420)*58+noise2(x/130+4,z/130)*14+noise2(x/37,z/41)*2.2;
@@ -927,6 +939,7 @@ function buildChunk(c){
   const grp=new THREE.Group(),obs=[];
   const add=(g,m,shadow)=>{const me=new THREE.Mesh(g,m);me.receiveShadow=true;if(shadow)me.castShadow=true;grp.add(me);return me};
   add(strips(i0,i1,[[-HALF,HALF]],0,10),M.road);
+  if(NEVE)for(let k=Math.max(0,Math.ceil((i0*STEP-SANTA0)/SANTAP));SANTA0+k*SANTAP<i1*STEP;k++)santaHouse(k,grp);
   add(strips(i0,i1,[[-HALF-.8,-HALF],[HALF,HALF+.8]],-.01,10),M.shoulder);
   add(strips(i0,i1,[[-7.4,-7.25],[7.25,7.4],[-.24,-.1],[.1,.24]],.03,10),M.line);
   add(dashes(i0,i1,[[-3.67,-3.53],[3.53,3.67]],.03),M.line);
@@ -953,10 +966,64 @@ function buildChunk(c){
   if(wires.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(wires,3));grp.add(new THREE.LineSegments(g,M.wire))}
   scene.add(grp);chunks.set(c,{grp,obs});
 }
+function santaHouse(k,grp){
+  const c=santaC(k),g=new THREE.Group();g.position.set(c.x,.2,c.z);g.rotation.y=Math.atan2(Math.cos(c.t),-Math.sin(c.t));grp.add(g);
+  // local frame: x along the road, -z toward the road
+  if(!HM.santa){const S=(col,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:col,roughness:.85},o)),B=col=>new THREE.MeshBasicMaterial({color:col});
+    HM.santa={wall:S('#a3262a'),trim:S('#f4f1ea'),snow:S('#eef3fa',{roughness:.7}),wood:S('#5a3620'),door:S('#1f5b32'),brick:S('#7a3a2c',{flatShading:true}),
+      win:B('#ffc46a'),fir:S('#1f5a2c',{flatShading:true}),trunk:S('#4a3020'),star:B('#ffe066'),gold:S('#d8a83a',{metalness:.6,roughness:.35}),
+      bulbs:['#ff3b30','#ffd60a','#30d158','#0a84ff','#ff9f0a','#bf5af2'].map(B),balls:['#c81e1e','#d8a83a','#1e5ac8','#e8e8f0'].map(h=>S(h,{metalness:.5,roughness:.25})),
+      gift:['#c81e1e','#1e7a3a','#1e4ac8','#e0b020','#8a2be2'].map(h=>S(h)),carrot:S('#ff7a1a'),coal:S('#1a1a1a')};
+    const cv=document.createElement('canvas');cv.width=512;cv.height=160;const x=cv.getContext('2d');x.fillStyle='#6a3a1e';x.fillRect(0,0,512,160);x.strokeStyle='#3a1e0e';x.lineWidth=10;x.strokeRect(5,5,502,150);
+    x.fillStyle='#fff6e0';x.font='bold 54px Georgia,serif';x.textAlign='center';x.textBaseline='middle';x.fillText('Casa di',256,52);x.fillText('Babbo Natale',256,112);
+    const tx=new THREE.CanvasTexture(cv);tx.encoding=THREE.sRGBEncoding;HM.santa.sign=new THREE.MeshStandardMaterial({map:tx,roughness:.8})}
+  const H=HM.santa,box=new THREE.BoxGeometry(1,1,1),sph=new THREE.SphereGeometry(1,10,8);
+  const add=(geo,mat,x,y,z,sx,sy,sz,ry=0,rx=0,rz=0,sh=true)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.rotation.set(rx,ry,rz);m.castShadow=sh;m.receiveShadow=true;g.add(m);return m};
+  // the house: red log cabin, white corners, snowy gable roof, brick chimney, glowing windows, green door with a wreath
+  const W=10,D=7,Hh=4;add(box,H.wall,0,Hh/2,0,W,Hh,D);
+  for(const sx of [-1,1])for(const sz of [-1,1])add(box,H.trim,sx*W/2,Hh/2,sz*D/2,.45,Hh,.45);
+  add(box,H.trim,0,.15,0,W+.4,.3,D+.4);
+  const rh=2.8,ang=Math.atan2(rh,D/2),len=Math.hypot(D/2,rh)+.7;
+  const gable=new THREE.Shape();gable.moveTo(-D/2,0);gable.lineTo(D/2,0);gable.lineTo(0,rh);gable.lineTo(-D/2,0);const gg=new THREE.ExtrudeGeometry(gable,{depth:W,bevelEnabled:false}).translate(0,0,-W/2).rotateY(Math.PI/2);
+  add(gg,H.wall,0,Hh,0,1,1,1);
+  for(const sd of [-1,1]){add(box,H.wood,0,Hh+rh/2+.05,sd*D/4,W+1.2,.3,len).rotation.set(sd*ang,0,0);add(box,H.snow,0,Hh+rh/2+.32,sd*D/4,W+1.3,.45,len+.1).rotation.set(sd*ang,0,0)}
+  add(box,H.brick,W*.28,Hh+rh*.9,D*.15,.9,2.6,.9);add(box,H.snow,W*.28,Hh+rh*.9+1.35,D*.15,1.05,.25,1.05);
+  add(box,H.door,0,1.25,-D/2-.03,1.5,2.5,.12);add(box,H.gold,.5,1.2,-D/2-.1,.1,.1,.1,0,0,0,false);
+  const wr=add(new THREE.TorusGeometry(.42,.12,8,20),H.fir,0,2.15,-D/2-.12,1,1,1);
+  add(box,H.balls[0],0,1.82,-D/2-.16,.22,.2,.06,0,0,0,false);
+  for(const wx of [-3,3]){add(box,H.win,wx,2.1,-D/2-.03,1.4,1.2,.06,0,0,0,false);add(box,H.trim,wx,2.1,-D/2-.06,1.6,.14,.06);add(box,H.trim,wx,2.1,-D/2-.06,.14,1.4,.06);add(box,H.snow,wx,1.42,-D/2-.2,1.8,.16,.4)}
+  for(const wz of [-1.5,1.5])for(const sx of [-1,1])add(box,H.win,sx*(W/2+.03),2.1,wz,.06,1.2,1.2,0,0,0,false);
+  add(box,H.snow,0,.18,-D/2-1.2,W+3,.12,1.4,0,0,0,false);
+  // coloured lights along the eaves
+  const bulb=new THREE.SphereGeometry(.09,6,5);for(let i=0;i<=24;i++){const bx=-W/2-.4+i*(W+.8)/24;for(const sd of [-1,1])add(bulb,H.bulbs[(i+(sd>0?3:0))%6],bx,Hh-.08,sd*(D/2+.5),1,1,1,0,0,0,false)}
+  // the Christmas tree: three tiers, baubles, lights, a gold star on top, presents underneath
+  const T=new THREE.Group();T.position.set(-W/2-3.5,0,-9);g.add(T);const tadd=(geo,mat,x,y,z,s=1,sh=true)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.scale.setScalar(s);m.castShadow=sh;m.receiveShadow=true;T.add(m);return m};
+  tadd(new THREE.CylinderGeometry(.35,.45,1.6,8),H.trunk,0,.8,0);
+  const tiers=[[3.4,3.6,1.3],[2.7,3.2,3.4],[1.9,2.8,5.3],[1.1,2.2,7.0]];for(const [r,h,y] of tiers){tadd(new THREE.ConeGeometry(r,h,9),H.fir,0,y+h/2,0);tadd(new THREE.ConeGeometry(r*.92,h*.35,9),H.snow,0,y+h*.82,0,1,false).scale.set(1,1,1)}
+  let n=0;for(const [r,h,y] of tiers)for(let i=0;i<10;i++){const a=i/10*6.283+y,u=.15+.6*hash(k*91+n*7.1),rr=r*(1-u)*1.02+.05,yy=y+h*u;tadd(sph,H.balls[n%4],Math.cos(a)*rr,yy,Math.sin(a)*rr,.16,false);n++}
+  for(let i=0;i<70;i++){const u=i/70,a=u*6.283*6,y=1.6+u*7.4,rr=3.3*(1-u)+.15;tadd(bulb,H.bulbs[i%6],Math.cos(a)*rr,y,Math.sin(a)*rr,1.2,false)}
+  const st=new THREE.Shape();for(let i=0;i<10;i++){const a=i/10*6.283+Math.PI/2,r=i%2?.32:.75;i?st.lineTo(Math.cos(a)*r,Math.sin(a)*r):st.moveTo(Math.cos(a)*r,Math.sin(a)*r)}
+  tadd(new THREE.ExtrudeGeometry(st,{depth:.15,bevelEnabled:false}).translate(0,0,-.075),H.star,0,9.75,0,1,false);
+  const glow=glowSprite();glow.material.color.set('#ffe28a');glow.scale.set(3.2,3.2,1);glow.position.set(0,9.75,0);T.add(glow);
+  for(let i=0;i<6;i++){const a=i*1.1+.4,r=2.2+.8*hash(k*7+i),s=.5+.4*hash(k*13+i);const m=tadd(box,H.gift[i%5],Math.cos(a)*r,s/2,Math.sin(a)*r,1);m.scale.set(s*1.2,s,s);m.rotation.y=a;
+    const rb=tadd(box,H.gold,Math.cos(a)*r,s/2,Math.sin(a)*r,1,false);rb.scale.set(s*1.22,s*1.02,.1);rb.rotation.y=a}
+  // a snowman by the path and the wooden sign facing the road
+  const sm=new THREE.Group();sm.position.set(W/2+4,0,-4);g.add(sm);for(const [r,y] of [[.9,.8],[.65,2.1],[.45,3.05]]){const m=new THREE.Mesh(sph,H.snow);m.scale.setScalar(r);m.position.y=y;m.castShadow=true;sm.add(m)}
+  {const n_=new THREE.Mesh(new THREE.ConeGeometry(.09,.55,6).rotateX(-Math.PI/2),H.carrot);n_.position.set(0,3.02,-.6);sm.add(n_);for(const ex of [-.16,.16]){const e=new THREE.Mesh(sph,H.coal);e.scale.setScalar(.06);e.position.set(ex,3.18,-.4);sm.add(e)}
+   for(const by of [2.3,1.95,1.0]){const b=new THREE.Mesh(sph,H.coal);b.scale.setScalar(.07);b.position.set(0,by,by>1.5?-.64:-.88);sm.add(b)}
+   const hat=new THREE.Mesh(new THREE.CylinderGeometry(.32,.32,.5,10),H.coal);hat.position.y=3.6;sm.add(hat);const br=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,.06,12),H.coal);br.position.y=3.36;sm.add(br)}
+  for(const px of [-1.3,1.3])add(box,H.wood,px,1.1,-21,.18,2.2,.18);
+  add(box,H.sign,0,2.0,-21.1,3.2,1,.12,0,0,0,true);add(box,H.snow,0,2.56,-21.1,3.3,.12,.3,0,0,0,false);
+  // collisions: the house and the tree (centre and half sizes in world coordinates, like the villages' houses)
+  const cs=Math.cos(g.rotation.y),sn=Math.sin(g.rotation.y),wp=(lx,lz)=>[c.x+lx*cs+lz*sn,c.z-lx*sn+lz*cs];
+  const hp=wp(0,0),tp=wp(-W/2-3.5,-9);g.userData.houses=[[hp[0],hp[1],W/2+.6,D/2+.6,g.rotation.y],[tp[0],tp[1],1.4,1.4,g.rotation.y]];
+  SANTAT.push({grp:g,ch:Math.floor(i0g(k)/CLEN)});
+}
+const i0g=k=>SANTA0+k*SANTAP;
 function updChunks(s){
   const c0=Math.floor((s-80)/CLEN),c1=Math.floor((s+1600)/CLEN);
   for(let c=Math.max(0,c0);c<=c1;c++)if(!chunks.has(c)){buildChunk(c);chunks.get(c).grp.traverse(o=>{if(o.material)linMat(o.material)});return}
-  for(const [c,ch] of chunks)if(c<c0||c>c1){scene.remove(ch.grp);ch.grp.traverse(o=>{if(o.geometry)o.geometry.dispose()});chunks.delete(c)}
+  for(const [c,ch] of chunks)if(c<c0||c>c1){scene.remove(ch.grp);ch.grp.traverse(o=>{if(o.geometry)o.geometry.dispose()});chunks.delete(c);if(SANTAT.length)SANTAT=SANTAT.filter(e=>e.ch!==c)}
 }
 for(let c=0;c<10;c++)buildChunk(c);
 
@@ -1155,7 +1222,7 @@ function cabins(tx,tz,grp){const x0=tx*TS,z0=tz*TS,seed=tx*3571+tz*8191+17;if(ha
   const n=1+(hash(seed+3)*3|0),base=RT[RDJ]||0;
   for(let k=0;k<n*4&&out.length<n;k++){const a=hash(seed+k*1.7)*6.3,r=k?12+hash(seed+k*2.3)*26:0,x=vx+Math.cos(a)*r,z=vz+Math.sin(a)*r;
     const w=2.6+hash(seed+k*3.1)*1.4,d=2.2+hash(seed+k*4.1)*.9,h=2.8+hash(seed+k)*.5,rh=d*.95,rot=base+(hash(seed+k*6.1)<.5?0:Math.PI/2)+(hash(seed+k*7.3)-.5)*.3;
-    if(roadDist(x,z)<16+w||out.some(o=>Math.hypot(o[0]-x,o[1]-z)<w+o[2]+4))continue;
+    if(roadDist(x,z)<16+w||santaD(x,z)<45||out.some(o=>Math.hypot(o[0]-x,o[1]-z)<w+o[2]+4))continue;
     const c=Math.cos(rot),sn=Math.sin(rot),cy=[[1,1],[1,-1],[-1,1],[-1,-1]].map(([i,j])=>gy(x+(i*w*c+j*d*sn),z+(-i*w*sn+j*d*c)));const y0=Math.min(...cy),y=Math.max(...cy)-.3;if(y0<SEA_Y+2||y-y0>3)continue;
     const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,rot,0)),M4=(lx,ly,lz,sx,sy,sz)=>new THREE.Matrix4().compose(new THREE.Vector3(x+lx*c+lz*sn,y+ly,z-lx*sn+lz*c),q,new THREE.Vector3(sx,sy,sz));
     const dn=y-y0+1;L.wd.push([box,M4(0,(h-dn)/2,0,w*2,h+dn,d*2)]);L.wd.push([HM.pr,M4(0,h,0,w*2,rh,d)]);
@@ -1199,13 +1266,13 @@ function* tileJob(tx,tz,seg){
   const HS=ISL?(CITY?cityBlocks(tx,tz,grp):NEVE?cabins(tx,tz,grp):village(tx,tz,grp)):[];grp.userData.houses=HS;
   if(seg>=25&&!CITY){
     const cs=[],sh=[],rk=[],seed=tx*7919+tz*104729;
-    const put=(list,tpl,k,sc,yo)=>{const x=x0+hash(seed+k*1.31)*TS,z=z0+hash(seed+k*2.77)*TS;if(roadDist(x,z)<14||rockHit(x,z,16,1))return null;if(ISL&&(gy(x,z)<SEA_Y+1.2||IPD<12))return null;const m=mat4(x,gy(x,z)+yo*sc,z,hash(seed+k*3.9)*6.3,0,sc);list.push([tpl,m]);return m};
+    const put=(list,tpl,k,sc,yo)=>{const x=x0+hash(seed+k*1.31)*TS,z=z0+hash(seed+k*2.77)*TS;if(santaD(x,z)<34||roadDist(x,z)<14||rockHit(x,z,16,1))return null;if(ISL&&(gy(x,z)<SEA_Y+1.2||IPD<12))return null;const m=mat4(x,gy(x,z)+yo*sc,z,hash(seed+k*3.9)*6.3,0,sc);list.push([tpl,m]);return m};
     const Z=ISL?zoneW(x0+TS/2,z0+TS/2):[1,0,0,0],pt=[],pf=[],lv=[],pb=[],tt=[],tp=[],tl=[],tb=[],ta=[],fn=[],fs=[],fl=[],sb=[];
     if(!ISL)for(let k=0;k<14;k++)put(cs,CACTI[(hash(seed+k*5.3)*3)|0],k,.8+hash(seed+k*4.4)*.9,-.04);
     for(let k=20;k<(ISL?20+Math.round((NEVE?12:100)*(Z[0]+.25*Z[1])):80);k++)put(sh,SHRUB,k,.5+hash(seed+k*4.4)*.9,-.05);
     for(let k=90;k<(ISL?90+Math.round(9*Z[0]+2*Z[1]):95);k++)put(rk,ROCK,k,.4+hash(seed+k*4.4)*1.6,.1);
     if(NEVE){const rot=k=>hash(seed+k*3.9)*6.3,cx=x0+TS/2,cz=z0+TS/2,O=Z[0],F=Z[3];
-      const at=(k,ax,az,rr,lim)=>{const x=ax+(hash(seed+k*1.31)-.5)*rr,z=az+(hash(seed+k*2.77)-.5)*rr;if(roadDist(x,z)<lim)return null;
+      const at=(k,ax,az,rr,lim)=>{const x=ax+(hash(seed+k*1.31)-.5)*rr,z=az+(hash(seed+k*2.77)-.5)*rr;if(roadDist(x,z)<lim||santaD(x,z)<34)return null;
         for(const h of HS)if(Math.abs(x-h[0])<h[2]+h[3]+3&&Math.abs(z-h[1])<h[2]+h[3]+3)return null;const y=gy(x,z);if(y<SEA_Y+1.3)return null;return [x,y,z]};
       const fir=(k,q)=>{const m=mat4(q[0],q[1]-.2,q[2],rot(k),0,.75+hash(seed+k*4.4)*.55);if(seg<50){const T=FIRL[k%4];tt.push([T[0],m]);fl.push([T[1],m]);return}const T=FIRS[k%4];tt.push([T[0],m]);fn.push([T[1],m]);fs.push([T[2],m])};
       // dense fir forest, thinning near the road; in the open fields only small groups and lone trees
@@ -1921,7 +1988,7 @@ function update(dt){
   P.x-=Math.sin(P.h)*P.v*dt;P.z-=Math.cos(P.h)*P.v*dt;
   project();trailsUpdate();
   if(CITY&&FLY.k<.15&&Math.abs(P.d)>7.75){const sg=Math.sign(P.d),o=place(P.s,sg*7.75,{});P.x=o.x;P.z=o.z;P.d=sg*7.75;glance(-sg*Math.cos(o.t),sg*Math.sin(o.t))}
-  if(ISL&&Math.abs(P.d)>14&&FLY.k<.15)for(const t of tiles.values()){const H=t.grp.userData.houses;if(H)for(const [hx,hz,w,d,rot] of H){
+  if(ISL&&Math.abs(P.d)>14&&FLY.k<.15)for(const t of (SANTAT.length?[...tiles.values(),...SANTAT]:tiles.values())){const H=t.grp.userData.houses;if(H)for(const [hx,hz,w,d,rot] of H){
     const c=Math.cos(rot),sn=Math.sin(rot),dx=P.x-hx,dz=P.z-hz,lx=dx*c-dz*sn,lz=dx*sn+dz*c,px=w+1.3-Math.abs(lx),pz=d+1.3-Math.abs(lz);
     if(px>0&&pz>0){let nx=lx,nz=lz,ax=0,az=0;if(px<pz){nx=Math.sign(lx)*(w+1.3);ax=Math.sign(lx)}else{nz=Math.sign(lz)*(d+1.3);az=Math.sign(lz)}P.x=hx+nx*c+nz*sn;P.z=hz-nx*sn+nz*c;glance(ax*c+az*sn,-ax*sn+az*c)}}}
   if(ISL&&FLY.k<.15&&P.d>11.6&&P.d<13.6&&WALLS.has(Math.floor(P.s/STEP/3))){const back=P.d<12.6?11.6:13.6,o=place(P.s,back,{}),sg=P.d<12.6?-1:1;P.x=o.x;P.z=o.z;glance(sg*Math.cos(o.t),-sg*Math.sin(o.t))}
