@@ -2394,9 +2394,10 @@ function trailsUpdate(){
 for(const m of [M.fir,M.fsnow,M.snowb,M.spole,M.trunk,M.frond,M.lava,M.peb,M.post,M.refl,M.bark,M.pine,M.laurel,M.tabaiba,M.aulaga,M.opuntia,M.bush,M.wall])linMat(m);
 
 /* ---------- snow scenario: aurora borealis, stars and falling snow ---------- */
-// the aurora: tall curtains hung in arcs across the sky, folding slowly; bright green at the lower edge,
-// fading to violet and magenta higher up, made of fine vertical rays that drift and pulse
-const AUR={t:{value:0},k:{value:0}};let aurora=null,stars=null,snow=null;
+// the aurora: tall curtains hung in arcs across the sky, folding slowly; a sharp, wavy yellow-green hem, green rays of
+// different heights sliding along them, bright knots and dim gaps, a faint red top and a pink fringe where it is strongest
+const AUR={t:{value:0},k:{value:0}};const AURG=new THREE.Color(.25,1,.55); // the aurora's green light on the snow
+let aurora=null,stars=null,snow=null;
 if(NEVE){
   aurora=new THREE.Group();
   // drawn with the opaque pass, before the mountains and the trees, so they always cover it
@@ -2408,17 +2409,29 @@ if(NEVE){
       float h(float x){return fract(sin(x*12.9898)*43758.5453);}
       float n1(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(h(i),h(i+1.),f);}
       void main(){float u=vU.x,v=vU.y;
-        float rays=.5*n1(u*60.+t*.35)+.32*n1(u*170.-t*.8)+.3*n1(u*14.+t*.08);rays=pow(rays,1.7);
-        float edge=.04+.05*n1(u*9.+t*.05);
-        float bot=smoothstep(edge-.03,edge+.02,v)*exp(-(v-edge)*3.2);
-        float top=1.-smoothstep(.45,1.,v);
-        float ends=smoothstep(0.,.12,vL)*smoothstep(1.,.88,vL);
-        float pulse=.65+.35*sin(t*.35+u*5.)*sin(t*.21-u*2.3);
-        vec3 c=mix(vec3(.12,1.,.42),vec3(.7,.22,1.),smoothstep(.18,.75,v));
-        float a=k*ends*pulse*(rays*1.2+.18)*(bot*1.25+.22*top)*top;
-        gl_FragColor=vec4(c*min(a,.3),1.);}`});
+        // activity along the curtain: bright knots and dim gaps that drift slowly sideways
+        float act=smoothstep(.25,.85,.6*n1(u*1.3+t*.025)+.4*n1(u*3.7-t*.06));
+        // fine rays of different heights, sliding along the curtain
+        float r1=n1(u*70.+t*.9),r2=n1(u*190.-t*1.7),r3=n1(u*22.+t*.25);
+        float rays=pow(.35*r1+.2*r2+.55*r3,1.6);
+        float rtop=.35+.6*n1(u*55.+t*.4);
+        // a sharp, wavy lower edge, bright just above it, and light fading upward, longest in the rays
+        float edge=.02+.16*n1(u*2.2+t*.05)+.06*n1(u*8.-t*.12)+.015*n1(u*31.-t*.3);
+        float above=v-edge;
+        float bot=smoothstep(-.012,.012,above);
+        float body=exp(-max(above,0.)*(2.6+1.6*(1.-rays)))*bot;
+        float hem=exp(-max(above,0.)*28.)*bot;
+        float ray=rays*bot*(1.-smoothstep(rtop-.25,rtop,above));
+        float ends=smoothstep(0.,.14,vL)*smoothstep(1.,.86,vL);
+        float pulse=.75+.25*sin(t*.5+u*6.)*sin(t*.27-u*2.1);
+        // oxygen green, yellow-green at the hem, a faint red high up; a pink fringe under the brightest parts
+        vec3 g=mix(vec3(.45,1.,.32),vec3(.12,.95,.38),smoothstep(0.,.12,above));
+        vec3 c=mix(g,vec3(.7,.12,.3),smoothstep(.22,.7,above)*.85);
+        c=mix(c,vec3(1.,.35,.6),smoothstep(.006,-.004,above)*act*.8);
+        float a=k*ends*pulse*(.3+1.1*act)*(body*.8+ray*.45+hem*.7*act)*(1.-smoothstep(.75,1.,v));
+        gl_FragColor=vec4(c*min(a,.6),1.);}`});
   const ribbon=(a0,a1,dist,y0,H,seed)=>{const n=160,pos=[],nrm=[],uv=[],uv2=[],idx=[];
-    for(let i=0;i<=n;i++){const f=i/n,a=a0+(a1-a0)*f,d=dist*(1+.12*Math.sin(f*5+seed)),x=Math.sin(a)*d,z=-Math.cos(a)*d,yb=y0+60*Math.sin(f*4+seed*2);
+    for(let i=0;i<=n;i++){const f=i/n,a=a0+(a1-a0)*f,d=dist*(1+.12*Math.sin(f*5+seed)),x=Math.sin(a)*d,z=-Math.cos(a)*d,yb=y0+110*Math.sin(f*3.3+seed*2)+45*Math.sin(f*11+seed*5);
       for(const v of [0,1]){pos.push(x,yb+v*H,z);nrm.push(Math.sin(a),0,-Math.cos(a));uv.push(f,v);uv2.push(f*(a1-a0)*3+seed,v)}
       if(i<n){const o=i*2;idx.push(o,o+1,o+2,o+1,o+3,o+2)}}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('nrm',new THREE.Float32BufferAttribute(nrm,3));
@@ -2543,7 +2556,7 @@ function setDusk(u){
   if(seaMat){const U=seaMat.uniforms;U.sun.value.copy(SUNDIR);U.hor.value.copy(SKC.H0).lerp(SKC.H1,e);U.zen.value.copy(SKC.Z0).lerp(SKC.Z1,e);U.deep.value.copy(DK.deep0).lerp(DK.deep1,e);if(U.shal)U.shal.value.copy(DK.shal0).lerp(DK.shal1,e);U.sc.value.copy(sunL.color);U.glint.value=(1-.5*e)*(NEVE||CITY?NGL:1)}
   glowU.value=.45+2.4*cin;beamMat.opacity=.1+.5*cin;
   if(CITY&&CM_){const C=CM_,lt=ss((e-.15)/.55);for(const m of C.fac)m.emissiveIntensity=.25+1.5*e;for(const m of C.sky)m.emissiveIntensity=.2+1.9*e;C.neon.color.setScalar(.45+.75*e);C.edge.forEach((m,i)=>m.color.set(['#ff4fb8','#3ce8ff','#a46bff'][i]).multiplyScalar(.35+.9*e));C.gl.opacity=.95*lt;C.pool.opacity=.5*lt;C.st.opacity=.95*ss((e-.2)/.5)}
-  if(NEVE){AUR.k.value=.72*ss((e-.33)/.45);stars.material.opacity=ss((e-.42)/.4);snow.material.color.setScalar(1-.55*e);seaMat.uniforms.au.value.setRGB(.05,.4,.18).multiplyScalar(AUR.k.value)}
+  if(NEVE){AUR.k.value=.72*ss((e-.33)/.45);hemiL.color.lerp(AURG,.07*AUR.k.value);stars.material.opacity=ss((e-.42)/.4);snow.material.color.setScalar(1-.55*e);seaMat.uniforms.au.value.setRGB(.05,.4,.18).multiplyScalar(AUR.k.value)}
 }
 let duskE=0;
 
