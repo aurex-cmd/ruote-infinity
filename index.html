@@ -1638,6 +1638,13 @@ let carPaint=null;
     player.body.scale.set(1,1,1);player.body.rotation.set(0,0,0);player.body.position.set(0,0,0);
     player.body.add(holder);
     // VW T1: the model has no rear window, only an opening into the cabin; a pane of the same tinted glass with rounded corners fills the window between the two rear pillars
+    if(CAR==='delorean'){let gm=null;model.traverse(o=>{if(o.isMesh&&o.material&&o.material.name==='TimeBTTF_TimeMachine1_1985Window_Material1')gm=o.material});
+      // the model has no rear window: close the back of the cabin (sloping pane behind the roof, two small side panes) with the same dark glass
+      if(gm){const Q=window.__DQ||[[-7,11.2,-8.6],[7,11.2,-8.6],[7.6,8.3,-10.8],[-7.6,8.3,-10.8]],S=[[6.8,11.0,-6.2],[6.8,10.4,-14],[6.8,7.8,-14],[6.8,7.8,-6.2]];
+        const pos=[];const P=v=>pos.push(v[0]/1000,v[1]/1000,v[2]/1000);
+        P(Q[0]);P(Q[1]);P(Q[2]);P(Q[0]);P(Q[2]);P(Q[3]);
+        for(const sg of [1,-1])for(const i of [0,1,2,0,2,3])P([S[i][0]*sg,S[i][1],S[i][2]]);
+        const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.computeVertexNormals();model.add(new THREE.Mesh(g,gm))}}
     if(CAR==='t1'){let gm=null;model.traverse(o=>{if(o.isMesh&&o.material&&o.material.name==='glass')gm=o.material});
       if(gm){const W=.63,H=.26,r=.11,sh=new THREE.Shape();sh.moveTo(-W+r,-H);sh.lineTo(W-r,-H);sh.quadraticCurveTo(W,-H,W,-H+r);sh.lineTo(W,H-r);sh.quadraticCurveTo(W,H,W-r,H);sh.lineTo(-W+r,H);sh.quadraticCurveTo(-W,H,-W,H-r);sh.lineTo(-W,-H+r);sh.quadraticCurveTo(-W,-H,-W+r,-H);
         const pane=new THREE.Mesh(new THREE.ShapeGeometry(sh,8),gm);pane.position.set(0,1.97,2.39);pane.rotation.x=-.254;player.body.add(pane);
