@@ -1574,11 +1574,13 @@ let carPaint=null;
     const list=[];model.traverse(o=>{if(o.isMesh&&o.parent&&!G.includes(o.parent))list.push(o)});
     const v=new THREE.Vector3(),inC=(c,v)=>Math.abs(v.x-c[0])<c[3]&&Math.hypot(v.y-c[1],v.z-c[2])<c[4];
     for(const o of list){const geo=o.geometry,pos=geo.attributes.position,idx=geo.index;if(!idx)continue;const M=o.matrixWorld.clone(),T=cyl.map(()=>[]),rest=[];
-      for(let i=0;i<idx.count;i+=3){let w=-1;for(let c=0;c<cyl.length&&w<0;c++){let all=true;for(let k=0;k<3&&all;k++){v.fromBufferAttribute(pos,idx.getX(i+k)).applyMatrix4(M);all=inC(cyl[c],v)}if(all)w=c}
+      // quantized models keep positions as normalized integers, which this version of three.js does not scale back by itself
+      const nf=!pos.normalized?1:pos.array instanceof Int16Array?1/32767:pos.array instanceof Uint16Array?1/65535:pos.array instanceof Int8Array?1/127:1/255;
+      for(let i=0;i<idx.count;i+=3){let w=-1;for(let c=0;c<cyl.length&&w<0;c++){let all=true;for(let k=0;k<3&&all;k++){v.fromBufferAttribute(pos,idx.getX(i+k)).multiplyScalar(nf).applyMatrix4(M);all=inC(cyl[c],v)}if(all)w=c}
         if(w<0)rest.push(idx.getX(i),idx.getX(i+1),idx.getX(i+2));else T[w].push(idx.getX(i),idx.getX(i+1),idx.getX(i+2))}
       for(let c=0;c<cyl.length;c++){if(!T[c].length)continue;const g2=new THREE.BufferGeometry();for(const k in geo.attributes)g2.setAttribute(k,geo.attributes[k]);g2.setIndex(T[c]);
-        const bx=new THREE.Box3();for(const k of T[c])bx.expandByPoint(v.fromBufferAttribute(pos,k));g2.boundingBox=bx;g2.boundingSphere=bx.getBoundingSphere(new THREE.Sphere());
-        const m=new THREE.Mesh(g2,o.material);M.decompose(m.position,m.quaternion,m.scale);G[c].add(m)}
+        const bx=new THREE.Box3();for(const k of T[c])bx.expandByPoint(v.fromBufferAttribute(pos,k).multiplyScalar(nf));g2.boundingBox=bx;g2.boundingSphere=bx.getBoundingSphere(new THREE.Sphere());
+        const m=new THREE.Mesh(g2,o.material);new THREE.Matrix4().copy(model.matrixWorld).invert().multiply(M).decompose(m.position,m.quaternion,m.scale);G[c].add(m)}
       geo.setIndex(rest)}
     return G}
   // the Stelvio's four wheels come as single meshes: cut each into the four corners by the triangles' centres
