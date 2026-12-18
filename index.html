@@ -635,9 +635,9 @@ const gy=ISL?islandY:(x,z)=>{const r=roadDist(x,z);if(r<=14)return 0;let d=dune(
 /* ---------- materials ---------- */
 const WALLS=new Set();
 const M={
-  road:new THREE.MeshStandardMaterial({map:rTex,roughness:.88}),
-  shoulder:new THREE.MeshStandardMaterial({color:CITY?'#55555c':NEVE?'#c2c9d4':ISL?'#83725f':'#8f6352',roughness:1}),
-  line:new THREE.MeshStandardMaterial({color:'#e8e2d8',roughness:.55,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),
+  road:new THREE.MeshStandardMaterial({map:rTex,roughness:.88,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4}),
+  shoulder:new THREE.MeshStandardMaterial({color:CITY?'#55555c':NEVE?'#c2c9d4':ISL?'#83725f':'#8f6352',roughness:1,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-3}),
+  line:new THREE.MeshStandardMaterial({color:'#e8e2d8',roughness:.55,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-7}),
   cactus:hazeFar(new THREE.MeshStandardMaterial({color:'#4c7a4a',roughness:.75})),
   shrub:hazeFar(new THREE.MeshStandardMaterial({color:NEVE?'#5a5446':ISL?'#3f7a22':'#76703e',roughness:1,flatShading:true})),
   rock:hazeFar(new THREE.MeshStandardMaterial({color:ISL?'#3a3230':'#8e4a33',roughness:.95,flatShading:true})),
@@ -2056,7 +2056,7 @@ function draw(dt){
   // camera rigidly attached behind the car along the smoothed heading: it does not trail the car's motion
   cam.position.set(carX+Math.sin(camT)*back,hgt+camY+(RM?0:P.bo),carZ+Math.cos(camT)*back);
   look.set(carX-Math.sin(camT)*12,(BIG?2:TALL?1.35:1.1)+camY-FLY.k*(BIG?4.3:3.5),carZ-Math.cos(camT)*12);cam.lookAt(look);
-  const fov=baseFov+vn*3;if(Math.abs(cam.fov-fov)>.01){cam.fov=fov;cam.updateProjectionMatrix()}
+  const fov=baseFov+vn*3,nr=1+FLY.k*3;if(Math.abs(cam.fov-fov)>.01||Math.abs(cam.near-nr)>.01){cam.fov=fov;cam.near=nr;cam.updateProjectionMatrix()}
   // world followers
   sky.position.copy(cam.position);mts.position.set(cam.position.x,0,cam.position.z);if(NEVE&&MTW>=0&&++MTW>4){MTW=-1;for(const m of mts.children)m.frustumCulled=true}if(VOL)VOL.update(dt,duskE,cam.position.x,cam.position.z,camT);if(NEVE)snowUpdate(dt,cam.position.x,cam.position.y,cam.position.z);
   sunDisc.position.copy(cam.position).addScaledVector(SUNDIR,2300);sunDisc.lookAt(cam.position);
