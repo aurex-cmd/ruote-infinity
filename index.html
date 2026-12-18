@@ -98,7 +98,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     <p id="sub">Una strada senza fine nel deserto, al tramonto.<br>Guida quanto vuoi.</p>
     <div id="pick">
       <label class="dd"><span>Paesaggio</span><select id="scnSel"><option value="deserto">Deserto</option><option value="isola">Isola</option><option value="neve">Neve</option><option value="citta">Città</option></select></label>
-      <label class="dd"><span>Auto</span><select id="carSel"><option value="corvette">Corvette</option><option value="jeep">Jeep</option><option value="stelvio">Stelvio</option><option value="lambo">Lambo nera</option><option value="lambog">Lambo gialla</option><option value="panda">Panda</option><option value="ape">Ape</option><option value="delorean">DeLorean</option><option value="tank">Carro armato</option><option value="camel">Biplano</option><option value="baron">Barone Rosso</option><option value="santa">Slitta di Babbo Natale</option><option value="police">Polizia '73</option><option value="tumbler">Batmobile Tumbler</option></select></label>
+      <label class="dd"><span>Auto</span><select id="carSel"><option value="corvette">Corvette</option><option value="jeep">Jeep</option><option value="stelvio">Stelvio</option><option value="giulia">Giulia</option><option value="lambo">Lambo nera</option><option value="lambog">Lambo gialla</option><option value="panda">Panda</option><option value="ape">Ape</option><option value="delorean">DeLorean</option><option value="tank">Carro armato</option><option value="camel">Biplano</option><option value="baron">Barone Rosso</option><option value="santa">Slitta di Babbo Natale</option><option value="police">Polizia '73</option><option value="tumbler">Batmobile Tumbler</option></select></label>
     </div>
     <button id="go">Parti</button>
     <p class="keys" id="keysHint">← → sterza · ↓ frena · freno + sterzo: derapata · Q: menu</p>
@@ -123,7 +123,7 @@ const CITY=SCN==='citta',NEVE=SCN==='neve',ISL=SCN==='isola'||NEVE||CITY,SEA_Y=C
 $('scnSel').value=SCN;
 $('scnSel').addEventListener('change',e=>{const v=e.target.value;if(v===SCN)return;try{localStorage.setItem('route-infinita-scn',v)}catch(_){}location.hash='#'+v+','+CAR;location.reload()});
 // car: the red Corvette, or a black Jeep Renegade as the alternative; also chosen on the start screen and remembered
-const CARS=['corvette','jeep','stelvio','lambo','lambog','panda','ape','delorean','tank','camel','baron','santa','police','tumbler'];
+const CARS=['corvette','jeep','stelvio','giulia','lambo','lambog','panda','ape','delorean','tank','camel','baron','santa','police','tumbler'];
 const CAR=(()=>{for(const h of HT)if(CARS.includes(h))return h;try{const c=localStorage.getItem('route-infinita-car');return CARS.includes(c)?c:'corvette'}catch(e){return 'corvette'}})(),JEEP=CAR==='jeep',TALL=JEEP||CAR==='stelvio'||CAR==='panda'||CAR==='ape'||CAR==='tank'||CAR==='tumbler',PLANE=CAR==='camel'||CAR==='baron',SLEIGH=CAR==='santa',BIG=CAR==='tank'||PLANE||SLEIGH,CANFLY=CAR==='delorean'||PLANE||SLEIGH,POLICE=CAR==='police';
 $('carSel').value=CAR;
 $('carSel').addEventListener('change',e=>{const v=e.target.value;if(v===CAR)return;try{localStorage.setItem('route-infinita-car',v)}catch(_){}location.hash='#'+SCN+','+v;location.reload()});
@@ -1409,7 +1409,7 @@ const player=makeCar();scene.add(player.root);
 // headlights: a real spot light on the road ahead plus two glows, switched on as the sun goes down (and inside the canyons)
 const headL=new THREE.SpotLight('#ffe2b5',0,80,.5,.8,1.4);headL.position.set(0,.75,-2.3);headL.target.position.set(0,0,-26);player.root.add(headL,headL.target);
 // head- and tail-light places for the cars that are not the Corvette: [head x, head y, head z, tail x, tail y]
-const LGT={jeep:[.65,.98,-2.3,.7,1.02],stelvio:[.7,.86,-2.36,.7,1.05],lambo:[.72,.62,-2.45,.72,.78],lambog:[.72,.62,-2.45,.72,.78],panda:[.55,.72,-1.75,.58,.78],ape:[.1,.78,-1.22,.42,.5],delorean:[.62,.6,-2.12,.62,.72],tank:[1.25,1.45,-3.9,1.35,1.4],camel:[.35,1.5,-2.4,.2,1.3],baron:[.3,1.2,-2.3,.2,1.2],santa:[.5,1,-2.3,.5,1],police:[.66,.68,-2.55,.66,.62],tumbler:[.6,.9,-3,0,1.86]}[CAR];
+const LGT={jeep:[.65,.98,-2.3,.7,1.02],stelvio:[.7,.86,-2.36,.7,1.05],giulia:[.58,.55,-2.1,.7,.7],lambo:[.72,.62,-2.45,.72,.78],lambog:[.72,.62,-2.45,.72,.78],panda:[.55,.72,-1.75,.58,.78],ape:[.1,.78,-1.22,.42,.5],delorean:[.62,.6,-2.12,.62,.72],tank:[1.25,1.45,-3.9,1.35,1.4],camel:[.35,1.5,-2.4,.2,1.3],baron:[.3,1.2,-2.3,.2,1.2],santa:[.5,1,-2.3,.5,1],police:[.66,.68,-2.55,.66,.62],tumbler:[.6,.9,-3,0,1.86]}[CAR];
 if(LGT)headL.position.set(0,LGT[1]-.03,LGT[2]-.05);
 const heads=[-.66,.66].map(x=>{const s=glowSprite();s.material.color.set('#fff0d2');s.material.opacity=0;if(LGT)s.position.set(Math.sign(x)*LGT[0],LGT[1],LGT[2]);else s.position.set(x/.66*.72,.66,-2.28);s.scale.set(.75,.45,1);player.root.add(s);return s});
 /* ---------- photoreal car: "Chevrolet Corvette Stingray" by JUST GAME (sketchfab.com), CC BY 4.0, repainted red ---------- */
@@ -1440,7 +1440,8 @@ let carPaint=null;
     x.fillStyle='#1d2a4a';x.font='700 92px "Arial Black",Arial,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('AUREX',256,72);
     const tex=new THREE.CanvasTexture(c);tex.encoding=THREE.sRGBEncoding;tex.anisotropy=4;
     model.updateMatrixWorld(true);const g=o.geometry,p=g.attributes.position,v=new THREE.Vector3(),pts=[];
-    for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);pts.push(v.x,v.y)}
+    const nf=!p.normalized?1:p.array instanceof Int16Array?1/32767:p.array instanceof Uint16Array?1/65535:p.array instanceof Int8Array?1/127:1/255; // quantized models
+    for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).multiplyScalar(nf).applyMatrix4(o.matrixWorld);pts.push(v.x,v.y)}
     let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(let i=0;i<pts.length;i+=2){x0=Math.min(x0,pts[i]);x1=Math.max(x1,pts[i]);y0=Math.min(y0,pts[i+1]);y1=Math.max(y1,pts[i+1])}
     const uv=new Float32Array(p.count*2);for(let i=0;i<p.count;i++){uv[i*2]=fl?(pts[i*2]-x0)/(x1-x0):(x1-pts[i*2])/(x1-x0);uv[i*2+1]=(pts[i*2+1]-y0)/(y1-y0)}
     g.setAttribute('uv',new THREE.BufferAttribute(uv,2));
@@ -1512,11 +1513,14 @@ let carPaint=null;
     player.root.position.copy(rp);player.root.quaternion.copy(rq);
     player.root.visible=true;
   };
-  // Stelvio ("2017 Alfa Romeo Stelvio Quadrifoglio" by tonielpro520, CC BY 4.0, slimmed down, repainted red) and
+  // Stelvio ("2017 Alfa Romeo Stelvio Quadrifoglio" by tonielpro520, CC BY 4.0, slimmed down, repainted black) and
   // Aventador ("Lamborghini Aventador" by andrewswihart, CC BY 4.0, atlas repainted black). Both models: front is +z, ground at y=0
   const GEN={
-    stelvio:{file:'stelvio',paint:['carPaint_int_0','carPaint_int_1'],col:'#a10c16',plate:'EU_Plate_base',
+    stelvio:{file:'stelvio',paint:['carPaint_int_0','carPaint_int_1'],col:'#08080a',plate:'EU_Plate_base',
       spin:['EXT_rim','EXT_tyre','disco','steel','EXT_logo'],steer:['caliper','EXT_caliper','logo_caliper_6'],hub:'EXT_tyre',tail:[1.05,-1.9]},
+    // Giulia: "2017 Alfa Romeo Giulia Quadrifoglio" by adrianaflak09 (CC BY 4.0), real size, front towards -z, tyres 15 cm below y=0;
+    // four separate wheel nodes; the rear licence plate faces +z
+    giulia:{file:'giulia',rot:0,yoff:.15,wheelRe:/^Wheel(_115| \([123]\)_)/,paint:['Giulia_QV_Paint'],col:'#7d0910',plate:'M_LicensePlate_Max',plateFl:true},
     lambo:{file:'aventador',scale:.01,wheelRe:/^Wheel_(FL|FR|RL|RR)/,tail:[.78,-2.3]},
     lambog:{file:'aventador-gialla',scale:.01,wheelRe:/^Wheel_(FL|FR|RL|RR)/,tail:[.78,-2.3]},
     // Panda: "FIAT Panda 4x4" by Duhyeen (Sketchfab Standard), front is -x
@@ -1569,7 +1573,7 @@ let carPaint=null;
   const onGen=g=>{
     const C=GEN,model=g.scene,holder=new THREE.Group();
     if(C.scale)model.scale.setScalar(C.scale);model.updateMatrixWorld(true);
-    let pl=null;if(C.plate)model.traverse(o=>{if(o.isMesh&&o.material&&o.material.name===C.plate&&!pl)pl=o});if(pl)plate(pl,model);
+    let pl=null;if(C.plate)model.traverse(o=>{if(o.isMesh&&o.material&&o.material.name===C.plate&&!pl)pl=o});if(pl)plate(pl,model,C.plateFl);
     let wheels=[],steers=[];
     if(C.wheelRe)model.traverse(o=>{if(C.wheelRe.test(o.name))wheels.push(o)});
     else if(C.cyl)wheels=splitCyl(model,C.cyl);
@@ -1591,7 +1595,7 @@ let carPaint=null;
       if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;
       for(const m of [].concat(o.material)){if(linDone.has(m))continue;linDone.add(m);m.envMap=envMap;m.envMapIntensity=1;
         if(C.paint&&C.paint.includes(m.name)){m.map=null;m.color.set(C.col).convertSRGBToLinear();m.metalness=.3;m.roughness=.3;m.envMapIntensity=1.2;carPaint=m}
-        if(m.name==='EXT_rim'){m.color.setScalar(.42)}
+        if(m.name==='EXT_rim'){m.color.setScalar(.035);m.metalness=.6;m.roughness=.35}
         // DeLorean: the two big rear vents are black, as on the car in the film
         if(/Grille1ADetails/.test(m.name)){m.color.setRGB(.035,.035,.04);m.metalness=.35;m.roughness=.55}
         // Santa's sleigh: a deeper, more saturated red (less washed out by the sky's reflection)
@@ -2153,7 +2157,7 @@ function setDusk(u){
   // snow: the white ground bounces a lot of light into the shadows, so they are much softer than on sand
   if(NEVE){hemiL.intensity*=2.4;sunL.intensity*=.66}
   sandMat.emissiveIntensity=DK.gm.emissiveIntensity=.55-.42*e;
-  CM.paint.envMapIntensity=1.2-.8*e;if(carPaint)carPaint.envMapIntensity=CM.paint.envMapIntensity*(JEEP?.45:CAR==='lambo'?.4:1);CM.glass.envMapIntensity=1.6-1.0*e;
+  CM.paint.envMapIntensity=1.2-.8*e;if(carPaint)carPaint.envMapIntensity=CM.paint.envMapIntensity*(JEEP?.45:CAR==='lambo'||CAR==='stelvio'?.4:1);CM.glass.envMapIntensity=1.6-1.0*e;
   R.toneMappingExposure=1.1-.1*e;duskE=e;
   if(NEVE&&NGL<1)sunL.color.lerp(NMOON,1-NGL);
   if(cin>.001){const k=cin;sunL.intensity*=1-.85*k;hemiL.color.lerp(CNY.hs,k);hemiL.groundColor.lerp(CNY.hg,k);hemiL.intensity*=1-.75*k;

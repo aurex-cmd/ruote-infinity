@@ -12,7 +12,7 @@ Tre scenari, da scegliere all'avvio:
   baite con le finestre accese e neve che cade; col buio compaiono le stelle e l'aurora boreale.
 
 Sette auto, da scegliere all'avvio: Corvette rossa con strisce bianche, Jeep Renegade nera,
-Alfa Romeo Stelvio Quadrifoglio rossa, Lamborghini Aventador nera o gialla, Fiat Panda 4x4 bordeaux, Ape Piaggio 50.
+Alfa Romeo Stelvio Quadrifoglio nera, Alfa Romeo Giulia Quadrifoglio rossa, Lamborghini Aventador nera o gialla, Fiat Panda 4x4 bordeaux, Ape Piaggio 50.
 Velocità massime: 200 mph (Corvette, Stelvio, Panda), 170 mph (Jeep), 250 mph (Lamborghini, 120 mph sulla sabbia),
 150 mph (Ape); sulla sabbia le altre arrivano a 80 mph.
 
@@ -34,7 +34,7 @@ su computer le frecce.
   licenza Sketchfab Standard — riverniciata in nera e convertita in glTF (`models/jeep.json`).
   Originale: https://sketchfab.com/3d-models/2015-jeep-renegade-3021f548074648e3b723396ac8833710
 - "2017 Alfa Romeo Stelvio Quadrifoglio" di tonielpro520 (https://sketchfab.com/tonielpro520), da Sketchfab,
-  licenza Creative Commons Attribution 4.0 — alleggerita, riverniciata in rosso e convertita in glTF (`models/stelvio.json`).
+  licenza Creative Commons Attribution 4.0 — alleggerita, riverniciata in nero e convertita in glTF (`models/stelvio.json`).
   Originale: https://sketchfab.com/3d-models/2017-alfa-romeo-stelvio-quadrifoglio-b6e382aee4a44fb3b1222d7191470640
 - "Lamborghini Aventador" di Arion Digital (https://sketchfab.com/andrewswihart), da Sketchfab,
   licenza Creative Commons Attribution 4.0 — riverniciata in nero (`models/aventador.json`) e nel giallo originale
@@ -71,4 +71,7 @@ su computer le frecce.
 - "The Batman Begin Tumbler" di XGLOL235, da Sketchfab, licenza Creative Commons Attribution 4.0 — la Tumbler,
   centrata e ingrandita (circa 6,2 m), ruote posteriori separate, convertita in glTF (`models/tumbler.json`).
   Originale: https://sketchfab.com/3d-models/the-batman-begin-tumbler-83b64fe11adc43dba84a3f27aa0e7ec1
+- "2017 Alfa Romeo Giulia Quadrifoglio" di adrianaflak09 (https://sketchfab.com/adrianaflak09), da Sketchfab,
+  licenza Creative Commons Attribution 4.0 — texture ridotte, compressa e convertita in glTF (`models/giulia.json`).
+  Originale: https://sketchfab.com/3d-models/2017-alfa-romeo-giulia-quadrifoglio-6ab89536590d478598d64396ad4ac4ca
 - Three.js (licenza MIT), caricato da cdnjs.
