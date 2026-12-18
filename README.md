@@ -12,7 +12,7 @@ Tre scenari, da scegliere all'avvio:
   baite con le finestre accese e neve che cade; col buio compaiono le stelle e l'aurora boreale.
 
 Sette auto, da scegliere all'avvio: Corvette rossa con strisce bianche, Jeep Renegade nera,
-Alfa Romeo Stelvio Quadrifoglio nera, Alfa Romeo Giulia Quadrifoglio rossa, Mario Kart (150 mph), Lamborghini Aventador nera o gialla, Fiat Panda 4x4 bordeaux, Ape Piaggio 50.
+Alfa Romeo Stelvio Quadrifoglio nera, Alfa Romeo Giulia Quadrifoglio rossa, Mario Kart (150 mph), General Lee, Fiat 500, Lancer Evo rally, Ferrari F10 (210 mph), Lamborghini Aventador nera o gialla, Fiat Panda 4x4 bordeaux, Ape Piaggio 50.
 Velocità massime: 200 mph (Corvette, Stelvio, Panda), 170 mph (Jeep), 250 mph (Lamborghini, 120 mph sulla sabbia),
 150 mph (Ape); sulla sabbia le altre arrivano a 80 mph.
 
@@ -77,4 +77,16 @@ su computer le frecce.
 - "Mario Kart" di TheShibeLord (https://sketchfab.com/TheShibeLord), da Sketchfab, licenza Creative Commons
   Attribution 4.0 — ingrandito del 30%, ruote separate, convertito in glTF (`models/kart.json`).
   Originale: https://sketchfab.com/3d-models/mario-kart-66cc131575344ab69238ec5872f24927
+- "Dodge Charger Dukes Of Hazzard general lee" di zairiq-zairiq-123-pixar-cars-bfdi (https://sketchfab.com/zairiqzairiqpixarcarsbfdi),
+  da Sketchfab, licenza Creative Commons Attribution 4.0 — convertito in glTF (`models/lee.json`).
+  Originale: https://sketchfab.com/3d-models/dodge-charger-dukes-of-hazzard-general-lee-eb6dacb304c4403b97345cffb514cf30
+- "Fiat Nuova 500F" di freeReef (https://sketchfab.com/freeReef), da Sketchfab, licenza Creative Commons Attribution 4.0 —
+  portata a grandezza reale, ruote separate, convertita in glTF (`models/f500.json`).
+  Originale: https://sketchfab.com/3d-models/fiat-nuova-500f-0d1548037b7641f2b8fb32da8556018e
+- "Evo Rally Car" di Mateusz Woliński (https://sketchfab.com/jeandiz), da Sketchfab, licenza Creative Commons
+  Attribution-NonCommercial 4.0 — senza scheletro e animazione, ridotta a grandezza reale, convertita in glTF (`models/evo.json`).
+  Originale: https://sketchfab.com/3d-models/evo-rally-car-9599f1489f71468ba1c057724b0a167b
+- "2010 Ferrari F10" di Dave Love (https://sketchfab.com/Tyler_Dave), da Sketchfab, licenza Creative Commons Attribution 4.0 —
+  ruote separate, texture ridotte, convertita in glTF (`models/f10.json`).
+  Originale: https://sketchfab.com/3d-models/2010-ferrari-f10-7ae43257b15c4c8fb59b49f8fc6eb5b4
 - Three.js (licenza MIT), caricato da cdnjs.
