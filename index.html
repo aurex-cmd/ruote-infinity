@@ -2494,6 +2494,7 @@ const DK={fog0:FOGC.clone(),fog1:CITY?new THREE.Color(.16,.09,.2):NEVE?new THREE
   hs0:hemiL.color.clone(),hs1:lin(CITY?'#3a3070':NEVE?'#34407a':ISL?'#6d6a9c':'#7c5a86'),hg0:hemiL.groundColor.clone(),hg1:lin(CITY?'#1a1420':NEVE?'#1c2230':ISL?'#4a3a30':'#5c3426'),gm:ground.material,
   deep0:lin(CITY?'#1c3a52':NEVE?'#9ab2c6':'#06384f'),deep1:lin(CITY?'#04060e':NEVE?'#0c1424':'#06141f'),shal0:lin('#3fb7ad'),shal1:lin('#1d4f5a')};
 const CNY={hs:new THREE.Color('#8a1c0c').convertSRGBToLinear(),hg:new THREE.Color('#1a0402').convertSRGBToLinear(),fog:new THREE.Color('#5a1408').convertSRGBToLinear()};
+const SKL={s:new THREE.Color('#8f9ad8').convertSRGBToLinear(),g:new THREE.Color('#4a3e5e').convertSRGBToLinear()};
 function setDusk(u){
   const e=u*u*(3-2*u);
   // snow: deep in the night the sunset glow fades out and only the aurora is left
@@ -2516,13 +2517,17 @@ function setDusk(u){
   if(!ISL){const n=1-NGL;FOGC.lerp(DNF,n*.85);scene.fog.color.copy(FOGC);hemiL.intensity*=1-.45*n;hemiL.color.lerp(DNH,n*.7);sandMat.emissiveIntensity=DK.gm.emissiveIntensity=(.55-.42*e)*(1-.7*n);
     if(DSTAR){for(const m of DSTAR.userData.mats){if(m.uniforms)m.uniforms.op.value=n;else m.opacity=n}DSTAR.visible=n>.01}MOON.m.material.opacity=n;MOON.h.material.opacity=.5*n;MOON.m.visible=MOON.h.visible=n>.01;
     for(const m of STOPN)m.color.setScalar(.6+.7*e)}
+  // desert and snow night: the starlight and the Milky Way light the sand a little, a cool blue-violet glow from the whole sky
+  if(!CITY&&(NEVE||!ISL)){const n=1-NGL,k=NEVE?.55:1;hemiL.intensity+=.95*k*n;hemiL.color.lerp(SKL.s,.6*k*n);hemiL.groundColor.lerp(SKL.g,.6*k*n);sunL.intensity+=.32*k*n}
+  // plain island: the dusk never turns to night, so the late twilight lights the land a little more
+  if(ISL&&!NEVE&&!CITY){const n=ss((e-.45)/.5);hemiL.intensity+=.95*n;hemiL.color.lerp(SKL.s,.3*n);hemiL.groundColor.lerp(SKL.g,.4*n);sunL.intensity+=.2*n}
   // city: the sun comes up red, then turns golden as it climbs
   if(CITY){const rd=NGL*ss((e-.08)/.4);const mo=ss((e-.8)/.15);MOON.m.material.opacity=mo;MOON.h.material.opacity=.5*mo;MOON.m.visible=MOON.h.visible=mo>.01;skyMat.uniforms.red.value=rd;sunDisc.material.color.copy(DAWN.d0).lerp(DAWN.d1,rd);sunGlow.material.color.copy(DAWN.g0).lerp(DAWN.g1,rd);sunGlow.material.opacity=NGL*(1-.75*rd);
     sunL.color.lerp(DAWN.l,rd*.6);FOGC.lerp(DAWN.f,rd*.6);scene.fog.color.copy(FOGC)}
   if(cin>.001){const k=cin;sunL.intensity*=1-.85*k;hemiL.color.lerp(CNY.hs,k);hemiL.groundColor.lerp(CNY.hg,k);hemiL.intensity*=1-.75*k;
     sandMat.emissiveIntensity*=1-.95*k;FOGC.lerp(CNY.fog,k*.8);scene.fog.color.copy(FOGC);R.toneMappingExposure*=1-.15*k}
   trailMat.emissiveIntensity=sandMat.emissiveIntensity;
-  {const lk=Math.max(Math.min(1,Math.max(0,(e-.5)/.35)),Math.min(1,cin*1.5));headL.intensity=24*lk;for(const h of heads)h.material.opacity=CAR==='f10'?0:.95*lk}
+  {const lk=Math.max(Math.min(1,Math.max(0,(e-.5)/.35)),Math.min(1,cin*1.5));headL.intensity=24*lk*(1-.5*(ISL&&!NEVE&&!CITY?ss((e-.45)/.5):CITY?0:1-NGL)*(1-Math.min(1,cin*1.5)));for(const h of heads)h.material.opacity=CAR==='f10'?0:.95*lk}
   if(seaMat){const U=seaMat.uniforms;U.sun.value.copy(SUNDIR);U.hor.value.copy(SKC.H0).lerp(SKC.H1,e);U.zen.value.copy(SKC.Z0).lerp(SKC.Z1,e);U.deep.value.copy(DK.deep0).lerp(DK.deep1,e);if(U.shal)U.shal.value.copy(DK.shal0).lerp(DK.shal1,e);U.sc.value.copy(sunL.color);U.glint.value=(1-.5*e)*(NEVE||CITY?NGL:1)}
   glowU.value=.45+2.4*cin;beamMat.opacity=.1+.5*cin;
   if(CITY&&CM_){const C=CM_,lt=ss((e-.15)/.55);for(const m of C.fac)m.emissiveIntensity=.25+1.5*e;for(const m of C.sky)m.emissiveIntensity=.2+1.9*e;C.neon.color.setScalar(.45+.75*e);C.edge.forEach((m,i)=>m.color.set(['#ff4fb8','#3ce8ff','#a46bff'][i]).multiplyScalar(.35+.9*e));C.gl.opacity=.95*lt;C.pool.opacity=.5*lt;C.st.opacity=.95*ss((e-.2)/.5)}
