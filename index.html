@@ -105,7 +105,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     </div>
     <button id="go">Parti</button>
     <p class="keys" id="keysHint">← → sterza · ↓ frena · freno + sterzo: derapata · Q: menu</p>
-    <p class="keys" style="opacity:.5;font-size:8.5px;line-height:1.35;max-width:none">Musica: "Bama Country", "Island Meet and Greet" e "Neon Laser Horizon", Kevin MacLeod (incompetech.com) · "Valhalla", Alexander Nakarada (CreatorChords), CC BY 4.0 · Auto: "Chevrolet Corvette Stingray", JUST GAME (Sketchfab), CC BY 4.0 · "2015 Jeep Renegade", ActsOfDoge (Sketchfab), Sketchfab Standard · "2017 Alfa Romeo Stelvio Quadrifoglio", tonielpro520 e "Lamborghini Aventador", Arion Digital (Sketchfab), CC BY 4.0 · "FIAT Panda 4x4", Duhyeen (Sketchfab), Sketchfab Standard · "1985 DeLorean DMC-12 Time Machine BTTF", Ddiaz Design (Sketchfab), CC BY-NC-SA 4.0 · "Abrams M1A1 [Free]", DerpDude (Sketchfab), CC BY 4.0 · "Sopwith Camel", bradacvojtech e "The Red Baron", DFS studio (Sketchfab), CC BY 4.0 · "Santa Claus", MATB e "Santa Reindeer", Brian Trepanier (Sketchfab), CC BY 4.0 · "Chapman '73 Cop cruiser", Daniel Zhabotinsky (Sketchfab), CC BY 4.0 · "The Batman Begin Tumbler", XGLOL235 (Sketchfab), CC BY 4.0 · "Motel", YD92 (Sketchfab), CC BY 4.0 · "PSX/Low Poly Pickup", domi236 (Sketchfab) · "Water Tower", cepela (Sketchfab) · "Cactus | Pack", Erroratten (Sketchfab), CC BY 4.0 · "Forest cabin low poly", Digital screen official (Sketchfab), CC BY 4.0 · "Red Cabin", Jom (Sketchfab), CC BY 4.0</p>
+    <p class="keys" style="opacity:.5;font-size:8.5px;line-height:1.35;max-width:none">Musica: "Bama Country", "Island Meet and Greet" e "Neon Laser Horizon", Kevin MacLeod (incompetech.com) · "Valhalla", Alexander Nakarada (CreatorChords), CC BY 4.0 · Auto: "Chevrolet Corvette Stingray", JUST GAME (Sketchfab), CC BY 4.0 · "2015 Jeep Renegade", ActsOfDoge (Sketchfab), Sketchfab Standard · "2017 Alfa Romeo Stelvio Quadrifoglio", tonielpro520 e "Lamborghini Aventador", Arion Digital (Sketchfab), CC BY 4.0 · "FIAT Panda 4x4", Duhyeen (Sketchfab), Sketchfab Standard · "1985 DeLorean DMC-12 Time Machine BTTF", Ddiaz Design (Sketchfab), CC BY-NC-SA 4.0 · "Abrams M1A1 [Free]", DerpDude (Sketchfab), CC BY 4.0 · "Sopwith Camel", bradacvojtech e "The Red Baron", DFS studio (Sketchfab), CC BY 4.0 · "Santa Claus", MATB e "Santa Reindeer", Brian Trepanier (Sketchfab), CC BY 4.0 · "Chapman '73 Cop cruiser", Daniel Zhabotinsky (Sketchfab), CC BY 4.0 · "The Batman Begin Tumbler", XGLOL235 (Sketchfab), CC BY 4.0 · "Motel", YD92 (Sketchfab), CC BY 4.0 · "PSX/Low Poly Pickup", domi236 (Sketchfab) · "Water Tower", cepela (Sketchfab) · "Cactus | Pack", Erroratten (Sketchfab), CC BY 4.0 · "Forest cabin low poly", Digital screen official (Sketchfab), CC BY 4.0 · "Red Cabin", Jom (Sketchfab), CC BY 4.0 · "Low Poly Night City Building Skyline", "Asian Themed Low Poly Night City Buildings", 99.Miles (Sketchfab)</p>
   </div>
 </div>
 
@@ -906,7 +906,7 @@ function cityDeck(i0,i1,add,grp){const C=cityMats();
 const neonStrip=s=>noise(s/1100+5.3)>.6;
 // one building style per neighbourhood (stone or brick), glass only for the tall towers
 const hoodStyle=(x,z,sd)=>{const n=noise2(x/650+11,z/650+3);return hash(sd)<.15?(n>.5?2:0):n>.5?0:2};
-function cityBlocks(tx,tz,grp){const C=cityMats(),x0=tx*TS,z0=tz*TS,out=[],parts=[[],[],[]],signs=[],edges=[[],[],[]],BS=50,open={grass:[],pave:[],lot:[],leaf:[],trunk:[],lines:[]};
+function cityBlocks(tx,tz,grp){const C=cityMats(),x0=tx*TS,z0=tz*TS,out=[],tw=[],parts=[[],[],[]],signs=[],edges=[[],[],[]],BS=50,open={grass:[],pave:[],lot:[],leaf:[],trunk:[],lines:[]};
   const UB=ni(new THREE.BoxGeometry(1,1,1)),TR=ni(new THREE.CylinderGeometry(.25,.35,1,6)),CR=ni(new THREE.IcosahedronGeometry(1,0));
   for(let bx=0;bx<4;bx++)for(let bz=0;bz<4;bz++){const cx=x0+bx*BS+BS/2,cz=z0+bz*BS+BS/2,sd=tx*977.3+tz*1531.7+bx*31.1+bz*7.3;
     if(gy(cx,cz)<CITY_G-.5)continue;const dt=zoneW(cx,cz)[3],sp=hash(sd),split=sp<.35?1:sp<.7?2:4;
@@ -929,6 +929,7 @@ function cityBlocks(tx,tz,grp){const C=cityMats(),x0=tx*TS,z0=tz*TS,out=[],parts
       // the skyline is the same all along the motorway: towers everywhere in the far ring, whatever the district
       let h=low*(1-far)+(30+Math.pow(q,1.3)*170)*far;if(rr<1e5)h=Math.min(h,rr<90?10+q*12:18+(rr-90)*.45);
       const st=h>60?1:hoodStyle(x,z,sd+l*11),uo=hash(sd+l*13),vo=hash(sd+l*17);
+      if(h>60&&TOW.ready&&hash(sd+l*67)<.8){towPut(tw,TOW.v[hash(sd+l*71)*TOW.v.length|0],x,z,CITY_G,ww*.85,dd*.85,hash(sd+l*73)*7,h);out.push([x,z,ww/2,dd/2,0]);continue}
       parts[st].push([cityBox(ww,h,dd,uo,vo),mat4(x,CITY_G+h/2,z)]);
       if(h>55&&hash(sd+l*19)<.6){const h2=h*(.15+.2*hash(sd+l*23));parts[st].push([cityBox(ww*.62,h2,dd*.62,uo,vo),mat4(x,CITY_G+h+h2/2,z)])}
       out.push([x,z,ww/2,dd/2,0]);
@@ -940,6 +941,7 @@ function cityBlocks(tx,tz,grp){const C=cityMats(),x0=tx*TS,z0=tz*TS,out=[],parts
         const roof=h<34&&hash(sd+l*43)<.6,yy=roof?CITY_G+h+W/14+.6:CITY_G+Math.min(h-W/14-1,13+hash(sd+l*41)*16);
         const off=roof?0:W/2+.3,px=ax?x+sg*(ww/2+off):x,pz=ax?z:z+sg*(dd/2+off);signs.push([g,mat4(px,yy,pz,RT[j])])}}}
   parts.forEach((p,i)=>{if(p.length){const m=new THREE.Mesh(merge(p,true),C.fac[i]);m.castShadow=m.receiveShadow=true;grp.add(m)}});
+  tw.forEach((p,i)=>{if(p&&p.length){const m=new THREE.Mesh(merge(p,true),TOW.mats[i]);m.castShadow=m.receiveShadow=true;grp.add(m)}});
   if(signs.length)grp.add(new THREE.Mesh(merge(signs,true),C.neon));
   edges.forEach((e,i)=>{if(e.length)grp.add(new THREE.Mesh(merge(e),C.edge[i]))});
   for(const k in open)if(open[k].length){const m=new THREE.Mesh(merge(open[k]),C[k]);m.receiveShadow=true;m.castShadow=k==='leaf'||k==='trunk';grp.add(m)}
@@ -947,11 +949,26 @@ function cityBlocks(tx,tz,grp){const C=cityMats(),x0=tx*TS,z0=tz*TS,out=[],parts
   const sp=[];for(let i=0;i<=4;i++)for(let k=0;k<20;k++){const a=x0+i*BS,b=z0+k*10+5;for(const [px,pz] of [[a,b],[b-z0+x0,a-x0+z0]]){if(gy(px,pz)<CITY_G-.5)continue;sp.push(px,CITY_G+5.5,pz)}}
   if(sp.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));grp.add(new THREE.Points(g,C.st))}
   return out}
-// the skyline all round on the horizon: towers in clusters, their windows lighting up at night
-if(CITY){const C=cityMats(),parts=[[],[],[]];
-  for(let k=0;k<450;k++){const a=hash(k*1.91+.3)*Math.PI*2,cl=.6+.4*Math.sin(a*3+1)*Math.sin(a*7+2),dist=1700+hash(k*2.7)*1000,w=22+hash(k*3.3)*40,d=22+hash(k*4.1)*40,h=62+Math.pow(hash(k*5.9),1.45)*(170+200*cl);
-    parts[k%3].push([cityBox(w,h,d,hash(k*6.1),hash(k*7.3)),mat4(Math.cos(a)*dist,CITY_G-6+h/2,Math.sin(a)*dist,hash(k*8.7)*3)])}
-  parts.forEach((p,i)=>mts.add(new THREE.Mesh(merge(p,true),C.sky[i])))}
+// skyscrapers by 99.Miles (two Sketchfab packs, one node per building): the tall towers of the city and of the skyline,
+// their lit windows in their own emissive map, so they come on at dusk like the rest of the city
+const TOW={v:[],mats:[],smats:[],ready:false};
+if(CITY){let left=2;for(const u of ['models/towers1.json','models/towers2.json'])fetch(u).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text()}).then(t=>{const cib=window.createImageBitmap;
+  try{window.createImageBitmap=undefined;new THREE.GLTFLoader().parse(t,'models/',G=>{G.scene.updateMatrixWorld(true);
+    for(const n of G.scene.children){const parts=[],bb=new THREE.Box3().setFromObject(n),sz=bb.getSize(new THREE.Vector3());
+      n.traverse(o=>{if(!o.isMesh)return;let mi=TOW.mats.indexOf(o.material);if(mi<0){const q=o.material;q.emissiveIntensity=.3;q.roughness=.6;q.metalness=.15;mi=TOW.mats.push(q)-1;const k=q.clone();k.fog=false;k.color.multiply(new THREE.Color('#b0a6b8'));TOW.smats.push(k)}
+        const g=o.geometry.clone();for(const k in g.attributes){const A=g.attributes[k];if(A.isInterleavedBufferAttribute){const B=new Float32Array(A.count*A.itemSize);for(let i=0;i<A.count;i++)for(let c=0;c<A.itemSize;c++)B[i*A.itemSize+c]=A.getComponent?A.getComponent(i,c):[A.getX(i),A.getY(i),A.getZ(i),A.getW(i)][c];g.setAttribute(k,new THREE.BufferAttribute(B,A.itemSize))}}
+        parts.push([ni(g.applyMatrix4(o.matrixWorld)),mi])});
+      TOW.v.push({parts,h:sz.y,w:sz.x,d:sz.z})}
+    if(--left===0)towReady()},e=>console.warn(u,e))}finally{window.createImageBitmap=cib}}).catch(e=>console.warn(u,e))}
+// a tower model at x,z, scaled to fit a w x d lot (turned a quarter at random); its parts go into the per-material lists
+function towPut(L,v,x,z,y,w,d,rot,maxH){const q=Math.round(rot/(Math.PI/2))&1,vw=q?v.d:v.w,vd=q?v.w:v.d;let k=Math.min(w/vw,d/vd);if(maxH)k=Math.min(k,maxH/v.h);
+  const m=new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.round(rot/(Math.PI/2))*Math.PI/2),new THREE.Vector3(k,k,k));
+  for(const [g,mi] of v.parts)(L[mi]||(L[mi]=[])).push([g,m]);return v.h*k}
+function towReady(){TOW.ready=true;if(!CITY)return;
+  // the skyline all round on the horizon: only these towers, in clusters, their windows lighting up at night
+  const L=[];for(let k=0;k<200;k++){const a=hash(k*3.17+.9)*Math.PI*2,cl=.6+.4*Math.sin(a*3+1)*Math.sin(a*7+2),dist=2600+hash(k*5.3)*900,v=TOW.v[hash(k*7.9)*TOW.v.length|0],
+    h=90+Math.pow(hash(k*9.7),1.3)*(180+220*cl),s=h/v.h;towPut(L,v,Math.cos(a)*dist,Math.sin(a)*dist,CITY_G-6,v.w*s,v.d*s,hash(k*11.3)*7)}
+  L.forEach((p,i)=>{if(p&&p.length)mts.add(new THREE.Mesh(merge(p,true),TOW.smats[i]))})}
 
 /* ---------- chunks: road, poles, wires, cacti ---------- */
 const chunks=new Map();
@@ -2530,7 +2547,7 @@ function setDusk(u){
   {const lk=Math.max(Math.min(1,Math.max(0,(e-.5)/.35)),Math.min(1,cin*1.5));headL.intensity=24*lk*(1-.5*(ISL&&!NEVE&&!CITY?ss((e-.45)/.5):CITY?0:1-NGL)*(1-Math.min(1,cin*1.5)));for(const h of heads)h.material.opacity=CAR==='f10'?0:.95*lk}
   if(seaMat){const U=seaMat.uniforms;U.sun.value.copy(SUNDIR);U.hor.value.copy(SKC.H0).lerp(SKC.H1,e);U.zen.value.copy(SKC.Z0).lerp(SKC.Z1,e);U.deep.value.copy(DK.deep0).lerp(DK.deep1,e);if(U.shal)U.shal.value.copy(DK.shal0).lerp(DK.shal1,e);U.sc.value.copy(sunL.color);U.glint.value=(1-.5*e)*(NEVE||CITY?NGL:1)}
   glowU.value=.45+2.4*cin;beamMat.opacity=.1+.5*cin;
-  if(CITY&&CM_){const C=CM_,lt=ss((e-.15)/.55);for(const m of C.fac)m.emissiveIntensity=.25+1.5*e;for(const m of C.sky)m.emissiveIntensity=.2+1.9*e;C.neon.color.setScalar(.45+.75*e);C.edge.forEach((m,i)=>m.color.set(['#ff4fb8','#3ce8ff','#a46bff'][i]).multiplyScalar(.35+.9*e));C.gl.opacity=.95*lt;C.pool.opacity=.5*lt;C.st.opacity=.95*ss((e-.2)/.5)}
+  if(CITY&&CM_){const C=CM_,lt=ss((e-.15)/.55);for(const m of C.fac)m.emissiveIntensity=.25+1.5*e;for(const m of C.sky)m.emissiveIntensity=.2+1.9*e;for(const m of TOW.mats)m.emissiveIntensity=.15+1.6*e;for(const m of TOW.smats)m.emissiveIntensity=.2+1.9*e;C.neon.color.setScalar(.45+.75*e);C.edge.forEach((m,i)=>m.color.set(['#ff4fb8','#3ce8ff','#a46bff'][i]).multiplyScalar(.35+.9*e));C.gl.opacity=.95*lt;C.pool.opacity=.5*lt;C.st.opacity=.95*ss((e-.2)/.5)}
   if(NEVE){for(const m of WHM)m.emissiveIntensity=4*(1-NGL);for(const m of CBM)m.color.setScalar(.4-.12*(1-NGL));AUR.k.value=.72*ss((e-.33)/.45);hemiL.color.lerp(AURG,.07*AUR.k.value);stars.material.opacity=ss((e-.42)/.4);snow.material.color.setScalar(1-.55*e);seaMat.uniforms.au.value.setRGB(.05,.4,.18).multiplyScalar(AUR.k.value)}
 }
 let duskE=0;
