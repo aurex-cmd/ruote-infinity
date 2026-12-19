@@ -250,7 +250,7 @@ const sunDisc=new THREE.Mesh(new THREE.CircleGeometry(130,48),new THREE.MeshBasi
 // distant 3D mesas with rock strata, baked haze
 const hash2=(x,z)=>{const q=Math.sin(x*127.1+z*311.7)*43758.5453;return q-Math.floor(q)};
 const noise2=(x,z)=>{const xi=Math.floor(x),zi=Math.floor(z),xf=x-xi,zf=z-zi,u=xf*xf*(3-2*xf),v=zf*zf*(3-2*zf),a=hash2(xi,zi),b=hash2(xi+1,zi),c=hash2(xi,zi+1),d=hash2(xi+1,zi+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v};
-function mesa(seed,type){
+function mesa(seed,type,hz=1){
   // irregular eroded rock formation: wide talus skirt, fluted cliffs with ledges, ragged caprock
   const R0=type===0?170+hash(seed+1)*240:type===1?70+hash(seed+1)*80:26+hash(seed+1)*22;
   const h=type===0?170+hash(seed)*180:type===1?230+hash(seed)*190:190+hash(seed)*150;
@@ -273,10 +273,10 @@ function mesa(seed,type){
       const band=Math.sin(t*34+N(a,3,seed+61)*4)*.5+.5;
       c.copy(A).lerp(t>.65?Bc:D,band*.55);if(t<tal)c.lerp(T,.55*(tal-t)/tal);
       if(t>.93)c.lerp(D,.35);
-      c.lerp(Hz,.3+.4*(1-Math.min(1,t/.45))**1.5);c.convertSRGBToLinear();col.push(c.r,c.g,c.b);
+      c.lerp(Hz,(.3+.4*(1-Math.min(1,t/.45))**1.5)*hz);c.convertSRGBToLinear();col.push(c.r,c.g,c.b);
     }}
   const top=pos.length/3;let cy=0;for(let i=0;i<nA;i++)cy+=pos[(nT*nA+i)*3+1];
-  pos.push(0,cy/nA+h*.01,0);c.copy(D).lerp(A,.5).lerp(Hz,.4).convertSRGBToLinear();col.push(c.r,c.g,c.b);
+  pos.push(0,cy/nA+h*.01,0);c.copy(D).lerp(A,.5).lerp(Hz,.4*hz).convertSRGBToLinear();col.push(c.r,c.g,c.b);
   for(let j=0;j<nT;j++)for(let i=0;i<nA;i++){const a=j*nA+i,b=j*nA+(i+1)%nA,cc=a+nA,d=b+nA;idx.push(a,cc,b,b,cc,d)}
   for(let i=0;i<nA;i++)idx.push(nT*nA+i,top,nT*nA+(i+1)%nA);
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();
@@ -1157,7 +1157,7 @@ function rockBody(r){
       // dark desert varnish streaks running down from the rim, shade at the foot
       const vn2=Math.max(0,noise(arc[i]/9+sd*5)-.62)*2*Math.min(1,t*2);c.lerp(Vn0,Math.min(.3,vn2));
       if(t<.12)c.multiplyScalar(.82+1.5*t);
-      c.lerp(Hz0,(.3+.4*(1-Math.min(1,t/.45))**1.5)*(1-dp));
+      c.lerp(Hz0,(.3+.4*(1-Math.min(1,t/.45))**1.5)*(1-dp)*.12);
       let gl=0;
       if(inn){// dark below, glowing red and orange higher up, in flowing bands
         const fl=.5+.5*Math.sin(t*16+arc[i]/9+2*Math.sin(arc[i]/31));const up=Math.pow(t,.6);
@@ -1329,10 +1329,12 @@ function* tileJob(tx,tz,seg){
     // the saguaro forest: many more cacti, and giants 9-14 m tall among them
     if(!ISL&&DZt[1]>.05)for(let k=600;k<600+Math.round(46*DZt[1]);k++)put(cs,CACTI[(hash(seed+k*5.3)*2)|0],k,hash(seed+k*7.7)<.45?2.3+hash(seed+k*4.4)*1.2:1+hash(seed+k*4.4)*1.1,-.04);
     // the valley of the buttes: red rock towers and small mesas standing between 90 and 600 m from the road
-    if(!ISL&&DZt[2]>.2){if(!BUT){BUT={g:[0,1,2,3,4,5].map(i=>{const m=mesa(900+i*17,i%3===0?1:2),g=m.geometry;m.material.dispose();const sc=i%3===0?.3:.24+.06*hash(i+3);g.scale(sc,sc*(.8+.3*hash(i+5)),sc);return g}),
-        m:new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true})};linMat(BUT.m)}
+    if(!ISL&&DZt[2]>.2){if(!BUT){BUT={g:[0,1,2,3,4,5].map(i=>{const m=mesa(900+i*17,i%3===0?1:2,.1),g=m.geometry;m.material.dispose();const sc=i%3===0?.3:.24+.06*hash(i+3);g.scale(sc,sc*(.8+.3*hash(i+5)),sc);g.computeBoundingBox();const bb=g.boundingBox;g.userData.r=Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z)/2;return g}),
+        m:new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true})};linMat(BUT.m);
+        // light haze, as on the canyon walls, so they keep their red like the mesas on the horizon
+        BUT.m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <fog_fragment>','#ifdef USE_FOG\n float fogFactor=1.0-exp(-fogDensity*fogDensity*0.12*fogDepth*fogDepth);\n gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,fogFactor);\n#endif')}}
       for(let k=700;k<700+Math.round(3*DZt[2]);k++){const x=x0+hash(seed+k*1.31)*TS,z=z0+hash(seed+k*2.77)*TS,rr=roadDist(x,z);if(rr<90||rr>600||stopD(x,z)<200||DZ(x,z)[0]>.2)continue;
-        const b=new THREE.Mesh(BUT.g[(hash(seed+k*5.1)*6)|0],BUT.m);b.position.set(x,gy(x,z)-3,z);b.rotation.y=hash(seed+k*3.9)*6.3;b.castShadow=seg>=50;b.receiveShadow=true;grp.add(b)}}
+        const G=BUT.g[(hash(seed+k*5.1)*6)|0],b=new THREE.Mesh(G,BUT.m);let y=gy(x,z);for(let q=0;q<10;q++){const a=q/10*6.283,rq=G.userData.r*(q%2?.55:.8);y=Math.min(y,gy(x+Math.cos(a)*rq,z+Math.sin(a)*rq))}b.position.set(x,y-2,z);b.rotation.y=hash(seed+k*3.9)*6.3;b.castShadow=seg>=50;b.receiveShadow=true;grp.add(b)}}
     for(let k=20;k<(ISL?20+Math.round((NEVE?12:100)*(Z[0]+.25*Z[1])):80);k++)put(sh,SHRUB,k,.5+hash(seed+k*4.4)*.9,-.05);
     for(let k=90;k<(ISL?90+Math.round(9*Z[0]+2*Z[1]):95);k++)put(rk,ROCK,k,.4+hash(seed+k*4.4)*1.6,.1);
     if(NEVE){const rot=k=>hash(seed+k*3.9)*6.3,cx=x0+TS/2,cz=z0+TS/2,O=Z[0],F=Z[3];
