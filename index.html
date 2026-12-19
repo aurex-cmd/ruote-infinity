@@ -805,17 +805,25 @@ function tierGeo(r,h,droop,seed,rep,S=10){const pos=[],uv=[],idx=[];
     pos.push(Math.cos(a)*rr,-h*v-droop*v*v*(.6+.8*q),Math.sin(a)*rr);uv.push(i/S*rep,v)}}
   for(let j=0;j<2;j++)for(let i=0;i<S;i++){const a=j*(S+1)+i,b=a+S+1;idx.push(a,b,a+1,a+1,b,b+1)}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return ni(g)}
-function firTpl(seed,H){const tr=[],nd=[],sn=[],n=7+(hash(seed)*3|0);tr.push([ni(new THREE.CylinderGeometry(.08,.26,H*.92,6)),mat4(0,H*.46,0)]);
-  for(let k=0;k<n;k++){const t=k/(n-1),top=k===n-1,y=top?H*.98:H*(.2+.72*t),r=top?.55:H*.27*Math.pow(1-t,.85)*(.88+.24*hash(seed+k))+.4,h=top?H*.12:r*.55,dr=r*.35,a=hash(seed+k*3)*6.3,rep=Math.max(2,Math.round(3+r*1.5));
-    nd.push([tierGeo(r,h,dr,seed+k*7,rep,8),mat4(0,y,0,a)]);
-    if(k<n-1)sn.push([tierGeo(r*.9,h*.9,dr*.9,seed+k*7,rep,8),mat4(0,y+.1+r*.02,0,a+.4)])}
+// a fir tier with branches: the rim is scalloped into lobes (one per branch), each branch sags along its length and its tip curls up a little
+function branchGeo(r,h,droop,seed,rep,L,S){const pos=[],uv=[],idx=[],R=3,ph=hash(seed)*6.28;
+  for(let j=0;j<=R;j++){const v=j/R;for(let i=0;i<=S;i++){const a=i/S*6.2832,q=hash(seed+(i%S)*1.7+j),lobe=.5+.5*Math.cos(a*L+ph),rr=r*v*(.78+.3*lobe+.12*(q-.5)*v);
+    const y=-h*v-droop*v*v*(1.15+.3*q)*(.7+.3*lobe)+droop*.75*Math.pow(v,4)*(.6+.4*lobe);
+    pos.push(Math.cos(a)*rr,y,Math.sin(a)*rr);uv.push(i/S*rep,v)}}
+  for(let j=0;j<R;j++)for(let i=0;i<S;i++){const a=j*(S+1)+i,b=a+S+1;idx.push(a,b,a+1,a+1,b,b+1)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return ni(g)}
+// firs: chubby, many overlapping tiers, the lower branches long and sagging, the top slim
+function firTpl(seed,H){const tr=[],nd=[],sn=[],n=9+(hash(seed)*2|0);tr.push([ni(new THREE.CylinderGeometry(.08,.3,H*.92,6)),mat4(0,H*.46,0)]);
+  for(let k=0;k<n;k++){const t=k/(n-1),top=k===n-1,y=top?H*.99:H*(.14+.8*t),r=top?.6:H*.38*Math.pow(1-t,.9)*(.9+.2*hash(seed+k))+.5,h=top?H*.14:r*.62,dr=top?.1:r*.5,a=hash(seed+k*3)*6.3,rep=Math.max(2,Math.round(3+r*1.5)),L=top?4:Math.min(6,Math.round(4+r*.5));
+    nd.push([branchGeo(r,h,dr,seed+k*7,rep,L,L*2),mat4(0,y,0,a)]);
+    if(k<n-1)sn.push([branchGeo(r*.9,h*.9,dr*.9,seed+k*7,rep,L,L*2),mat4(0,y+.1+r*.02,0,a)])}
   return [merge(tr),merge(nd,true),merge(sn,true)]}
 // snow drifts: low, wide rounded mounds sitting on the ground, their base sunk into the snow
 const DRIFT=NEVE?[0,1,2].map(j=>merge([0,1,2].map(i=>[lavaRockGeo(j*13+i*3.7+5,1,.16),mat4((i-1)*.9*(1+.3*hash(j+i)),-.05,(hash(j*3+i)-.5)*.8,hash(j+i*5)*6)])).scale(1,.38,1)):null;
 const FIRS=NEVE?[firTpl(3,9),firTpl(11,13),firTpl(23,7),firTpl(37,16)]:null;
 // far firs (tiles beyond the nearest ring): the same silhouettes from a few coarse snowy tiers, about a tenth of the triangles
 function firLite(seed,H){const tr=[],nd=[],n=4;tr.push([ni(new THREE.CylinderGeometry(.1,.26,H*.5,4)),mat4(0,H*.25,0)]);
-  for(let k=0;k<n;k++){const t=k/(n-1),top=k===n-1,y=top?H*.98:H*(.3+.62*t),r=top?.9:H*.27*Math.pow(1-t*.8,.85)+.4,h=top?H*.25:r*.75,dr=r*.35;
+  for(let k=0;k<n;k++){const t=k/(n-1),top=k===n-1,y=top?H*.98:H*(.3+.62*t),r=top?.9:H*.34*Math.pow(1-t*.8,1.05)+.4,h=top?H*.25:r*.75,dr=r*.35;
     nd.push([tierGeo(r,h,dr,seed+k*7,Math.max(2,Math.round(2+r)),6),mat4(0,y,0,hash(seed+k*3)*6.3)])}
   return [merge(tr),merge(nd,true)]}
 const FIRL=NEVE?[firLite(3,9),firLite(11,13),firLite(23,7),firLite(37,16)]:null;
@@ -1372,10 +1380,10 @@ function* tileJob(tx,tz,seg){
         for(const h of HS)if(Math.abs(x-h[0])<h[2]+h[3]+3&&Math.abs(z-h[1])<h[2]+h[3]+3)return null;const y=gy(x,z);if(y<SEA_Y+1.3)return null;return [x,y,z]};
       const fir=(k,q)=>{const m=mat4(q[0],q[1]-.2,q[2],rot(k),0,.75+hash(seed+k*4.4)*.55);if(seg<50){const T=FIRL[k%4];tt.push([T[0],m]);fl.push([T[1],m]);return}const T=FIRS[k%4];tt.push([T[0],m]);fn.push([T[1],m]);fs.push([T[2],m])};
       // dense fir forest, thinning near the road; in the open fields only small groups and lone trees
-      for(let k=3000;k<3000+Math.round(85*F);k++){const q=at(k,cx,cz,TS,15);if(q)fir(k,q)}
+      for(let k=3000;k<3000+Math.round(58*F);k++){const q=at(k,cx,cz,TS,15);if(q)fir(k,q)}
       for(let c=0;c<3;c++){if(hash(seed+c*5.5)>.5)continue;const gx=x0+hash(seed+c*13.7)*TS,gz=z0+hash(seed+c*7.9)*TS;
-        for(let k=3200+c*12;k<3204+c*12+(hash(seed+c)*7|0);k++){const q=at(k,gx,gz,40,14);if(q)fir(k,q)}}
-      for(let k=3300;k<3304;k++){const q=at(k,cx,cz,TS,14);if(q)fir(k,q)}
+        for(let k=3200+c*12;k<3203+c*12+(hash(seed+c)*5|0);k++){const q=at(k,gx,gz,40,14);if(q)fir(k,q)}}
+      for(let k=3300;k<3303;k++){const q=at(k,cx,cz,TS,14);if(q)fir(k,q)}
       // snow-covered boulders and mounds, a few dark rocks poking through
       for(let k=3400;k<3400+Math.round(14+10*O);k++){const q=at(k,cx,cz,TS,12);if(!q)continue;const sc=.5+hash(seed+k*4.4)**2*1.6;sb.push([DRIFT[k%3],mat4(q[0],q[1]-.12*sc,q[2],rot(k),0,sc*1.3)])}
       for(let k=3500;k<3508;k++){const q=at(k,cx,cz,TS,12);if(!q)continue;lv.push([ROCKS[k%6],mat4(q[0],q[1]-.1,q[2],rot(k),0,.4+hash(seed+k*4.4)**3*1.8)])}}
@@ -2475,6 +2483,8 @@ const MOON=CITY||!ISL?(()=>{const c=document.createElement('canvas');c.width=c.h
   const tx=new THREE.CanvasTexture(c);tx.encoding=THREE.sRGBEncoding;
   const m=new THREE.Mesh(new THREE.PlaneGeometry(110,110),new THREE.MeshBasicMaterial({map:tx,transparent:true,fog:false,depthWrite:false,toneMapped:false}));m.renderOrder=-1;scene.add(m);
   const h=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:'#8fa6ff',fog:false,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:.5}));h.scale.set(520,520,1);h.renderOrder=-2;scene.add(h);
+  // hidden until the night brings it out (setDusk shows it; in the desert's menu it would otherwise hang in the daytime sky)
+  m.visible=h.visible=false;m.material.opacity=h.material.opacity=0;
   return {m,h,dir:new THREE.Vector3(.3,.21,-.93).normalize()}})():null;
 // desert night: a dark blue haze, and a sky full of stars with the Milky Way across it
 const DNF=new THREE.Color(.05,.05,.1),DNH=lin('#26305a');let DSTAR=null;
