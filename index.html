@@ -105,7 +105,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     </div>
     <button id="go">Parti</button>
     <p class="keys" id="keysHint">← → sterza · ↓ frena · freno + sterzo: derapata · Q: menu</p>
-    <p class="keys" style="opacity:.5;font-size:8.5px;line-height:1.35;max-width:none">Musica: "Bama Country", "Island Meet and Greet" e "Neon Laser Horizon", Kevin MacLeod (incompetech.com) · "Valhalla", Alexander Nakarada (CreatorChords), CC BY 4.0 · Auto: "Chevrolet Corvette Stingray", JUST GAME (Sketchfab), CC BY 4.0 · "2015 Jeep Renegade", ActsOfDoge (Sketchfab), Sketchfab Standard · "2017 Alfa Romeo Stelvio Quadrifoglio", tonielpro520 e "Lamborghini Aventador", Arion Digital (Sketchfab), CC BY 4.0 · "FIAT Panda 4x4", Duhyeen (Sketchfab), Sketchfab Standard · "1985 DeLorean DMC-12 Time Machine BTTF", Ddiaz Design (Sketchfab), CC BY-NC-SA 4.0 · "Abrams M1A1 [Free]", DerpDude (Sketchfab), CC BY 4.0 · "Sopwith Camel", bradacvojtech e "The Red Baron", DFS studio (Sketchfab), CC BY 4.0 · "Santa Claus", MATB e "Santa Reindeer", Brian Trepanier (Sketchfab), CC BY 4.0 · "Chapman '73 Cop cruiser", Daniel Zhabotinsky (Sketchfab), CC BY 4.0 · "The Batman Begin Tumbler", XGLOL235 (Sketchfab), CC BY 4.0 · "Motel", YD92 (Sketchfab), CC BY 4.0 · "PSX/Low Poly Pickup", domi236 (Sketchfab) · "Water Tower", cepela (Sketchfab) · "Cactus | Pack", Erroratten (Sketchfab), CC BY 4.0</p>
+    <p class="keys" style="opacity:.5;font-size:8.5px;line-height:1.35;max-width:none">Musica: "Bama Country", "Island Meet and Greet" e "Neon Laser Horizon", Kevin MacLeod (incompetech.com) · "Valhalla", Alexander Nakarada (CreatorChords), CC BY 4.0 · Auto: "Chevrolet Corvette Stingray", JUST GAME (Sketchfab), CC BY 4.0 · "2015 Jeep Renegade", ActsOfDoge (Sketchfab), Sketchfab Standard · "2017 Alfa Romeo Stelvio Quadrifoglio", tonielpro520 e "Lamborghini Aventador", Arion Digital (Sketchfab), CC BY 4.0 · "FIAT Panda 4x4", Duhyeen (Sketchfab), Sketchfab Standard · "1985 DeLorean DMC-12 Time Machine BTTF", Ddiaz Design (Sketchfab), CC BY-NC-SA 4.0 · "Abrams M1A1 [Free]", DerpDude (Sketchfab), CC BY 4.0 · "Sopwith Camel", bradacvojtech e "The Red Baron", DFS studio (Sketchfab), CC BY 4.0 · "Santa Claus", MATB e "Santa Reindeer", Brian Trepanier (Sketchfab), CC BY 4.0 · "Chapman '73 Cop cruiser", Daniel Zhabotinsky (Sketchfab), CC BY 4.0 · "The Batman Begin Tumbler", XGLOL235 (Sketchfab), CC BY 4.0 · "Motel", YD92 (Sketchfab), CC BY 4.0 · "PSX/Low Poly Pickup", domi236 (Sketchfab) · "Water Tower", cepela (Sketchfab) · "Cactus | Pack", Erroratten (Sketchfab), CC BY 4.0 · "Forest cabin low poly", Digital screen official (Sketchfab), CC BY 4.0 · "Red Cabin", Jom (Sketchfab), CC BY 4.0</p>
   </div>
 </div>
 
@@ -1040,8 +1040,20 @@ function route66(k,grp,ch){
 const MODELS={
   motel:{url:'models/motel.json',w:44,x:0,z:-6,r:Math.PI,hit:[.92,.8]},
   tower:{url:'models/tower.json',w:12,x:34,z:6,r:2.2,hit:[.45,.45]},
-  pickup:{url:'models/pickup.json',w:6.8,x:15,z:-25,r:-.45,hit:[.5,.5]}
+  pickup:{url:'models/pickup.json',w:6.8,x:15,z:-25,r:-.45,hit:[.5,.5]},
+  // snow: the A-frame cabins and, every 5 km by the road, the red cabin; snow settles on their roofs and their windows glow at night (the materials join WHM, lit by setDusk)
+  cabin1:{url:'models/cabin1.json',w:9,on:m=>cabinMats(m,false)},
+  redcabin:{url:'models/redcabin.json',w:7,r:-Math.PI/2,on:m=>cabinMats(m,false)}
 };
+const WHM=[],CBM=[];
+// whitens the faces that look up (roofs, sills, the balcony), with a little noise so the edge of the snow is not a straight line
+function snowify(m,amt){const prev=m.onBeforeCompile,pk=m.customProgramCacheKey?m.customProgramCacheKey():'';m.customProgramCacheKey=()=>pk+'|snow'+amt;
+  m.onBeforeCompile=(sh,r)=>{if(prev)prev.call(m,sh,r);
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vSnN;varying vec3 vSnP;').replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nvSnN=normalize(mat3(modelMatrix)*objectNormal);vSnP=(modelMatrix*vec4(position,1.)).xyz;');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vSnN;varying vec3 vSnP;').replace('#include <map_fragment>','#include <map_fragment>\n{float nz=fract(sin(dot(floor(vSnP.xz*2.3),vec2(12.9898,78.233)))*43758.5453);float s=smoothstep(.3,.55,normalize(vSnN).y+.12*(nz-.5))*'+amt.toFixed(2)+';\n#ifdef USE_EMISSIVEMAP\ns*=1.-step(.04,texture2D(emissiveMap,vUv).r);\n#endif\ndiffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.9,.97),s);}')};return m}
+function cabinMats(m,glass){m.traverse(o=>{if(!o.isMesh)return;const q=o.material;if(q.userData.cab)return;q.userData.cab=1;q.vertexTangents=false;
+  if(glass&&!q.map){q.color.set('#2a2622');q.emissive.set('#ffb35a');q.emissiveIntensity=0;WHM.push(q);return}
+  if(q.emissiveMap){q.emissiveIntensity=0;WHM.push(q)}CBM.push(q);snowify(q,.95)})}
 function clipTris(root,fn){const v=new THREE.Vector3(),q=new THREE.Vector3();let lo;
   root.traverse(o=>{if(!o.isMesh)return;let g=o.geometry;if(!g.index)return;const P=g.attributes.position,I=g.index.array,keep=[];
     for(let t=0;t<I.length;t+=3){v.set(0,0,0);lo=1e9;for(let k=0;k<3;k++){v.add(q.fromBufferAttribute(P,I[t+k]).applyMatrix4(o.matrixWorld));lo=Math.min(lo,q.y)}v.multiplyScalar(1/3);
@@ -1057,60 +1069,13 @@ function modelPut(g,key){const S=MOD[key]||(MOD[key]={m:null,q:null});if(S.m){mo
     try{window.createImageBitmap=undefined;new THREE.GLTFLoader().parse(t,'models/',G=>{const m=G.scene;m.updateMatrixWorld(true);if(C.clip)clipTris(m,C.clip);
       const bb=new THREE.Box3().setFromObject(m),sz=bb.getSize(new THREE.Vector3()),c=bb.getCenter(new THREE.Vector3());
       const k=C.w/Math.max(sz.x,sz.z),w=new THREE.Group(),h=new THREE.Group();h.add(m);h.position.set(-c.x*k,-(C.y0??bb.min.y)*k,-c.z*k);h.scale.setScalar(k);w.add(h);w.rotation.y=C.r||0;w.position.set(C.x||0,0,C.z||0);
-      m.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;const ms=Array.isArray(o.material)?o.material:[o.material];for(const q of ms){if(q.transparent&&q.map){q.alphaTest=.4;q.transparent=false;q.depthWrite=true}}}});
+      if(C.on)C.on(m);m.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;const ms=Array.isArray(o.material)?o.material:[o.material];for(const q of ms){if(q.transparent&&q.map){q.alphaTest=.4;q.transparent=false;q.depthWrite=true}}}});
       if(C.hit)Object.assign(w.userData,{hx:sz.x*k/2*C.hit[0],hz:sz.z*k/2*C.hit[1],cx:C.x,cz:C.z,r:C.r});
       S.m=w;for(const q of S.q)modelAdd(q,key,w);S.q=[]},e=>console.warn(key,e))}finally{window.createImageBitmap=cib}}).catch(e=>console.warn(key,e))}
 function santaHouse(k,grp){
   const c=santaC(k),g=new THREE.Group();g.position.set(c.x,.2,c.z);g.rotation.y=Math.atan2(Math.cos(c.t),-Math.sin(c.t));grp.add(g);
-  // local frame: x along the road, -z toward the road
-  if(!HM.santa){const S=(col,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:col,roughness:.85},o)),B=col=>new THREE.MeshBasicMaterial({color:col});
-    HM.santa={wall:S('#a3262a'),trim:S('#f4f1ea'),snow:S('#eef3fa',{roughness:.7}),wood:S('#5a3620'),door:S('#1f5b32'),brick:S('#7a3a2c',{flatShading:true}),
-      win:B('#ffc46a'),fir:S('#1f5a2c',{flatShading:true}),trunk:S('#4a3020'),star:B('#ffe066'),gold:S('#d8a83a',{metalness:.6,roughness:.35}),
-      bulbs:['#ff3b30','#ffd60a','#30d158','#0a84ff','#ff9f0a','#bf5af2'].map(B),balls:['#c81e1e','#d8a83a','#1e5ac8','#e8e8f0'].map(h=>S(h,{metalness:.5,roughness:.25})),
-      gift:['#c81e1e','#1e7a3a','#1e4ac8','#e0b020','#8a2be2'].map(h=>S(h)),carrot:S('#ff7a1a'),coal:S('#1a1a1a')};
-    const cv=document.createElement('canvas');cv.width=512;cv.height=160;const x=cv.getContext('2d');x.fillStyle='#6a3a1e';x.fillRect(0,0,512,160);x.strokeStyle='#3a1e0e';x.lineWidth=10;x.strokeRect(5,5,502,150);
-    x.fillStyle='#fff6e0';x.font='bold 54px Georgia,serif';x.textAlign='center';x.textBaseline='middle';x.fillText('Casa di',256,52);x.fillText('Babbo Natale',256,112);
-    const tx=new THREE.CanvasTexture(cv);tx.encoding=THREE.sRGBEncoding;HM.santa.sign=new THREE.MeshStandardMaterial({map:tx,roughness:.8})}
-  const H=HM.santa,box=new THREE.BoxGeometry(1,1,1),sph=new THREE.SphereGeometry(1,10,8);
-  const add=(geo,mat,x,y,z,sx,sy,sz,ry=0,rx=0,rz=0,sh=true)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.rotation.set(rx,ry,rz);m.castShadow=sh;m.receiveShadow=true;g.add(m);return m};
-  // the house: red log cabin, white corners, snowy gable roof, brick chimney, glowing windows, green door with a wreath
-  const W=10,D=7,Hh=4;add(box,H.wall,0,Hh/2,0,W,Hh,D);
-  for(const sx of [-1,1])for(const sz of [-1,1])add(box,H.trim,sx*W/2,Hh/2,sz*D/2,.45,Hh,.45);
-  add(box,H.trim,0,.15,0,W+.4,.3,D+.4);
-  const rh=2.8,ang=Math.atan2(rh,D/2),len=Math.hypot(D/2,rh)+.7;
-  const gable=new THREE.Shape();gable.moveTo(-D/2,0);gable.lineTo(D/2,0);gable.lineTo(0,rh);gable.lineTo(-D/2,0);const gg=new THREE.ExtrudeGeometry(gable,{depth:W,bevelEnabled:false}).translate(0,0,-W/2).rotateY(Math.PI/2);
-  add(gg,H.wall,0,Hh,0,1,1,1);
-  for(const sd of [-1,1]){add(box,H.wood,0,Hh+rh/2+.05,sd*D/4,W+1.2,.3,len).rotation.set(sd*ang,0,0);add(box,H.snow,0,Hh+rh/2+.32,sd*D/4,W+1.3,.45,len+.1).rotation.set(sd*ang,0,0)}
-  add(box,H.brick,W*.28,Hh+rh*.9,D*.15,.9,2.6,.9);add(box,H.snow,W*.28,Hh+rh*.9+1.35,D*.15,1.05,.25,1.05);
-  add(box,H.door,0,1.25,-D/2-.03,1.5,2.5,.12);add(box,H.gold,.5,1.2,-D/2-.1,.1,.1,.1,0,0,0,false);
-  const wr=add(new THREE.TorusGeometry(.42,.12,8,20),H.fir,0,2.15,-D/2-.12,1,1,1);
-  add(box,H.balls[0],0,1.82,-D/2-.16,.22,.2,.06,0,0,0,false);
-  for(const wx of [-3,3]){add(box,H.win,wx,2.1,-D/2-.03,1.4,1.2,.06,0,0,0,false);add(box,H.trim,wx,2.1,-D/2-.06,1.6,.14,.06);add(box,H.trim,wx,2.1,-D/2-.06,.14,1.4,.06);add(box,H.snow,wx,1.42,-D/2-.2,1.8,.16,.4)}
-  for(const wz of [-1.5,1.5])for(const sx of [-1,1])add(box,H.win,sx*(W/2+.03),2.1,wz,.06,1.2,1.2,0,0,0,false);
-  add(box,H.snow,0,.18,-D/2-1.2,W+3,.12,1.4,0,0,0,false);
-  // coloured lights along the eaves
-  const bulb=new THREE.SphereGeometry(.09,6,5);for(let i=0;i<=24;i++){const bx=-W/2-.4+i*(W+.8)/24;for(const sd of [-1,1])add(bulb,H.bulbs[(i+(sd>0?3:0))%6],bx,Hh-.08,sd*(D/2+.5),1,1,1,0,0,0,false)}
-  // the Christmas tree: three tiers, baubles, lights, a gold star on top, presents underneath
-  const T=new THREE.Group();T.position.set(-W/2-3.5,0,-9);g.add(T);const tadd=(geo,mat,x,y,z,s=1,sh=true)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.scale.setScalar(s);m.castShadow=sh;m.receiveShadow=true;T.add(m);return m};
-  tadd(new THREE.CylinderGeometry(.35,.45,1.6,8),H.trunk,0,.8,0);
-  const tiers=[[3.4,3.6,1.3],[2.7,3.2,3.4],[1.9,2.8,5.3],[1.1,2.2,7.0]];for(const [r,h,y] of tiers){tadd(new THREE.ConeGeometry(r,h,9),H.fir,0,y+h/2,0);tadd(new THREE.ConeGeometry(r*.92,h*.35,9),H.snow,0,y+h*.82,0,1,false).scale.set(1,1,1)}
-  let n=0;for(const [r,h,y] of tiers)for(let i=0;i<10;i++){const a=i/10*6.283+y,u=.15+.6*hash(k*91+n*7.1),rr=r*(1-u)*1.02+.05,yy=y+h*u;tadd(sph,H.balls[n%4],Math.cos(a)*rr,yy,Math.sin(a)*rr,.16,false);n++}
-  for(let i=0;i<70;i++){const u=i/70,a=u*6.283*6,y=1.6+u*7.4,rr=3.3*(1-u)+.15;tadd(bulb,H.bulbs[i%6],Math.cos(a)*rr,y,Math.sin(a)*rr,1.2,false)}
-  const st=new THREE.Shape();for(let i=0;i<10;i++){const a=i/10*6.283+Math.PI/2,r=i%2?.32:.75;i?st.lineTo(Math.cos(a)*r,Math.sin(a)*r):st.moveTo(Math.cos(a)*r,Math.sin(a)*r)}
-  tadd(new THREE.ExtrudeGeometry(st,{depth:.15,bevelEnabled:false}).translate(0,0,-.075),H.star,0,9.75,0,1,false);
-  const glow=glowSprite();glow.material.color.set('#ffe28a');glow.scale.set(3.2,3.2,1);glow.position.set(0,9.75,0);T.add(glow);
-  for(let i=0;i<6;i++){const a=i*1.1+.4,r=2.2+.8*hash(k*7+i),s=.5+.4*hash(k*13+i);const m=tadd(box,H.gift[i%5],Math.cos(a)*r,s/2,Math.sin(a)*r,1);m.scale.set(s*1.2,s,s);m.rotation.y=a;
-    const rb=tadd(box,H.gold,Math.cos(a)*r,s/2,Math.sin(a)*r,1,false);rb.scale.set(s*1.22,s*1.02,.1);rb.rotation.y=a}
-  // a snowman by the path and the wooden sign facing the road
-  const sm=new THREE.Group();sm.position.set(W/2+4,0,-4);g.add(sm);for(const [r,y] of [[.9,.8],[.65,2.1],[.45,3.05]]){const m=new THREE.Mesh(sph,H.snow);m.scale.setScalar(r);m.position.y=y;m.castShadow=true;sm.add(m)}
-  {const n_=new THREE.Mesh(new THREE.ConeGeometry(.09,.55,6).rotateX(-Math.PI/2),H.carrot);n_.position.set(0,3.02,-.6);sm.add(n_);for(const ex of [-.16,.16]){const e=new THREE.Mesh(sph,H.coal);e.scale.setScalar(.06);e.position.set(ex,3.18,-.4);sm.add(e)}
-   for(const by of [2.3,1.95,1.0]){const b=new THREE.Mesh(sph,H.coal);b.scale.setScalar(.07);b.position.set(0,by,by>1.5?-.64:-.88);sm.add(b)}
-   const hat=new THREE.Mesh(new THREE.CylinderGeometry(.32,.32,.5,10),H.coal);hat.position.y=3.6;sm.add(hat);const br=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,.06,12),H.coal);br.position.y=3.36;sm.add(br)}
-  for(const px of [-1.3,1.3])add(box,H.wood,px,1.1,-21,.18,2.2,.18);
-  add(box,H.sign,0,2.0,-21.1,3.2,1,.12,0,0,0,true);add(box,H.snow,0,2.56,-21.1,3.3,.12,.3,0,0,0,false);
-  // collisions: the house and the tree (centre and half sizes in world coordinates, like the villages' houses)
-  const cs=Math.cos(g.rotation.y),sn=Math.sin(g.rotation.y),wp=(lx,lz)=>[c.x+lx*cs+lz*sn,c.z-lx*sn+lz*cs];
-  const hp=wp(0,0),tp=wp(-W/2-3.5,-9);g.userData.houses=[[hp[0],hp[1],W/2+.6,D/2+.6,g.rotation.y],[tp[0],tp[1],1.4,1.4,g.rotation.y]];
+  // the red cabin on its flattened clearing, its door toward the road
+  modelPut(g,'redcabin');g.userData.houses=[[c.x,c.z,3.4,3.6,g.rotation.y]];
   SANTAT.push({grp:g,ch:Math.floor(i0g(k)/CLEN)});
 }
 const i0g=k=>SANTA0+k*SANTAP;
@@ -1316,16 +1281,11 @@ function cabins(tx,tz,grp){const x0=tx*TS,z0=tz*TS,seed=tx*3571+tz*8191+17;if(ha
   let vx=0,vz=0,bd=1e9;for(let t=0;t<10;t++){const x=x0+(.15+.7*hash(seed+1+t*13))*TS,z=z0+(.15+.7*hash(seed+2+t*13))*TS,r=roadDist(x,z);if(r<32||gy(x,z)<SEA_Y+2)continue;const q=r>1e5?500+t:r;if(q<bd){bd=q;vx=x;vz=z}}if(bd===1e9)return [];
   const n=1+(hash(seed+3)*3|0),base=RT[RDJ]||0;
   for(let k=0;k<n*4&&out.length<n;k++){const a=hash(seed+k*1.7)*6.3,r=k?12+hash(seed+k*2.3)*26:0,x=vx+Math.cos(a)*r,z=vz+Math.sin(a)*r;
-    const w=2.6+hash(seed+k*3.1)*1.4,d=2.2+hash(seed+k*4.1)*.9,h=2.8+hash(seed+k)*.5,rh=d*.95,rot=base+(hash(seed+k*6.1)<.5?0:Math.PI/2)+(hash(seed+k*7.3)-.5)*.3;
+    const w=4.6,d=4.4,h=2.8+hash(seed+k)*.5,rh=d*.95,rot=base+(hash(seed+k*6.1)<.5?0:Math.PI/2)+(hash(seed+k*7.3)-.5)*.3;
     if(roadDist(x,z)<16+w||santaD(x,z)<45||out.some(o=>Math.hypot(o[0]-x,o[1]-z)<w+o[2]+4))continue;
-    const c=Math.cos(rot),sn=Math.sin(rot),cy=[[1,1],[1,-1],[-1,1],[-1,-1]].map(([i,j])=>gy(x+(i*w*c+j*d*sn),z+(-i*w*sn+j*d*c)));const y0=Math.min(...cy),y=Math.max(...cy)-.3;if(y0<SEA_Y+2||y-y0>3)continue;
+    const c=Math.cos(rot),sn=Math.sin(rot),cy=[[1,1],[1,-1],[-1,1],[-1,-1]].map(([i,j])=>gy(x+(i*w*c+j*d*sn),z+(-i*w*sn+j*d*c)));const y0=Math.min(...cy),y=Math.max(...cy);if(y0<SEA_Y+2||y-y0>1.6)continue;
     const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,rot,0)),M4=(lx,ly,lz,sx,sy,sz)=>new THREE.Matrix4().compose(new THREE.Vector3(x+lx*c+lz*sn,y+ly,z-lx*sn+lz*c),q,new THREE.Vector3(sx,sy,sz));
-    const dn=y-y0+1;L.wd.push([box,M4(0,(h-dn)/2,0,w*2,h+dn,d*2)]);L.wd.push([HM.pr,M4(0,h,0,w*2,rh,d)]);
-    const ang=Math.atan2(rh,d),len=Math.hypot(d,rh)+.55;
-    for(const sd of [-1,1])L.sr.push([box,M4(0,h+rh/2+.12,sd*d/2,1,1,1).multiply(new THREE.Matrix4().makeRotationX(sd*ang)).multiply(new THREE.Matrix4().makeScale(w*2+.7,.4,len))]);
-    L.st.push([box,M4(w*.5,h+rh*.7,-d*.35,.7,rh*1.3+.6,.7)]);L.sr.push([box,M4(w*.5,h+rh*1.35+.35,-d*.35,.85,.18,.85)]);
-    for(const sd of [-1,1])for(const lx of [-w*.5,w*.5])L.win.push([box,M4(lx,h*.5,sd*(d+.02),.75,.85,.06)]);
-    L.win.push([box,M4(w+.02,h*.5,0,.06,.85,.75)]);
+    const g=new THREE.Group();g.position.set(x,(y+y0)/2-.05,z);g.rotation.y=rot;grp.add(g);modelPut(g,'cabin1');
     out.push([x,z,w,d,rot])}
   for(const k in L)if(L[k].length){const m=new THREE.Mesh(merge(L[k]),HM[k]);m.castShadow=m.receiveShadow=k!=='win';grp.add(m)}
   return out}
@@ -2564,7 +2524,7 @@ function setDusk(u){
   if(seaMat){const U=seaMat.uniforms;U.sun.value.copy(SUNDIR);U.hor.value.copy(SKC.H0).lerp(SKC.H1,e);U.zen.value.copy(SKC.Z0).lerp(SKC.Z1,e);U.deep.value.copy(DK.deep0).lerp(DK.deep1,e);if(U.shal)U.shal.value.copy(DK.shal0).lerp(DK.shal1,e);U.sc.value.copy(sunL.color);U.glint.value=(1-.5*e)*(NEVE||CITY?NGL:1)}
   glowU.value=.45+2.4*cin;beamMat.opacity=.1+.5*cin;
   if(CITY&&CM_){const C=CM_,lt=ss((e-.15)/.55);for(const m of C.fac)m.emissiveIntensity=.25+1.5*e;for(const m of C.sky)m.emissiveIntensity=.2+1.9*e;C.neon.color.setScalar(.45+.75*e);C.edge.forEach((m,i)=>m.color.set(['#ff4fb8','#3ce8ff','#a46bff'][i]).multiplyScalar(.35+.9*e));C.gl.opacity=.95*lt;C.pool.opacity=.5*lt;C.st.opacity=.95*ss((e-.2)/.5)}
-  if(NEVE){AUR.k.value=.72*ss((e-.33)/.45);hemiL.color.lerp(AURG,.07*AUR.k.value);stars.material.opacity=ss((e-.42)/.4);snow.material.color.setScalar(1-.55*e);seaMat.uniforms.au.value.setRGB(.05,.4,.18).multiplyScalar(AUR.k.value)}
+  if(NEVE){for(const m of WHM)m.emissiveIntensity=4*(1-NGL);for(const m of CBM)m.color.setScalar(.4-.12*(1-NGL));AUR.k.value=.72*ss((e-.33)/.45);hemiL.color.lerp(AURG,.07*AUR.k.value);stars.material.opacity=ss((e-.42)/.4);snow.material.color.setScalar(1-.55*e);seaMat.uniforms.au.value.setRGB(.05,.4,.18).multiplyScalar(AUR.k.value)}
 }
 let duskE=0;
 
