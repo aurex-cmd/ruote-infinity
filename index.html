@@ -1043,17 +1043,17 @@ const MODELS={
   pickup:{url:'models/pickup.json',w:6.8,x:15,z:-25,r:-.45,hit:[.5,.5]},
   // snow: the A-frame cabins and, every 5 km by the road, the red cabin; snow settles on their roofs and their windows glow at night (the materials join WHM, lit by setDusk)
   cabin1:{url:'models/cabin1.json',w:9,on:m=>cabinMats(m,false)},
-  redcabin:{url:'models/redcabin.json',w:7,r:-Math.PI/2,on:m=>cabinMats(m,false)}
+  redcabin:{url:'models/redcabin.json',w:7,r:-Math.PI/2,on:m=>{m.traverse(o=>{if(o.isMesh)o.geometry.computeVertexNormals()});cabinMats(m,false,.3,.5,true)}}
 };
 const WHM=[],CBM=[];
 // whitens the faces that look up (roofs, sills, the balcony), with a little noise so the edge of the snow is not a straight line
-function snowify(m,amt){const prev=m.onBeforeCompile,pk=m.customProgramCacheKey?m.customProgramCacheKey():'';m.customProgramCacheKey=()=>pk+'|snow'+amt;
+function snowify(m,amt,lo=.3,hi=.55,ab=false){const prev=m.onBeforeCompile,pk=m.customProgramCacheKey?m.customProgramCacheKey():'';m.customProgramCacheKey=()=>pk+'|snow'+amt+lo+hi+ab;
   m.onBeforeCompile=(sh,r)=>{if(prev)prev.call(m,sh,r);
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vSnN;varying vec3 vSnP;').replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nvSnN=normalize(mat3(modelMatrix)*objectNormal);vSnP=(modelMatrix*vec4(position,1.)).xyz;');
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vSnN;varying vec3 vSnP;').replace('#include <map_fragment>','#include <map_fragment>\n{float nz=fract(sin(dot(floor(vSnP.xz*2.3),vec2(12.9898,78.233)))*43758.5453);float s=smoothstep(.3,.55,normalize(vSnN).y+.12*(nz-.5))*'+amt.toFixed(2)+';\n#ifdef USE_EMISSIVEMAP\ns*=1.-step(.04,texture2D(emissiveMap,vUv).r);\n#endif\ndiffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.9,.97),s);}')};return m}
-function cabinMats(m,glass){m.traverse(o=>{if(!o.isMesh)return;const q=o.material;if(q.userData.cab)return;q.userData.cab=1;q.vertexTangents=false;
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vSnN;varying vec3 vSnP;').replace('#include <map_fragment>','#include <map_fragment>\n{float nz=fract(sin(dot(floor(vSnP.xz*2.3),vec2(12.9898,78.233)))*43758.5453);float s=smoothstep('+lo.toFixed(2)+','+hi.toFixed(2)+','+(ab?'abs(normalize(vSnN).y)':'normalize(vSnN).y')+'+.12*(nz-.5))*'+amt.toFixed(2)+';\n#ifdef USE_EMISSIVEMAP\ns*=1.-step(.04,texture2D(emissiveMap,vUv).r);\n#endif\ndiffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.9,.97),s);}')};return m}
+function cabinMats(m,glass,lo,hi,ab){m.traverse(o=>{if(!o.isMesh)return;const q=o.material;if(q.userData.cab)return;q.userData.cab=1;q.vertexTangents=false;
   if(glass&&!q.map){q.color.set('#2a2622');q.emissive.set('#ffb35a');q.emissiveIntensity=0;WHM.push(q);return}
-  if(q.emissiveMap){q.emissiveIntensity=0;WHM.push(q)}CBM.push(q);snowify(q,.95)})}
+  if(q.emissiveMap){q.emissiveIntensity=0;WHM.push(q)}CBM.push(q);snowify(q,.95,lo,hi,ab)})}
 function clipTris(root,fn){const v=new THREE.Vector3(),q=new THREE.Vector3();let lo;
   root.traverse(o=>{if(!o.isMesh)return;let g=o.geometry;if(!g.index)return;const P=g.attributes.position,I=g.index.array,keep=[];
     for(let t=0;t<I.length;t+=3){v.set(0,0,0);lo=1e9;for(let k=0;k<3;k++){v.add(q.fromBufferAttribute(P,I[t+k]).applyMatrix4(o.matrixWorld));lo=Math.min(lo,q.y)}v.multiplyScalar(1/3);
