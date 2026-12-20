@@ -968,18 +968,31 @@ function towPut(L,v,x,z,y,w,d,rot,maxH){const q=Math.round(rot/(Math.PI/2))&1,vw
   const m=new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.round(rot/(Math.PI/2))*Math.PI/2),new THREE.Vector3(k,k,k));
   for(const [g,mi] of v.parts)(L[mi]||(L[mi]=[])).push([g,m]);return v.h*k}
 function towReady(){TOW.ready=true;if(!CITY)return;
-  // the skyline all round on the horizon: only these towers, in clusters, their windows lighting up at night
-  // downtowns: small clusters of 3-7 towers round the horizon (190 towers in all), all at about the same distance; heights random, some clusters much taller
-  const L=[],cs=[];let tot=0;
-  for(let c=0;tot<190;c++){let n=Math.min(3+(hash(c*3.3+.4)*5|0),190-tot);if(n<3){cs[cs.length-1]+=n}else cs.push(n);tot+=n}
-  const NC=cs.length;
-  let k=0;
-  for(let c=0;c<NC;c++){const n=cs[c],ca=(c+.5+(hash(c*2.71+.3)-.5)*.8)/NC*Math.PI*2,hw=.012+n*.006,D=2950+(hash(c*6.7)-.5)*300,
-    Hm=180+Math.pow(hash(c*8.9),1.4)*460;
-    for(let j=0;j<n;j++,k++){const a=ca+(hash(k*3.17+.9)*2-1)*hw,
-      dist=D+(hash(k*5.3)-.5)*200,v=TOW.v[hash(k*7.9)*TOW.v.length|0],
-      h=70+Math.pow(hash(k*9.7),1.2)*(Hm-70),s=h/v.h;
-      towPut(L,v,Math.cos(a)*dist,Math.sin(a)*dist,CITY_G-6,v.w*s,v.d*s,hash(k*11.3)*7)}}
+  // the skyline all round on the horizon, composed by the usual skyline rules:
+  // 1 towers gather in clusters, never scattered; 2 a clear hierarchy: one downtown, a few secondary centres, small nodes;
+  // 3 each cluster has one or two landmarks (the slenderest models), placed off-centre, not a dome;
+  // 4 rhythm: neighbours contrast in height, no runs of equal towers; 5 depth: low towers in front, tall ones behind;
+  // 6 variety: never the same model twice in a row; 7 open sky and low gaps between clusters
+  const L=[],TV=TOW.v,bySl=TV.map((v,i)=>[v.h/Math.max(v.w,v.d),i]).sort((p,q)=>q[0]-p[0]).map(p=>p[1]),slim=bySl.slice(0,Math.max(3,TV.length/3|0));
+  const CL=[[34,.30,820]];for(let i=0;i<3;i++)CL.push([17+(hash(i*5.1)*4|0),.15+hash(i*2.3)*.05,460+hash(i*7.7)*160]);
+  for(let i=0;i<7;i++)CL.push([4+(hash(i*3.9+1)*4|0),.04+hash(i*6.1)*.03,250+hash(i*4.4)*150]);
+  const ang=[];let gap=[];for(let i=0;i<CL.length;i++)gap.push(.6+hash(i*8.3+2)*1.2);   // uneven spacing, big clusters get more room
+  const gt=gap.reduce((p,q)=>p+q,0);let acc=hash(99.1)*Math.PI*2;const ord=[0,4,1,5,6,2,7,8,3,9,10];
+  for(const ci of ord){ang[ci]=acc;acc+=gap[ci]/gt*Math.PI*2}
+  let k=0,prev=-1;
+  CL.forEach(([n,hw,Hm],c)=>{const ca=ang[c],D=2850+hash(c*6.7)*250,T=[];
+    const nl=c===0?2:1;
+    for(let j=0;j<n;j++,k++){let u=hash(k*3.17+.9)*2-1,h;
+      if(j<nl){u=(hash(k*1.9)-.5)*.9;h=Hm*(j?.82:1)}   // landmarks: off-centre, in the middle half
+      else{const near=1-.45*Math.abs(u);h=90+Math.pow(hash(k*9.7),1.15)*(Hm*.78-90)*near}
+      T.push({u,h,lm:j<nl})}
+    T.sort((p,q)=>p.u-q.u);
+    for(let j=1;j<T.length;j++){const p=T[j-1],t=T[j];if(!t.lm&&Math.abs(t.h-p.h)<.25*Math.max(t.h,p.h))t.h=t.h>Hm*.35?t.h*.62:Math.min(Hm*.7,t.h*1.55)}
+    for(const t of T){let vi;
+      if(t.lm||t.h>Hm*.55){vi=slim[hash(k*7.9)*slim.length|0];if(vi===prev)vi=slim[(slim.indexOf(vi)+1)%slim.length]}
+      else{vi=hash(k*7.9)*TV.length|0;if(vi===prev)vi=(vi+1)%TV.length}
+      prev=vi;const v=TV[vi],s=t.h/v.h,a=ca+t.u*hw,dist=D+(t.h/Hm-.4)*320+(hash(k*5.3)-.5)*90;
+      towPut(L,v,Math.cos(a)*dist,Math.sin(a)*dist,CITY_G-6,v.w*s,v.d*s,hash(k*11.3)*7);k++}});
   L.forEach((p,i)=>{if(p&&p.length)mts.add(new THREE.Mesh(merge(p,true),TOW.smats[i]))})}
 
 /* ---------- chunks: road, poles, wires, cacti ---------- */
