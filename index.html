@@ -60,6 +60,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 @media (pointer:coarse){.touch{display:flex}}
 @media (max-width:600px){.tb{gap:6px}.ic{width:42px;height:42px;min-height:42px}.ic svg{width:20px;height:20px}.dash{gap:12px;padding:6px 12px 8px}.sp b{font-size:34px}.od b{font-size:18px}.lab{font-size:12px}}
 #song{position:fixed;left:50%;transform:translateX(-50%);top:calc(max(12px,env(safe-area-inset-top)) + 72px);background:rgba(24,12,28,.55);border-radius:999px;padding:6px 14px;font:600 14px 'Barlow Condensed',system-ui,sans-serif;white-space:nowrap;opacity:0;transition:opacity .6s;pointer-events:none}
+#rz{position:fixed;left:50%;top:52%;transform:translate(-50%,-50%);width:112px;height:112px;min-width:0;padding:0;z-index:20;display:none;background:rgba(40,24,52,.5);border-width:2px}
+#rz.on{display:inline-flex}#rz svg{width:50px;height:50px;margin-left:8px}
 #msg{position:fixed;top:30%;left:0;right:0;text-align:center;font:700 clamp(30px,6vw,52px) Sora,system-ui,sans-serif;text-shadow:0 6px 24px rgba(60,20,60,.5);opacity:0;transition:opacity .25s;pointer-events:none}
 #fl{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
 .hidden{display:none!important}
@@ -92,6 +94,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 </div>
 
 <div id="msg"></div>
+<button id="rz" aria-label="Riprendi" title="Riprendi (P)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.5v13l10-6.5z" fill="currentColor"/></svg></button>
 <div id="song"></div>
 
 <div id="start">
@@ -2573,12 +2576,14 @@ function frame(now){
 requestAnimationFrame(frame);
 
 /* ---------- input ---------- */
-function setPause(p){if(!run)return;paused=p;$('pz').classList.toggle('off',p);$('pz').setAttribute('aria-label',p?'Riprendi':'Pausa');if(p){say('Pausa',1e9);saveBest()}else{$('msg').style.opacity=0;msgT=0}}
+// the big play button in the middle of the screen while paused (not while the back-to-menu question is open)
+const rzUpd=()=>$('rz').classList.toggle('on',run&&paused&&$('cf').classList.contains('hidden'));
+function setPause(p){if(!run)return;paused=p;rzUpd();$('pz').classList.toggle('off',p);$('pz').setAttribute('aria-label',p?'Riprendi':'Pausa');if(p){say('Pausa',1e9);saveBest()}else{$('msg').style.opacity=0;msgT=0}}
 // back to the start screen without leaving the page: the run ends (the record is kept), the car goes back to driving itself
 let cfWas=false;
-function askMenu(){if(!run||!$('cf').classList.contains('hidden'))return;cfWas=paused;setPause(true);$('msg').style.opacity=0;$('cf').classList.remove('hidden');$('cfN').focus()}
-function closeAsk(yes){if($('cf').classList.contains('hidden'))return;$('cf').classList.add('hidden');if(yes)toMenu();else if(!cfWas)setPause(false)}
-function toMenu(){if(!run)return;saveBest();run=false;demo=true;paused=false;$('pz').classList.remove('off');$('pz').setAttribute('aria-label','Pausa');
+function askMenu(){if(!run||!$('cf').classList.contains('hidden'))return;cfWas=paused;setPause(true);$('msg').style.opacity=0;$('cf').classList.remove('hidden');rzUpd();$('cfN').focus()}
+function closeAsk(yes){if($('cf').classList.contains('hidden'))return;$('cf').classList.add('hidden');if(yes)toMenu();else if(!cfWas)setPause(false);rzUpd()}
+function toMenu(){if(!run)return;saveBest();run=false;demo=true;paused=false;rzUpd();$('pz').classList.remove('off');$('pz').setAttribute('aria-label','Pausa');
   FLY.on=false;POL.on=false;$('fly').classList.remove('on');$('fly').textContent=POLICE?'SIRENA':PLANE?'DECOLLA':'VOLA';
   keys.l=keys.r=keys.b=false;for(const id of ['tl','tr','tb'])$(id).classList.remove('on');$('msg').style.opacity=0;msgT=0;
   $('hud').classList.add('hidden');$('touch').classList.add('hidden');$('fly').classList.add('hidden');$('start').classList.remove('hidden');$('mn').blur()}
@@ -2593,6 +2598,7 @@ $('go').addEventListener('click',start);
 $('snd').addEventListener('click',()=>{audioInit();setMute(!muted)});
 $('rad').addEventListener('click',()=>{audioInit();const o=Radio.toggle();$('rad').classList.toggle('off',!o);$('rad').setAttribute('aria-pressed',String(o))});
 $('pz').addEventListener('click',()=>setPause(!paused));
+$('rz').addEventListener('click',e=>{e.preventDefault();setPause(false);$('rz').blur()});
 $('mn').addEventListener('click',()=>{$('mn').blur();askMenu()});
 for(const id of ['pz','snd','rad'])$(id).addEventListener('click',()=>$(id).blur());
 $('cfY').addEventListener('click',()=>closeAsk(true));$('cfN').addEventListener('click',()=>closeAsk(false));
