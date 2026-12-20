@@ -108,7 +108,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     </div>
     <button id="go">Parti</button>
     <p class="keys" id="keysHint">← → sterza · ↓ frena · freno + sterzo: derapata · Q: menu</p>
-    <p class="keys" style="opacity:.5;font-size:8.5px;line-height:1.35;max-width:none">Musica: "Bama Country", "Island Meet and Greet" e "Neon Laser Horizon", Kevin MacLeod (incompetech.com) · "Valhalla", Alexander Nakarada (CreatorChords), CC BY 4.0 · Auto: "Chevrolet Corvette Stingray", JUST GAME (Sketchfab), CC BY 4.0 · "2015 Jeep Renegade", ActsOfDoge (Sketchfab), Sketchfab Standard · "2017 Alfa Romeo Stelvio Quadrifoglio", tonielpro520 e "Lamborghini Aventador", Arion Digital (Sketchfab), CC BY 4.0 · "FIAT Panda 4x4", Duhyeen (Sketchfab), Sketchfab Standard · "1985 DeLorean DMC-12 Time Machine BTTF", Ddiaz Design (Sketchfab), CC BY-NC-SA 4.0 · "Abrams M1A1 [Free]", DerpDude (Sketchfab), CC BY 4.0 · "Sopwith Camel", bradacvojtech e "The Red Baron", DFS studio (Sketchfab), CC BY 4.0 · "Santa Claus", MATB e "Santa Reindeer", Brian Trepanier (Sketchfab), CC BY 4.0 · "Chapman '73 Cop cruiser", Daniel Zhabotinsky (Sketchfab), CC BY 4.0 · "The Batman Begin Tumbler", XGLOL235 (Sketchfab), CC BY 4.0 · "Saloon" e "Wild West Bank", dddzzz (Sketchfab) · "Cactus | Pack", Erroratten (Sketchfab), CC BY 4.0 · "Forest cabin low poly", Digital screen official (Sketchfab), CC BY 4.0 · "Red Cabin", Jom (Sketchfab), CC BY 4.0 · "Free GMC Motorhome Reimagined Low Poly", Lionsharp Studios (Sketchfab) · "Low Poly Night City Building Skyline", "Asian Themed Low Poly Night City Buildings", 99.Miles (Sketchfab)</p>
+    <p class="keys" style="opacity:.5;font-size:8.5px;line-height:1.35;max-width:none">Musica: "Bama Country", "Island Meet and Greet" e "Neon Laser Horizon", Kevin MacLeod (incompetech.com) · "Valhalla", Alexander Nakarada (CreatorChords), CC BY 4.0 · Auto: "Chevrolet Corvette Stingray", JUST GAME (Sketchfab), CC BY 4.0 · "2015 Jeep Renegade", ActsOfDoge (Sketchfab), Sketchfab Standard · "2017 Alfa Romeo Stelvio Quadrifoglio", tonielpro520 e "Lamborghini Aventador", Arion Digital (Sketchfab), CC BY 4.0 · "FIAT Panda 4x4", Duhyeen (Sketchfab), Sketchfab Standard · "1985 DeLorean DMC-12 Time Machine BTTF", Ddiaz Design (Sketchfab), CC BY-NC-SA 4.0 · "Abrams M1A1 [Free]", DerpDude (Sketchfab), CC BY 4.0 · "Sopwith Camel", bradacvojtech e "The Red Baron", DFS studio (Sketchfab), CC BY 4.0 · "Santa Claus", MATB e "Santa Reindeer", Brian Trepanier (Sketchfab), CC BY 4.0 · "Chapman '73 Cop cruiser", Daniel Zhabotinsky (Sketchfab), CC BY 4.0 · "The Batman Begin Tumbler", XGLOL235 (Sketchfab), CC BY 4.0 · "Saloon" e "Wild West Bank", dddzzz (Sketchfab) · "Cactus | Pack", Erroratten (Sketchfab), CC BY 4.0 · "Forest cabin low poly", Digital screen official (Sketchfab), CC BY 4.0 · "Red Cabin", Jom (Sketchfab), CC BY 4.0 · "Free GMC Motorhome Reimagined Low Poly", Lionsharp Studios (Sketchfab) · "Mountain low poly for distant mountains" (Sketchfab) · "Low Poly Night City Building Skyline", "Asian Themed Low Poly Night City Buildings", 99.Miles (Sketchfab)</p>
   </div>
 </div>
 
@@ -332,9 +332,16 @@ function snowMt(seed,n){
   if(!SMT)SMT=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.92,fog:false});
   const msh=new THREE.Mesh(g,SMT);msh.position.y=SEA_Y-4;msh.frustumCulled=false;return msh;
 }
-if(NEVE){// two rings: a nearer one and, between its gaps, a farther line of bigger peaks (the far shore of the lake)
-  for(let k=0;k<14;k++){const m=snowMt(k*4.3+2,124),a=k/14*Math.PI*2+hash(k+3)*.3,dist=1900+hash(k+40)*700;m.position.x=Math.cos(a)*dist;m.position.z=Math.sin(a)*dist;mts.add(m)}
-  for(let k=0;k<12;k++){const m=snowMt(k*6.1+50,108),a=(k+.5)/12*Math.PI*2+hash(k+13)*.25,dist=2900+hash(k+60)*500;m.scale.set(1.25,1.35,1.25);m.position.x=Math.cos(a)*dist;m.position.z=Math.sin(a)*dist;m.position.y-=20;mts.add(m)}}
+if(NEVE){// sculpted mountains from one detailed model (Sketchfab), reused all round: every copy turned, stretched, scaled and
+  // sometimes mirrored differently, so from the road they read as different peaks. Two rings: nearer ones, and taller ones behind.
+  // Each lies along its ring (front or back face towards the road), so neighbours meet only at their low, tapering ends, never flank to flank
+  const SP=[];for(let k=0;k<11;k++)SP.push([k/11*Math.PI*2+hash(k+3)*.2,2000+hash(k+40)*350,0]);
+  for(let k=0;k<9;k++)SP.push([(k+.5)/9*Math.PI*2+hash(k+13)*.2,2750+hash(k+60)*250,1]);
+  fetch('models/mountain.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text()}).then(t=>{const cib=window.createImageBitmap;
+    try{window.createImageBitmap=undefined;new THREE.GLTFLoader().parse(t,'models/',G=>{const src=G.scene;src.traverse(o=>{if(o.isMesh){o.material.fog=false;o.frustumCulled=false}});
+      SP.forEach(([a,dist,far],i)=>{const m=src.clone(),sc=(far?2.1:1.5)*(.85+.35*hash(i*3.7+1)),ys=(.8+.55*hash(i*5.3+2))*(far?1.2:1),fl=hash(i*7.1+3)<.5?-1:1;
+        m.scale.set(sc*fl*(.8+.4*hash(i*2.2+4)),sc*ys,sc*(.8+.4*hash(i*9.1+6)));m.rotation.y=-a+(hash(i*4.4+5)<.5?0:Math.PI)+(hash(i*6.6+7)-.5)*.5;
+        m.position.set(Math.cos(a)*dist,SEA_Y-4-(far?26:14)-6*sc,Math.sin(a)*dist);mts.add(m)})},e=>console.warn('mountain',e))}finally{window.createImageBitmap=cib}}).catch(e=>console.warn('mountain',e))}
 else if(CITY){}else if(ISL)for(let k=0;k<13;k++){const m=isle(k*4.3+2),a=k/13*Math.PI*2+hash(k+3)*.35,dist=1700+hash(k+40)*900;m.position.x=Math.cos(a)*dist;m.position.z=Math.sin(a)*dist;mts.add(m)}
 else for(let k=0;k<16;k++){const ty=hash(k+70)<.45?0:1,m=mesa(k*3.7+1,ty),a=k/16*Math.PI*2+hash(k)*.3,dist=1500+hash(k+40)*800;m.position.x=Math.cos(a)*dist;m.position.z=Math.sin(a)*dist;mts.add(m);
   if(hash(k+90)<.5){const sp=mesa(k*5.1+2,2),o=a+(hash(k+91)-.5)*.14,dd=dist+(hash(k+92)-.5)*300;sp.position.set(Math.cos(o)*dd,-25,Math.sin(o)*dd);mts.add(sp)}}
@@ -1760,7 +1767,7 @@ let carPaint=null;
     // about 6.2 m long. The two rear tyres are one mesh: each wheel is cut out as a cylinder [x,y,z,half width,radius]
     tumbler:{file:'tumbler',scale:.242,cyl:[[-1.355,.753,-2.343,.44,.78],[1.355,.753,-2.343,.44,.78],[-.831,.573,2.526,.38,.59],[.831,.573,2.526,.38,.59]]},
     police:{file:'police',rot:Math.PI/2,wheelRe:/^Chapman73_WheelStock_(FL|FR|RL|RR)$/,bar:true},
-    // "Free GMC Motorhome Reimagined Low Poly", Lionsharp Studios (Sketchfab): baked to world space, 80 per cent of the model's size (about 7.4 m long),
+    // "Free GMC Motorhome Reimagined Low Poly", Lionsharp Studios (Sketchfab) · "Mountain low poly for distant mountains" (Sketchfab): baked to world space, 80 per cent of the model's size (about 7.4 m long),
     // front +z, ground at y=0; three axles, each cut into a left and a right wheel node (wheel_0 is the front axle)
     gmc:{file:'gmc',wheelRe:/^wheel_[0-2][LR]$/},
     camel:{file:'camel',scale:.006,rot:-Math.PI/2,none:true,pax:[-.9533,.3018,0]}}[CAR];
