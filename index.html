@@ -214,7 +214,7 @@ const SKC=CITY?{H0:V3(1,.56,.36),H1:V3(.5,.2,.34),M0:V3(.72,.42,.6),M1:V3(.13,.0
 const FOGC=CITY?new THREE.Color(.82,.6,.62):NEVE?new THREE.Color(.84,.75,.86):ISL?new THREE.Color(.55,.69,.91):new THREE.Color(1,.56,.3);
 scene.background=FOGC;scene.fog=new THREE.FogExp2(FOGC,.0022);
 const SUNDIR=new THREE.Vector3(-.2,WET?.34:.1,-1).normalize();
-const cam=new THREE.PerspectiveCamera(60,1,1,NEVE?5200:WET?6000:4000);
+const cam=new THREE.PerspectiveCamera(60,1,1,NEVE?5200:WET?9000:4000);
 let baseFov=60;
 function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;baseFov=w<h?74:60;cam.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
@@ -418,7 +418,7 @@ if(ISL&&!NEVE&&!CITY){
       m.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.material.fog=false;o.material.color.setScalar(.5);
         // the side we see is usually against the sun: lift its own colours a little so it does not turn into a dark silhouette
         o.material.onBeforeCompile=sh=>{sh.uniforms.volk=VOLK;sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float volk;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*volk;')}}});
-      m.updateMatrixWorld(true);const bx=new THREE.Box3().setFromObject(m),bc=bx.getCenter(new THREE.Vector3()),w=new THREE.Group();m.position.set(-bc.x,-bx.min.y,-bc.z);w.add(m);w.scale.setScalar(Hv/(bx.max.y-bx.min.y));VRAD=.5*Math.max(bx.max.x-bx.min.x,bx.max.z-bx.min.z)*w.scale.x;w.position.y=-10;g.add(w);VMOD=w},e=>console.warn('volcano',e))}finally{window.createImageBitmap=cib}})
+      m.updateMatrixWorld(true);const bx=new THREE.Box3().setFromObject(m),bc=bx.getCenter(new THREE.Vector3()),w=new THREE.Group();m.position.set(-bc.x,-bx.min.y,-bc.z);w.add(m);w.scale.setScalar(Hv/(bx.max.y-bx.min.y));VRAD=.5*Math.max(bx.max.x-bx.min.x,bx.max.z-bx.min.z)*w.scale.x;w.position.y=-10;g.add(w)},e=>console.warn('volcano',e))}finally{window.createImageBitmap=cib}})
     .catch(e=>console.warn('volcano',e));
   // lava streams: thin glowing ribbons that wander down the slope from the rim
   const lp=[],lc=[],li=[],lava=new THREE.Color();
@@ -446,30 +446,18 @@ if(ISL&&!NEVE&&!CITY){
   for(let k=0;k<40;k++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:sunGlow.material.map,color:'#ff7a2a',fog:false,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));g.add(sp);sparks.push({sp,age:hash(k*2.3),sd:hash(k*5.9+1),sd2:hash(k*8.1+4)})}
   g.position.y=SEA_Y-6;scene.add(g);let vh=null;
   const dk=new THREE.Color(),lt=new THREE.Color(),hot=new THREE.Color('#ff6a2a');
-  let VRAD=1000,VMOD=null,VL=[0,0,0];const VRC=new THREE.Raycaster(),VDN=new THREE.Vector3(0,-1,0),VO=new THREE.Vector3();
+  let VRAD=1000;const VSC=1.8;
   VOL={g,
-    // the height of the volcano's slope above a point of the ground (-1e9 where it is not), to drive into it
-    hit(x,z){if(!VMOD||Math.hypot(x-g.position.x,z-g.position.z)>VRAD)return -1e9;VO.set(x,3000,z);VRC.set(VO,VDN);const h=VRC.intersectObject(VMOD,true)[0];return h?h.point.y:-1e9},
-    // after a crash into it, it is left behind: set down again the same distance away, straight behind the camera
-    away(){const [cx,cz,ct]=VL,D=2900,a=ct+Math.PI;g.position.x=cx-Math.sin(a)*D;g.position.z=cz-Math.cos(a)*D;g.rotation.y=-Math.atan2(Math.cos(a),Math.sin(a));g.updateMatrixWorld(true)},
-    update(dt,dusk,cx,cz,ct){VL[0]=cx;VL[1]=cz;VL[2]=ct;
-    // it keeps to the right of the road's general direction, turning only very slowly as the road winds
-    // fixed in the landscape like a far mountain; it is moved ahead only while it is well behind the camera, out of sight
-    // one volcano, fixed in the landscape: set down once, far ahead and a little to the right of the road (in view from the
-    // start), and never moved again; as the road winds it comes and goes from view like any landmark
-    {const D=2900,fx=-Math.sin(ct),fz=-Math.cos(ct);let dx=g.position.x-cx,dz=g.position.z-cz,dist=Math.hypot(dx,dz);
-      if(vh===null){vh=ct-.4;
-        // the road is known far ahead: choose the spot nearest to that view whose ground the next 40 km of road never cross,
-        // so the road always winds past the volcano and never runs into it
-        {const j0=Math.max(0,Math.floor(P.s/STEP)),J=10000,clear=a=>{const x=cx-Math.sin(a)*D,z=cz-Math.cos(a)*D;
-            for(let j=j0;j<j0+J;j+=5)if(Math.hypot(RX[j]-x,RZ[j]-z)<Math.max(VRAD,1050)+450)return false;return true};
-          ensure(j0+J);for(let k=0;k<60;k++){const a=ct-.4+(k&1?-1:1)*Math.ceil(k/2)*.035;if(clear(a)){vh=a;break}}}
-g.position.x=cx-Math.sin(vh)*D;g.position.z=cz-Math.cos(vh)*D;g.rotation.y=-Math.atan2(Math.cos(vh),Math.sin(vh));dx=g.position.x-cx;dz=g.position.z-cz;dist=D}
+    update(dt,dusk,cx,cz,ct){
+    // a backdrop like the horizon hills: far off and large, it keeps its bearing and its distance, travelling with the
+    // horizon, so it can never be reached; it stands a little to the right of the road's overall direction
+    {const D=4500;if(vh===null){vh=-.4;g.scale.setScalar(VSC);g.rotation.y=-Math.atan2(Math.cos(vh),Math.sin(vh))}
+      g.position.x=cx-Math.sin(vh)*D;g.position.z=cz-Math.cos(vh)*D;const dx=g.position.x-cx,dz=g.position.z-cz,dist=D,VR=VRAD*VSC;
       // a hill that would stand in front of the volcano's silhouette sinks slowly below the horizon, and rises again once clear
-      const vb=Math.atan2(dz,dx),vw=Math.atan(VRAD*1.1/Math.max(dist,1));
+      const vb=Math.atan2(dz,dx),vw=Math.atan(VR*1.1/dist);
       for(const m of mts.children){const u=m.userData.hill;if(!u)continue;const hd=Math.hypot(m.position.x,m.position.z),
         d=Math.abs(Math.atan2(Math.sin(Math.atan2(m.position.z,m.position.x)-vb),Math.cos(Math.atan2(m.position.z,m.position.x)-vb))),
-        hit=hd<dist+VRAD&&d<vw+Math.atan(u.r/hd)*.9;
+        hit=hd<dist+VR&&d<vw+Math.atan(u.r/hd)*.9;
         u.s=u.s<0?(hit?1:0):u.s+((hit?1:0)-u.s)*Math.min(1,dt*.6);m.visible=u.s<.98;m.position.y=u.y0-u.s*u.h*1.05}}
     const T=performance.now()/1000,fl=.85+.15*Math.sin(T*3.1)*Math.sin(T*1.7+1);
     cGlow.material.opacity=(.55+.5*dusk)*fl;lavaMat.opacity=.55+.4*dusk;
@@ -2293,7 +2281,6 @@ function update(dt){
       else{crash();spawn(c,false)}
     }
   }
-  if(VOL&&VOL.hit&&!demo&&VOL.hit(P.x,P.z)>P.y+1.2){crash();VOL.away()}
   shk=Math.max(0,shk-dt*1.8);flash=Math.max(0,flash-dt*2.5);
   if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').style.opacity=0}
   if(run&&!demo){P.odo+=P.v*dt;const mi=P.odo/1609;if(Math.floor(mi/10)>lastTen){lastTen=Math.floor(mi/10);say(lastTen*10+' miglia!',1.6)}if(mi>best)best=mi}
