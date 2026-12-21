@@ -991,6 +991,8 @@ function cityMats(){if(CM_)return CM_;
   const nt=new THREE.CanvasTexture(c);
   const neon=new THREE.MeshBasicMaterial({map:nt,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,side:THREE.DoubleSide});
   const gl=new THREE.PointsMaterial({map:glowTex(),color:'#ffb060',size:7,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:0});
+  // light strips on the barrier tops: they fade in when flying, so the motorway stays readable from high up
+  const rail=new THREE.MeshBasicMaterial({color:'#ffc070',transparent:true,depthWrite:false,opacity:0});
   const st=new THREE.PointsMaterial({map:glowTex(),color:'#ffa850',size:3.2,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:0});
   const pc=document.createElement('canvas');pc.width=pc.height=128;{const q=pc.getContext('2d'),g=q.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.5,'rgba(255,255,255,.45)');g.addColorStop(1,'rgba(255,255,255,0)');q.fillStyle=g;q.fillRect(0,0,128,128)}
   const pool=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(pc),color:'#ffb066',transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:0,polygonOffset:true,polygonOffsetFactor:-3});
@@ -1001,7 +1003,7 @@ function cityMats(){if(CM_)return CM_;
     lot=new THREE.MeshStandardMaterial({color:'#38383e',roughness:.9}),leaf=new THREE.MeshStandardMaterial({color:'#35602c',roughness:.9,flatShading:true}),
     trunk=new THREE.MeshStandardMaterial({color:'#4a3626',roughness:1}),lines=new THREE.MeshBasicMaterial({color:'#c8c4bc'});
   const edge=['#ff4fb8','#3ce8ff','#a46bff'].map(c=>new THREE.MeshBasicMaterial({color:c,fog:false}));
-  return CM_={fac,sky,neon,gl,st,pool,conc,head,edge,board,grass,pave,lot,leaf,trunk,lines}}
+  return CM_={fac,sky,neon,gl,rail,st,pool,conc,head,edge,board,grass,pave,lot,leaf,trunk,lines}}
 // a vertical band along the road at a sideways offset d, from height y0 to y1
 function vstrip(i0,i1,d,y0,y1){const pos=[],nor=[],idx=[];
   for(let i=i0;i<=i1;i++){const c=Math.cos(RT[i]),s=-Math.sin(RT[i]),x=RX[i]+c*d,z=RZ[i]+s*d,n=Math.sign(d)||1;pos.push(x,y0,z,x,y1,z);nor.push(-c*n,0,-s*n,-c*n,0,-s*n);
@@ -1012,7 +1014,7 @@ function cityDeck(i0,i1,add,grp){const C=cityMats();
   // jersey barriers on both edges, the deck's side faces and underside
   const B0=HALF+.9,B1=HALF+1.35;
   for(const sg of [-1,1]){add(vstrip(i0,i1,sg*B0,-.02,1.02),C.conc);add(vstrip(i0,i1,sg*B1,-1.9,1.02),C.conc)}
-  add(strips(i0,i1,[[-B1,-B0],[B0,B1]],1.02,10),C.conc);add(strips(i0,i1,[[-B1,B1]],-1.9,10),C.conc);
+  add(strips(i0,i1,[[-B1,-B0],[B0,B1]],1.02,10),C.conc);add(strips(i0,i1,[[-B1,B1]],-1.9,10),C.conc);{const r=new THREE.Mesh(strips(i0,i1,[[-B1-.5,-B0+.15],[B0-.15,B1+.5]],1.06,10),C.rail);r.renderOrder=2;grp.add(r)}
   const pier=[],lamps=[],heads=[],pools=[],gp=[];
   for(let i=Math.ceil(i0/10)*10;i<i1;i+=10){place(i*STEP,0,tmp);for(const o of [-HALF*.5,HALF*.5]){const px=tmp.x+Math.cos(tmp.t)*o,pz=tmp.z-Math.sin(tmp.t)*o;pier.push([ni(new THREE.BoxGeometry(5.5,-CITY_G-1.8,2.2)),mat4(px,(CITY_G-1.8)/2,pz,tmp.t)])}pier.push([ni(new THREE.BoxGeometry(2*B1+.2,1.2,2.6)),mat4(tmp.x,-2.5,tmp.z,tmp.t)])}
   for(let i=Math.ceil(i0/9)*9;i<i1;i+=9){const sg=(i/9)%2?1:-1;place(i*STEP,sg*(HALF+1.15),tmp);const m=mat4(tmp.x,1,tmp.z,tmp.t+(sg>0?0:Math.PI));lamps.push([LAMP,m]);heads.push([LHEAD,m]);
@@ -1492,8 +1494,6 @@ function village(tx,tz,grp){const x0=tx*TS,z0=tz*TS,seed=tx*3571+tz*8191+17,cx=x
       if(side>0&&fy>4&&hash(seed+k*17+i)<.5){P(lx,1.15+2.65,d+.45,1.7,.14,.9);P(lx,4.3,d+.86,1.7,.8,.08);P(lx+.81,4.3,d+.45,.08,.8,.9);P(lx-.81,4.3,d+.45,.08,.8,.9);P(lx,4.55,d,.95,1.9,.12,sh);continue}
       win(lx,fy,side,0)}}}
     for(const fy of fl)if(w>2.6&&d>2.2)win(0,fy,1,1);
-    // bougainvillea spilling over a corner of some houses
-    if(hash(seed+k*18.3)<.3){const sx=hash(seed+k*19)<.5?-1:1;P(sx*(w-.2),h*.55,d+.25,1.3,h*.7,.6,L.p,HM.bl);P(sx*(w-.7),h*.85,d+.3,1,.9,.5,L.p,HM.bl)}
     // low whitewashed yard wall in front, with a gap for the gate
     let cz=0,hd=d;if(hash(seed+k*20.1)<.35&&!two){const yd=2.6,gw=.8;P(-w+.1,.05,d+yd/2,.2,2.1,yd);P(w-.1,.05,d+yd/2,.2,2.1,yd);const dl=-w,dr=w,gx=((Math.max(1,Math.floor(w*2/3.2))/2|0)+.5)/Math.max(1,Math.floor(w*2/3.2))*w*2-w;
       P((dl+gx-gw)/2,.05,d+yd,gx-gw-dl,2.1,.2);P((gx+gw+dr)/2,.05,d+yd,dr-gx-gw,2.1,.2);cz=yd/2;hd=d+yd/2}
@@ -2827,7 +2827,7 @@ function setDusk(u){
   {const lk=Math.max(Math.min(1,Math.max(0,(e-.5)/.35)),Math.min(1,cin*1.5));headL.intensity=24*lk*(1-.5*(ISL&&!NEVE&&!CITY&&!WET?ss((e-.45)/.5):CITY?0:1-NGL)*(1-Math.min(1,cin*1.5)));for(const h of heads)h.material.opacity=CAR==='f10'?0:.95*lk}
   if(seaMat){const U=seaMat.uniforms;U.sun.value.copy(SUNDIR);U.hor.value.copy(SKC.H0).lerp(SKC.H1,e);U.zen.value.copy(SKC.Z0).lerp(SKC.Z1,e);U.deep.value.copy(DK.deep0).lerp(DK.deep1,e);if(U.shal)U.shal.value.copy(DK.shal0).lerp(DK.shal1,e);U.sc.value.copy(sunL.color);U.glint.value=(1-.5*e)*(NEVE||CITY||WET?NGL:1)}
   glowU.value=.45+2.4*cin;beamMat.opacity=.1+.5*cin;
-  if(CITY&&CM_){const C=CM_,lt=ss((e-.15)/.55);for(const m of C.fac)m.emissiveIntensity=.25+1.5*e;for(const m of C.sky)m.emissiveIntensity=.2+1.9*e;for(const m of TOW.mats)m.emissiveIntensity=.15+1.6*e;for(const m of TOW.smats)m.emissiveIntensity=.25+2.6*e;C.neon.color.setScalar(.45+.75*e);C.edge.forEach((m,i)=>m.color.set(['#ff4fb8','#3ce8ff','#a46bff'][i]).multiplyScalar(.35+.9*e));C.gl.opacity=.95*lt;C.pool.opacity=.5*lt;C.st.opacity=.95*ss((e-.2)/.5)}
+  if(CITY&&CM_){const C=CM_,lt=ss((e-.15)/.55);for(const m of C.fac)m.emissiveIntensity=.25+1.5*e;for(const m of C.sky)m.emissiveIntensity=.2+1.9*e;for(const m of TOW.mats)m.emissiveIntensity=.15+1.6*e;for(const m of TOW.smats)m.emissiveIntensity=.25+2.6*e;C.neon.color.setScalar(.45+.75*e);C.edge.forEach((m,i)=>m.color.set(['#ff4fb8','#3ce8ff','#a46bff'][i]).multiplyScalar(.35+.9*e));{const fe=FLY.k*FLY.k*(3-2*FLY.k);C.gl.opacity=Math.max(.95*lt,.9*fe);C.gl.size=7+16*fe;C.rail.opacity=fe*(.6+.4*lt);C.rail.visible=fe>.01}C.pool.opacity=.5*lt;C.st.opacity=.95*ss((e-.2)/.5)}
   if(NEVE){for(const m of WHM)m.emissiveIntensity=4*(1-NGL);for(const m of CBM)m.color.setScalar(.4-.12*(1-NGL));AUR.k.value=.72*ss((e-.33)/.45);hemiL.color.lerp(AURG,.07*AUR.k.value);stars.material.opacity=ss((e-.42)/.4);snow.material.color.setScalar(1-.55*e);seaMat.uniforms.au.value.setRGB(.05,.4,.18).multiplyScalar(AUR.k.value)}
 }
 let duskE=0;
