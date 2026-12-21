@@ -458,7 +458,13 @@ if(ISL&&!NEVE&&!CITY){
     // one volcano, fixed in the landscape: set down once, far ahead and a little to the right of the road (in view from the
     // start), and never moved again; as the road winds it comes and goes from view like any landmark
     {const D=2900,fx=-Math.sin(ct),fz=-Math.cos(ct);let dx=g.position.x-cx,dz=g.position.z-cz,dist=Math.hypot(dx,dz);
-      if(vh===null){vh=ct-.4;g.position.x=cx-Math.sin(vh)*D;g.position.z=cz-Math.cos(vh)*D;g.rotation.y=-Math.atan2(Math.cos(vh),Math.sin(vh));dx=g.position.x-cx;dz=g.position.z-cz;dist=D}
+      if(vh===null){vh=ct-.4;
+        // the road is known far ahead: choose the spot nearest to that view whose ground the next 40 km of road never cross,
+        // so the road always winds past the volcano and never runs into it
+        {const j0=Math.max(0,Math.floor(P.s/STEP)),J=10000,clear=a=>{const x=cx-Math.sin(a)*D,z=cz-Math.cos(a)*D;
+            for(let j=j0;j<j0+J;j+=5)if(Math.hypot(RX[j]-x,RZ[j]-z)<Math.max(VRAD,1050)+450)return false;return true};
+          ensure(j0+J);for(let k=0;k<60;k++){const a=ct-.4+(k&1?-1:1)*Math.ceil(k/2)*.035;if(clear(a)){vh=a;break}}}
+g.position.x=cx-Math.sin(vh)*D;g.position.z=cz-Math.cos(vh)*D;g.rotation.y=-Math.atan2(Math.cos(vh),Math.sin(vh));dx=g.position.x-cx;dz=g.position.z-cz;dist=D}
       // a hill that would stand in front of the volcano's silhouette sinks slowly below the horizon, and rises again once clear
       const vb=Math.atan2(dz,dx),vw=Math.atan(VRAD*1.1/Math.max(dist,1));
       for(const m of mts.children){const u=m.userData.hill;if(!u)continue;const hd=Math.hypot(m.position.x,m.position.z),
