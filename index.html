@@ -397,7 +397,8 @@ mts.scale.setScalar(BGK);scene.add(mts);
 let MPACK=null;
 if(!ISL)fetch('models/mesas.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(J=>{
   const img=u=>new Promise((ok,ko)=>{const t=new THREE.TextureLoader().load(u,()=>ok(t),undefined,ko);t.flipY=false;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;t.anisotropy=8});
-  return Promise.all([img(J.a.tex),img(J.b.tex)]).then(tx=>{
+  return Promise.all([img(J.a.tex),img(J.b.tex),img(J.w)]).then(tx=>{
+    tx[2].encoding=THREE.LinearEncoding;rockMat.map=rockMat.bumpMap=tx[2];rockMat.needsUpdate=true;
     // both stand on y=0, one unit high, their middle on the axis
     const geo=(o,k,cx,cz)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(o.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(o.n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(o.uv,2));g.setIndex(o.i);g.translate(-cx,0,-cz);g.scale(k,k,k);return g};
     const G=[geo(J.a,1/.5,0,0),geo(J.b,1/42.8,-1,-2)];
@@ -1324,11 +1325,11 @@ function makeSite(k){
     let vo=0;for(let u=CEND+20;u>=CE-20;u-=20){const D=140+70*nz(u/120,sg*9);vo=cvc(u)+sg*(cw(u)/2+D);pts.push(W(u+(u===CEND+20?25:u===CE-20?-15:0)*(nz(u,3)),vo))}
     // the face towards the road: buttresses and alcoves instead of a flat front
     const vi=cvc(CE)+sg*cw(CE)/2;for(let f=.15;f<.9;f+=.15){const jag=(nz(f*5,sg*5+11)-.5)*60+(Math.round(f/.15)%2?14:-6);pts.push(W(CE-20+jag,vo+(vi-vo)*f))}
-    st.rocks.push({poly:sg>0?pts:pts.reverse(),h:150+hash(sd+sg)*55,seed:sd+sg*17,tal:.2})}
+    st.rocks.push({poly:sg>0?pts:pts.reverse(),h:150+hash(sd+sg)*55,seed:sd+sg*17,tal:.4,ta:52,ex:W(CEND+10,10)})}
   // buttes in the basin beyond
   for(const [bu,bv,br,bh] of [[CEND+170,70,58,150],[CEND+280,-170,42,125]]){const pts=[];
     for(let i=0;i<40;i++){const a=i/40*Math.PI*2,r=br*(.8+.4*noise(Math.cos(a)*2+sd+bu)+.1*noise(a*6+sd));pts.push(W(bu+Math.cos(a)*r*1.15,bv+Math.sin(a)*r))}
-    st.rocks.push({poly:side>0?pts:pts.reverse(),h:bh+hash(sd+bu)*40,seed:sd+bu,tal:.22})}
+    st.rocks.push({poly:side>0?pts:pts.reverse(),h:bh+hash(sd+bu)*40,seed:sd+bu,tal:.36,ta:17})}
   // the road must stay well clear of the rocks
   for(const r of st.rocks)for(const p of r.poly)if(roadDist(p[0],p[1])<60){st.ok=false;break}
   for(const r of st.rocks){let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const p of r.poly){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);z0=Math.min(z0,p[1]);z1=Math.max(z1,p[1])}r.bb=[x0-15,x1+15,z0-15,z1+15]}
@@ -1343,52 +1344,64 @@ function rockBody(r){
   const pts=[];for(let i=0;i<P0.length;i++){const a=P0[i],b=P0[(i+1)%P0.length],L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.round(L/5));for(let j=0;j<n;j++)pts.push([a[0]+(b[0]-a[0])*j/n,a[1]+(b[1]-a[1])*j/n,a[2]&&b[2]?1:0,a[2]&&b[2]?a[3]+(b[3]-a[3])*j/n:0])}
   const N=pts.length,nor=[],arc=[];let acc=0;
   for(let i=0;i<N;i++){const p=pts[(i-1+N)%N],q=pts[(i+1)%N];let nx=q[1]-p[1],nz=-(q[0]-p[0]);const l=Math.hypot(nx,nz)||1;nor.push([nx/l,nz/l]);arc.push(acc);acc+=Math.hypot(q[0]-pts[i][0],q[1]-pts[i][1])/2}
-  const nT=24,sd=r.seed,tal=r.tal,pos=[],col=[],idx=[],coll=[],glw=[];
-  const Hz0=new THREE.Color('#fcc296'),tc=new THREE.Color(),Ik=new THREE.Color('#1c0604'),Ir=new THREE.Color('#b8321a'),Io=new THREE.Color('#ff7a3a'),Vn0=new THREE.Color('#5e2c20'),A1=new THREE.Color('#b8603e'),Bc=new THREE.Color('#dd9466'),D=new THREE.Color('#8a3b28'),T=new THREE.Color('#b5694a'),c=new THREE.Color();
-  const grooveA=[],hA=[];
-  for(let i=0;i<N;i++){const s=arc[i];const g=Math.max(0,noise(s/11+sd)-.45)*1.8;grooveA.push(g*g*4);hA.push(r.h*(1+.22*(noise(s/140+sd)-.5)+.04*(noise(s/30+sd*3)-.5)))}
+  const nT=30,sd=r.seed,tal=r.tal,pos=[],col=[],idx=[],coll=[],glw=[],uvs=[];
+  const Hz0=new THREE.Color('#fcc296'),tc=new THREE.Color(),Ik=new THREE.Color('#1c0604'),Ir=new THREE.Color('#b8321a'),Io=new THREE.Color('#ff7a3a'),Vn0=new THREE.Color('#6e3a28'),A1=new THREE.Color('#c47a50'),Bc=new THREE.Color('#e2a67a'),D=new THREE.Color('#a35a3a'),T=new THREE.Color('#c98a5e'),c=new THREE.Color();
+  const per=acc*2,UL=per/Math.max(1,Math.round(per/88)),grooveA=[],hA=[],
+    // the skirt of debris keeps clear of the way out
+    room=pts.map(p=>r.ex?.25+.75*ss((Math.hypot(p[0]-r.ex[0],p[1]-r.ex[1])-70)/110):1);
+  for(let i=0;i<N;i++){const s=arc[i];const g=Math.max(0,noise(s/11+sd)-.45)*1.8;// deep clefts between broad pillars, and a rim broken into blocks
+    const w=noise(s/19+sd*7),pil=Math.pow(1-Math.abs(w*2-1),5);grooveA.push(g*g*6+pil*11);
+    const bk=Math.floor(s/9+noise(s/40+sd)*3);hA.push(r.h*(1+.62*(noise(s/95+sd)-.5)+.07*(hash(bk+sd)-.5))-pil*r.h*.07)}
   for(let j=0;j<=nT;j++){const t=j/nT;
     for(let i=0;i<N;i++){
       let off=0;
-      if(t<tal){const q=(tal-t)/tal;off+=q**1.7*(9+5*noise(arc[i]/17+sd+3))}
+      if(t<tal){const q=(tal-t)/tal;off+=q**1.45*r.ta*room[i]*(1+.6*(noise(arc[i]/17+sd+3)-.2))}
       off-=grooveA[i]*(t<tal?t/tal:1)*(t>.95?.4:1);
-      off-=(t>tal?(t-tal)*6:0);
-      const bed=Math.sin((t*7+noise(arc[i]/50+sd)*.4)*Math.PI*2);if(t>tal)off-=Math.max(0,bed)*1.2;
-      for(const L of [.48+.08*noise(arc[i]/200+sd),.72+.06*noise(arc[i]/180+sd+5)])off-=3*ss((t-L)*14)*(.6+.8*noise(arc[i]/60+sd+L*9));
+      off-=(t>tal?(t-tal)*9:0);
+      const bed=Math.sin((t*7+noise(arc[i]/50+sd)*.4)*Math.PI*2);if(t>tal)off-=Math.max(0,bed)*1.6;
+      for(const L of [.48+.08*noise(arc[i]/200+sd),.72+.06*noise(arc[i]/180+sd+5)])off-=(r.ex?11:4)*ss((t-L)*18)*(.35+1.3*noise(arc[i]/45+sd+L*9));
       if(t>.93)off+=1.5;
       const inn=pts[i][2],dp=inn?ss((pts[i][3]-(CE+260))/240)*(1-ss((pts[i][3]-(CEND-200))/180)):0;
       // slot walls: smooth flowing waves, leaning in at the top so only a thin slit of sky is left
-      if(inn){off=(t<tal?off*.3:0)+2.6*Math.sin(t*9+arc[i]/13+sd)+1.6*Math.sin(t*23-arc[i]/7)+7*t*t*dp}
+      if(inn){off=(t<tal?3*((tal-t)/tal)**1.7:0)+2.6*Math.sin(t*9+arc[i]/13+sd)+1.6*Math.sin(t*23-arc[i]/7)+7*t*t*dp}
       const x=pts[i][0]+nor[i][0]*off,z=pts[i][1]+nor[i][1]*off;
       pos.push(x,t*hA[i]-.5,z);
-      const band=Math.sin(t*30+noise(arc[i]/160+sd)*2)*.5+.5;
-      c.copy(A1).lerp(t>.65?Bc:D,band*.55);if(t<tal)c.lerp(T,.6*(tal-t)/tal);if(t>.93)c.lerp(D,.35);
+      const ly=t*r.h/11+noise(arc[i]/90+sd)*.8,band=noise(ly*1.7+sd*3)*.75+.25*hash(Math.floor(ly*1.3)+sd);
+      c.copy(D).lerp(A1,.35+band*.75);if(t>.55)c.lerp(Bc,.25*band*(t-.55)*2);if(t<tal)c.lerp(T,.75*Math.min(1,1.6*(tal-t)/tal));if(t>.93)c.lerp(D,.3);
+      if(!inn)c.multiplyScalar(1-.3*Math.min(1,grooveA[i]/9)*(t<tal?t/tal:1));
       // dark desert varnish streaks running down from the rim, shade at the foot
       const vn2=Math.max(0,noise(arc[i]/9+sd*5)-.62)*2*Math.min(1,t*2);c.lerp(Vn0,Math.min(.3,vn2));
       if(t<.12)c.multiplyScalar(.82+1.5*t);
-      c.lerp(Hz0,(.3+.4*(1-Math.min(1,t/.45))**1.5)*(1-dp)*.12);
+      c.lerp(Hz0,(.3+.4*(1-Math.min(1,t/.45))**1.5)*(1-dp)*.5);
       let gl=0;
       if(inn){// dark below, glowing red and orange higher up, in flowing bands
         const fl=.5+.5*Math.sin(t*16+arc[i]/9+2*Math.sin(arc[i]/31));const up=Math.pow(t,.6);
         tc.copy(Ik).lerp(Ir,Math.min(1,.4+up*.8)).lerp(Io,up*fl*.6);c.lerp(tc,dp);gl=(.22+up*(.6+.5*fl))*dp}
-      c.convertSRGBToLinear();col.push(c.r,c.g,c.b);glw.push(gl);
-      if(j===2)coll.push([x,z]);
+      c.convertSRGBToLinear();col.push(c.r,c.g,c.b);glw.push(gl);uvs.push(arc[i]*2/UL,t*hA[i]/44);
+      if(j===0)coll.push([x,z]);
     }}
-  for(let j=0;j<nT;j++)for(let i=0;i<N;i++){const a=j*N+i,b=j*N+(i+1)%N;idx.push(a,b,a+N,b,b+N,a+N)}
+  // the last strip closes the ring: its far edge is a copy of the first column, so that the rock's texture runs on without a jump
+  const V0=pos.length/3;for(let j=0;j<=nT;j++){const k=j*N;pos.push(pos[k*3],pos[k*3+1],pos[k*3+2]);col.push(col[k*3],col[k*3+1],col[k*3+2]);glw.push(glw[k]);uvs.push(per/UL,uvs[k*2+1])}
+  for(let j=0;j<nT;j++)for(let i=0;i<N;i++){const a=j*N+i,e=i===N-1,b=e?V0+j:a+1,d=e?V0+j+1:a+N+1;idx.push(a,b,a+N,b,d,a+N)}
   // flat top
   const top=nT*N,ring=[];for(let i=0;i<N;i++)ring.push(new THREE.Vector2(pos[(top+i)*3],pos[(top+i)*3+2]));
   try{for(const f of THREE.ShapeUtils.triangulateShape(ring,[]))idx.push(top+f[0],top+f[2],top+f[1])}catch(e){}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setAttribute('glow',new THREE.Float32BufferAttribute(glw,1));g.setIndex(idx);g.computeVertexNormals();
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setAttribute('glow',new THREE.Float32BufferAttribute(glw,1));g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));g.setIndex(idx);g.computeVertexNormals();
+  {const n=g.attributes.normal;for(let j=0;j<=nT;j++){const a=j*N,b=V0+j;let x=n.getX(a)+n.getX(b),y=n.getY(a)+n.getY(b),z=n.getZ(a)+n.getZ(b);const l=Math.hypot(x,y,z)||1;n.setXYZ(a,x/l,y/l,z/l);n.setXYZ(b,x/l,y/l,z/l)}}
   r.coll=coll;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const p of coll){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);z0=Math.min(z0,p[1]);z1=Math.max(z1,p[1])}r.bb=[x0,x1,z0,z1];
   const m=new THREE.Mesh(g,rockMat);m.castShadow=true;m.receiveShadow=true;m.renderOrder=.2;const pr=new THREE.Mesh(g,rockPre);pr.renderOrder=.1;m.add(pr);return m;
 }
-const rockMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true,side:THREE.DoubleSide});
+// the rock's grain, cracks and ledges: a repeating picture taken from the butte model's cliffs, as a ratio to the mean (.5 = unchanged);
+// plain until it has loaded
+const rockTex=(()=>{const t=new THREE.DataTexture(new Uint8Array([128,128,128,255]),1,1,THREE.RGBAFormat);t.needsUpdate=true;return t})();
+const rockMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,side:THREE.DoubleSide,map:rockTex,bumpMap:rockTex,bumpScale:1.9});
 // while a canyon fades in, its shape is first laid down in the depth buffer only, so that its walls never show through one another
 const glowU={value:.5},rockPre=new THREE.MeshBasicMaterial({colorWrite:false,transparent:true,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
 rockMat.onBeforeCompile=sh=>{sh.uniforms.glowK=glowU;
   sh.fragmentShader=sh.fragmentShader.replace('#include <fog_fragment>','#ifdef USE_FOG\n float fogFactor=1.0-exp(-fogDensity*fogDensity*0.02*fogDepth*fogDepth);\n gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,fogFactor);\n#endif');
   sh.vertexShader='attribute float glow;\nvarying float vGlow;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvGlow=glow;');
-  sh.fragmentShader='varying float vGlow;\nuniform float glowK;\n'+sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vColor*vGlow*glowK;')};
+  sh.fragmentShader=sh.fragmentShader.replace('#include <bumpmap_pars_fragment>',THREE.ShaderChunk.bumpmap_pars_fragment.replace('abs( fDet ) * surf_norm','max( abs( fDet ), 1e-6 ) * surf_norm').replace(/bumpScale \*/g,'bumpScale*(.07+.93*smoothstep(20.,170.,vViewPosition.z)) *'));
+  sh.fragmentShader='varying float vGlow;\nuniform float glowK;\n'+sh.fragmentShader.replace('#include <map_fragment>','vec3 rk=texture2D(map,vUv).rgb*2.,rl=texture2D(map,vUv*vec2(.23,.31)+vec2(.37,.11)).rgb*2.;rk*=mix(vec3(1.),texture2D(map,vUv*vec2(4.7,5.3)).rgb*2.,.7*(1.-smoothstep(25.,130.,vViewPosition.z)));diffuseColor.rgb*=mix(vec3(1.),rk*mix(vec3(1.),rl,.75),1.-.45*min(1.,vGlow*3.));').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vColor*vGlow*glowK;')};
 // shafts of light falling into the slot, and glowing dust floating in them
 const beamTex=(()=>{const c=document.createElement('canvas');c.width=64;c.height=256;const x=c.getContext('2d');
   for(let y=0;y<256;y++){const v=Math.pow(1-y/256,.7)*(y<20?y/20:1);const g=x.createLinearGradient(0,0,64,0);g.addColorStop(0,'rgba(255,170,110,0)');g.addColorStop(.5,'rgba(255,170,110,'+v.toFixed(3)+')');g.addColorStop(1,'rgba(255,170,110,0)');x.fillStyle=g;x.fillRect(0,y,64,1)}
