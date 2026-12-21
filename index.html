@@ -108,7 +108,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     </div>
     <button id="go">Parti</button>
     <p class="keys" id="keysHint">← → sterza · ↓ frena · freno + sterzo: derapata · Q: menu</p>
-    <p class="keys" style="opacity:.5;font-size:8.5px;line-height:1.35;max-width:none">Musica: "Bama Country", "Island Meet and Greet" e "Neon Laser Horizon", Kevin MacLeod (incompetech.com) · "Valhalla", Alexander Nakarada (CreatorChords), CC BY 4.0 · Auto: "Chevrolet Corvette Stingray", JUST GAME (Sketchfab), CC BY 4.0 · "2015 Jeep Renegade", ActsOfDoge (Sketchfab), Sketchfab Standard · "2017 Alfa Romeo Stelvio Quadrifoglio", tonielpro520 e "Lamborghini Aventador", Arion Digital (Sketchfab), CC BY 4.0 · "FIAT Panda 4x4", Duhyeen (Sketchfab), Sketchfab Standard · "1985 DeLorean DMC-12 Time Machine BTTF", Ddiaz Design (Sketchfab), CC BY-NC-SA 4.0 · "Abrams M1A1 [Free]", DerpDude (Sketchfab), CC BY 4.0 · "Sopwith Camel", bradacvojtech e "The Red Baron", DFS studio (Sketchfab), CC BY 4.0 · "Santa Claus", MATB e "Santa Reindeer", Brian Trepanier (Sketchfab), CC BY 4.0 · "Fairheaven LT80 Cop cruiser" (Sketchfab) · "The Batman Begin Tumbler", XGLOL235 (Sketchfab), CC BY 4.0 · "Saloon" e "Wild West Bank", dddzzz (Sketchfab) · "Cactus | Pack", Erroratten (Sketchfab), CC BY 4.0 · "Forest cabin low poly", Digital screen official (Sketchfab), CC BY 4.0 · "Red Cabin", Jom (Sketchfab), CC BY 4.0 · "Free GMC Motorhome Reimagined Low Poly", Lionsharp Studios (Sketchfab) · "Mountain low poly for distant mountains" (Sketchfab) · "Volcano" (Sketchfab) · "Low poly coconut palm tree", "Sago palm" (Sketchfab) · "Low Poly Night City Building Skyline", "Asian Themed Low Poly Night City Buildings", 99.Miles (Sketchfab)</p>
+    <p class="keys" style="opacity:.5;font-size:8.5px;line-height:1.35;max-width:none">Musica: "Bama Country", "Island Meet and Greet" e "Neon Laser Horizon", Kevin MacLeod (incompetech.com) · "Valhalla", Alexander Nakarada (CreatorChords), CC BY 4.0 · Auto: "Chevrolet Corvette Stingray", JUST GAME (Sketchfab), CC BY 4.0 · "2015 Jeep Renegade", ActsOfDoge (Sketchfab), Sketchfab Standard · "2017 Alfa Romeo Stelvio Quadrifoglio", tonielpro520 e "Lamborghini Aventador", Arion Digital (Sketchfab), CC BY 4.0 · "FIAT Panda 4x4", Duhyeen (Sketchfab), Sketchfab Standard · "1985 DeLorean DMC-12 Time Machine BTTF", Ddiaz Design (Sketchfab), CC BY-NC-SA 4.0 · "Abrams M1A1 [Free]", DerpDude (Sketchfab), CC BY 4.0 · "Sopwith Camel", bradacvojtech e "The Red Baron", DFS studio (Sketchfab), CC BY 4.0 · "Santa Claus", MATB e "Santa Reindeer", Brian Trepanier (Sketchfab), CC BY 4.0 · "Fairheaven LT80 Cop cruiser" (Sketchfab) · "The Batman Begin Tumbler", XGLOL235 (Sketchfab), CC BY 4.0 · "Saloon" e "Wild West Bank", dddzzz (Sketchfab) · "Cactus | Pack", Erroratten (Sketchfab), CC BY 4.0 · "Forest cabin low poly", Digital screen official (Sketchfab), CC BY 4.0 · "Red Cabin", Jom (Sketchfab), CC BY 4.0 · "Free GMC Motorhome Reimagined Low Poly", Lionsharp Studios (Sketchfab) · "Mountain low poly for distant mountains" (Sketchfab) · "Volcano 2" (Sketchfab) · "Low poly coconut palm tree", "Sago palm", "Hill" (Sketchfab) · "Low Poly Night City Building Skyline", "Asian Themed Low Poly Night City Buildings", 99.Miles (Sketchfab)</p>
   </div>
 </div>
 
@@ -214,7 +214,7 @@ const SKC=CITY?{H0:V3(1,.56,.36),H1:V3(.5,.2,.34),M0:V3(.72,.42,.6),M1:V3(.13,.0
 const FOGC=CITY?new THREE.Color(.82,.6,.62):NEVE?new THREE.Color(.84,.75,.86):ISL?new THREE.Color(.66,.76,.88):new THREE.Color(1,.56,.3);
 scene.background=FOGC;scene.fog=new THREE.FogExp2(FOGC,.0022);
 const SUNDIR=new THREE.Vector3(-.2,WET?.34:.1,-1).normalize();
-const cam=new THREE.PerspectiveCamera(60,1,1,NEVE?5200:4000);
+const cam=new THREE.PerspectiveCamera(60,1,1,NEVE?5200:WET?6000:4000);
 let baseFov=60;
 function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;baseFov=w<h?74:60;cam.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
@@ -357,7 +357,25 @@ if(NEVE){// sculpted mountains from one detailed model (Sketchfab), reused all r
       SP.forEach(([a,dist,far],i)=>{const m=src.clone(),sc=(far?2.1:1.5)*(.85+.35*hash(i*3.7+1)),ys=(.8+.55*hash(i*5.3+2))*(far?1.2:1),fl=hash(i*7.1+3)<.5?-1:1;
         m.scale.set(sc*fl*(.8+.4*hash(i*2.2+4)),sc*ys,sc*(.8+.4*hash(i*9.1+6)));m.rotation.y=-a+(hash(i*4.4+5)<.5?0:Math.PI)+(hash(i*6.6+7)-.5)*.5;
         m.position.set(Math.cos(a)*dist,SEA_Y-4-(far?26:14)-6*sc,Math.sin(a)*dist);mts.add(m)})},e=>console.warn('mountain',e))}finally{window.createImageBitmap=cib}}).catch(e=>console.warn('mountain',e))}
-else if(CITY){}else if(ISL)for(let k=0;k<13;k++){const m=isle(k*4.3+2),a=k/13*Math.PI*2+hash(k+3)*.35,dist=1700+hash(k+40)*900;m.position.x=Math.cos(a)*dist;m.position.z=Math.sin(a)*dist;mts.add(m)}
+else if(CITY){}else if(WET){
+  // the rainy island's horizon: one sculpted hill model (Sketchfab, untextured) used again and again, each turned to show
+  // a different side, mirrored, stretched or squashed and made taller or lower, so they read as different hills.
+  // Coloured here by height and slope: olive-green slopes, brown rock on the steep parts, a blue haze at the foot
+  fetch('models/hill.json').then(r=>r.text()).then(t=>{new THREE.GLTFLoader().parse(t,'models/',G=>{let src=null;G.scene.updateMatrixWorld(true);G.scene.traverse(o=>{if(o.isMesh&&!src)src=o});
+    const g=src.geometry.clone().applyMatrix4(src.matrixWorld);g.computeBoundingBox();const b=g.boundingBox,c=b.getCenter(new THREE.Vector3()),k=1/Math.max(b.max.x-b.min.x,b.max.z-b.min.z);
+    g.translate(-c.x,-b.min.y,-c.z);g.scale(k,k,k);g.computeVertexNormals();const H=(b.max.y-b.min.y)*k;
+    const P=g.attributes.position,Nn=g.attributes.normal,col=new Float32Array(P.count*3),q=new THREE.Color();
+    const GR=new THREE.Color('#58643a'),GR2=new THREE.Color('#6e7444'),RK=new THREE.Color('#5a4c3c'),DK2=new THREE.Color('#3a3a2c'),HZ=new THREE.Color('#8c96a8');
+    for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i),t=y/H,sl=1-Nn.getY(i),n=noise2(x*9+3,z*9+7);
+      q.copy(GR).lerp(GR2,n*.8).lerp(RK,ss((sl-.25)/.3)).lerp(DK2,ss((t-.55)/.4)*.45+.2*ss((.4-n)/.3));
+      q.lerp(HZ,.3+.35*(1-Math.min(1,t/.45))**1.5);q.convertSRGBToLinear();col[i*3]=q.r;col[i*3+1]=q.g;col[i*3+2]=q.b}
+    g.setAttribute('color',new THREE.BufferAttribute(col,3));
+    const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,fog:false,side:THREE.DoubleSide});
+    for(let i=0;i<14;i++){const a=i/14*Math.PI*2+hash(i+3)*.3,dist=1750+hash(i+40)*800,m=new THREE.Mesh(g,mat);m.frustumCulled=false;
+      const w=(700+500*hash(i*3.7+1))*(dist/2000),fl=hash(i*7.1+3)<.5?-1:1;
+      m.scale.set(w*fl*(.8+.4*hash(i*2.2+4)),w*(1.2+1.1*hash(i*5.3+2)),w*(.8+.4*hash(i*9.1+6)));m.rotation.y=hash(i*4.4+5)*Math.PI*2;
+      m.position.set(Math.cos(a)*dist,SEA_Y-8,Math.sin(a)*dist);mts.add(m)}},e=>console.warn('hill',e))}).catch(e=>console.warn('hill',e))}
+else if(ISL)for(let k=0;k<13;k++){const m=isle(k*4.3+2),a=k/13*Math.PI*2+hash(k+3)*.35,dist=1700+hash(k+40)*900;m.position.x=Math.cos(a)*dist;m.position.z=Math.sin(a)*dist;mts.add(m)}
 else for(let k=0;k<16;k++){const ty=hash(k+70)<.45?0:1,m=mesa(k*3.7+1,ty),a=k/16*Math.PI*2+hash(k)*.3,dist=1500+hash(k+40)*800;m.position.x=Math.cos(a)*dist;m.position.z=Math.sin(a)*dist;mts.add(m);
   if(hash(k+90)<.5){const sp=mesa(k*5.1+2,2),o=a+(hash(k+91)-.5)*.14,dd=dist+(hash(k+92)-.5)*300;sp.position.set(Math.cos(o)*dd,-25,Math.sin(o)*dd);mts.add(sp)}}
 scene.add(mts);
@@ -391,14 +409,14 @@ if(ISL&&!NEVE&&!CITY){
   for(let j=0;j<nT;j++)for(let i=0;i<nA;i++){const a=j*nA+i,b=j*nA+(i+1)%nA,cc=a+nA,d=b+nA;idx.push(a,cc,b,b,cc,d)}
   for(const [r0,r1] of [[rim,iw],[iw,fl]])for(let i=0;i<nA;i++){const a=r0+i,b=r0+(i+1)%nA,cc=r1+i,d=r1+(i+1)%nA;idx.push(a,cc,b,b,cc,d)}
   const cg=new THREE.BufferGeometry();cg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));cg.setAttribute('color',new THREE.Float32BufferAttribute(col,3));cg.setIndex(idx);cg.computeVertexNormals();
-  // the cone itself: a sculpted volcano model (Sketchfab), with its own colours and glowing lava
+  // the cone itself: a sculpted volcano model (Sketchfab, "Volcano 2"), eroded flanks with its own colours
   // Its flat square base is sunk below the sea.
   fetch('models/volcano.json').then(r=>r.text()).then(t=>{const cib=window.createImageBitmap;
     try{window.createImageBitmap=undefined;new THREE.GLTFLoader().parse(t,'models/',G=>{const m=G.scene;
-      m.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.material.fog=false;
+      m.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.material.fog=false;o.material.color.setScalar(.5);
         // the side we see is usually against the sun: lift its own colours a little so it does not turn into a dark silhouette
         o.material.onBeforeCompile=sh=>{sh.uniforms.volk=VOLK;sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float volk;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*volk;')}}});
-      m.scale.setScalar(Hv/28);m.position.y=-14;g.add(m)},e=>console.warn('volcano',e))}finally{window.createImageBitmap=cib}})
+      m.updateMatrixWorld(true);const bx=new THREE.Box3().setFromObject(m),bc=bx.getCenter(new THREE.Vector3()),w=new THREE.Group();m.position.set(-bc.x,-bx.min.y,-bc.z);w.add(m);w.scale.setScalar(Hv/(bx.max.y-bx.min.y));w.position.y=-10;g.add(w)},e=>console.warn('volcano',e))}finally{window.createImageBitmap=cib}})
     .catch(e=>console.warn('volcano',e));
   // lava streams: thin glowing ribbons that wander down the slope from the rim
   const lp=[],lc=[],li=[],lava=new THREE.Color();
@@ -429,9 +447,14 @@ if(ISL&&!NEVE&&!CITY){
   VOL={g,update(dt,dusk,cx,cz,ct){
     // it keeps to the right of the road's general direction, turning only very slowly as the road winds
     // fixed in the landscape like a far mountain; it is moved ahead only while it is well behind the camera, out of sight
-    const tgt=ct-.42;if(vh===null||Math.abs(Math.atan2(Math.sin(tgt-vh),Math.cos(tgt-vh)))>2.1)vh=tgt;
-    g.position.x=cx-Math.sin(vh)*2900;g.position.z=cz-Math.cos(vh)*2900;g.rotation.y=-Math.atan2(Math.cos(vh),Math.sin(vh)); // lava side faces the road
-    {const vb=Math.atan2(-Math.cos(vh),-Math.sin(vh));for(const m of mts.children){const d=Math.abs(Math.atan2(Math.sin(Math.atan2(m.position.z,m.position.x)-vb),Math.cos(Math.atan2(m.position.z,m.position.x)-vb)));m.visible=d>(m.visible?.3:.36)}} // keep the horizon hills from standing in front of it
+    // fixed in the landscape: it is set down far ahead and a little to the right of the road (in view from the start),
+    // stays where it is while the car drives towards it and past it, and only once it is well behind is it set down
+    // again far ahead, out of sight
+    {const D=4500,fx=-Math.sin(ct),fz=-Math.cos(ct);let dx=g.position.x-cx,dz=g.position.z-cz,dist=Math.hypot(dx,dz);
+      if(vh===null||((dx*fx+dz*fz)/dist<-.5&&dist>2500)){vh=ct-.36;g.position.x=cx-Math.sin(vh)*D;g.position.z=cz-Math.cos(vh)*D;g.rotation.y=-Math.atan2(Math.cos(vh),Math.sin(vh));dx=g.position.x-cx;dz=g.position.z-cz;dist=D}
+      // keep the horizon hills from standing in front of it (they ring the camera about 2 km out)
+      const vb=Math.atan2(dz,dx),hw=dist>2300?Math.asin(Math.min(1,1150/dist)):0;
+      for(const m of mts.children){const d=Math.abs(Math.atan2(Math.sin(Math.atan2(m.position.z,m.position.x)-vb),Math.cos(Math.atan2(m.position.z,m.position.x)-vb)));m.visible=d>(m.visible?hw*.85:hw)}}
     const T=performance.now()/1000,fl=.85+.15*Math.sin(T*3.1)*Math.sin(T*1.7+1);
     cGlow.material.opacity=(.55+.5*dusk)*fl;lavaMat.opacity=.55+.4*dusk;
     // ash column: fast and dark near the vent, slowing as it rises and spreads, then sheared by the wind into a long drifting cloud
