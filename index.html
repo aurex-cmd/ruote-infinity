@@ -1527,7 +1527,9 @@ function* tileJob(tx,tz,seg){
       if(Z[3]>.02){const sp=(k,lim,cx,cz,rr)=>{const x=cx!==undefined?cx+(hash(seed+k*1.31)-.5)*rr:x0+hash(seed+k*1.31)*TS,z=cz!==undefined?cz+(hash(seed+k*2.77)-.5)*rr:z0+hash(seed+k*2.77)*TS;
           if(zoneW(x,z)[3]<hash(seed+k*7.1)*.9+.05||roadDist(x,z)<lim)return null;for(const h of HS)if(Math.abs(x-h[0])<h[2]+h[3]+3&&Math.abs(z-h[1])<h[2]+h[3]+3)return null;const y=gy(x,z);if(y<SEA_Y+1.5||IPD<12)return null;return [x,y,z]};
         const rot=k=>hash(seed+k*3.9)*6.3,F=Math.min(1,Z[3]*1.6);
-        for(let k=500;k<500+Math.round(34*F);k++){const q=sp(k,13);if(!q)continue;const P_=PHOENIX[k%3],m=mat4(q[0],q[1]-.1,q[2],rot(k),0,.85+hash(seed+k*4.4)*.4);pt.push([P_[0],m]);pf.push([P_[1],m])}
+        // rainy island: the big palms are the coconut palms of the shore (pairs and singles), larger and fewer
+        if(PPACK&&WET)for(let k=500;k<500+Math.round(16*F);k++){const q=sp(k,13);if(!q)continue;const h=hash(seed+k*5.1);pp.push([h<.34?0:h<.67?1:2,mat4(q[0],q[1]-.05,q[2],rot(k),0,1.2+hash(seed+k*4.4)*.35)])}
+        else for(let k=500;k<500+Math.round(34*F);k++){const q=sp(k,13);if(!q)continue;const P_=PHOENIX[k%3],m=mat4(q[0],q[1]-.1,q[2],rot(k),0,.85+hash(seed+k*4.4)*.4);pt.push([P_[0],m]);pf.push([P_[1],m])}
         for(let k=560;k<560+Math.round(18*F);k++){const q=sp(k,12);if(!q)continue;const P_=YPALM[k%2],m=mat4(q[0],q[1]-.05,q[2],rot(k),0,.8+hash(seed+k*4.4)*.4);pt.push([P_[0],m]);pf.push([P_[1],m])}
         for(let c=0;c<4;c++){const cx=x0+hash(seed+c*9.7)*TS,cz=z0+hash(seed+c*5.3)*TS;
           for(let k=600+c*20;k<600+c*20+Math.round(14*F);k++){const q=sp(k,11,cx,cz,26);if(!q)continue;tl.push([OPUNTIA[k%3],mat4(q[0],q[1]-.05,q[2],rot(k),0,.8+hash(seed+k*4.4)*.6)])}}
