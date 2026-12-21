@@ -2273,16 +2273,16 @@ function audioTick(vn){
   if(!AC||(aTick++&3))return;
  const t=AC.currentTime,fr=PA?42+vn*70:BX?48+vn*125:70+vn*230,on=!(muted||paused||!run);
   eng[0].frequency.setTargetAtTime(fr,t,.06);eng[1].frequency.setTargetAtTime(fr*.5+1.5,t,.06);eng[2].frequency.setTargetAtTime(fr*2.01,t,.06);
-  filt.frequency.setTargetAtTime(PA?380+vn*900:BX?420+vn*1100:700+vn*2600,t,.06);const fe=HV?FLY.k*FLY.k*(3-2*FLY.k):0;gain.gain.setTargetAtTime(on?(NEVE?.018:CITY?.012:.04)*(PA?1.6:BX?1.7:1)*(1-fe):0,t,.1);
-  if(HV){const v=Math.min(1.3,vn);HV.out.gain.setTargetAtTime(on?(NEVE||CITY?.025:.05)*fe:0,t,.15);HV.tr.frequency.setTargetAtTime(4+v*5,t,.2);
+  filt.frequency.setTargetAtTime(PA?380+vn*900:BX?420+vn*1100:700+vn*2600,t,.06);const fe=HV?FLY.k*FLY.k*(3-2*FLY.k):0;gain.gain.setTargetAtTime(on?(NEVE?.018:CITY||WET?.012:.04)*(PA?1.6:BX?1.7:1)*(1-fe):0,t,.1);
+  if(HV){const v=Math.min(1.3,vn);HV.out.gain.setTargetAtTime(on?(NEVE||CITY||WET?.025:.05)*fe:0,t,.15);HV.tr.frequency.setTargetAtTime(4+v*5,t,.2);
     HV.h1.frequency.setTargetAtTime(52+v*18,t,.2);HV.h2.frequency.setTargetAtTime(78+v*27,t,.2);HV.h3.frequency.setTargetAtTime(104+v*36,t,.2);
     HV.w.frequency.setTargetAtTime(620+v*420,t,.3);HV.af.frequency.setTargetAtTime(500+v*900,t,.2)}
-  if(BX){BX.pl.frequency.setTargetAtTime(fr*.5*(.94+Math.random()*.12),t,.04);BX.nf.frequency.setTargetAtTime(1500+vn*1500,t,.1);BX.rg.gain.setTargetAtTime(on?(NEVE?.004:CITY?.003:.008)*(.5+vn):0,t,.15)}
+  if(BX){BX.pl.frequency.setTargetAtTime(fr*.5*(.94+Math.random()*.12),t,.04);BX.nf.frequency.setTargetAtTime(1500+vn*1500,t,.1);BX.rg.gain.setTargetAtTime(on?(NEVE?.004:CITY||WET?.003:.008)*(.5+vn):0,t,.15)}
   // biplane: the firing pulse and the blade whoosh speed up with the engine; a little irregular, like an old rotary
   if(PA){PA.pl.frequency.setTargetAtTime(9+vn*16+Math.random()*1.5,t,.05);PA.wl.frequency.setTargetAtTime(5+vn*11,t,.1);
-    PA.nf.frequency.setTargetAtTime(260+vn*260,t,.1);PA.wh.gain.setTargetAtTime(on?(NEVE?.02:CITY?.012:.035)*(.4+vn):0,t,.15)}
-  wf.frequency.setTargetAtTime(500+vn*1500+(offroad?-200:0),t,.1);wg.gain.setTargetAtTime(on?(.01+vn*.07)*(offroad?1.5:1)*(CITY?.4:1):0,t,.15);Radio.level(on?(NEVE?.85:CITY?1.1:.5):0);
-  if(sg)sg.gain.setTargetAtTime(on?P.dr*P.dr*(CITY?.35:.9):0,t,.08);
+    PA.nf.frequency.setTargetAtTime(260+vn*260,t,.1);PA.wh.gain.setTargetAtTime(on?(NEVE?.02:CITY||WET?.012:.035)*(.4+vn):0,t,.15)}
+  wf.frequency.setTargetAtTime(500+vn*1500+(offroad?-200:0),t,.1);wg.gain.setTargetAtTime(on?(.01+vn*.07)*(offroad?1.5:1)*(CITY||WET?.4:1):0,t,.15);Radio.level(on?(NEVE?.85:CITY?1.1:.5):0);
+  if(sg)sg.gain.setTargetAtTime(on?P.dr*P.dr*(CITY||WET?.35:.9):0,t,.08);
   if(RG)RG.gain.setTargetAtTime(muted?0:.05,t,.3);
   if(sirG)sirG.gain.setTargetAtTime(on&&POL.on?(NEVE||CITY?.03:.06):0,t,.05);
   if(cwG)cwG.gain.setTargetAtTime(on?cin*.5:0,t,.4);
