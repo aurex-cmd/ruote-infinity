@@ -376,14 +376,14 @@ else if(CITY){}else if(WET){
     for(let i=0;i<14;i++){const a=i/14*Math.PI*2+hash(i+3)*.3,dist=1750+hash(i+40)*800,m=new THREE.Mesh(g,mat);m.frustumCulled=false;
       const w=(700+500*hash(i*3.7+1))*(dist/2000),fl=hash(i*7.1+3)<.5?-1:1;
       m.scale.set(w*fl*(.8+.4*hash(i*2.2+4)),w*(1.2+1.1*hash(i*5.3+2)),w*(.8+.4*hash(i*9.1+6)));m.rotation.y=hash(i*4.4+5)*Math.PI*2;
-      m.position.set(Math.cos(a)*dist,SEA_Y-8,Math.sin(a)*dist);mts.add(m)}},e=>console.warn('hill',e))}).catch(e=>console.warn('hill',e))}
+      m.position.set(Math.cos(a)*dist,SEA_Y-8,Math.sin(a)*dist);m.userData.hill={y0:SEA_Y-8,h:m.scale.y*H,r:.5*Math.max(Math.abs(m.scale.x),m.scale.z),s:-1};mts.add(m)}},e=>console.warn('hill',e))}).catch(e=>console.warn('hill',e))}
 else if(ISL)for(let k=0;k<13;k++){const m=isle(k*4.3+2),a=k/13*Math.PI*2+hash(k+3)*.35,dist=1700+hash(k+40)*900;m.position.x=Math.cos(a)*dist;m.position.z=Math.sin(a)*dist;mts.add(m)}
 else for(let k=0;k<16;k++){const ty=hash(k+70)<.45?0:1,m=mesa(k*3.7+1,ty),a=k/16*Math.PI*2+hash(k)*.3,dist=1500+hash(k+40)*800;m.position.x=Math.cos(a)*dist;m.position.z=Math.sin(a)*dist;mts.add(m);
   if(hash(k+90)<.5){const sp=mesa(k*5.1+2,2),o=a+(hash(k+91)-.5)*.14,dd=dist+(hash(k+92)-.5)*300;sp.position.set(Math.cos(o)*dd,-25,Math.sin(o)*dd);mts.add(sp)}}
 scene.add(mts);
 // the island's volcano, far off ahead and to the right of the road: a dark cone with a glowing crater,
 // lava streams down its flanks, a lava fountain and a drifting plume of ash
-let VOL=null;const VOLK={value:.4}; // the lift of the volcano's side in shade; it fades away at night
+let VOL=null,PTM={value:0};const VOLK={value:.4}; // the lift of the volcano's side in shade; it fades away at night
 if(ISL&&!NEVE&&!CITY){
   const g=new THREE.Group(),R0=1050,Hv=560,cr=.15,nA=240,nT=80,pos=[],col=[],idx=[],c=new THREE.Color();
   const N=(a,k,o)=>noise2(Math.cos(a)*k+o,Math.sin(a)*k+o*1.7);
@@ -418,7 +418,7 @@ if(ISL&&!NEVE&&!CITY){
       m.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.material.fog=false;o.material.color.setScalar(.5);
         // the side we see is usually against the sun: lift its own colours a little so it does not turn into a dark silhouette
         o.material.onBeforeCompile=sh=>{sh.uniforms.volk=VOLK;sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float volk;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*volk;')}}});
-      m.updateMatrixWorld(true);const bx=new THREE.Box3().setFromObject(m),bc=bx.getCenter(new THREE.Vector3()),w=new THREE.Group();m.position.set(-bc.x,-bx.min.y,-bc.z);w.add(m);w.scale.setScalar(Hv/(bx.max.y-bx.min.y));w.position.y=-10;g.add(w)},e=>console.warn('volcano',e))}finally{window.createImageBitmap=cib}})
+      m.updateMatrixWorld(true);const bx=new THREE.Box3().setFromObject(m),bc=bx.getCenter(new THREE.Vector3()),w=new THREE.Group();m.position.set(-bc.x,-bx.min.y,-bc.z);w.add(m);w.scale.setScalar(Hv/(bx.max.y-bx.min.y));VRAD=.5*Math.max(bx.max.x-bx.min.x,bx.max.z-bx.min.z)*w.scale.x;w.position.y=-10;g.add(w)},e=>console.warn('volcano',e))}finally{window.createImageBitmap=cib}})
     .catch(e=>console.warn('volcano',e));
   // lava streams: thin glowing ribbons that wander down the slope from the rim
   const lp=[],lc=[],li=[],lava=new THREE.Color();
@@ -446,6 +446,7 @@ if(ISL&&!NEVE&&!CITY){
   for(let k=0;k<40;k++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:sunGlow.material.map,color:'#ff7a2a',fog:false,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));g.add(sp);sparks.push({sp,age:hash(k*2.3),sd:hash(k*5.9+1),sd2:hash(k*8.1+4)})}
   g.position.y=SEA_Y-6;scene.add(g);let vh=null;
   const dk=new THREE.Color(),lt=new THREE.Color(),hot=new THREE.Color('#ff6a2a');
+  let VRAD=1000;
   VOL={g,update(dt,dusk,cx,cz,ct){
     // it keeps to the right of the road's general direction, turning only very slowly as the road winds
     // fixed in the landscape like a far mountain; it is moved ahead only while it is well behind the camera, out of sight
@@ -454,8 +455,12 @@ if(ISL&&!NEVE&&!CITY){
     {const D=2900,fx=-Math.sin(ct),fz=-Math.cos(ct);let dx=g.position.x-cx,dz=g.position.z-cz,dist=Math.hypot(dx,dz);
       if(vh===null){vh=ct-.4;g.position.x=cx-Math.sin(vh)*D;g.position.z=cz-Math.cos(vh)*D;g.rotation.y=-Math.atan2(Math.cos(vh),Math.sin(vh));dx=g.position.x-cx;dz=g.position.z-cz;dist=D}
       // keep the horizon hills from standing in front of it (they ring the camera about 2 km out)
-      const vb=Math.atan2(dz,dx),hw=dist>2300?Math.asin(Math.min(1,1150/dist)):0;
-      for(const m of mts.children){const d=Math.abs(Math.atan2(Math.sin(Math.atan2(m.position.z,m.position.x)-vb),Math.cos(Math.atan2(m.position.z,m.position.x)-vb)));m.visible=d>(m.visible?hw*.85:hw)}}
+      // a hill that would stand in front of the volcano's silhouette sinks slowly below the horizon, and rises again once clear
+      const vb=Math.atan2(dz,dx),vw=Math.atan(VRAD*1.1/Math.max(dist,1));
+      for(const m of mts.children){const u=m.userData.hill;if(!u)continue;const hd=Math.hypot(m.position.x,m.position.z),
+        d=Math.abs(Math.atan2(Math.sin(Math.atan2(m.position.z,m.position.x)-vb),Math.cos(Math.atan2(m.position.z,m.position.x)-vb))),
+        hit=hd<dist+VRAD&&d<vw+Math.atan(u.r/hd)*.9;
+        u.s=u.s<0?(hit?1:0):u.s+((hit?1:0)-u.s)*Math.min(1,dt*.6);m.visible=u.s<.98;m.position.y=u.y0-u.s*u.h*1.05}}
     const T=performance.now()/1000,fl=.85+.15*Math.sin(T*3.1)*Math.sin(T*1.7+1);
     cGlow.material.opacity=(.55+.5*dusk)*fl;lavaMat.opacity=.55+.4*dusk;
     // ash column: fast and dark near the vent, slowing as it rises and spreads, then sheared by the wind into a long drifting cloud
@@ -1596,17 +1601,26 @@ if(WET){
     fragmentShader:`uniform float op;varying float vA;void main(){gl_FragColor=vec4(.82,.86,.92,op*vA);}`});
   const L=new THREE.LineSegments(g,m);L.frustumCulled=false;L.renderOrder=3;scene.add(L);RAIN={L,m};
   const r=M.road;r.color.setScalar(.62);r.roughness=.3;r.envMap=envMap;r.envMapIntensity=1.1;
-  r.onBeforeCompile=sh=>{
+  r.onBeforeCompile=sh=>{sh.uniforms.ptm=PTM;
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vWp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWp=(modelMatrix*vec4(position,1.)).xz;');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
       varying vec2 vWp;float hsW(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
-      float vnW(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hsW(i),hsW(i+vec2(1,0)),f.x),mix(hsW(i+vec2(0,1)),hsW(i+vec2(1,1)),f.x),f.y);}`)
+      float vnW(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hsW(i),hsW(i+vec2(1,0)),f.x),mix(hsW(i+vec2(0,1)),hsW(i+vec2(1,1)),f.x),f.y);}
+      uniform float ptm;
+      // raindrop rings on standing water: each 0.6 m cell holds one drop that lands at its own moment and spreads a ring
+      vec2 ripW(vec2 p){vec2 g=vec2(0.);for(int k=0;k<2;k++){vec2 q=p*(k==0?1.65:2.3)+float(k)*7.3,i=floor(q),f=fract(q)-.5;
+        for(int a=-1;a<=1;a++)for(int b=-1;b<=1;b++){vec2 o=vec2(a,b),h=vec2(hsW(i+o),hsW(i+o+19.1)),dv=f-o-(h-.5)*.7;
+          float ph=fract(ptm*(.9+.5*h.x)+h.y),r=length(dv),e=r-ph*.55,w=sin(e*48.)*exp(-e*e*260.)*(1.-ph)*(1.-ph);g+=dv/max(r,1e-3)*w;}}return g;}`)
       .replace('#include <map_fragment>',`#include <map_fragment>
       vec2 wq=mod(vWp,4096.);float pz=vnW(wq*.16)*.6+vnW(wq*.55)*.28+vnW(wq*2.1)*.12,pd=smoothstep(.56,.64,pz);
-      diffuseColor.rgb*=1.-.35*pd;`)
-      .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=mix(roughnessFactor,.14,pd);')
+      diffuseColor.rgb*=1.-.35*pd;
+      // standing puddles here and there: a few metres across, with ragged edges, much darker and mirror-smooth
+      float pa=vnW(wq*.05+3.7)*.62+vnW(wq*.21+1.3)*.26+vnW(wq*1.1)*.12,pp=smoothstep(.662,.676,pa),prim=smoothstep(.62,.662,pa)*(1.-pp);
+      diffuseColor.rgb*=(1.-.75*pp)*(1.-.25*prim);pd=max(pd,pp);`)
+      .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=mix(roughnessFactor,.14,pd);roughnessFactor=mix(roughnessFactor,.02,pp);')
+      .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n if(pp>.01){vec2 rg=ripW(vWp)*.16*pp;normal=normalize(normal+(viewMatrix*vec4(rg.x,0.,rg.y,0.)).xyz);}')
       // the sky it mirrors is a deep blue: keep only part of its colour, so the wet asphalt reads grey rather than blue
-      .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n reflectedLight.indirectSpecular=mix(vec3(dot(reflectedLight.indirectSpecular,vec3(.3,.59,.11))),reflectedLight.indirectSpecular,.35);')}
+      .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n reflectedLight.indirectSpecular=mix(vec3(dot(reflectedLight.indirectSpecular,vec3(.3,.59,.11))),reflectedLight.indirectSpecular,.35+.25*pp)*(1.+.45*pp);')}
   M.line.roughness=.3;M.line.color.multiplyScalar(.85);M.line.envMap=envMap;M.shoulder.color.multiplyScalar(.7);
 }
 const CM={
@@ -2404,7 +2418,7 @@ function draw(dt){
   look.set(carX-Math.sin(camT)*12,(BIG?2:TALL?1.35:1.1)+camY-FLY.k*(BIG?4.3:3.5),carZ-Math.cos(camT)*12);cam.lookAt(look);
   const fov=baseFov+vn*3,nr=1+FLY.k*3;if(Math.abs(cam.fov-fov)>.01||Math.abs(cam.near-nr)>.01){cam.fov=fov;cam.near=nr;cam.updateProjectionMatrix()}
   // world followers
-  sky.position.copy(cam.position);if(RAIN){const T=performance.now()/1000,U=RAIN.m.uniforms,dt2=Math.min(.1,Math.max(1e-3,T-(RAIN.t||T-.016)));RAIN.t=T;skyMat.uniforms.tm.value=T;U.tm.value=T%1000;
+  sky.position.copy(cam.position);if(RAIN){const T=performance.now()/1000,U=RAIN.m.uniforms,dt2=Math.min(.1,Math.max(1e-3,T-(RAIN.t||T-.016)));RAIN.t=T;skyMat.uniforms.tm.value=T;U.tm.value=T%1000;PTM.value=T%1000;
     // the car's velocity (from the camera's motion), the wind blowing from ahead towards the car, the drops' fall
     const pv=RAIN.pv||(RAIN.pv=cam.position.clone()),cv=RAIN.cv||(RAIN.cv=new THREE.Vector3()),f=RAIN.f||(RAIN.f=new THREE.Vector3());
     cv.lerp(f.copy(cam.position).sub(pv).divideScalar(dt2),.15);pv.copy(cam.position);
