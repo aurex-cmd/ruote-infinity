@@ -104,6 +104,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     <div id="pick">
       <label class="dd"><span>Paesaggio</span><select id="scnSel"><option value="deserto">Deserto</option><option value="isola">Isola</option><option value="neve">Neve</option><option value="citta">Città</option></select></label>
       <label class="dd"><span>Auto</span><select id="carSel"><option value="corvette">Corvette</option><option value="jeep">Jeep</option><option value="stelvio">Stelvio</option><option value="giulia">Giulia</option><option value="kart">Mario Kart</option><option value="lee">General Lee</option><option value="f500">Fiat 500</option><option value="f10">Ferrari F10</option><option value="t1">Volkswagen T1</option><option value="lambo">Lambo nera</option><option value="lambog">Lambo gialla</option><option value="panda">Panda</option><option value="delorean">DeLorean</option><option value="tank">Carro armato</option><option value="camel">Biplano</option><option value="baron">Barone Rosso</option><option value="santa">Slitta di Babbo Natale</option><option value="police">Polizia '80</option><option value="tumbler">Batmobile Tumbler</option><option value="gmc">Camper GMC</option></select></label>
+      <label class="dd" id="dmcMode" style="display:none"><span>Musica</span><select id="dmcSel"><option value="mia">DeLorean</option><option value="pae">Del paesaggio</option></select></label>
       <div class="dd" id="dmcBox" style="display:none"><span>Musica DeLorean</span><label class="dmcb" id="dmcBtn"><span id="dmcTxt">Scegli brano…</span><input type="file" id="dmcFile" style="position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;overflow:hidden"></label></div>
     </div>
     <button id="go">Parti</button>
@@ -140,7 +141,9 @@ const MyTune={keep(){try{if(navigator.storage&&navigator.storage.persist)navigat
   db(){return new Promise((res,rej)=>{const r=indexedDB.open('route-infinita',1);r.onupgradeneeded=()=>r.result.createObjectStore('mus');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})},
   async get(){try{const d=await this.db();return await new Promise(res=>{const q=d.transaction('mus').objectStore('mus').get('delorean');q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)})}catch(e){return null}},
   async put(f){const d=await this.db();const ab=await f.arrayBuffer();return new Promise((res,rej)=>{const t=d.transaction('mus','readwrite');t.objectStore('mus').put({name:f.name,ab},'delorean');t.oncomplete=()=>{this.keep();res()};t.onerror=()=>rej(t.error)})}};
-if(CAR==='delorean'){$('dmcBox').style.display='';MyTune.get().then(m=>{if(m)MyTune.keep();if(m)$('dmcTxt').textContent='🎵 '+m.name.replace(/\.[^.]+$/,'')});
+const DMCK='route-infinita-dmc',dmcOn=()=>{try{return localStorage.getItem(DMCK)!=='pae'}catch(_){return true}};
+if(CAR==='delorean'){$('dmcMode').style.display='';$('dmcSel').value=dmcOn()?'mia':'pae';$('dmcBox').style.display=dmcOn()?'':'none';
+  $('dmcSel').addEventListener('change',e=>{try{localStorage.setItem(DMCK,e.target.value)}catch(_){}$('dmcBox').style.display=e.target.value==='mia'?'':'none';Radio.reload()});MyTune.get().then(m=>{if(m)MyTune.keep();if(m)$('dmcTxt').textContent='🎵 '+m.name.replace(/\.[^.]+$/,'')});
   $('dmcFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;$('dmcTxt').textContent='…';
     try{await MyTune.put(f);$('dmcTxt').textContent='🎵 '+f.name.replace(/\.[^.]+$/,'');Radio.reload()}catch(_){$('dmcTxt').textContent='Errore, riprova'}})}
 if(ISL)$('sub').innerHTML='Una strada senza fine lungo il mare, al tramonto.<br>Guida quanto vuoi.';
@@ -2245,7 +2248,7 @@ const Radio=(()=>{
   function card(){const c=$('song');if(!c)return;c.textContent=myName?'📻 '+myName:CITY?'📻 Lucid Dreaming · FSM Team x escp':NEVE?'📻 Valhalla · Alexander Nakarada':ISL?'📻 Transition · Alex-Productions':'📻 Banjo Fever · Alexander Nakarada';c.style.opacity=1;clearTimeout(cardT);cardT=setTimeout(()=>c.style.opacity=0,4500)}
   let myName=null;
   async function load(){
-    try{let ab=null;if(CAR==='delorean'){const m=await MyTune.get();if(m){ab=m.ab;myName=m.name.replace(/\.[^.]+$/,'')}}
+    try{let ab=null;myName=null;if(CAR==='delorean'&&dmcOn()){const m=await MyTune.get();if(m){ab=m.ab;myName=m.name.replace(/\.[^.]+$/,'')}}
       if(!ab)ab=await (await fetch(CITY?'music/lucid-dreaming.mp3':NEVE?'music/valhalla.mp3':ISL?'music/transition.mp3':'music/banjo-fever.mp3')).arrayBuffer();
       // decoded once by the game's own audio context: no second context, no resampling while playing
       const buf=await new Promise((res,rej)=>ctx.decodeAudioData(ab,res,rej));
