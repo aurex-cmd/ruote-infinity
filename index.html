@@ -108,7 +108,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     </div>
     <button id="go">Parti</button>
     <p class="keys" id="keysHint">← → sterza · ↓ frena · freno + sterzo: derapata · Q: menu</p>
-    <p class="keys" style="opacity:.5;font-size:8.5px;line-height:1.35;max-width:none">Musica: "Bama Country", "Island Meet and Greet" e "Neon Laser Horizon", Kevin MacLeod (incompetech.com) · "Valhalla", Alexander Nakarada (CreatorChords), CC BY 4.0 · Auto: "Chevrolet Corvette Stingray", JUST GAME (Sketchfab), CC BY 4.0 · "2015 Jeep Renegade", ActsOfDoge (Sketchfab), Sketchfab Standard · "2017 Alfa Romeo Stelvio Quadrifoglio", tonielpro520 e "Lamborghini Aventador", Arion Digital (Sketchfab), CC BY 4.0 · "FIAT Panda 4x4", Duhyeen (Sketchfab), Sketchfab Standard · "1985 DeLorean DMC-12 Time Machine BTTF", Ddiaz Design (Sketchfab), CC BY-NC-SA 4.0 · "Abrams M1A1 [Free]", DerpDude (Sketchfab), CC BY 4.0 · "Sopwith Camel", bradacvojtech e "The Red Baron", DFS studio (Sketchfab), CC BY 4.0 · "Santa Claus", MATB e "Santa Reindeer", Brian Trepanier (Sketchfab), CC BY 4.0 · "Fairheaven LT80 Cop cruiser" (Sketchfab) · "The Batman Begin Tumbler", XGLOL235 (Sketchfab), CC BY 4.0 · "Saloon" e "Wild West Bank", dddzzz (Sketchfab) · "Cactus | Pack", Erroratten (Sketchfab), CC BY 4.0 · "Forest cabin low poly", Digital screen official (Sketchfab), CC BY 4.0 · "Red Cabin", Jom (Sketchfab), CC BY 4.0 · "Free GMC Motorhome Reimagined Low Poly", Lionsharp Studios (Sketchfab) · "Mountain low poly for distant mountains" (Sketchfab) · "Volcano 2" (Sketchfab) · "Low poly coconut palm tree", "Sago palm", "Hill" (Sketchfab) · "Low Poly Night City Building Skyline", "Asian Themed Low Poly Night City Buildings", 99.Miles (Sketchfab)</p>
+    <p class="keys" style="opacity:.5;font-size:8.5px;line-height:1.35;max-width:none">Musica: "Bama Country", "Island Meet and Greet" e "Neon Laser Horizon", Kevin MacLeod (incompetech.com) · "Valhalla", Alexander Nakarada (CreatorChords), CC BY 4.0 · Auto: "Chevrolet Corvette Stingray", JUST GAME (Sketchfab), CC BY 4.0 · "2015 Jeep Renegade", ActsOfDoge (Sketchfab), Sketchfab Standard · "2017 Alfa Romeo Stelvio Quadrifoglio", tonielpro520 e "Lamborghini Aventador", Arion Digital (Sketchfab), CC BY 4.0 · "FIAT Panda 4x4", Duhyeen (Sketchfab), Sketchfab Standard · "1985 DeLorean DMC-12 Time Machine BTTF", Ddiaz Design (Sketchfab), CC BY-NC-SA 4.0 · "Abrams M1A1 [Free]", DerpDude (Sketchfab), CC BY 4.0 · "2017 Alfa Romeo Giulia Quadrifoglio", adrianaflak09 · "2010 Ferrari F10", Dave Love · "Fiat Nuova 500F", freeReef · "VW T1 style Bus Free", Libau Media · "Mario Kart", TheShibeLord · "Dodge Charger Dukes Of Hazzard General Lee", zairiq-zairiq-123-pixar-cars-bfdi (Sketchfab), CC BY 4.0 · "Sopwith Camel", bradacvojtech e "The Red Baron", DFS studio (Sketchfab), CC BY 4.0 · "Santa Claus", MATB e "Santa Reindeer", Brian Trepanier (Sketchfab), CC BY 4.0 · "Fairheaven LT '80 Cop Cruiser", Daniel Zhabotinsky (Sketchfab), CC BY 4.0 · "The Batman Begin Tumbler", XGLOL235 (Sketchfab), CC BY 4.0 · "Saloon" e "Wild West Bank", dddzzz (Sketchfab) · "Cactus | Pack", Erroratten (Sketchfab), CC BY 4.0 · "Forest cabin low poly", Digital screen official (Sketchfab), CC BY 4.0 · "Red Cabin", Jom (Sketchfab), CC BY 4.0 · "Free GMC Motorhome Reimagined Low Poly", Lionsharp Studios (Sketchfab) · "Mountain low poly for distant mountains", adventurer · "Volcano", santhu · "Sago Palm", Valykor · "Hill", nachoboi1334 (Sketchfab), CC BY 4.0 · "Low poly coconut palm tree" (Sketchfab) · "Low Poly Night City Building Skyline", "Asian Themed Low Poly Night City Buildings", 99.Miles (Sketchfab)</p>
   </div>
 </div>
 
@@ -1464,8 +1464,8 @@ function cabins(tx,tz,grp){const x0=tx*TS,z0=tz*TS,seed=tx*3571+tz*8191+17;if(ha
 function village(tx,tz,grp){const x0=tx*TS,z0=tz*TS,seed=tx*3571+tz*8191+17,cx=x0+TS/2,cz=z0+TS/2;
   if(zoneW(cx,cz)[3]<.5||hash(seed)>.7)return [];
   if(!HM.w){HM.w=new THREE.MeshStandardMaterial({color:'#eee8dc',roughness:.9});HM.y=new THREE.MeshStandardMaterial({color:'#dfbd86',roughness:.9});HM.r=new THREE.MeshStandardMaterial({color:'#b15e38',roughness:.8,flatShading:true});
-    HM.d=new THREE.MeshStandardMaterial({color:'#2a292e',roughness:.6});HM.b=new THREE.MeshStandardMaterial({color:'#6a4428',roughness:.8});HM.g=new THREE.MeshStandardMaterial({color:'#3d6648',roughness:.8});for(const k in HM)linMat(HM[k])}
-  const L={w:[],y:[],r:[],d:[],b:[],g:[]},out=[],B=new THREE.BoxGeometry(1,1,1),HIP=ni(new THREE.ConeGeometry(.7072,1,4,1).rotateY(Math.PI/4)),box=ni(B);
+    HM.d=new THREE.MeshStandardMaterial({color:'#2a292e',roughness:.6});HM.b=new THREE.MeshStandardMaterial({color:'#6a4428',roughness:.8});HM.g=new THREE.MeshStandardMaterial({color:'#3d6648',roughness:.8});HM.u=new THREE.MeshStandardMaterial({color:'#2f5f86',roughness:.75});HM.s=new THREE.MeshStandardMaterial({color:'#8a8278',roughness:.95});HM.p=new THREE.MeshStandardMaterial({color:'#c2307a',roughness:.95,flatShading:true});for(const k of ['w','y','r','d','b','g','u','s','p'])linMat(HM[k]);HM.bl=ni(new THREE.IcosahedronGeometry(.6,0))}
+  const L={w:[],y:[],r:[],d:[],b:[],g:[],u:[],s:[],p:[]},out=[],B=new THREE.BoxGeometry(1,1,1),HIP=ni(new THREE.ConeGeometry(.7072,1,4,1).rotateY(Math.PI/4)),box=ni(B);
   let vx=0,vz=0,rd=0;for(let t=0;t<6;t++){vx=x0+(.15+.7*hash(seed+1+t*13))*TS;vz=z0+(.15+.7*hash(seed+2+t*13))*TS;rd=roadDist(vx,vz);if(rd>=24&&rd<=110)break}if(rd<24||rd>110)return [];
   const base=RT[RDJ]||0,n=7+(hash(seed+3)*9|0);
   for(let k=0;k<n*3&&out.length<n;k++){const a=hash(seed+k*1.7)*6.3,r=Math.sqrt(hash(seed+k*2.3))*48,x=vx+Math.cos(a)*r,z=vz+Math.sin(a)*r;
@@ -1473,14 +1473,31 @@ function village(tx,tz,grp){const x0=tx*TS,z0=tz*TS,seed=tx*3571+tz*8191+17,cx=x
     if(roadDist(x,z)<14+Math.max(w,d)||out.some(o=>Math.hypot(o[0]-x,o[1]-z)<Math.max(w,d)+Math.max(o[2],o[3])+3))continue;
     const c=Math.cos(rot),sn=Math.sin(rot),cy=[[1,1],[1,-1],[-1,1],[-1,-1]].map(([i,j])=>gy(x+(i*w*c+j*d*sn),z+(-i*w*sn+j*d*c)));const y=Math.min(...cy);if(y<SEA_Y+2||Math.max(...cy)-y>4)continue;
     const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,rot,0)),M4=(lx,ly,lz,sx,sy,sz)=>new THREE.Matrix4().compose(new THREE.Vector3(x+lx*c+lz*sn,y+ly,z-lx*sn+lz*c),q,new THREE.Vector3(sx,sy,sz));
-    const wall=hash(seed+k*8.3)<.22?L.y:L.w;wall.push([box,M4(0,(h-2)/2,0,w*2,h+2,d*2)]);
-    if(hash(seed+k*9.1)<.45){L.r.push([HIP,M4(0,h+.75,0,w*2.25,1.5,d*2.25)])}else{wall.push([box,M4(0,h+.25,0,w*2+.1,.5,d*2+.1)]);}
-    const fl=two?[1.5,4.4]:[1.5];
+    const wall=hash(seed+k*8.3)<.22?L.y:L.w,hk=hash(seed+k*12.7),sh=hk<.4?L.g:hk<.7?L.u:L.b,shut=hash(seed+k*13.9)<.6,P=(lx,ly,lz,sx,sy,sz,A=wall,G=box)=>A.push([G,M4(lx,ly,lz,sx,sy,sz)]);
+    P(0,(h-2)/2,0,w*2,h+2,d*2);
+    // stone plinth (zocalo) along the foot of the walls
+    if(hash(seed+k*14.3)<.55)P(0,-.7,0,w*2+.14,2.6,d*2+.14,L.s);
+    if(hash(seed+k*9.1)<.45){P(0,h+.75,0,w*2.25,1.5,d*2.25,L.r)}else{
+      // flat roof: cornice, parapet with a little stepped corner, water tank and sometimes a chimney
+      P(0,h+.06,0,w*2+.22,.14,d*2+.22);for(const sd of [-1,1]){P(0,h+.3,(d-.1)*sd,w*2,.5,.2);P((w-.1)*sd,h+.3,0,.2,.5,d*2)}
+      P(w-.3,h+.65,d-.3,.6,.25,.6);
+      if(hash(seed+k*15.1)<.7)P(-w*.45,h+.45,-d*.4,.9,.9,.9,L.w);
+      if(hash(seed+k*16.7)<.4){P(w*.5,h+.8,-d+.45,.5,1.6,.5);P(w*.5,h+1.65,-d+.45,.7,.12,.7)}}
+    const fl=two?[1.5,4.4]:[1.5],win=(lx,fy,sd,ax)=>{
+      const S=ax?(o,y,sx,sy,sz,A)=>P(d*0+w*sd,y,lx+o,sz,sy,sx,A):(o,y,sx,sy,sz,A)=>P(lx+o,y,d*sd,sx,sy,sz,A);
+      S(0,fy+.35,.85,1.05,.12,L.d);S(0,fy-.22,1.1,.1,.3);S(0,fy+.93,1.05,.12,.24);
+      if(shut){S(-.64,fy+.35,.38,1.05,.18,sh);S(.64,fy+.35,.38,1.05,.18,sh)}};
     for(const side of [-1,1]){const nw=Math.max(1,Math.floor(w*2/3.2));for(let i=0;i<nw;i++){const lx=(i+.5)/nw*w*2-w;for(const fy of fl){
-      if(side>0&&i===((nw/2)|0)&&fy<2){(hash(seed+k*11)<.5?L.b:L.g).push([box,M4(lx,1.05,d*side,1.05,2.1,.14)]);continue}
-      L.d.push([box,M4(lx,fy+.35,d*side,.85,1.05,.12)])}}}
-    for(const fy of fl)if(w>2.6)L.d.push([box,M4(w,fy+.35,0,.12,1.05,.85)]);
-    out.push([x,z,w,d,rot])}
+      if(side>0&&i===((nw/2)|0)&&fy<2){P(lx,1.05,d,1.05,2.1,.14,sh);P(lx,2.2,d,1.35,.16,.24);P(lx,.06,d+.35,1.5,.12,.7,L.s);continue}
+      if(side>0&&fy>4&&hash(seed+k*17+i)<.5){P(lx,1.15+2.65,d+.45,1.7,.14,.9);P(lx,4.3,d+.86,1.7,.8,.08);P(lx+.81,4.3,d+.45,.08,.8,.9);P(lx-.81,4.3,d+.45,.08,.8,.9);P(lx,4.55,d,.95,1.9,.12,sh);continue}
+      win(lx,fy,side,0)}}}
+    for(const fy of fl)if(w>2.6&&d>2.2)win(0,fy,1,1);
+    // bougainvillea spilling over a corner of some houses
+    if(hash(seed+k*18.3)<.3){const sx=hash(seed+k*19)<.5?-1:1;P(sx*(w-.2),h*.55,d+.25,1.3,h*.7,.6,L.p,HM.bl);P(sx*(w-.7),h*.85,d+.3,1,.9,.5,L.p,HM.bl)}
+    // low whitewashed yard wall in front, with a gap for the gate
+    let cz=0,hd=d;if(hash(seed+k*20.1)<.35&&!two){const yd=2.6,gw=.8;P(-w+.1,.05,d+yd/2,.2,2.1,yd);P(w-.1,.05,d+yd/2,.2,2.1,yd);const dl=-w,dr=w,gx=((Math.max(1,Math.floor(w*2/3.2))/2|0)+.5)/Math.max(1,Math.floor(w*2/3.2))*w*2-w;
+      P((dl+gx-gw)/2,.05,d+yd,gx-gw-dl,2.1,.2);P((gx+gw+dr)/2,.05,d+yd,dr-gx-gw,2.1,.2);cz=yd/2;hd=d+yd/2}
+    out.push([x+cz*sn,z+cz*c,w,hd,rot])}
   for(const k in L)if(L[k].length){const m=new THREE.Mesh(merge(L[k]),HM[k]);m.castShadow=m.receiveShadow=true;grp.add(m)}
   return out}
 let BUT=null;
