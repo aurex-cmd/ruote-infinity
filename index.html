@@ -165,11 +165,17 @@ const VOFF=CAR==='tumbler'?76:CAR==='lambo'||CAR==='lambog'?53.6:35.8; // off th
 // the city's motorway is wider: 6 lanes, 3 each way
 const STEP=4,CHUNK=50,CLEN=STEP*CHUNK,HALF=CITY?11.2:7.6,LANE=1.8;
 const SITE0=5000,SITESP=10000,SITE_R=200,SITE_L=SITE_R*Math.PI/2,SIDES=[];
+// desert: the road goes round the canyon and comes back onto its axis on the far side, SITE_X metres past the first bend, so that
+// whoever drives through the canyon finds the road again straight ahead. Lengths are whole steps, so the bends are exact
+const DB=316,DR=DB/(Math.PI/2),DA=340,DM=1600,SITE_X=4*DR+DM,DEND=4*DB+2*DA+DM;
 // the bend into each canyon turns back toward the road's overall direction, so the road never curls round onto itself
 function siteSide(k){if(SIDES[k]===undefined)ensure(Math.ceil((SITE0+k*SITESP)/STEP)+2);return SIDES[k]}
 // curvature at distance s with heading h: random bends, plus a gentle pull back toward the overall direction (heading 0)
 function curv(s,h){if(s<300)return 0;
-  {const k=Math.round((s-SITE0)/SITESP),l=s-(SITE0+k*SITESP);if(k>=0){if(l>-800&&l<0)return 0;
+  if(!ISL){const k=Math.floor((s+800-SITE0)/SITESP),l=s-(SITE0+k*SITESP);if(k>=0&&l<DEND+300){if(l<0)return 0;
+    if(SIDES[k]===undefined)SIDES[k]=h>.15?1:h<-.15?-1:(hash(k*13.7+5)<.5?1:-1);const c=SIDES[k]/DR;
+    let q=l;if(q<DB)return -c;q-=DB+DA;if(q<0)return 0;if(q<DB)return c;q-=DB+DM;if(q<0)return 0;if(q<DB)return c;q-=DB+DA;if(q<0)return 0;return q<DB?-c:0}}
+  else{const k=Math.round((s-SITE0)/SITESP),l=s-(SITE0+k*SITESP);if(k>=0){if(l>-800&&l<0)return 0;
     if(l>=0&&l<SITE_L){if(SIDES[k]===undefined)SIDES[k]=h>.15?1:h<-.15?-1:(hash(k*13.7+5)<.5?1:-1);return -SIDES[k]/SITE_R}
     if(l>=SITE_L&&l<SITE_L+1600)return 0}}
   let c=(noise(s/380)-.5)*2.4;const a=Math.abs(c);c=a<.35?0:Math.sign(c)*(a-.35);const r=Math.min(1,(s-300)/200);return (c*.0072-.0025*h)*r}
@@ -217,7 +223,7 @@ const SKC=CITY?{H0:V3(1,.56,.36),H1:V3(.5,.2,.34),M0:V3(.72,.42,.6),M1:V3(.13,.0
 const FOGC=CITY?new THREE.Color(.82,.6,.62):NEVE?new THREE.Color(.84,.75,.86):ISL?new THREE.Color(.69,.75,.81):new THREE.Color(1,.56,.3);
 scene.background=FOGC;scene.fog=new THREE.FogExp2(FOGC,.0022);
 const SUNDIR=new THREE.Vector3(-.2,WET?.34:.1,-1).normalize();
-const cam=new THREE.PerspectiveCamera(60,1,1,NEVE?5200:WET?9000:4000);
+const cam=new THREE.PerspectiveCamera(60,1,1,NEVE?5200:WET?9000:ISL?4000:9000);
 let baseFov=60;
 function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;baseFov=w<h?74:60;cam.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
@@ -306,7 +312,7 @@ function mesa(seed,type,hz=1){
   const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true,fog:false,side:THREE.DoubleSide}));
   m.position.y=-25;return m;
 }
-const mts=new THREE.Group();
+const BGK=ISL?1:3,mts=new THREE.Group();
 // smooth old volcanoes for the island horizon: concave flanks, a blunt top, warm haze at the base
 function isle(seed){
   const R0=NEVE?520+hash(seed+1)*520:380+hash(seed+1)*520,h=NEVE?260+hash(seed)*360:110+hash(seed)*240,nA=72,nT=22,ex=.7+hash(seed+5)*.7,rot=hash(seed+6)*6.28,pos=[],col=[],idx=[];
@@ -385,7 +391,7 @@ else if(CITY){}else if(WET){
 else if(ISL)for(let k=0;k<13;k++){const m=isle(k*4.3+2),a=k/13*Math.PI*2+hash(k+3)*.35,dist=1700+hash(k+40)*900;m.position.x=Math.cos(a)*dist;m.position.z=Math.sin(a)*dist;mts.add(m)}
 else for(let k=0;k<16;k++){const ty=hash(k+70)<.45?0:1,m=mesa(k*3.7+1,ty),a=k/16*Math.PI*2+hash(k)*.3,dist=1500+hash(k+40)*800;m.position.x=Math.cos(a)*dist;m.position.z=Math.sin(a)*dist;mts.add(m);
   if(hash(k+90)<.5){const sp=mesa(k*5.1+2,2),o=a+(hash(k+91)-.5)*.14,dd=dist+(hash(k+92)-.5)*300;sp.position.set(Math.cos(o)*dd,-25,Math.sin(o)*dd);mts.add(sp)}}
-scene.add(mts);
+mts.scale.setScalar(BGK);scene.add(mts);
 // the island's volcano, far off ahead and to the right of the road: a dark cone with a glowing crater,
 // lava streams down its flanks, a lava fountain and a drifting plume of ash
 let VOL=null,PTM={value:0},NGLU={value:1};const VOLK={value:.4}; // the lift of the volcano's side in shade; it fades away at night
@@ -603,8 +609,8 @@ if(ISL)sandMat.onBeforeCompile=sh=>{
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.59,.11)))*vec3(.8,.92,1.2),bk);
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.94,.95),clamp(fo,0.,1.)*.85);`).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n    totalEmissiveRadiance*=min(vColor.rgb*1.8,vec3(1.));');
   if(WET)sh.fragmentShader=sh.fragmentShader.replace('bk*.75);','bk*.75*(1.-LGv));').replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n reflectedLight.directSpecular*=1.-vLv;reflectedLight.indirectSpecular*=1.-vLv;')};
-const gMap=SAND.clone();gMap.needsUpdate=true;gMap.repeat.set(800,800);const gN=SANDN.clone();gN.needsUpdate=true;gN.repeat.set(800,800);
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(4000,4000).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({map:gMap,normalMap:gN,normalScale:new THREE.Vector2(.55,.55),roughness:1,emissive:'#5e2416',emissiveIntensity:.55}));
+const gMap=SAND.clone();gMap.needsUpdate=true;gMap.repeat.set(ISL?800:2400,ISL?800:2400);const gN=SANDN.clone();gN.needsUpdate=true;gN.repeat.set(ISL?800:2400,ISL?800:2400);
+const GRW=ISL?4000:12000,ground=new THREE.Mesh(new THREE.PlaneGeometry(GRW,GRW).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({map:gMap,normalMap:gN,normalScale:new THREE.Vector2(.55,.55),roughness:1,emissive:'#5e2416',emissiveIntensity:.55}));
 ground.position.y=ISL?SEA_Y-8:-.6;ground.receiveShadow=true;scene.add(ground);
 const rTex=asphaltTex();
 // the frozen lake (snow): two scrolling normal maps, sky reflection with Fresnel, a glitter path under the sun.
@@ -1187,7 +1193,7 @@ function buildChunk(c){
         wl.push([PEBS[(i+k)%4],new THREE.Matrix4().compose(new THREE.Vector3(tmp.x+fx*u,top?.78:.3,tmp.z+fz*u),new THREE.Quaternion().setFromEuler(new THREE.Euler((h-.5)*.2,tmp.t+Math.PI/2+(h-.5)*.25,0)),new THREE.Vector3(1.25+h*.3,top?.34:.42,.42))])}}
     if(wl.length)add(merge(wl),M.wall,true)}
   else for(let i=Math.ceil(i0/10)*10;i<i1;i+=10){
-    const s=i*STEP;place(s,11.5,tmp);poles.push([POLE,mat4(tmp.x,0,tmp.z,tmp.t)]);obs.push({s,d:11.5,r:.5,pole:1});
+    const s=i*STEP;place(s,11.5,tmp);if(!ISL&&onTrack(tmp.x,tmp.z,7))continue;poles.push([POLE,mat4(tmp.x,0,tmp.z,tmp.t)]);obs.push({s,d:11.5,r:.5,pole:1});
     place(s+40,11.5,tmp2);
     for(const off of [-1,1]){
       const ax=tmp.x+Math.cos(tmp.t)*off,az=tmp.z-Math.sin(tmp.t)*off,bx=tmp2.x+Math.cos(tmp2.t)*off,bz=tmp2.z-Math.sin(tmp2.t)*off;
@@ -1274,17 +1280,20 @@ function siteFlat(x,z){
   // 1 on the hard flat floor of a canyon site, 0 in the open dunes
   let m=0;
   for(let i=0;i<SITES.length;i++){const st=SITES[i];if(!st.ok)continue;const dx=x-st.cx,dz=z-st.cz;if(dx*dx+dz*dz>st.r2)continue;
-    const [u,v]=siteLocal(st,x,z);const q=Math.min(u-120,CEND+430-u,540-Math.abs(v))/70;if(q>m)m=q}
+    const [u,v]=siteLocal(st,x,z);const q=Math.min(u-120,SITE_X+60-u,540-Math.abs(v))/70;if(q>m)m=q}
   return Math.max(0,Math.min(1,m));
 }
 const CE=340,CEND=1440;
 const cvc=u=>u<CE?0:-24*Math.sin((u-CE)/105)*ss((u-CE-120)/220);
 const cw=u=>230+(24-230)*ss((u-CE)/320)+(120-24)*ss((u-(CEND-220))/220)+3*Math.sin(u/23);
-const trailV=u=>cvc(u);
+// the track: along the canyon's axis, then between the two buttes of the basin and on to the road
+const trailV=u=>{const a=cvc(Math.min(u,CEND));return u<=CEND?a:(a+(-58-a)*ss((u-CEND)/130))*(1-ss((u-CEND-320)/420))};
+// true on the dirt track of a canyon (either end), where nothing may grow or stand
+function onTrack(x,z,w){for(const st of SITES){const [u,v]=siteLocal(st,x,z);if(u>0&&u<SITE_X&&(u<CE+60||u>CEND-120)&&Math.abs(v-trailV(u))<w)return true}return false}
 function makeSite(k){
   // the road runs straight at the canyon mouth, then bends away 90 degrees: go straight in, or follow the road
   const sk=SITE0+k*SITESP,side=siteSide(k);
-  ensure(Math.floor((sk+3500)/STEP));
+  ensure(Math.floor((sk+DEND+300)/STEP));
   const o=road(sk,{x:0,z:0,t:0});
   const st={k,sk,side,ox:o.x,oz:o.z,sx:Math.cos(o.t),sz:-Math.sin(o.t),fx:-Math.sin(o.t),fz:-Math.cos(o.t),rocks:[],ok:true,grp:null,job:null,told:false};
   const W=(u,v)=>siteWorld(st,u,v),sd=k*31+7,nz=(a,o)=>noise(a+o+sd);
@@ -1302,7 +1311,7 @@ function makeSite(k){
   // the road must stay well clear of the rocks
   for(const r of st.rocks)for(const p of r.poly)if(roadDist(p[0],p[1])<60){st.ok=false;break}
   for(const r of st.rocks){let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const p of r.poly){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);z0=Math.min(z0,p[1]);z1=Math.max(z1,p[1])}r.bb=[x0-15,x1+15,z0-15,z1+15]}
-  const c=W((CE+CEND)/2+120,0);st.cx=c[0];st.cz=c[1];st.r2=Math.pow((CEND-CE)/2+650,2);
+  const c=W(SITE_X/2+90,0);st.cx=c[0];st.cz=c[1];st.r2=Math.pow(SITE_X/2+230,2);
   return st;
 }
 function rockBody(r){
@@ -1350,12 +1359,13 @@ function rockBody(r){
   try{for(const f of THREE.ShapeUtils.triangulateShape(ring,[]))idx.push(top+f[0],top+f[2],top+f[1])}catch(e){}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setAttribute('glow',new THREE.Float32BufferAttribute(glw,1));g.setIndex(idx);g.computeVertexNormals();
   r.coll=coll;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const p of coll){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);z0=Math.min(z0,p[1]);z1=Math.max(z1,p[1])}r.bb=[x0,x1,z0,z1];
-  const m=new THREE.Mesh(g,rockMat);m.castShadow=true;m.receiveShadow=true;return m;
+  const m=new THREE.Mesh(g,rockMat);m.castShadow=true;m.receiveShadow=true;m.renderOrder=.2;const pr=new THREE.Mesh(g,rockPre);pr.renderOrder=.1;m.add(pr);return m;
 }
 const rockMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true,side:THREE.DoubleSide});
-const glowU={value:.5};
+// while a canyon fades in, its shape is first laid down in the depth buffer only, so that its walls never show through one another
+const glowU={value:.5},rockPre=new THREE.MeshBasicMaterial({colorWrite:false,transparent:true,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
 rockMat.onBeforeCompile=sh=>{sh.uniforms.glowK=glowU;
-  sh.fragmentShader=sh.fragmentShader.replace('#include <fog_fragment>','#ifdef USE_FOG\n float fogFactor=1.0-exp(-fogDensity*fogDensity*0.12*fogDepth*fogDepth);\n gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,fogFactor);\n#endif');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <fog_fragment>','#ifdef USE_FOG\n float fogFactor=1.0-exp(-fogDensity*fogDensity*0.02*fogDepth*fogDepth);\n gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,fogFactor);\n#endif');
   sh.vertexShader='attribute float glow;\nvarying float vGlow;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvGlow=glow;');
   sh.fragmentShader='varying float vGlow;\nuniform float glowK;\n'+sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vColor*vGlow*glowK;')};
 // shafts of light falling into the slot, and glowing dust floating in them
@@ -1383,19 +1393,25 @@ const trailTex=(()=>{
   x.putImageData(img,0,0);
   const t=new THREE.CanvasTexture(c);t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;t.anisotropy=R.capabilities.getMaxAnisotropy();return t})();
 const trailMat=new THREE.MeshStandardMaterial({map:trailTex,roughness:1,emissive:'#5a3020',emissiveIntensity:.5,transparent:true,depthWrite:false,side:THREE.DoubleSide});
-function signTex(right){const cv2=document.createElement('canvas');cv2.width=256;cv2.height=96;const x=cv2.getContext('2d');x.fillStyle='#6b4a32';x.fillRect(0,0,256,96);x.strokeStyle='#e9d9bf';x.lineWidth=5;x.strokeRect(6,6,244,84);x.fillStyle='#f1e3c8';x.font='bold 40px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('CANYON  ⬆',128,50);const t=new THREE.CanvasTexture(cv2);t.encoding=THREE.sRGBEncoding;return t}
+function signTex(){const c=document.createElement('canvas');c.width=256;c.height=96;const x=c.getContext('2d');x.fillStyle='#6b4a32';x.fillRect(0,0,256,96);x.strokeStyle='#e9d9bf';x.lineWidth=5;x.strokeRect(6,6,244,84);x.fillStyle='#f1e3c8';x.font='bold 38px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('STRADA',104,50);x.beginPath();x.moveTo(212,20);x.lineTo(234,48);x.lineTo(219,48);x.lineTo(219,76);x.lineTo(205,76);x.lineTo(205,48);x.lineTo(190,48);x.fill();const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t}
 function* siteJob(st){
   const grp=new THREE.Group();
   for(const r of st.rocks){grp.add(rockBody(r));yield}
   // dirt track from the road into the canyon and out into the basin
-  const pos=[],idx=[],tuv=[];let n=0;const UE=CE+60;
-  for(let u=12;u<=UE;u+=3){const v=trailV(u),v2=trailV(u+1);let tx=1,tv=v2-v;const l=Math.hypot(tx,tv);
-    // packed-sand track, a little wider than a car, tapering away into the canyon mouth
-    const hw=4.6*(1-ss((u-(UE-70))/70));
+  const pos=[],idx=[],tuv=[];
+  for(const [U0,UE,out] of [[12,CE+60,0],[CEND-140,SITE_X-20,1]]){let n=0;const b0=pos.length/3;
+   for(let u=U0;u<=UE;u+=3){const v=trailV(u),v2=trailV(u+1);let tx=1,tv=v2-v;const l=Math.hypot(tx,tv);
+    // packed-sand track, a little wider than a car, tapering away into the canyon at either end
+    const hw=4.6*(out?ss((u-U0)/70):1-ss((u-(UE-70))/70));
     for(const s of [-hw,hw]){const [x,z]=siteWorld(st,u-tv/l*s,v+tx/l*s);pos.push(x,roadDist(x,z)<HALF+1.2?-.03:gy(x,z)+.035,z);tuv.push(s<0?0:1,u/18)}
-    if(n)idx.push((n-1)*2,(n-1)*2+1,n*2,(n-1)*2+1,n*2+1,n*2);n++}
+    if(n){const q=b0+n*2;idx.push(q-2,q-1,q,q-1,q+1,q)}n++}}
   const tg=new THREE.BufferGeometry();tg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));tg.setAttribute('uv',new THREE.Float32BufferAttribute(tuv,2));tg.setIndex(idx);{const nn=new Float32Array(pos.length);for(let i=1;i<nn.length;i+=3)nn[i]=1;tg.setAttribute('normal',new THREE.BufferAttribute(nn,3))}
   const tm=new THREE.Mesh(tg,trailMat);tm.receiveShadow=true;grp.add(tm);yield;
+  // a wooden sign at the way out: the road is straight ahead
+  {const u=CEND+70,v=trailV(u)+8,[x,z]=siteWorld(st,u,v),y=gy(x,z),sg=new THREE.Group(),wd=new THREE.MeshStandardMaterial({color:'#5a3d28',roughness:1});
+   for(const a of [-1.5,1.5]){const m=new THREE.Mesh(new THREE.BoxGeometry(.16,2.6,.16),wd);m.position.set(a,1.2,-.1);m.castShadow=true;sg.add(m)}
+   const m=new THREE.Mesh(new THREE.BoxGeometry(4,1.5,.08),[wd,wd,wd,wd,new THREE.MeshStandardMaterial({map:signTex(),roughness:.9}),wd]);m.position.y=2.1;m.castShadow=true;sg.add(m);
+   sg.position.set(x,y,z);sg.rotation.y=Math.atan2(-st.fx,-st.fz);grp.add(sg)}
   {const bg=new THREE.PlaneGeometry(1,1).translate(0,.5,0);
    for(let i=0;i<7;i++){const u=CE+420+i*((CEND-CE-650)/7)+hash(st.k*7+i)*25,[x,z]=siteWorld(st,u,cvc(u)+(hash(st.k*9+i)-.5)*6);const b=new THREE.Mesh(bg,beamMat);b.position.set(x,-2,z);b.scale.set(4+hash(i+st.k)*5,95,1);b.renderOrder=3;grp.add(b);BEAMS.push(b)}
    const mp=[];for(let i=0;i<500;i++){const u=CE+380+hash(i*1.7+st.k)*(CEND-CE-560),[x,z]=siteWorld(st,u,cvc(u)+(hash(i*2.3+st.k)-.5)*12);mp.push(x,1+hash(i*3.1)*28,z)}
@@ -1411,7 +1427,9 @@ function updSites(s,build){
   for(let i=SITES.length-1;i>=0;i--){const st=SITES[i];
     if(st.k<k0-1){if(st.grp){scene.remove(st.grp);for(let b=BEAMS.length-1;b>=0;b--)if(BEAMS[b].parent===st.grp)BEAMS.splice(b,1);st.grp.traverse(o=>{if(o.geometry)o.geometry.dispose()})}SITES.splice(i,1);if(siteBusy===st)siteBusy=null;continue}}
   if(!build)return;
-  if(!siteBusy){for(const st of SITES)if(st.ok&&!st.grp&&Math.abs(st.sk-s)<3000){siteBusy=st;st.job=siteJob(st);break}}
+  // the distance to the whole canyon decides, not that of each wall: far and near parts appear at the same time, little by little
+  {let m=1e9,n=null;for(const st of SITES)if(st.grp){const [u,v]=siteLocal(st,P.x,P.z),d=Math.hypot(Math.max(0,CE-u,u-CEND),v);st.grp.visible=d<2600;if(d<m)m=d}const o=1-ss((m-1800)/800);rockMat.opacity=o;rockMat.transparent=rockPre.visible=o<1}
+  if(!siteBusy){for(const st of SITES)if(st.ok&&!st.grp&&Math.abs(st.sk-s)<3600){siteBusy=st;st.job=siteJob(st);break}}
   if(siteBusy){const r=siteBusy.job.next();if(r.done){siteBusy.grp=r.value;scene.add(r.value);siteBusy.job=null;siteBusy=null}}
 }
 function rockHit(x,z,mg,any){
@@ -1516,7 +1534,7 @@ function* tileJob(tx,tz,seg){
   const HS=ISL?(CITY?cityBlocks(tx,tz,grp):NEVE?cabins(tx,tz,grp):village(tx,tz,grp)):[];grp.userData.houses=HS;
   if(seg>=25&&!CITY){
     const cs=[],sh=[],rk=[],seed=tx*7919+tz*104729;
-    const put=(list,tpl,k,sc,yo)=>{const x=x0+hash(seed+k*1.31)*TS,z=z0+hash(seed+k*2.77)*TS;if(!ISL&&(stopD(x,z)<70||DZ(x,z)[0]>.4))return null;if(santaD(x,z)<34||roadDist(x,z)<14||rockHit(x,z,16,1))return null;if(ISL&&(gy(x,z)<SEA_Y+1.2||IPD<12))return null;const m=mat4(x,gy(x,z)+yo*sc,z,hash(seed+k*3.9)*6.3,0,sc);list.push([tpl,m]);return m};
+    const put=(list,tpl,k,sc,yo)=>{const x=x0+hash(seed+k*1.31)*TS,z=z0+hash(seed+k*2.77)*TS;if(!ISL&&(stopD(x,z)<70||DZ(x,z)[0]>.4||onTrack(x,z,8)))return null;if(santaD(x,z)<34||roadDist(x,z)<14||rockHit(x,z,16,1))return null;if(ISL&&(gy(x,z)<SEA_Y+1.2||IPD<12))return null;const m=mat4(x,gy(x,z)+yo*sc,z,hash(seed+k*3.9)*6.3,0,sc);list.push([tpl,m]);return m};
     const Z=ISL?zoneW(x0+TS/2,z0+TS/2):[1,0,0,0],pp=[],pt=[],pf=[],lv=[],pb=[],tt=[],tp=[],tl=[],tb=[],ta=[],fn=[],fs=[],fl=[],sb=[];
     const DZt=ISL?[0,0,0]:DZ(x0+TS/2,z0+TS/2);
     if(!ISL)for(let k=0;k<14;k++)put(cs,CACTI[(hash(seed+k*5.3)*3)|0],k,.8+hash(seed+k*4.4)*.9,-.04);
@@ -1527,7 +1545,7 @@ function* tileJob(tx,tz,seg){
         m:new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true})};linMat(BUT.m);
         // light haze, as on the canyon walls, so they keep their red like the mesas on the horizon
         BUT.m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <fog_fragment>','#ifdef USE_FOG\n float fogFactor=1.0-exp(-fogDensity*fogDensity*0.12*fogDepth*fogDepth);\n gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,fogFactor);\n#endif')}}
-      for(let k=700;k<700+Math.round(3*DZt[2]);k++){const x=x0+hash(seed+k*1.31)*TS,z=z0+hash(seed+k*2.77)*TS,rr=roadDist(x,z);if(rr<90||rr>600||stopD(x,z)<200||DZ(x,z)[0]>.2)continue;
+      for(let k=700;k<700+Math.round(3*DZt[2]);k++){const x=x0+hash(seed+k*1.31)*TS,z=z0+hash(seed+k*2.77)*TS,rr=roadDist(x,z);if(rr<90||rr>600||stopD(x,z)<200||DZ(x,z)[0]>.2||siteFlat(x,z)>0)continue;
         const G=BUT.g[(hash(seed+k*5.1)*6)|0],b=new THREE.Mesh(G,BUT.m);let y=gy(x,z);for(let q=0;q<10;q++){const a=q/10*6.283,rq=G.userData.r*(q%2?.55:.8);y=Math.min(y,gy(x+Math.cos(a)*rq,z+Math.sin(a)*rq))}b.position.set(x,y-2,z);b.rotation.y=hash(seed+k*3.9)*6.3;b.castShadow=seg>=50;b.receiveShadow=true;grp.add(b)}}
     for(let k=20;k<(ISL?20+Math.round((NEVE?12:100)*(Z[0]+.25*Z[1])):80);k++)put(sh,SHRUB,k,.5+hash(seed+k*4.4)*.9,-.05);
     for(let k=90;k<(ISL?90+Math.round(9*Z[0]+2*Z[1]):95);k++)put(rk,ROCK,k,.4+hash(seed+k*4.4)*1.6,.1);
@@ -2365,7 +2383,7 @@ function bump(){shk=Math.max(shk,.5);if(!demo)boom()}
 function hit(){shk=1;if(!demo){boom();say('Ahi!',.8)}}
 function crash(){P.v*=.12;shk=1.2;flash=1;if(!demo){boom();say('Crash!',1)}}
 
-function project(){
+function project(again){
   // nearest point on the road centre line to the car's world position -> s (along) and d (sideways)
   const i0=Math.floor(P.s/STEP);ensure(i0+40);
   let best=1e18,bs=P.s,bd=P.d;
@@ -2375,6 +2393,9 @@ function project(){
     const px=ax+ex*u,pz=az+ez*u,dx=P.x-px,dz=P.z-pz,dd=dx*dx+dz*dz;
     if(dd<best){best=dd;bs=(j+u)*STEP;const t=RT[j]+(RT[j+1]-RT[j])*u;bd=dx*Math.cos(t)-dz*Math.sin(t)}
   }
+  // far from the road (through a canyon, or out in the dunes) the nearest stretch may be a quite different one: follow that,
+  // so the road ahead is really there when the car comes back to it
+  if(!ISL&&best>22500&&!again){const [q,,j]=roadNear(P.x,P.z);if(q*q<best*.8){P.s=j*STEP;project(true);return}}
   P.s=bs;P.d=bd;
 }
 const tmpF={x:0,z:0,t:0};
@@ -2598,10 +2619,10 @@ function draw(dt){
     const wv=f.clone().multiplyScalar(-5);wv.y=-23;U.off.value.addScaledVector(wv,dt2);U.off.value.x%=7000;U.off.value.y%=4000;U.off.value.z%=7000;
     // streak: the motion relative to the camera over a short exposure
     U.rv.value.copy(wv).sub(cv).multiplyScalar(.036);if(U.rv.value.length()>2)U.rv.value.setLength(2);U.cp.value.copy(cam.position)}mts.position.set(cam.position.x,0,cam.position.z);if(NEVE&&MTW>=0&&++MTW>4){MTW=-1;for(const m of mts.children)m.frustumCulled=true}if(VOL)VOL.update(dt,duskE,cam.position.x,cam.position.z,camT);if(NEVE)snowUpdate(dt,cam.position.x,cam.position.y,cam.position.z);
-  sunDisc.position.copy(cam.position).addScaledVector(SUNDIR,2300);sunDisc.lookAt(cam.position);
+  sunDisc.position.copy(cam.position).addScaledVector(SUNDIR,2300*BGK);sunDisc.lookAt(cam.position);
   if(DSTAR&&DSTAR.visible)DSTAR.position.copy(cam.position);if(!ISL)desertFx(dt);
-  if(MOON&&MOON.m.visible){MOON.m.position.copy(cam.position).addScaledVector(MOON.dir,2200);MOON.m.lookAt(cam.position);MOON.h.position.copy(MOON.m.position)}
-  sunGlow.position.copy(cam.position).addScaledVector(SUNDIR,2250);
+  if(MOON&&MOON.m.visible){MOON.m.position.copy(cam.position).addScaledVector(MOON.dir,2200*BGK);MOON.m.lookAt(cam.position);MOON.h.position.copy(MOON.m.position)}
+  sunGlow.position.copy(cam.position).addScaledVector(SUNDIR,2250*BGK);
   for(const b of BEAMS)b.rotation.y=Math.atan2(cam.position.x-b.position.x,cam.position.z-b.position.z);
   ground.position.x=Math.round(carX/40)*40;ground.position.z=Math.round(carZ/40)*40;
   if(sea){sea.position.x=Math.round(carX/50)*50;sea.position.z=Math.round(carZ/50)*50;if(!NEVE){waterT.value+=dt;seaDepthTick(carX,carZ)}seaMat.uniforms.t.value=waterT.value}
@@ -2797,10 +2818,11 @@ const MOON=CITY||DNT?(()=>{const c=document.createElement('canvas');c.width=c.he
   const h=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:'#8fa6ff',fog:false,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:.5}));h.scale.set(520,520,1);h.renderOrder=-2;scene.add(h);
   // hidden until the night brings it out (setDusk shows it; in the desert's menu it would otherwise hang in the daytime sky)
   m.visible=h.visible=false;m.material.opacity=h.material.opacity=0;
+  m.scale.multiplyScalar(BGK);h.scale.multiplyScalar(BGK);
   return {m,h,dir:new THREE.Vector3(.3,.21,-.93).normalize()}})():null;
 // desert night: a dark blue haze, and a sky full of stars with the Milky Way across it
 const DNF=new THREE.Color(.05,.05,.1),DNH=lin('#26305a');let DSTAR=null;
-if(DNT){DSTAR=new THREE.Group();DSTAR.visible=false;DSTAR.userData.mats=[];scene.add(DSTAR);
+if(DNT){DSTAR=new THREE.Group();DSTAR.scale.setScalar(BGK);DSTAR.visible=false;DSTAR.userData.mats=[];scene.add(DSTAR);
   // the galaxy's frame: P its pole, C toward its centre (the bright, warm core, up in the sky), B the third axis;
   // the core rises about 15 degrees above the horizon and the band climbs steeply from it, leaning a little, as in desert photos
   const AZ=2.4,EL=.26,C=new THREE.Vector3(Math.sin(AZ)*Math.cos(EL),Math.sin(EL),Math.cos(AZ)*Math.cos(EL)),P=new THREE.Vector3(Math.cos(AZ),.32,-Math.sin(AZ)).normalize();P.addScaledVector(C,-P.dot(C)).normalize();const B=P.clone().cross(C);
