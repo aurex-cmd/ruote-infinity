@@ -1156,7 +1156,7 @@ function buildChunk(c){
   // out over the black rock (everywhere else it draws nothing)
   if(WET){const ap=lvAttr(strips(i0,i1,[[-HALF-6,-HALF],[HALF,HALF+6]],-.02,10));if(ap.attributes.lv.array.some(v=>v>.05))add(ap,M.road)}
   add(lvAttr(strips(i0,i1,[[-HALF+.2,-HALF+.35],[HALF-.35,HALF-.2],[-.24,-.1],[.1,.24]],.03,10)),M.line);
-  add(dashes(i0,i1,(CITY?[3.6,7.2]:[3.6]).flatMap(o=>[[-o-.07,-o+.07],[o-.07,o+.07]]),.03),M.line);
+  add(lvAttr(dashes(i0,i1,(CITY?[3.6,7.2]:[3.6]).flatMap(o=>[[-o-.07,-o+.07],[o-.07,o+.07]]),.03)),M.line);
   // curve warning signs (city only): red boards with a white arrow on the outside of the sharper bends, one every 20 m,
   // bright even in the dark (like retro-reflective signs caught in the headlights)
   if(CITY){if(!CHEV){const mk=left=>{const c=document.createElement('canvas');c.width=128;c.height=160;const x=c.getContext('2d');x.fillStyle='#c8102e';x.fillRect(0,0,128,160);
@@ -1706,9 +1706,12 @@ if(WET){
         vec2 gw=vec2(gb.y*gs.x-ga.y*gs.y,-gb.x*gs.x+ga.x*gs.y)/(abs(det)>1e-9?det:1e-9);float alc=al+dot(gw,cs.zw/.85);
         if(al>${(HALF+.05).toFixed(2)}&&lvE<.5)discard;
         if(lvE>.5&&alc>b){OUT=1.;if(cs.x<.07||cs.y<smoothstep(b,b+4.5,alc)*.9+.1)discard;st*=1.5;}}
-      diffuseColor.rgb=mix(diffuseColor.rgb,st,lvE);pd*=1.-lvE;pp*=1.-lvE;LGc=(1.-smoothstep(.04,.1,cs.x))*lvE*(1.-OUT);`)
+      diffuseColor.rgb=mix(diffuseColor.rgb,st,lvE);pd*=1.-lvE;pp*=1.-lvE;LGc=(1.-smoothstep(.04,.1,cs.x))*lvE*(1.-OUT);
+      // seen from afar the joints get thinner than a pixel and would flicker as the car moves: they fade into an even,
+      // dim glow instead
+      {float fw=fwidth(cs.x);LGc=mix(.12*lvE*(1.-OUT),LGc,1.-smoothstep(.015,.06,fw));}`)
       .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=mix(roughnessFactor,.14,pd);roughnessFactor=mix(roughnessFactor,.02,pp);roughnessFactor=mix(roughnessFactor,1.,lvE);')
-      .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n if(lvE>.01){float lg=LGc*(.5+.5*vnW(wq*.6+vec2(ptm*.25,ptm*.15)));diffuseColor.rgb*=1.-.8*lg;totalEmissiveRadiance+=(vec3(1.,.16,.01)+vec3(0.,.42,.08)*smoothstep(.6,1.,lg))*lg*2.6+vec3(.5,.07,0.)*(1.-smoothstep(.1,.24,CSr.x))*lvE*.35*(1.-.55*OUT);}')
+      .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n if(lvE>.01){float lg=LGc*(.5+.5*vnW(wq*.6+vec2(ptm*.25,ptm*.15)));diffuseColor.rgb*=1.-.8*lg;totalEmissiveRadiance+=(vec3(1.,.11,.005)+vec3(0.,.22,.04)*smoothstep(.7,1.,lg))*lg*1.15+vec3(.45,.05,0.)*(1.-smoothstep(.1,.24,CSr.x))*lvE*.16*(1.-.55*OUT);}')
       .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n if(pp>.01){vec2 rg=ripW(vWp)*.16*pp;normal=normalize(normal+(viewMatrix*vec4(rg.x,0.,rg.y,0.)).xyz);}\n if(lvE>.01){vec2 tl=-normalize(CSr.zw+1e-5)*(.1+1.4*(1.-smoothstep(.0,.22,CSr.x)))*lvE;normal=normalize(normal+(viewMatrix*vec4(tl.x,0.,tl.y,0.)).xyz);}')
       // the sky it mirrors is a deep blue: keep only part of its colour, so the wet asphalt reads grey rather than blue
       .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n reflectedLight.indirectSpecular=mix(vec3(dot(reflectedLight.indirectSpecular,vec3(.3,.59,.11))),reflectedLight.indirectSpecular,.35+.25*pp)*(1.+.45*pp)*(1.-lvE);reflectedLight.directSpecular*=1.-lvE;')}
