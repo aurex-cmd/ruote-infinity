@@ -2536,7 +2536,7 @@ function draw(dt){
   camT+=(ht-camT)*(1-Math.exp(-dt*(offroad?2.2:3.2)));
   if(camY===null||!run)camY=P.y;camY+=(P.y-camY)*(FLY.k>0?1:1-Math.exp(-dt*10));
   // in landscape the camera sits a little closer behind the car (back and height scaled together, same viewing angle)
-  const cq=innerWidth>innerHeight?.92:1,back=((SLEIGH?12:BIG?11.5:TALL?7.1:6.6)+Math.min(1,vn)*3.5*(1-.6*FLY.k)-FLY.k*(BIG?2.5:1))*cq,hgt=((SLEIGH?5.2:BIG?4.2:TALL?2.75:2.3)+FLY.k*(BIG?2.5:1.5))*cq;
+  const cq=innerWidth>innerHeight?.92:1,back=((SLEIGH?12:BIG?11.5:TALL?7.1:6.6)+Math.min(1,vn)*(cq<1?1.7:3.5)*(1-.6*FLY.k)-FLY.k*(BIG?2.5:1))*cq,hgt=((SLEIGH?5.2:BIG?4.2:TALL?2.75:2.3)+FLY.k*(BIG?2.5:1.5))*cq;
   P.bv+=(-70*P.bo-9*P.bv)*Math.min(dt,.05);P.bo+=P.bv*Math.min(dt,.05);
   // camera rigidly attached behind the car along the smoothed heading: it does not trail the car's motion
   cam.position.set(carX+Math.sin(camT)*back,hgt+camY+(RM?0:P.bo),carZ+Math.cos(camT)*back);
