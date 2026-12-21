@@ -986,7 +986,7 @@ function cityMats(){if(CM_)return CM_;
   const sky=[0,1,2].map(st=>{const m=fac[st].clone();m.fog=false;m.color.set('#8a7f92');return m});
   // neon signs: glowing tube lettering on black, drawn into one atlas, shown with additive blending
   const c=document.createElement('canvas');c.width=512;c.height=512;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,512,512);
-  const W=[['HOTEL','#ff3ca0'],['GORILLAZ','#3cf0ff'],['RED HOT CHILI PEPPERS','#ff3b3b'],['AUREX','#b45aff'],['RIKI-PIZZA','#ff8a2a'],['VILLA ROXY','#ff5ad2'],['BAR','#4dff7a'],['CLUB','#ffe03c']];
+  const W=[['CINEMA','#4a8bff'],['GORILLAZ','#3cf0ff'],['RED HOT CHILI PEPPERS','#ff3b3b'],['AUREX','#b45aff'],['RIKI-PIZZA','#ff8a2a'],['VILLA ROXY','#ff5ad2'],['GYM','#4dff7a'],['RESTAURANT','#ffe03c']];
   W.forEach(([t,col],k)=>{const y=k*64+34;x.font='bold 44px Arial, sans-serif';const fw=x.measureText(t).width;if(fw>390)x.font='bold '+Math.floor(44*390/fw)+'px Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';
     x.shadowColor=col;x.shadowBlur=18;x.strokeStyle=col;x.lineWidth=5;x.strokeText(t,256,y);x.shadowBlur=6;x.fillStyle='#ffffff';x.fillText(t,256,y);x.shadowBlur=0;
     x.strokeStyle=col;x.globalAlpha=.6;x.lineWidth=3;x.strokeRect(40,k*64+6,432,54);x.globalAlpha=1});
