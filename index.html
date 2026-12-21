@@ -447,11 +447,10 @@ if(ISL&&!NEVE&&!CITY){
   VOL={g,update(dt,dusk,cx,cz,ct){
     // it keeps to the right of the road's general direction, turning only very slowly as the road winds
     // fixed in the landscape like a far mountain; it is moved ahead only while it is well behind the camera, out of sight
-    // fixed in the landscape: it is set down far ahead and a little to the right of the road (in view from the start),
-    // stays where it is while the car drives towards it and past it, and only once it is well behind is it set down
-    // again far ahead, out of sight
+    // one volcano, fixed in the landscape: set down once, far ahead and a little to the right of the road (in view from the
+    // start), and never moved again; as the road winds it comes and goes from view like any landmark
     {const D=4500,fx=-Math.sin(ct),fz=-Math.cos(ct);let dx=g.position.x-cx,dz=g.position.z-cz,dist=Math.hypot(dx,dz);
-      if(vh===null||((dx*fx+dz*fz)/dist<-.5&&dist>2500)){vh=ct-.36;g.position.x=cx-Math.sin(vh)*D;g.position.z=cz-Math.cos(vh)*D;g.rotation.y=-Math.atan2(Math.cos(vh),Math.sin(vh));dx=g.position.x-cx;dz=g.position.z-cz;dist=D}
+      if(vh===null){vh=ct-.36;g.position.x=cx-Math.sin(vh)*D;g.position.z=cz-Math.cos(vh)*D;g.rotation.y=-Math.atan2(Math.cos(vh),Math.sin(vh));dx=g.position.x-cx;dz=g.position.z-cz;dist=D}
       // keep the horizon hills from standing in front of it (they ring the camera about 2 km out)
       const vb=Math.atan2(dz,dx),hw=dist>2300?Math.asin(Math.min(1,1150/dist)):0;
       for(const m of mts.children){const d=Math.abs(Math.atan2(Math.sin(Math.atan2(m.position.z,m.position.x)-vb),Math.cos(Math.atan2(m.position.z,m.position.x)-vb)));m.visible=d>(m.visible?hw*.85:hw)}}
