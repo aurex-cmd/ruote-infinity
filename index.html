@@ -383,7 +383,7 @@ else for(let k=0;k<16;k++){const ty=hash(k+70)<.45?0:1,m=mesa(k*3.7+1,ty),a=k/16
 scene.add(mts);
 // the island's volcano, far off ahead and to the right of the road: a dark cone with a glowing crater,
 // lava streams down its flanks, a lava fountain and a drifting plume of ash
-let VOL=null,PTM={value:0};const VOLK={value:.4}; // the lift of the volcano's side in shade; it fades away at night
+let VOL=null,PTM={value:0},NGLU={value:1};const VOLK={value:.4}; // the lift of the volcano's side in shade; it fades away at night
 if(ISL&&!NEVE&&!CITY){
   const g=new THREE.Group(),R0=1050,Hv=560,cr=.15,nA=240,nT=80,pos=[],col=[],idx=[],c=new THREE.Color();
   const N=(a,k,o)=>noise2(Math.cos(a)*k+o,Math.sin(a)*k+o*1.7);
@@ -417,7 +417,9 @@ if(ISL&&!NEVE&&!CITY){
     try{window.createImageBitmap=undefined;new THREE.GLTFLoader().parse(t,'models/',G=>{const m=G.scene;
       m.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.material.fog=false;o.material.color.setScalar(.5);
         // the side we see is usually against the sun: lift its own colours a little so it does not turn into a dark silhouette
-        o.material.onBeforeCompile=sh=>{sh.uniforms.volk=VOLK;sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float volk;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*volk;')}}});
+        o.material.onBeforeCompile=sh=>{sh.uniforms.volk=VOLK;sh.uniforms.vhz={value:scene.fog.color};sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float volk;uniform vec3 vhz;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*volk;')
+          // the same film of distance as the horizon hills: the colours muted towards grey, then veiled in the haze of the air
+          .replace('#include <tonemapping_fragment>','gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(dot(gl_FragColor.rgb,vec3(.3,.59,.11))),.17);gl_FragColor.rgb=mix(gl_FragColor.rgb,vhz*(.25+.75*volk/.4),.08);\n#include <tonemapping_fragment>')}}});
       m.updateMatrixWorld(true);const bx=new THREE.Box3().setFromObject(m),bc=bx.getCenter(new THREE.Vector3()),w=new THREE.Group();m.position.set(-bc.x,-bx.min.y,-bc.z);w.add(m);w.scale.setScalar(Hv/(bx.max.y-bx.min.y));VRAD=.5*Math.max(bx.max.x-bx.min.x,bx.max.z-bx.min.z)*w.scale.x;w.position.y=-10;g.add(w)},e=>console.warn('volcano',e))}finally{window.createImageBitmap=cib}})
     .catch(e=>console.warn('volcano',e));
   // lava streams: thin glowing ribbons that wander down the slope from the rim
@@ -431,18 +433,36 @@ if(ISL&&!NEVE&&!CITY){
 
   // crater glow
   const cGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:'#ff5a1e',fog:false,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:.8}));cGlow.scale.set(700,420,1);cGlow.position.y=Hv+40;g.add(cGlow);
-  // billowing ash: cauliflower-like puff textures, lit from above (sunlit tops, shadowed undersides)
-  const mkPuff=sd=>{const N=192,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d');let r=hash(sd);const R_=()=>(r=hash(r*91.7+sd),r);
-    const blobs=[];for(let i=0;i<70;i++){const an=R_()*6.283,rr=Math.sqrt(R_())*N*.25;blobs.push([N/2+Math.cos(an)*rr,N/2+Math.sin(an)*rr*.85+N*.03,N*(.09+.14*R_())])}
-    blobs.sort((p,q)=>q[1]-p[1]);
-    for(const [px,py,pr] of blobs){const gr=x.createRadialGradient(px-pr*.35,py-pr*.45,pr*.1,px,py,pr);
-      gr.addColorStop(0,'rgba(255,255,255,.36)');gr.addColorStop(.5,'rgba(210,210,210,.27)');gr.addColorStop(.8,'rgba(160,160,160,.14)');gr.addColorStop(1,'rgba(160,160,160,0)');x.fillStyle=gr;x.beginPath();x.arc(px,py,pr,0,6.283);x.fill()}
-    // soften the outline
-    x.globalCompositeOperation='destination-in';const m=x.createRadialGradient(N/2,N/2,N*.22,N/2,N/2,N*.5);m.addColorStop(0,'rgba(0,0,0,1)');m.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=m;x.fillRect(0,0,N,N);
-    const t=new THREE.CanvasTexture(c);return t};
-  const PT=[mkPuff(.13),mkPuff(.37),mkPuff(.61),mkPuff(.89)],puffs=[],sparks=[],NP=110;
-  for(let k=0;k<NP;k++){const m=new THREE.SpriteMaterial({map:PT[k%4],fog:false,transparent:true,depthWrite:false,rotation:(hash(k)-.5)*.5}),sp=new THREE.Sprite(m);g.add(sp);
-    puffs.push({sp,age:k/NP,sd:hash(k*1.7+3),sd2:hash(k*2.9+5),sd3:hash(k*4.1+7)})}
+  // billowing ash. Each puff texture is a cauliflower of overlapping round lumps: red = density, green/blue = the slope of
+  // the front-most lump, so the puffs can be lit by the actual sun (bright warm side, blue-grey shadow side) and by the lava
+  // glow from below, and turned any way without the lighting turning with them
+  const mkPuff=sd=>{const N=128,D=new Uint8Array(N*N*4);let r=hash(sd);const R_=()=>(r=hash(r*91.7+sd),r);
+    const bl=[];for(let i=0;i<46;i++){const an=R_()*6.283,rr=Math.pow(R_(),.65)*N*.27;bl.push([N/2+Math.cos(an)*rr,N/2+Math.sin(an)*rr*.9,N*(.07+.12*R_())*(1-.35*rr/(N*.27)),R_()*N*.12])}
+    for(let y=0;y<N;y++)for(let x=0;x<N;x++){let den=0,fz=-1e9,nx=0,ny=0;
+      for(const [px,py,pr,pz] of bl){const dx=x-px,dy=y-py,q=dx*dx+dy*dy;if(q>=pr*pr)continue;const z=Math.sqrt(pr*pr-q);den+=z/pr;
+        if(z+pz>fz){fz=z+pz;nx=dx/pr;ny=dy/pr}}
+      const e=Math.hypot(x-N/2,y-N/2)/(N/2),m=Math.max(0,1-Math.pow(e,2.2)),o=(y*N+x)*4;
+      D[o]=Math.min(255,255*Math.min(1,den*.48)*m);D[o+1]=(nx*.5+.5)*255;D[o+2]=(ny*.5+.5)*255;D[o+3]=255}
+    const t=new THREE.DataTexture(D,N,N,THREE.RGBAFormat);t.magFilter=t.minFilter=THREE.LinearFilter;t.needsUpdate=true;return t};
+  const SUNV={value:new THREE.Vector3()},
+    pVS=`uniform float rot;varying vec2 vU;void main(){vU=uv;vec4 mv=modelViewMatrix*vec4(0.,0.,0.,1.);
+      vec2 sc=vec2(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz)),c=position.xy*sc,cs=vec2(cos(rot),sin(rot));
+      mv.xy+=vec2(c.x*cs.x-c.y*cs.y,c.x*cs.y+c.y*cs.x);gl_Position=projectionMatrix*mv;}`,
+    pFS=`uniform sampler2D map;uniform vec3 col,shc,hot,sunV;uniform float op,rot,ga,sk;varying vec2 vU;
+      void main(){vec4 t=texture2D(map,vU);float a=t.r*op;if(a<.004)discard;
+        vec2 n2=t.gb*2.-1.,cs=vec2(cos(rot),sin(rot));n2=vec2(n2.x*cs.x-n2.y*cs.y,n2.x*cs.y+n2.y*cs.x);
+        vec3 n=normalize(vec3(n2,sqrt(max(0.,1.-dot(n2,n2)))+.35));
+        float l=clamp(dot(n,sunV)*.6+.4,0.,1.),th=1.-t.r*.5;
+        vec3 c=col*(shc*(.62+.3*max(0.,n.y))+vec3(1.,.95,.86)*max(0.,dot(n,sunV))*.75*th)*mix(.75,1.25,sk);
+        // against the sun the thin edges glow, light passing through the ash (forward scattering)
+        c+=vec3(1.,.9,.78)*pow(max(0.,-sunV.z),2.)*pow(1.-t.r,2.)*.55*sk;
+        c+=hot*ga*(.55+.75*max(0.,-n.y))*(.6+.4*t.r);
+        gl_FragColor=linearToOutputTexel(vec4(c,a));}`;
+  const PT=[];for(let k=0;k<6;k++)PT.push(mkPuff(.11+k*.137));const puffs=[],sparks=[],NP=110;
+  for(let k=0;k<NP;k++){const m=new THREE.ShaderMaterial({vertexShader:pVS,fragmentShader:pFS,transparent:true,depthWrite:false,fog:false,
+      uniforms:{map:{value:PT[k%6]},col:{value:new THREE.Color()},shc:{value:new THREE.Color(.64,.68,.8)},hot:{value:new THREE.Color('#ff6a2a')},sunV:SUNV,op:{value:0},rot:{value:hash(k*3.3)*6.283},ga:{value:0},sk:{value:1}}}),
+      sp=new THREE.Sprite(m);sp.frustumCulled=false;g.add(sp);
+    puffs.push({sp,age:k/NP,sd:hash(k*1.7+3),sd2:hash(k*2.9+5),sd3:hash(k*4.1+7),off:new THREE.Vector3(),spin:(hash(k*6.1)-.5)*.04})}
   for(let k=0;k<40;k++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:sunGlow.material.map,color:'#ff7a2a',fog:false,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));g.add(sp);sparks.push({sp,age:hash(k*2.3),sd:hash(k*5.9+1),sd2:hash(k*8.1+4)})}
   g.position.y=SEA_Y-6;scene.add(g);let vh=null;
   const dk=new THREE.Color(),lt=new THREE.Color(),hot=new THREE.Color('#ff6a2a');
@@ -463,12 +483,21 @@ if(ISL&&!NEVE&&!CITY){
     cGlow.material.opacity=(.55+.5*dusk)*fl;lavaMat.opacity=.55+.4*dusk;
     // ash column: fast and dark near the vent, slowing as it rises and spreads, then sheared by the wind into a long drifting cloud
     dk.setRGB(.2,.18,.17).lerp(new THREE.Color(.06,.05,.055),dusk);lt.setRGB(.68,.6,.58).lerp(new THREE.Color(.24,.18,.2),dusk);
-    for(const p of puffs){p.age+=dt/95;if(p.age>1){p.age-=1;p.sd=Math.random();p.sd2=Math.random()}const a=p.age;
+    SUNV.value.copy(SUNDIR).transformDirection(cam.matrixWorldInverse);
+    // the crater's light on the underside of the column, strongest at night, fading as the ash rises
+    const gl0=(.25+.75*dusk)*fl,sk=1-.75*dusk;
+    for(const p of puffs){p.age+=dt/95;if(p.age>1){p.age-=1;p.sd=Math.random();p.sd2=Math.random();p.off.set(0,0,0)}const a=p.age;
       const rise=(1-Math.exp(-3.2*a))/(1-Math.exp(-3.2)),y=Hv+25+rise*880+(p.sd2-.5)*120*a,drift=Math.pow(Math.max(0,a-.2),1.4)*2600,sc=(70+760*Math.pow(a,.7))*(.75+.5*p.sd3);
       const tw=Math.sin(T*.07+p.sd*20)*sc*.12,sx=(p.sd-.5)*(40+sc*.55),sz=(p.sd3-.5)*(40+sc*.45);
-      p.sp.position.set(sx-drift*.35+tw,y+(a>.4?-drift*.05:0),sz+drift+tw*.6);p.sp.scale.set(sc*1.15,sc,1);p.sp.material.rotation+=dt*.01*(p.sd-.5);
-      const lit=ss((a-.05)/.5)*(.55+.45*p.sd2);p.sp.material.color.copy(dk).lerp(lt,lit).lerp(hot,(1-ss(a/.1))*(.55+.4*dusk)+.15*dusk*(1-ss(a/.3)));
-      p.sp.material.opacity=ss(a/.03)*(1-ss((a-.4)/.6))*(1-.35*a)}
+      // turbulence: an ABC flow (divergence-free, so it swirls the ash round without bunching or thinning it), slowly changing,
+      // with eddies that grow with the puff; each puff is carried along it, and spun by it
+      {const P0=p.sp.position,f=1/(120+260*a),ph=T*.05,A=Math.sin(P0.z*f+ph),B=Math.sin(P0.x*f+ph*1.3),C=Math.sin(P0.y*f-ph*.8),
+        v=(18+70*a)*dt;p.off.x+=(A+Math.cos(P0.y*f-ph*.8))*v;p.off.y+=(B*.6+Math.cos(P0.z*f+ph))*v*.6;p.off.z+=(C+Math.cos(P0.x*f+ph*1.3))*v;
+        p.sp.material.uniforms.rot.value+=dt*(p.spin+.06*(A-B)*(1-a))}
+      p.sp.position.set(sx-drift*.35+tw+p.off.x,y+(a>.4?-drift*.05:0)+p.off.y,sz+drift+tw*.6+p.off.z);p.sp.scale.set(sc*1.15,sc,1);
+      const U=p.sp.material.uniforms,lit=ss((a-.05)/.5)*(.55+.45*p.sd2);U.col.value.copy(dk).lerp(lt,lit).lerp(hot,(1-ss(a/.1))*(.45+.4*dusk));
+      U.ga.value=gl0*Math.exp(-(y-Hv)/320)*(.35+.65*dusk);U.sk.value=sk;
+      U.op.value=ss(a/.03)*(1-ss((a-.4)/.6))*(1-.35*a)}
     for(const p of sparks){p.age+=dt/(2.2+p.sd2);if(p.age>1){p.age-=1;p.sd=Math.random();p.sd2=Math.random()}
       const t=p.age*(2.2+p.sd2),v=150+110*p.sd2,ang=p.sd*6.28,hv=25+35*p.sd;
       p.sp.position.set(Math.cos(ang)*hv*t,Hv+10+v*t-9.8*12*t*t*.5,Math.sin(ang)*hv*t);const sc=55+40*p.sd2;p.sp.scale.set(sc,sc,1);
@@ -525,9 +554,41 @@ if(!ISL)sandMat.onBeforeCompile=sh=>{
     {vec2 q=vWq.xz/7.;vec2 i=floor(q),f=fract(q);float md=8.,m2=8.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(float(x),float(y));vec2 o=fract(sin(vec2(dot(i+g,vec2(127.1,311.7)),dot(i+g,vec2(269.5,183.3))))*43758.5453);float d=length(g+o-f);if(d<md){m2=md;md=d;}else if(d<m2)m2=d;}
      float cr=smoothstep(.0,.09,m2-md);float lum=dot(diffuseColor.rgb,vec3(.33));
      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.9,.87,.82)*(.86+.5*lum)*mix(.72,1.,cr),vSalt);}`).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n    totalEmissiveRadiance*=1.-.75*vSalt;')};
+// the lava of the volcanic zone (rainy island): shared by the ground and the road
+const LVGL=`float lvH(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+    float lvN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(lvH(i),lvH(i+vec2(1,0)),f.x),mix(lvH(i+vec2(0,1)),lvH(i+vec2(1,1)),f.x),f.y);}
+    float lvC(vec2 p){vec2 i=floor(p),f=fract(p);float d1=9.,d2=9.;for(int a=-1;a<=1;a++)for(int b=-1;b<=1;b++){vec2 o=vec2(a,b),r=o+vec2(lvH(i+o),lvH(i+o+7.7))-f;float d=dot(r,r);if(d<d1){d2=d1;d1=d;}else if(d<d2)d2=d;}return sqrt(d2)-sqrt(d1);}
+    // distance in metres from the mid-line (value .5) of the noise n, from its screen-space slope carried back to the ground:
+    // so a rivulet keeps its width in metres however close or far it is, instead of swelling where the noise is flat
+    // lava cobbles: x = distance to the nearest joint (F2-F1, in cell units), y = a random value of this stone, zw = the way to its centre
+    vec4 lvS(vec2 p){vec2 i=floor(p),f=fract(p);float d1=9.,d2=9.,id=0.;vec2 rc=vec2(0.);for(int a=-1;a<=1;a++)for(int b=-1;b<=1;b++){vec2 o=vec2(a,b),r=o+.05+.9*vec2(lvH(i+o),lvH(i+o+7.7))-f;float d=dot(r,r);if(d<d1){d2=d1;d1=d;id=lvH(i+o+3.1);rc=r;}else if(d<d2)d2=d;}return vec4(sqrt(d2)-sqrt(d1),id,rc);}
+    float lvD(float n,vec2 p){vec2 gs=vec2(dFdx(n),dFdy(n)),a=dFdx(p),b=dFdy(p);float det=a.x*b.y-a.y*b.x;
+      vec2 gw=vec2(b.y*gs.x-a.y*gs.y,-b.x*gs.x+a.x*gs.y)/(abs(det)>1e-9?det:1e-9);return abs(n-.5)/max(length(gw),1e-5);}
+    float lvGlow(vec2 xz,float t){vec2 p=mod(xz,4096.);vec2 w=p*.012+vec2(lvN(p*.006),lvN(p*.006+5.2))*3.;
+      float rv=1.-smoothstep(.18,.55,lvD(lvN(w),p)),rv2=max(1.-smoothstep(.08,.3,lvD(lvN(w*2.3+9.),p)),1.-smoothstep(.06,.24,lvD(lvN(w*3.7+2.),p)));
+      float ck=1.-smoothstep(.006,.026,lvC(p*.07+vec2(lvN(p*.04),lvN(p*.04+3.))*1.6));float pu=.75+.25*sin(t*1.3+lvN(p*.05)*12.);
+      return max(rv,max(rv2*.75,ck*.8*smoothstep(.3,.55,lvN(p*.02+3.))))*pu;}`;
 if(ISL)sandMat.onBeforeCompile=sh=>{
-  sh.uniforms.uT=waterT;
-  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWp;attribute float nz;varying float vNz;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWp=(modelMatrix*vec4(transformed,1.)).xyz;vNz=nz;');
+  sh.uniforms.uT=waterT;if(WET)sh.uniforms.ngl=NGLU;
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWp;attribute float nz;varying float vNz;'+(WET?'attribute float lv;varying float vLv;':'')).replace('#include <begin_vertex>','#include <begin_vertex>\nvWp=(modelMatrix*vec4(transformed,1.)).xyz;vNz=nz;'+(WET?'vLv=lv;':''));
+  // rainy island, volcanic zone: dry black crust split by glowing lava. Winding rivulets (the ridges of a warped noise)
+  // and a finer net of cracks (the edges of cells), both seething slowly; the crust beside them is scorched dark red
+  if(WET)sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+    varying float vLv;uniform float ngl;float LGv=0.;vec4 GC=vec4(1.,0.,1.,0.);${LVGL}`)
+    // the slabs are domed and bevelled at their edges, standing proud of the molten rock between them
+    .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+    if(vLv>.01){vec2 gq=mod(vWp.xz,4096.);GC=lvS(gq*.38+vec2(lvN(gq*.12),lvN(gq*.12+4.))*.6);
+      vec2 tl=-normalize(GC.zw+1e-5)*(.1+1.4*(1.-smoothstep(.0,.2,GC.x)))*vLv;normal=normalize(normal+(viewMatrix*vec4(tl.x,0.,tl.y,0.)).xyz);}`)
+    .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+    // bare lava rock: broad black-red slabs (2-3 m) with worn joints, the molten rock below glowing up between them
+    vec2 wq=mod(vWp.xz,4096.);vec4 cs=GC;float cj=smoothstep(.0,.3,cs.x);
+    vec3 st=mix(vec3(.022,.021,.022),vec3(.034,.028,.026),cs.y)*(.75+.5*lvN(wq*1.7))*(.55+.45*cj);
+    diffuseColor.rgb=mix(diffuseColor.rgb,st,vLv);
+    // no lava out here: only black rock, its joints dark and deep (the molten rock shows through the road's cobbles alone)
+    float lg=0.;diffuseColor.rgb*=1.-.6*(1.-smoothstep(.0,.06,cs.x))*vLv;
+    // by night the moon and the Milky Way pick out the slabs with a faint cold sheen
+    totalEmissiveRadiance+=vec3(.04,.048,.072)*(1.-ngl)*vLv*(.4+.6*cj)*(.7+.6*lvN(wq*1.7));
+    diffuseColor.rgb*=1.-.8*lg;totalEmissiveRadiance=totalEmissiveRadiance*(1.-vLv)+(vec3(1.,.16,.01)+vec3(0.,.42,.08)*smoothstep(.6,1.,lg))*lg*2.6+vec3(.35,.05,.0)*smoothstep(.0,.3,lg)*vLv*.25;`);
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uT;varying vec3 vWp;varying float vNz;').replace('mapN.xy *= normalScale;','mapN.xy *= normalScale*vNz;').replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n    material.specularColor*=1.-.92*bk;').replace('#include <tonemapping_fragment>','gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(dot(gl_FragColor.rgb,vec3(.3,.59,.11)))*vec3(.9,.96,1.1),bk*.75);\n#include <tonemapping_fragment>').replace('#include <color_fragment>',`#include <color_fragment>
     float w=vWp.y-(${SEA_Y.toFixed(2)});
     float sw=.28+.24*sin(uT*.9+vWp.x*.021+vWp.z*.017)+.08*sin(uT*2.3+vWp.x*.07);
@@ -535,7 +596,8 @@ if(ISL)sandMat.onBeforeCompile=sh=>{
     float fo=smoothstep(sw+.16,sw-.02,w)*smoothstep(-.3,.05,w)*(.55+.45*sin(vWp.x*1.9+uT*1.7)*sin(vWp.z*1.4-uT*1.3));
     float mxc=max(vColor.r,max(vColor.g,vColor.b)),mnc=min(vColor.r,min(vColor.g,vColor.b));float bk=(1.-smoothstep(.03,.09,mxc))*(1.-smoothstep(.2,.45,(mxc-mnc)/max(mxc,.001)));
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.59,.11)))*vec3(.8,.92,1.2),bk);
-    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.94,.95),clamp(fo,0.,1.)*.85);`).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n    totalEmissiveRadiance*=min(vColor.rgb*1.8,vec3(1.));')};
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.94,.95),clamp(fo,0.,1.)*.85);`).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n    totalEmissiveRadiance*=min(vColor.rgb*1.8,vec3(1.));');
+  if(WET)sh.fragmentShader=sh.fragmentShader.replace('bk*.75);','bk*.75*(1.-LGv));').replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n reflectedLight.directSpecular*=1.-vLv;reflectedLight.indirectSpecular*=1.-vLv;')};
 const gMap=SAND.clone();gMap.needsUpdate=true;gMap.repeat.set(800,800);const gN=SANDN.clone();gN.needsUpdate=true;gN.repeat.set(800,800);
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(4000,4000).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({map:gMap,normalMap:gN,normalScale:new THREE.Vector2(.55,.55),roughness:1,emissive:'#5e2416',emissiveIntensity:.55}));
 ground.position.y=ISL?SEA_Y-8:-.6;ground.receiveShadow=true;scene.add(ground);
@@ -658,6 +720,10 @@ const coastAt=CITY?s=>150+600*ss((noise(s/1900+7)-.5)/.22):NEVE?s=>15+9*noise(s/
 const ZP=12000,ZL=3000,ZB=450;
 function zoneW(x,z){if(CITY){const u=(((-z+200+900*(noise2(x/1400+3,z/1400)-.5))%4400)+4400)%4400,f=ss((u-200)/400)*(1-ss((u-2600)/400));return [1-f,0,0,f]}
   if(NEVE){const u=(((-z+400+900*(noise2(x/1400+3,z/1400)-.5))%5000)+5000)%5000,f=ss((u-300)/350)*(1-ss((u-3000)/350));return [1-f,0,0,f]}
+  // rainy island: the black-sand zone runs on into a field of bare lava rock (5th value), where even the road is lost
+  if(WET){const Q=14500,u=(((-z+600+700*(noise2(x/1400+3,z/1400)-.5))%Q)+Q)%Q,S0=[0,3000,6000,11500],L=[3000,3000,5500,3000];
+    const ar=k=>{let a=u-S0[k];if(a<-Q/2)a+=Q;if(a>Q/2)a-=Q;return a},w=k=>{const a=ar(k);return ss((a+ZB)/(2*ZB))*(1-ss((a-L[k]+ZB)/(2*ZB)))};
+    const g=w(0),d=w(1),v=w(2),f=w(3),t=g+d+v+f||1;return [g/t,d/t,v/t,f/t,v/t*ss((ar(2)-3000)/500)]}
   const u=(((-z+600+700*(noise2(x/1400+3,z/1400)-.5))%ZP)+ZP)%ZP;
   const w=k=>{let a=u-k*ZL;if(a<-ZP/2)a+=ZP;if(a>ZP/2)a-=ZP;return ss((a+ZB)/(2*ZB))*(1-ss((a-ZL+ZB)/(2*ZB)))};
   const g=w(0),d=w(1),v=w(2),f=w(3),t=g+d+v+f||1;return [g/t,d/t,v/t,f/t]}
@@ -666,7 +732,7 @@ let ZG=1,ZD=0,ZV=0,ZF=0,NZ=0;
 // for 1.5 km and rejoins it. It is described in road coordinates: along s, at a sideways offset trailD(s)
 const TRS=1800,TRL=1500,TRAILS=new Map();
 function trailAt(s){if(!ISL||NEVE||CITY||s<2000)return null;const n=Math.floor(s/TRS);let t=TRAILS.get(n);
-  if(t===undefined){t=null;const s0=n*TRS+150,o={};let ok=true;for(let u=0;u<=1;u+=.25){place(s0+u*TRL,40,o);if(zoneW(o.x,o.z)[2]<.97){ok=false;break}}
+  if(t===undefined){t=null;const s0=n*TRS+150,o={};let ok=true;for(let u=0;u<=1;u+=.25){place(s0+u*TRL,40,o);{const Zq=zoneW(o.x,o.z);if(Zq[2]<.97||(Zq[4]||0)>.02){ok=false;break}}}
     if(ok)t={n,s0,s1:s0+TRL,A:65+45*hash(n*3.7+1),ph:hash(n*5.1+2)*6.28,built:null};TRAILS.set(n,t)}
   return t&&s>=t.s0&&s<=t.s1?t:null}
 function trailD(t,s){const u=(s-t.s0)/TRL,e=ss(u/.18)*(1-ss((u-.82)/.18));return HALF+.5+(t.A-HALF)*e+16*Math.sin(u*Math.PI*3.4+t.ph)*e*e}
@@ -1055,15 +1121,18 @@ function towReady(){TOW.ready=true;if(!CITY)return;
 /* ---------- chunks: road, poles, wires, cacti ---------- */
 const chunks=new Map();
 const tmp={x:0,z:0,t:0},tmp2={x:0,z:0,t:0};
+// rainy island: how far into the volcanic zone each vertex of a road strip lies (the road turns to lava there)
+function lvAttr(g){if(!WET)return g;const p=g.attributes.position,a=new Float32Array(p.count);for(let i=0;i<p.count;i++)a[i]=zoneW(p.getX(i),p.getZ(i))[4];
+  g.setAttribute('lv',new THREE.BufferAttribute(a,1));return g}
 function strips(i0,i1,list,y,vs){
-  const pos=[],uv=[],nor=[],idx=[];let base=0;
+  const pos=[],uv=[],nor=[],idx=[],lat=[];let base=0;
   for(const [a,b] of list){
     for(let i=i0;i<=i1;i++){const c=Math.cos(RT[i]),s=-Math.sin(RT[i]),x=RX[i],z=RZ[i];
-      pos.push(x+c*a,y,z+s*a,x+c*b,y,z+s*b);nor.push(0,1,0,0,1,0);uv.push(0,i*STEP/vs,1,i*STEP/vs)}
+      pos.push(x+c*a,y,z+s*a,x+c*b,y,z+s*b);nor.push(0,1,0,0,1,0);uv.push(0,i*STEP/vs,1,i*STEP/vs);lat.push(a,b)}
     for(let k=0;k<i1-i0;k++){const o=base+k*2;idx.push(o,o+1,o+2,o+1,o+3,o+2)}
     base+=(i1-i0+1)*2;
   }
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);return g;
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));if(WET)g.setAttribute('lat',new THREE.Float32BufferAttribute(lat,1));g.setIndex(idx);return g;
 }
 function dashes(i0,i1,list,y){
   const pos=[],nor=[],idx=[];let o=0;
@@ -1077,11 +1146,14 @@ function buildChunk(c){
   const i0=c*CHUNK,i1=i0+CHUNK;ensure(i1+12);
   const grp=new THREE.Group(),obs=[];
   const add=(g,m,shadow)=>{const me=new THREE.Mesh(g,m);me.receiveShadow=true;if(shadow)me.castShadow=true;grp.add(me);return me};
-  add(strips(i0,i1,CITY?[[-HALF,0],[0,HALF]]:[[-HALF,HALF]],0,10),M.road);
+  add(lvAttr(strips(i0,i1,CITY?[[-HALF,0],[0,HALF]]:[[-HALF,HALF]],0,10)),M.road);
   if(NEVE)for(let k=Math.max(0,Math.ceil((i0*STEP-SANTA0)/SANTAP));SANTA0+k*SANTAP<i1*STEP;k++)santaHouse(k,grp);
   if(!ISL)for(let k=Math.max(0,Math.ceil((i0*STEP-STOP0)/STOPP));STOP0+k*STOPP<i1*STEP;k++)route66(k,grp,c);
-  add(strips(i0,i1,[[-HALF-.8,-HALF],[HALF,HALF+.8]],-.01,10),M.shoulder);
-  add(strips(i0,i1,[[-HALF+.2,-HALF+.35],[HALF-.35,HALF-.2],[-.24,-.1],[.1,.24]],.03,10),M.line);
+  add(lvAttr(strips(i0,i1,[[-HALF-.8,-HALF],[HALF,HALF+.8]],-.01,10)),M.shoulder);
+  // the lava field: a band either side of the road, drawn with the road's own material, where the cobbles spill raggedly
+  // out over the black rock (everywhere else it draws nothing)
+  if(WET){const ap=lvAttr(strips(i0,i1,[[-HALF-6,-HALF],[HALF,HALF+6]],-.02,10));if(ap.attributes.lv.array.some(v=>v>.05))add(ap,M.road)}
+  add(lvAttr(strips(i0,i1,[[-HALF+.2,-HALF+.35],[HALF-.35,HALF-.2],[-.24,-.1],[.1,.24]],.03,10)),M.line);
   add(dashes(i0,i1,(CITY?[3.6,7.2]:[3.6]).flatMap(o=>[[-o-.07,-o+.07],[o-.07,o+.07]]),.03),M.line);
   // curve warning signs (city only): red boards with a white arrow on the outside of the sharper bends, one every 20 m,
   // bright even in the dark (like retro-reflective signs caught in the headlights)
@@ -1412,10 +1484,10 @@ function village(tx,tz,grp){const x0=tx*TS,z0=tz*TS,seed=tx*3571+tz*8191+17,cx=x
 let BUT=null;
 function* tileJob(tx,tz,seg){
   const grp=new THREE.Group(),x0=tx*TS,z0=tz*TS,n=seg+1,st=TS/seg,pos=new Float32Array(n*n*3),uv=new Float32Array(n*n*2),idx=[];
-  const col=ISL?new Float32Array(n*n*3):null,nzA=ISL?new Float32Array(n*n):null,slt=ISL?null:new Float32Array(n*n);
-  for(let j=0;j<n;j++){for(let i=0;i<n;i++){const x=x0+i*st,z=z0+j*st,k=j*n+i,y=gy(x,z);pos[k*3]=x;pos[k*3+1]=y-.08;pos[k*3+2]=z;uv[k*2]=x/6;uv[k*2+1]=z/6;if(col){islandCol(x,z,y,col,k*3);nzA[k]=NZ*ss((IPD-5)/16)}if(slt)slt[k]=DZ(x,z)[0]}yield}
+  const col=ISL?new Float32Array(n*n*3):null,nzA=ISL?new Float32Array(n*n):null,lvA=WET?new Float32Array(n*n):null,slt=ISL?null:new Float32Array(n*n);
+  for(let j=0;j<n;j++){for(let i=0;i<n;i++){const x=x0+i*st,z=z0+j*st,k=j*n+i,y=gy(x,z);pos[k*3]=x;pos[k*3+1]=y-.08;pos[k*3+2]=z;uv[k*2]=x/6;uv[k*2+1]=z/6;if(col){islandCol(x,z,y,col,k*3);nzA[k]=NZ*ss((IPD-5)/16);if(lvA){lvA[k]=zoneW(x,z)[4]*ss((y-SEA_Y-.3)/.6);nzA[k]*=1-lvA[k]}}if(slt)slt[k]=DZ(x,z)[0]}yield}
   for(let j=0;j<seg;j++)for(let i=0;i<seg;i++){const a=j*n+i;idx.push(a,a+n,a+1,a+1,a+n,a+n+1)}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));if(col){g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setAttribute('nz',new THREE.BufferAttribute(nzA,1))}if(slt)g.setAttribute('salt',new THREE.BufferAttribute(slt,1));g.setIndex(idx);g.computeVertexNormals();yield;
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));if(col){g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setAttribute('nz',new THREE.BufferAttribute(nzA,1));if(lvA)g.setAttribute('lv',new THREE.BufferAttribute(lvA,1))}if(slt)g.setAttribute('salt',new THREE.BufferAttribute(slt,1));g.setIndex(idx);g.computeVertexNormals();yield;
   const me=new THREE.Mesh(g,sandMat);me.receiveShadow=true;grp.add(me);
   const HS=ISL?(CITY?cityBlocks(tx,tz,grp):NEVE?cabins(tx,tz,grp):village(tx,tz,grp)):[];grp.userData.houses=HS;
   if(seg>=25&&!CITY){
@@ -1600,8 +1672,9 @@ if(WET){
   const L=new THREE.LineSegments(g,m);L.frustumCulled=false;L.renderOrder=3;scene.add(L);RAIN={L,m};
   const r=M.road;r.color.setScalar(.62);r.roughness=.3;r.envMap=envMap;r.envMapIntensity=1.1;
   r.onBeforeCompile=sh=>{sh.uniforms.ptm=PTM;
-    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vWp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWp=(modelMatrix*vec4(position,1.)).xz;');
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vWp;attribute float lv,lat;varying float vLv,vLat;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWp=(modelMatrix*vec4(position,1.)).xz;vLv=lv;vLat=lat;');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+      varying float vLv,vLat;float lvE=0.,LGc=0.,OUT=0.;vec4 CSr=vec4(1.);${LVGL}
       varying vec2 vWp;float hsW(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
       float vnW(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hsW(i),hsW(i+vec2(1,0)),f.x),mix(hsW(i+vec2(0,1)),hsW(i+vec2(1,1)),f.x),f.y);}
       uniform float ptm;
@@ -1614,11 +1687,30 @@ if(WET){
       diffuseColor.rgb*=1.-.35*pd;
       // standing puddles here and there: a few metres across, with ragged edges, much darker and mirror-smooth
       float pa=vnW(wq*.05+3.7)*.62+vnW(wq*.21+1.3)*.26+vnW(wq*1.1)*.12,pp=smoothstep(.70,.714,pa),prim=smoothstep(.66,.70,pa)*(1.-pp);
-      diffuseColor.rgb*=(1.-.75*pp)*(1.-.25*prim);pd=max(pd,pp);`)
-      .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=mix(roughnessFactor,.14,pd);roughnessFactor=mix(roughnessFactor,.02,pp);')
-      .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n if(pp>.01){vec2 rg=ripW(vWp)*.16*pp;normal=normalize(normal+(viewMatrix*vec4(rg.x,0.,rg.y,0.)).xyz);}')
+      diffuseColor.rgb*=(1.-.75*pp)*(1.-.25*prim);pd=max(pd,pp);
+      // volcanic zone: the asphalt gives way to the black lava crust, raggedly, over a few hundred metres
+      lvE=smoothstep(.3,.7,vLv+(vnW(wq*.07)*.7+vnW(wq*.4)*.3-.5)*.6);
+      // there the road is gone: a pavement of black-red lava stones (about a metre across), worn darker at their joints,
+      // with the molten rock glowing up through the gaps
+      vec4 cs=lvS(wq*.85+vec2(vnW(wq*.3),vnW(wq*.3+4.))*.5);CSr=cs;float cj=smoothstep(.0,.3,cs.x);
+      vec3 st=mix(vec3(.02,.018,.019),vec3(.05,.02,.014),cs.y*cs.y)*(.8+.4*vnW(wq*3.1))*(.45+.55*cj);
+      // the cobbled way has a ragged edge, a couple of metres either way of the old road's; beyond it, loose stones lie
+      // scattered on the rock, thinning out with distance (each stone kept or dropped whole, judged at its centre)
+      {float al=abs(vLat),b=${HALF.toFixed(1)}+.4+(vnW(wq*.07+7.)-.5)*5.+(vnW(wq*.3+2.)-.5)*1.2;
+        vec2 gs=vec2(dFdx(al),dFdy(al)),ga=dFdx(wq),gb=dFdy(wq);float det=ga.x*gb.y-ga.y*gb.x;
+        vec2 gw=vec2(gb.y*gs.x-ga.y*gs.y,-gb.x*gs.x+ga.x*gs.y)/(abs(det)>1e-9?det:1e-9);float alc=al+dot(gw,cs.zw/.85);
+        if(al>${(HALF+.05).toFixed(2)}&&lvE<.5)discard;
+        if(lvE>.5&&alc>b){OUT=1.;if(cs.x<.07||cs.y<smoothstep(b,b+4.5,alc)*.9+.1)discard;st*=1.5;}}
+      diffuseColor.rgb=mix(diffuseColor.rgb,st,lvE);pd*=1.-lvE;pp*=1.-lvE;LGc=(1.-smoothstep(.04,.1,cs.x))*lvE*(1.-OUT);`)
+      .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=mix(roughnessFactor,.14,pd);roughnessFactor=mix(roughnessFactor,.02,pp);roughnessFactor=mix(roughnessFactor,1.,lvE);')
+      .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n if(lvE>.01){float lg=LGc*(.5+.5*vnW(wq*.6+vec2(ptm*.25,ptm*.15)));diffuseColor.rgb*=1.-.8*lg;totalEmissiveRadiance+=(vec3(1.,.16,.01)+vec3(0.,.42,.08)*smoothstep(.6,1.,lg))*lg*2.6+vec3(.5,.07,0.)*(1.-smoothstep(.1,.24,CSr.x))*lvE*.35*(1.-.55*OUT);}')
+      .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n if(pp>.01){vec2 rg=ripW(vWp)*.16*pp;normal=normalize(normal+(viewMatrix*vec4(rg.x,0.,rg.y,0.)).xyz);}\n if(lvE>.01){vec2 tl=-normalize(CSr.zw+1e-5)*(.1+1.4*(1.-smoothstep(.0,.22,CSr.x)))*lvE;normal=normalize(normal+(viewMatrix*vec4(tl.x,0.,tl.y,0.)).xyz);}')
       // the sky it mirrors is a deep blue: keep only part of its colour, so the wet asphalt reads grey rather than blue
-      .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n reflectedLight.indirectSpecular=mix(vec3(dot(reflectedLight.indirectSpecular,vec3(.3,.59,.11))),reflectedLight.indirectSpecular,.35+.25*pp)*(1.+.45*pp);')}
+      .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n reflectedLight.indirectSpecular=mix(vec3(dot(reflectedLight.indirectSpecular,vec3(.3,.59,.11))),reflectedLight.indirectSpecular,.35+.25*pp)*(1.+.45*pp)*(1.-lvE);reflectedLight.directSpecular*=1.-lvE;')}
+  // the painted lines and the shoulders fade into the same crust
+  const lvFade=m=>{m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float lv;varying float vLv;varying vec2 vWq;').replace('#include <begin_vertex>','#include <begin_vertex>\nvLv=lv;vWq=mod((modelMatrix*vec4(position,1.)).xz,4096.);');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vLv;varying vec2 vWq;'+LVGL).replace('#include <map_fragment>','#include <map_fragment>\n if(smoothstep(.3,.7,vLv+(lvN(vWq*.07)*.7+lvN(vWq*.4)*.3-.5)*.6)>.5)discard;')}};
+  lvFade(M.line);lvFade(M.shoulder);
   M.line.roughness=.3;M.line.color.multiplyScalar(.85);M.line.envMap=envMap;M.shoulder.color.multiplyScalar(.7);
 }
 const CM={
@@ -2682,7 +2774,7 @@ function setDusk(u){
   LDIR.set(SUNDIR.x,.32-.2*e,SUNDIR.z).normalize();
   skyMat.uniforms.dusk.value=e;
   // rainy island: towards night the clouds thin out and clear (so the stars show) and the rain is only caught faintly
-  if(WET){skyMat.uniforms.cl.value=NGL;VOLK.value=.4*(.12+.88*NGL);M.road.envMapIntensity=1.1*(.1+.9*NGL*(1-.4*e));M.line.envMapIntensity=.1+.9*NGL;if(RAIN)RAIN.m.uniforms.op.value=.55*(.3+.7*NGL)}
+  if(WET){NGLU.value=NGL;skyMat.uniforms.cl.value=NGL;VOLK.value=.4*(.12+.88*NGL);M.road.envMapIntensity=1.1*(.1+.9*NGL*(1-.4*e));M.line.envMapIntensity=.1+.9*NGL;if(RAIN)RAIN.m.uniforms.op.value=.55*(.3+.7*NGL)}
   FOGC.copy(DK.fog0).lerp(DK.fog1,e);scene.fog.color.copy(FOGC);
   sunL.color.copy(DK.sun0).lerp(DK.sun1,e);sunL.intensity=2.6-2.25*e;
   hemiL.color.copy(DK.hs0).lerp(DK.hs1,e);hemiL.groundColor.copy(DK.hg0).lerp(DK.hg1,e);hemiL.intensity=1.45-.85*e;
@@ -2696,7 +2788,7 @@ function setDusk(u){
     if(DSTAR){for(const m of DSTAR.userData.mats){if(m.uniforms)m.uniforms.op.value=n;else m.opacity=n}DSTAR.visible=n>.01}MOON.m.material.opacity=n;MOON.h.material.opacity=.5*n;MOON.m.visible=MOON.h.visible=n>.01;
     for(const m of STOPN)m.color.setScalar(.6+.7*e)}
   // desert and snow night: the starlight and the Milky Way light the sand a little, a cool blue-violet glow from the whole sky
-  if(!CITY&&(NEVE||DNT)){const n=1-NGL,k=NEVE?.55:1;hemiL.intensity+=.95*k*n;hemiL.color.lerp(SKL.s,.6*k*n);hemiL.groundColor.lerp(SKL.g,.6*k*n);sunL.intensity+=.32*k*n}
+  if(!CITY&&(NEVE||DNT)){const n=1-NGL,k=NEVE?.55:WET?1.3:1;hemiL.intensity+=.95*k*n;hemiL.color.lerp(SKL.s,.6*k*n);hemiL.groundColor.lerp(SKL.g,.6*k*n);sunL.intensity+=.32*k*n}
   // plain island: the dusk never turns to night, so the late twilight lights the land a little more
   if(ISL&&!NEVE&&!CITY&&!WET){const n=ss((e-.45)/.5);hemiL.intensity+=.95*n;hemiL.color.lerp(SKL.s,.3*n);hemiL.groundColor.lerp(SKL.g,.4*n);sunL.intensity+=.2*n}
   // city: the sun comes up red, then turns golden as it climbs
