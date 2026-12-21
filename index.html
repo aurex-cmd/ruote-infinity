@@ -451,7 +451,7 @@ if(ISL&&!NEVE&&!CITY){
     // fixed in the landscape like a far mountain; it is moved ahead only while it is well behind the camera, out of sight
     // one volcano, fixed in the landscape: set down once, far ahead and a little to the right of the road (in view from the
     // start), and never moved again; as the road winds it comes and goes from view like any landmark
-    {const D=3600,fx=-Math.sin(ct),fz=-Math.cos(ct);let dx=g.position.x-cx,dz=g.position.z-cz,dist=Math.hypot(dx,dz);
+    {const D=2900,fx=-Math.sin(ct),fz=-Math.cos(ct);let dx=g.position.x-cx,dz=g.position.z-cz,dist=Math.hypot(dx,dz);
       if(vh===null){vh=ct-.4;g.position.x=cx-Math.sin(vh)*D;g.position.z=cz-Math.cos(vh)*D;g.rotation.y=-Math.atan2(Math.cos(vh),Math.sin(vh));dx=g.position.x-cx;dz=g.position.z-cz;dist=D}
       // keep the horizon hills from standing in front of it (they ring the camera about 2 km out)
       const vb=Math.atan2(dz,dx),hw=dist>2300?Math.asin(Math.min(1,1150/dist)):0;
@@ -1604,7 +1604,9 @@ if(WET){
       .replace('#include <map_fragment>',`#include <map_fragment>
       vec2 wq=mod(vWp,4096.);float pz=vnW(wq*.16)*.6+vnW(wq*.55)*.28+vnW(wq*2.1)*.12,pd=smoothstep(.56,.64,pz);
       diffuseColor.rgb*=1.-.35*pd;`)
-      .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=mix(roughnessFactor,.14,pd);')}
+      .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=mix(roughnessFactor,.14,pd);')
+      // the sky it mirrors is a deep blue: keep only part of its colour, so the wet asphalt reads grey rather than blue
+      .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n reflectedLight.indirectSpecular=mix(vec3(dot(reflectedLight.indirectSpecular,vec3(.3,.59,.11))),reflectedLight.indirectSpecular,.35);')}
   M.line.roughness=.3;M.line.color.multiplyScalar(.85);M.line.envMap=envMap;M.shoulder.color.multiplyScalar(.7);
 }
 const CM={
