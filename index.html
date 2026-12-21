@@ -1555,7 +1555,7 @@ function* tileJob(tx,tz,seg){
     const LOWP=ISL&&!NEVE&&!CITY?[M.shrub,M.bush,M.tabaiba,M.aulaga,M.opuntia]:[];
     const add=(l,m,uv)=>{const lp=LOWP.includes(m),kp=keep*(lp&&!near?.35:1);if(kp<1)l=l.filter(e=>hash(e[1].elements[12]*.37+e[1].elements[14]*.71)<kp);if(l.length){const o=new THREE.Mesh(merge(l,uv),m);o.castShadow=near&&!lp;o.receiveShadow=true;grp.add(o)}};
     yield;if(!ISL)cactusAdd(grp,cs,near);yield;add(sh,M.shrub);add(rk,M.rock);
-    if(ISL){yield;add(pt,M.trunk);add(pf,M.frond);if(pp.length){const B=PPACK.mats.map(()=>[]);for(const [v,m] of pp){if(!near&&(v===3||hash(m.elements[12]*.53+m.elements[14]*.29)<.55))continue;for(const e of (v===3?PPACK.P:PPACK.L)[v])B[e.mi].push([e.g,m])}B.forEach((l,i)=>add(l,PPACK.mats[i],true))}add(lv,M.lava);if(tt.length||tb.length||tp.length||tl.length||sb.length){yield;add(tt,M.bark);add(tp,M.bush);add(tl,M.opuntia);add(tb,M.tabaiba);add(ta,M.aulaga);if(fn.length){const o=new THREE.Mesh(merge(fn,true),M.fir);o.castShadow=o.receiveShadow=true;grp.add(o)}if(fs.length){const o=new THREE.Mesh(merge(fs,true),M.fsnow);o.receiveShadow=true;grp.add(o)}if(fl.length)grp.add(new THREE.Mesh(merge(fl,true),M.fsnow));add(sb,M.snowb)}if(pb.length)grp.add(new THREE.Mesh(merge(pb),M.peb))}
+    if(ISL){yield;add(pt,M.trunk);add(pf,M.frond);if(pp.length){const B=PPACK.mats.map(()=>[]);for(const [v,m] of pp)for(const e of PPACK.P[v])B[e.mi].push([e.g,m]);B.forEach((l,i)=>add(l,PPACK.mats[i],true))}add(lv,M.lava);if(tt.length||tb.length||tp.length||tl.length||sb.length){yield;add(tt,M.bark);add(tp,M.bush);add(tl,M.opuntia);add(tb,M.tabaiba);add(ta,M.aulaga);if(fn.length){const o=new THREE.Mesh(merge(fn,true),M.fir);o.castShadow=o.receiveShadow=true;grp.add(o)}if(fs.length){const o=new THREE.Mesh(merge(fs,true),M.fsnow);o.receiveShadow=true;grp.add(o)}if(fl.length)grp.add(new THREE.Mesh(merge(fl,true),M.fsnow));add(sb,M.snowb)}if(pb.length)grp.add(new THREE.Mesh(merge(pb),M.peb))}
   }
   return {grp,seg};
 }
@@ -1580,8 +1580,8 @@ if(!ISL)fetch('models/cactus.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.
 let PPACK=null;
 if(WET){const ld=u=>fetch(u).then(r=>r.text()).then(t=>new Promise((ok,ko)=>{const cib=window.createImageBitmap;
     try{window.createImageBitmap=undefined;new THREE.GLTFLoader().parse(t,'models/',G=>{G.scene.updateMatrixWorld(true);ok(G.scene)},ko)}finally{window.createImageBitmap=cib}}));
-  Promise.all([ld('models/coconut.json'),ld('models/sago.json'),ld('models/coconut_lo.json')]).then(([co,sa,cl])=>{
-    const mats=[],part=(o)=>{const g=unIndex(o.geometry.clone().applyMatrix4(o.matrixWorld));let m=o.material;m=mats.find(q=>q.name&&q.name===m.name)||m;
+  Promise.all([ld('models/coconut.json'),ld('models/sago.json')]).then(([co,sa])=>{
+    const mats=[],part=(o)=>{const g=unIndex(o.geometry.clone().applyMatrix4(o.matrixWorld)),m=o.material;
       if(!mats.includes(m)){m.vertexTangents=false;if(m.alphaTest||m.transparent){m.transparent=false;m.alphaTest=.5;m.depthWrite=true}m.side=THREE.DoubleSide;m.metalness=0;hazeFar(m);mats.push(m)}
       return {g,mi:mats.indexOf(m)}};
     const C={};co.traverse(o=>{if(o.isMesh)C[o.name.replace(/_\d+$/,'')]=part(o)});
@@ -1593,10 +1593,7 @@ if(WET){const ld=u=>fetch(u).then(r=>r.text()).then(t=>new Promise((ok,ko)=>{con
     const stump=new THREE.Box3();base.g.computeBoundingBox();stump.copy(base.g.boundingBox);
     const fitS=(L,h)=>{const b=new THREE.Box3();for(const e of L){e.g.computeBoundingBox();b.union(e.g.boundingBox)}const c=stump.getCenter(new THREE.Vector3()),k=h/(b.max.y-b.min.y);
       return L.map(e=>({g:e.g.clone().translate(-c.x,-stump.min.y,-c.z).scale(k,k,k),mi:e.mi}))};
-    // the coconut palms are drawn from a lighter cut of the model (about half the triangles, the same look); beyond the
-    // nearest ring there are fewer of them and no sago palms (too small to see from there)
-    const L={};cl.traverse(o=>{if(o.isMesh){const q=part(o);L[o.name.replace(/_\d+$/,'')]=q}});
-    PPACK={P:[fitS([base,A,B],9),fitS([base,A],8.6),fitS([base,B],8.2),fit(S,1.7)],L:[fitS([L.base,L.palmA,L.palmB],9),fitS([L.base,L.palmA],8.6),fitS([L.base,L.palmB],8.2),[]],mats};
+    PPACK={P:[fitS([base,A,B],9),fitS([base,A],8.6),fitS([base,B],8.2),fit(S,1.7)],mats};
     for(const [kk,tl] of tiles){scene.remove(tl.grp);tl.grp.traverse(o=>{if(o.geometry)o.geometry.dispose()});tiles.delete(kk)}tCell='';tIdle=false}).catch(e=>console.warn('palms',e))}
 let tCell='',tWant=[],tIdle=false;
 function updTiles(x,z,budget,fx=0,fz=0){
