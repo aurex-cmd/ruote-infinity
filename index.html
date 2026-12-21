@@ -218,8 +218,8 @@ const FOGC=CITY?new THREE.Color(.82,.6,.62):NEVE?new THREE.Color(.84,.75,.86):IS
 scene.background=FOGC;scene.fog=new THREE.FogExp2(FOGC,.0022);
 const SUNDIR=new THREE.Vector3(-.2,WET?.34:.1,-1).normalize();
 const cam=new THREE.PerspectiveCamera(60,1,1,NEVE?5200:WET?9000:4000);
-let baseFov=57;
-function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;baseFov=w<h?74:57;cam.updateProjectionMatrix()}
+let baseFov=54;
+function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;baseFov=w<h?74:54;cam.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
 
 const hemiL=CITY?new THREE.HemisphereLight('#e8d8e0','#5a5058',1.3):NEVE?new THREE.HemisphereLight('#dfe4f4','#8a8ea0',1.3):ISL?new THREE.HemisphereLight('#dde6f2','#5e5a54',1.35):new THREE.HemisphereLight('#ffd0a8','#c27a58',1.45);scene.add(hemiL);
