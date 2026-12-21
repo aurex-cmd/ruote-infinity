@@ -53,6 +53,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 @media (orientation:landscape){.touch #tl,.touch #tr{width:clamp(120px,22vw,190px)}}
 .touch #tb,#fly{height:56px;min-width:118px;padding:0 22px;font-size:14px;letter-spacing:.08em;text-transform:uppercase}
 .touch #tb{align-self:center}
+/* landscape: the brake sits beside the left arrow, clear of the car in the middle */
+@media (orientation:landscape){.touch #tb{margin:0 auto 0 10px;min-width:92px;padding:0 12px}}
 .touch .on{background:rgba(255,255,255,.32)}
 #fly{position:fixed;right:18px;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 94px);background:rgba(60,140,220,.45);border-color:rgba(170,220,255,.6);pointer-events:auto;z-index:5}
 #fly.on{background:rgba(255,140,60,.5);border-color:rgba(255,205,160,.7)}
