@@ -108,7 +108,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     </div>
     <button id="go">Parti</button>
     <p class="keys" id="keysHint">← → sterza · ↓ frena · freno + sterzo: derapata · Q: menu</p>
-    <p class="keys" style="opacity:.5;font-size:8.5px;line-height:1.35;max-width:none">Musica: "Bama Country", "Island Meet and Greet" e "Neon Laser Horizon", Kevin MacLeod (incompetech.com) · "Valhalla", Alexander Nakarada (CreatorChords), CC BY 4.0 · Auto: "Chevrolet Corvette Stingray", JUST GAME (Sketchfab), CC BY 4.0 · "2015 Jeep Renegade", ActsOfDoge (Sketchfab), Sketchfab Standard · "2017 Alfa Romeo Stelvio Quadrifoglio", tonielpro520 e "Lamborghini Aventador", Arion Digital (Sketchfab), CC BY 4.0 · "FIAT Panda 4x4", Duhyeen (Sketchfab), Sketchfab Standard · "1985 DeLorean DMC-12 Time Machine BTTF", Ddiaz Design (Sketchfab), CC BY-NC-SA 4.0 · "Abrams M1A1 [Free]", DerpDude (Sketchfab), CC BY 4.0 · "Sopwith Camel", bradacvojtech e "The Red Baron", DFS studio (Sketchfab), CC BY 4.0 · "Santa Claus", MATB e "Santa Reindeer", Brian Trepanier (Sketchfab), CC BY 4.0 · "Fairheaven LT80 Cop cruiser" (Sketchfab) · "The Batman Begin Tumbler", XGLOL235 (Sketchfab), CC BY 4.0 · "Saloon" e "Wild West Bank", dddzzz (Sketchfab) · "Cactus | Pack", Erroratten (Sketchfab), CC BY 4.0 · "Forest cabin low poly", Digital screen official (Sketchfab), CC BY 4.0 · "Red Cabin", Jom (Sketchfab), CC BY 4.0 · "Free GMC Motorhome Reimagined Low Poly", Lionsharp Studios (Sketchfab) · "Mountain low poly for distant mountains" (Sketchfab) · "Low Poly Night City Building Skyline", "Asian Themed Low Poly Night City Buildings", 99.Miles (Sketchfab)</p>
+    <p class="keys" style="opacity:.5;font-size:8.5px;line-height:1.35;max-width:none">Musica: "Bama Country", "Island Meet and Greet" e "Neon Laser Horizon", Kevin MacLeod (incompetech.com) · "Valhalla", Alexander Nakarada (CreatorChords), CC BY 4.0 · Auto: "Chevrolet Corvette Stingray", JUST GAME (Sketchfab), CC BY 4.0 · "2015 Jeep Renegade", ActsOfDoge (Sketchfab), Sketchfab Standard · "2017 Alfa Romeo Stelvio Quadrifoglio", tonielpro520 e "Lamborghini Aventador", Arion Digital (Sketchfab), CC BY 4.0 · "FIAT Panda 4x4", Duhyeen (Sketchfab), Sketchfab Standard · "1985 DeLorean DMC-12 Time Machine BTTF", Ddiaz Design (Sketchfab), CC BY-NC-SA 4.0 · "Abrams M1A1 [Free]", DerpDude (Sketchfab), CC BY 4.0 · "Sopwith Camel", bradacvojtech e "The Red Baron", DFS studio (Sketchfab), CC BY 4.0 · "Santa Claus", MATB e "Santa Reindeer", Brian Trepanier (Sketchfab), CC BY 4.0 · "Fairheaven LT80 Cop cruiser" (Sketchfab) · "The Batman Begin Tumbler", XGLOL235 (Sketchfab), CC BY 4.0 · "Saloon" e "Wild West Bank", dddzzz (Sketchfab) · "Cactus | Pack", Erroratten (Sketchfab), CC BY 4.0 · "Forest cabin low poly", Digital screen official (Sketchfab), CC BY 4.0 · "Red Cabin", Jom (Sketchfab), CC BY 4.0 · "Free GMC Motorhome Reimagined Low Poly", Lionsharp Studios (Sketchfab) · "Mountain low poly for distant mountains" (Sketchfab) · "Volcano" (Sketchfab) · "Low poly coconut palm tree", "Sago palm" (Sketchfab) · "Low Poly Night City Building Skyline", "Asian Themed Low Poly Night City Buildings", 99.Miles (Sketchfab)</p>
   </div>
 </div>
 
@@ -126,6 +126,8 @@ const SCN=(()=>{for(const h of HT)if(h==='isola'||h==='deserto'||h==='neve'||h==
 // the snow scenario reuses the island's machinery: its "sea" is a frozen lake beside the road, its land snowfields, fir forests and mountains
 // the neon city: an elevated motorway on piers above an endless city (ground at CITY_G), a river or a bay now and then
 const CITY=SCN==='citta',NEVE=SCN==='neve',ISL=SCN==='isola'||NEVE||CITY,SEA_Y=CITY?-19:-1.4,CITY_G=-15;
+// the island under the rain: a blue sky with real-looking clouds, rain always falling, the road wet and shining
+const WET=SCN==='isola',DNT=SCN==='deserto'||WET; // DNT: the desert's kind of night (deep blue sky, moon, stars, Milky Way)
 $('scnSel').value=SCN;
 $('scnSel').addEventListener('change',e=>{const v=e.target.value;if(v===SCN)return;try{localStorage.setItem('route-infinita-scn',v)}catch(_){}location.hash='#'+v+','+CAR;location.reload()});
 // car: the red Corvette, or a black Jeep Renegade as the alternative; also chosen on the start screen and remembered
@@ -207,18 +209,18 @@ const scene=new THREE.Scene();
 const V3=(a,b,c)=>new THREE.Vector3(a,b,c);
 const SKC=CITY?{H0:V3(1,.56,.36),H1:V3(.5,.2,.34),M0:V3(.72,.42,.6),M1:V3(.13,.07,.26),Z0:V3(.22,.28,.58),Z1:V3(.02,.02,.08),G0:V3(.5,.4,.45),G1:V3(.1,.06,.12)}
   :NEVE?{H0:V3(1,.64,.46),H1:V3(.34,.2,.32),M0:V3(.78,.58,.8),M1:V3(.07,.07,.18),Z0:V3(.34,.48,.8),Z1:V3(.015,.02,.075),G0:V3(.7,.66,.74),G1:V3(.06,.06,.12)}
-  :ISL?{H0:V3(1,.58,.46),H1:V3(.95,.4,.48),M0:V3(.78,.36,.7),M1:V3(.45,.18,.55),Z0:V3(.28,.14,.6),Z1:V3(.1,.04,.24),G0:V3(.5,.42,.46),G1:V3(.2,.12,.2)}
+  :ISL?{H0:V3(.56,.71,.9),H1:V3(.5,.5,.66),M0:V3(.3,.52,.9),M1:V3(.24,.3,.56),Z0:V3(.08,.24,.7),Z1:V3(.05,.1,.32),G0:V3(.55,.6,.66),G1:V3(.22,.24,.32)}
   :{H0:V3(1,.56,.3),H1:V3(.8,.3,.17),M0:V3(.78,.27,.16),M1:V3(.3,.12,.2),Z0:V3(.08,.07,.2),Z1:V3(.025,.025,.08),G0:V3(.6,.28,.16),G1:V3(.25,.11,.09)};
-const FOGC=CITY?new THREE.Color(.82,.6,.62):NEVE?new THREE.Color(.84,.75,.86):ISL?new THREE.Color(.91,.77,.74):new THREE.Color(1,.56,.3);
+const FOGC=CITY?new THREE.Color(.82,.6,.62):NEVE?new THREE.Color(.84,.75,.86):ISL?new THREE.Color(.66,.76,.88):new THREE.Color(1,.56,.3);
 scene.background=FOGC;scene.fog=new THREE.FogExp2(FOGC,.0022);
-const SUNDIR=new THREE.Vector3(-.2,.1,-1).normalize();
+const SUNDIR=new THREE.Vector3(-.2,WET?.34:.1,-1).normalize();
 const cam=new THREE.PerspectiveCamera(60,1,1,NEVE?5200:4000);
 let baseFov=60;
 function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;baseFov=w<h?74:60;cam.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
 
-const hemiL=CITY?new THREE.HemisphereLight('#e8d8e0','#5a5058',1.3):NEVE?new THREE.HemisphereLight('#dfe4f4','#8a8ea0',1.3):ISL?new THREE.HemisphereLight('#e6dce4','#6c5c50',1.35):new THREE.HemisphereLight('#ffd0a8','#c27a58',1.45);scene.add(hemiL);
-const sunL=new THREE.DirectionalLight(CITY?'#ffc8a0':NEVE?'#ffd4b4':ISL?'#ffd6a8':'#ffb77a',2.6);
+const hemiL=CITY?new THREE.HemisphereLight('#e8d8e0','#5a5058',1.3):NEVE?new THREE.HemisphereLight('#dfe4f4','#8a8ea0',1.3):ISL?new THREE.HemisphereLight('#dde6f2','#5e5a54',1.35):new THREE.HemisphereLight('#ffd0a8','#c27a58',1.45);scene.add(hemiL);
+const sunL=new THREE.DirectionalLight(CITY?'#ffc8a0':NEVE?'#ffd4b4':ISL?'#fff2e2':'#ffb77a',2.6);
 sunL.castShadow=true;sunL.shadow.mapSize.set(2048,2048);sunL.shadow.radius=3;
 Object.assign(sunL.shadow.camera,{left:-32,right:32,top:32,bottom:-32,near:1,far:200});
 sunL.shadow.bias=-.0006;
@@ -228,15 +230,28 @@ const LDIR=new THREE.Vector3(SUNDIR.x,.32,SUNDIR.z).normalize(),SUN0=SUNDIR.clon
 // physically-inspired sunset sky
 {
   const g=new THREE.SphereGeometry(2600,48,24);
-  const mat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{sun:{value:SUNDIR},dusk:{value:0},glow:{value:1},red:{value:0},yel:{value:CITY?1:0},H0:{value:SKC.H0},H1:{value:SKC.H1},M0:{value:SKC.M0},M1:{value:SKC.M1},Z0:{value:SKC.Z0},Z1:{value:SKC.Z1},G0:{value:SKC.G0},G1:{value:SKC.G1}},
+  const mat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{sun:{value:SUNDIR},dusk:{value:0},cl:{value:WET?1:0},tm:{value:0},glow:{value:1},red:{value:0},yel:{value:CITY?1:0},H0:{value:SKC.H0},H1:{value:SKC.H1},M0:{value:SKC.M0},M1:{value:SKC.M1},Z0:{value:SKC.Z0},Z1:{value:SKC.Z1},G0:{value:SKC.G0},G1:{value:SKC.G1}},
     vertexShader:'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader:`uniform vec3 sun,H0,H1,M0,M1,Z0,Z1,G0,G1;uniform float dusk,glow,red,yel;varying vec3 vD;
+    fragmentShader:`uniform vec3 sun,H0,H1,M0,M1,Z0,Z1,G0,G1;uniform float dusk,glow,red,yel,cl,tm;varying vec3 vD;
+      float hs(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+      float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}
+      float fbm(vec2 p){float v=0.,a=.5;mat2 m=mat2(1.6,1.2,-1.2,1.6);for(int i=0;i<6;i++){v+=a*vn(p);p=m*p+vec2(3.1,1.7);a*=.5;}return v;}
       void main(){vec3 d=normalize(vD);float h=d.y,s=max(dot(d,sun),0.),t=clamp(h,0.,1.);
         vec3 hor=mix(H0,H1,dusk),mid=mix(M0,M1,dusk),zen=mix(Z0,Z1,dusk);
         // the city's dawn: a red horizon and a red sun, brightest where the sun is coming up
         hor=mix(hor,vec3(.9,.14,.06)*(.7+.6*pow(s,3.)),red);mid=mix(mid,vec3(.7,.14,.12),red*.85);zen=mix(zen,vec3(.32,.1,.22),red*.5);
         vec3 c=mix(hor,mid,smoothstep(0.,.14,t));c=mix(c,zen,smoothstep(.1,.7,t));
-        c+=(mix(vec3(1.,.45,.18),vec3(1.,.14,.05),red)*pow(s,5.)*.6*(1.-t*.7)*(1.-dusk*.35)*(1.+red)+mix(vec3(1.,.7,.4),vec3(1.,.18,.06),red)*pow(s,60.)*(1.5-.8*red)+mix(mix(vec3(1.,.92,.75),vec3(1.,.82,.3),yel),vec3(1.,.1,.02),red)*smoothstep(.9992,.99975,s)*(6.-4.6*red))*glow;
+        c+=(mix(mix(vec3(1.,.45,.18),vec3(.9,.85,.75),cl*(1.-dusk)),vec3(1.,.14,.05),red)*pow(s,5.)*.6*(1.-t*.7)*(1.-dusk*.35)*(1.+red)+mix(vec3(1.,.7,.4),vec3(1.,.18,.06),red)*pow(s,60.)*(1.5-.8*red)+mix(mix(vec3(1.,.92,.75),vec3(1.,.82,.3),yel),vec3(1.,.1,.02),red)*smoothstep(.9992,.99975,s)*(6.-4.6*red))*glow;
+        // clouds (the rainy island): a layer of cumulus seen in perspective, puffy and lit from the sun's side,
+        // grey and heavy underneath, a silver edge where the sun is behind them; they drift slowly with the wind
+        if(cl>0.&&h>0.){vec2 p=d.xz/(h+.1)*.9+vec2(tm*.006,tm*.0025);
+          float n=fbm(p),den=smoothstep(.53,.78,n);
+          if(den>0.){vec2 sd=normalize(sun.xz+1e-4)*.09;float n2=fbm(p+sd),lt=clamp(1.-(n2-n)*4.5,0.,1.);
+            vec3 sh=mix(vec3(.4,.45,.56),vec3(.24,.22,.32),dusk),li=mix(vec3(1.12,1.1,1.07),vec3(1.,.66,.52),dusk);
+            vec3 cc=mix(sh,li,lt)*(1.-.32*smoothstep(.62,.92,n));
+            cc+=li*pow(s,6.)*(1.-den)*1.2;
+            cc=mix(cc,hor,smoothstep(.12,0.,h)*.6);
+            c=mix(c,cc,den*smoothstep(0.,.05,h)*(.55+.45*smoothstep(.02,.3,h))*cl);}}
         if(h<0.)c=mix(hor,mix(G0,G1,dusk),clamp(-h*6.,0.,1.));
         gl_FragColor=vec4(c,1.);
         #include <tonemapping_fragment>
@@ -291,7 +306,7 @@ const mts=new THREE.Group();
 function isle(seed){
   const R0=NEVE?520+hash(seed+1)*520:380+hash(seed+1)*520,h=NEVE?260+hash(seed)*360:110+hash(seed)*240,nA=72,nT=22,ex=.7+hash(seed+5)*.7,rot=hash(seed+6)*6.28,pos=[],col=[],idx=[];
   const N=(a,k,o)=>noise2(Math.cos(a)*k+o,Math.sin(a)*k+o*1.7);
-  const A=new THREE.Color(NEVE?'#5a6278':'#4a3634'),D=new THREE.Color(NEVE?'#363c50':'#261c1e'),Hz=new THREE.Color(NEVE?'#b4b6c8':'#a8787e'),SNW=new THREE.Color('#eef2f8'),c=new THREE.Color();
+  const A=new THREE.Color(NEVE?'#5a6278':WET?'#4a4438':'#4a3634'),D=new THREE.Color(NEVE?'#363c50':WET?'#2a2a24':'#261c1e'),Hz=new THREE.Color(NEVE?'#b4b6c8':WET?'#8c96a8':'#a8787e'),SNW=new THREE.Color('#eef2f8'),c=new THREE.Color();
   for(let j=0;j<=nT;j++){const t=j/nT;
     for(let i=0;i<nA;i++){const a=i/nA*Math.PI*2;
       const o=.75+.38*N(a,1.2,seed)+.12*N(a,3.4,seed+11)+.05*N(a,9,seed+23)+.04*N(a,4,seed+31+t*3);
@@ -348,7 +363,7 @@ else for(let k=0;k<16;k++){const ty=hash(k+70)<.45?0:1,m=mesa(k*3.7+1,ty),a=k/16
 scene.add(mts);
 // the island's volcano, far off ahead and to the right of the road: a dark cone with a glowing crater,
 // lava streams down its flanks, a lava fountain and a drifting plume of ash
-let VOL=null;
+let VOL=null;const VOLK={value:.4}; // the lift of the volcano's side in shade; it fades away at night
 if(ISL&&!NEVE&&!CITY){
   const g=new THREE.Group(),R0=1050,Hv=560,cr=.15,nA=240,nT=80,pos=[],col=[],idx=[],c=new THREE.Color();
   const N=(a,k,o)=>noise2(Math.cos(a)*k+o,Math.sin(a)*k+o*1.7);
@@ -376,7 +391,15 @@ if(ISL&&!NEVE&&!CITY){
   for(let j=0;j<nT;j++)for(let i=0;i<nA;i++){const a=j*nA+i,b=j*nA+(i+1)%nA,cc=a+nA,d=b+nA;idx.push(a,cc,b,b,cc,d)}
   for(const [r0,r1] of [[rim,iw],[iw,fl]])for(let i=0;i<nA;i++){const a=r0+i,b=r0+(i+1)%nA,cc=r1+i,d=r1+(i+1)%nA;idx.push(a,cc,b,b,cc,d)}
   const cg=new THREE.BufferGeometry();cg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));cg.setAttribute('color',new THREE.Float32BufferAttribute(col,3));cg.setIndex(idx);cg.computeVertexNormals();
-  g.add(new THREE.Mesh(cg,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,fog:false,side:THREE.DoubleSide})));
+  // the cone itself: a sculpted volcano model (Sketchfab), with its own colours and glowing lava
+  // Its flat square base is sunk below the sea.
+  fetch('models/volcano.json').then(r=>r.text()).then(t=>{const cib=window.createImageBitmap;
+    try{window.createImageBitmap=undefined;new THREE.GLTFLoader().parse(t,'models/',G=>{const m=G.scene;
+      m.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.material.fog=false;
+        // the side we see is usually against the sun: lift its own colours a little so it does not turn into a dark silhouette
+        o.material.onBeforeCompile=sh=>{sh.uniforms.volk=VOLK;sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float volk;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*volk;')}}});
+      m.scale.setScalar(Hv/28);m.position.y=-14;g.add(m)},e=>console.warn('volcano',e))}finally{window.createImageBitmap=cib}})
+    .catch(e=>console.warn('volcano',e));
   // lava streams: thin glowing ribbons that wander down the slope from the rim
   const lp=[],lc=[],li=[],lava=new THREE.Color();
   for(let k=0;k<7;k++){let a=.1+(k/6-.5)*.9+(hash(k*7.3+1)-.5)*.2;if(hash(k+50)<.3)continue;const len=.3+.45*hash(k*3.1+2),w0=3.5+4*hash(k+9);
@@ -385,7 +408,7 @@ if(ISL&&!NEVE&&!CITY){
       if(j<40){const q=lp.length/3-2;li.push(q,q+1,q+2,q+1,q+3,q+2)}}}
   const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(lp,3));lg.setAttribute('color',new THREE.Float32BufferAttribute(lc,3));lg.setIndex(li);
   const lavaMat=new THREE.MeshBasicMaterial({vertexColors:true,fog:false,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4});
-  g.add(new THREE.Mesh(lg,lavaMat));
+
   // crater glow
   const cGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:'#ff5a1e',fog:false,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:.8}));cGlow.scale.set(700,420,1);cGlow.position.y=Hv+40;g.add(cGlow);
   // billowing ash: cauliflower-like puff textures, lit from above (sunlit tops, shadowed undersides)
@@ -1371,7 +1394,7 @@ function* tileJob(tx,tz,seg){
   if(seg>=25&&!CITY){
     const cs=[],sh=[],rk=[],seed=tx*7919+tz*104729;
     const put=(list,tpl,k,sc,yo)=>{const x=x0+hash(seed+k*1.31)*TS,z=z0+hash(seed+k*2.77)*TS;if(!ISL&&(stopD(x,z)<70||DZ(x,z)[0]>.4))return null;if(santaD(x,z)<34||roadDist(x,z)<14||rockHit(x,z,16,1))return null;if(ISL&&(gy(x,z)<SEA_Y+1.2||IPD<12))return null;const m=mat4(x,gy(x,z)+yo*sc,z,hash(seed+k*3.9)*6.3,0,sc);list.push([tpl,m]);return m};
-    const Z=ISL?zoneW(x0+TS/2,z0+TS/2):[1,0,0,0],pt=[],pf=[],lv=[],pb=[],tt=[],tp=[],tl=[],tb=[],ta=[],fn=[],fs=[],fl=[],sb=[];
+    const Z=ISL?zoneW(x0+TS/2,z0+TS/2):[1,0,0,0],pp=[],pt=[],pf=[],lv=[],pb=[],tt=[],tp=[],tl=[],tb=[],ta=[],fn=[],fs=[],fl=[],sb=[];
     const DZt=ISL?[0,0,0]:DZ(x0+TS/2,z0+TS/2);
     if(!ISL)for(let k=0;k<14;k++)put(cs,CACTI[(hash(seed+k*5.3)*3)|0],k,.8+hash(seed+k*4.4)*.9,-.04);
     // the saguaro forest: many more cacti, and giants 9-14 m tall among them
@@ -1397,7 +1420,7 @@ function* tileJob(tx,tz,seg){
       // snow-covered boulders and mounds, a few dark rocks poking through
       for(let k=3400;k<3400+Math.round(14+10*O);k++){const q=at(k,cx,cz,TS,12);if(!q)continue;const sc=.5+hash(seed+k*4.4)**2*1.6;sb.push([DRIFT[k%3],mat4(q[0],q[1]-.12*sc,q[2],rot(k),0,sc*1.3)])}
       for(let k=3500;k<3508;k++){const q=at(k,cx,cz,TS,12);if(!q)continue;lv.push([ROCKS[k%6],mat4(q[0],q[1]-.1,q[2],rot(k),0,.4+hash(seed+k*4.4)**3*1.8)])}}
-    else if(ISL){for(let k=200;k<200+Math.round(32*Z[0]);k++){const P_=PALMS[(hash(seed+k*5.1)*3)|0],m=put(pt,P_[0],k,.85+hash(seed+k*4.4)*.4,-.1);if(m)pf.push([P_[1],m])}
+    else if(ISL){if(PPACK&&WET)for(let k=700;k<700+Math.round(22*Z[0]);k++)put(pp,3,k,.7+hash(seed+k*4.4)*.6,-.02);for(let k=200;k<200+Math.round((PPACK&&WET?27:32)*Z[0]);k++){if(PPACK&&WET){const h=hash(seed+k*5.1);put(pp,h<.34?0:h<.67?1:2,k,.75+hash(seed+k*4.4)*.35,-.05);continue}const P_=PALMS[(hash(seed+k*5.1)*3)|0],m=put(pt,P_[0],k,.85+hash(seed+k*4.4)*.4,-.1);if(m)pf.push([P_[1],m])}
       for(let k=300;k<300+Math.round(6*Z[2]);k++)put(lv,ROCKS[k%6],k,.4+hash(seed+k*4.4)**3*2.4,.05);
       // valley woodland like Betancuria: tall Canary palms, young palms, prickly-pear patches, dense green bushes, a few tamarisks and tabaibas
       if(Z[3]>.02){const sp=(k,lim,cx,cz,rr)=>{const x=cx!==undefined?cx+(hash(seed+k*1.31)-.5)*rr:x0+hash(seed+k*1.31)*TS,z=cz!==undefined?cz+(hash(seed+k*2.77)-.5)*rr:z0+hash(seed+k*2.77)*TS;
@@ -1426,9 +1449,9 @@ function* tileJob(tx,tz,seg){
     // the island was too heavy (about 3 million triangles, mostly palms and bushes, all casting shadows): keep a share of the
     // plants chosen by their position (so a palm's trunk and fronds go together), fewer in the outer ring, shadows only close by
     const keep=ISL&&!NEVE&&!CITY?(seg>=50?.6:.35):1,near=seg>=50;
-    const add=(l,m)=>{if(keep<1)l=l.filter(e=>hash(e[1].elements[12]*.37+e[1].elements[14]*.71)<keep);if(l.length){const o=new THREE.Mesh(merge(l),m);o.castShadow=near;o.receiveShadow=true;grp.add(o)}};
+    const add=(l,m,uv)=>{if(keep<1)l=l.filter(e=>hash(e[1].elements[12]*.37+e[1].elements[14]*.71)<keep);if(l.length){const o=new THREE.Mesh(merge(l,uv),m);o.castShadow=near;o.receiveShadow=true;grp.add(o)}};
     yield;if(!ISL)cactusAdd(grp,cs,near);yield;add(sh,M.shrub);add(rk,M.rock);
-    if(ISL){yield;add(pt,M.trunk);add(pf,M.frond);add(lv,M.lava);if(tt.length||tb.length||tp.length||tl.length||sb.length){yield;add(tt,M.bark);add(tp,M.bush);add(tl,M.opuntia);add(tb,M.tabaiba);add(ta,M.aulaga);if(fn.length){const o=new THREE.Mesh(merge(fn,true),M.fir);o.castShadow=o.receiveShadow=true;grp.add(o)}if(fs.length){const o=new THREE.Mesh(merge(fs,true),M.fsnow);o.receiveShadow=true;grp.add(o)}if(fl.length)grp.add(new THREE.Mesh(merge(fl,true),M.fsnow));add(sb,M.snowb)}if(pb.length)grp.add(new THREE.Mesh(merge(pb),M.peb))}
+    if(ISL){yield;add(pt,M.trunk);add(pf,M.frond);if(pp.length){const B=PPACK.mats.map(()=>[]);for(const [v,m] of pp)for(const e of PPACK.P[v])B[e.mi].push([e.g,m]);B.forEach((l,i)=>add(l,PPACK.mats[i],true))}add(lv,M.lava);if(tt.length||tb.length||tp.length||tl.length||sb.length){yield;add(tt,M.bark);add(tp,M.bush);add(tl,M.opuntia);add(tb,M.tabaiba);add(ta,M.aulaga);if(fn.length){const o=new THREE.Mesh(merge(fn,true),M.fir);o.castShadow=o.receiveShadow=true;grp.add(o)}if(fs.length){const o=new THREE.Mesh(merge(fs,true),M.fsnow);o.receiveShadow=true;grp.add(o)}if(fl.length)grp.add(new THREE.Mesh(merge(fl,true),M.fsnow));add(sb,M.snowb)}if(pb.length)grp.add(new THREE.Mesh(merge(pb),M.peb))}
   }
   return {grp,seg};
 }
@@ -1447,6 +1470,27 @@ if(!ISL)fetch('models/cactus.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.
     G.scene.traverse(o=>{if(!o.isMesh)return;const g=unIndex(o.geometry.clone().applyMatrix4(o.matrixWorld));g.computeBoundingBox();const b=g.boundingBox,c=b.getCenter(new THREE.Vector3()),k=4.4/(b.max.y-b.min.y);
       g.translate(-c.x,-b.min.y,-c.z);g.scale(k,k,k);o.material.vertexTangents=false;hazeFar(o.material);L.push({g,m:o.material})});
     CPACK=L;for(const t of tiles.values())if(t.grp.userData.cact)cactusAdd(t.grp,t.grp.userData.cact.cs,t.grp.userData.cact.near)},e=>console.warn('cactus',e))}finally{window.createImageBitmap=cib}}).catch(e=>console.warn('cactus',e));
+// palms of the rainy island (Sketchfab): a coconut palm model with two trunks from one stump, split so that it gives three
+// variants (the pair, and each palm on its own), and a small sago palm for the undergrowth. Until they have loaded the
+// island has its own drawn palms; once they are in, the tiles already built are made again with them
+let PPACK=null;
+if(WET){const ld=u=>fetch(u).then(r=>r.text()).then(t=>new Promise((ok,ko)=>{const cib=window.createImageBitmap;
+    try{window.createImageBitmap=undefined;new THREE.GLTFLoader().parse(t,'models/',G=>{G.scene.updateMatrixWorld(true);ok(G.scene)},ko)}finally{window.createImageBitmap=cib}}));
+  Promise.all([ld('models/coconut.json'),ld('models/sago.json')]).then(([co,sa])=>{
+    const mats=[],part=(o)=>{const g=unIndex(o.geometry.clone().applyMatrix4(o.matrixWorld)),m=o.material;
+      if(!mats.includes(m)){m.vertexTangents=false;if(m.alphaTest||m.transparent){m.transparent=false;m.alphaTest=.5;m.depthWrite=true}m.side=THREE.DoubleSide;m.metalness=0;hazeFar(m);mats.push(m)}
+      return {g,mi:mats.indexOf(m)}};
+    const C={};co.traverse(o=>{if(o.isMesh)C[o.name.replace(/_\d+$/,'')]=part(o)});
+    const S=[];sa.traverse(o=>{if(o.isMesh)S.push(part(o))});
+    // stand each variant on the middle of the stump (or the sago's foot), scaled to its height
+    const fit=(L,h)=>{const b=new THREE.Box3();for(const e of L){e.g.computeBoundingBox();b.union(e.g.boundingBox)}const c=b.getCenter(new THREE.Vector3()),k=h/(b.max.y-b.min.y);
+      return L.map(e=>({g:e.g.clone().translate(-c.x,-b.min.y,-c.z).scale(k,k,k),mi:e.mi}))};
+    const base=C.base||C.base_0,A=C.palmA,B=C.palmB;
+    const stump=new THREE.Box3();base.g.computeBoundingBox();stump.copy(base.g.boundingBox);
+    const fitS=(L,h)=>{const b=new THREE.Box3();for(const e of L){e.g.computeBoundingBox();b.union(e.g.boundingBox)}const c=stump.getCenter(new THREE.Vector3()),k=h/(b.max.y-b.min.y);
+      return L.map(e=>({g:e.g.clone().translate(-c.x,-stump.min.y,-c.z).scale(k,k,k),mi:e.mi}))};
+    PPACK={P:[fitS([base,A,B],9),fitS([base,A],8.6),fitS([base,B],8.2),fit(S,1.7)],mats};
+    for(const [kk,tl] of tiles){scene.remove(tl.grp);tl.grp.traverse(o=>{if(o.geometry)o.geometry.dispose()});tiles.delete(kk)}tCell='';tIdle=false}).catch(e=>console.warn('palms',e))}
 let tCell='',tWant=[],tIdle=false;
 function updTiles(x,z,budget,fx=0,fz=0){
   // work is only re-planned when the car enters a new tile, so nothing is allocated on ordinary frames
@@ -1505,11 +1549,40 @@ function makeTruck(color){
 
 /* ---------- detailed player car ---------- */
 const envMap=(()=>{
-  const es=new THREE.Scene(),sk=sky.clone();sk.scale.setScalar(.04);sk.position.set(0,0,0);es.add(sk);
+  const es=new THREE.Scene(),sk=sky.clone();sk.scale.setScalar(WET?.03:.04);sk.position.set(0,0,0);es.add(sk);
   const sd=new THREE.Mesh(new THREE.CircleGeometry(10,32),new THREE.MeshBasicMaterial({color:'#fff6d8'}));sd.position.copy(SUNDIR).multiplyScalar(90);sd.lookAt(0,0,0);es.add(sd);
   const gr=new THREE.Mesh(new THREE.CircleGeometry(100,32).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#b0603e'}));gr.position.y=-3;es.add(gr);
   const pm=new THREE.PMREMGenerator(R),t=pm.fromScene(es,.02).texture;pm.dispose();return t;
 })();
+// the rain (island): thousands of streaks falling in a box that follows the camera, slanted a little by the wind;
+// the wet road: dark asphalt with a glossy film that mirrors the sky, and puddles (smooth, darker) here and there
+let RAIN=null;
+if(WET){
+  const N=4500,a=new Float32Array(N*2*4);
+  for(let i=0;i<N;i++){const x=Math.random(),y=Math.random(),z=Math.random(),k=.7+.6*Math.random();for(let e=0;e<2;e++)a.set([x,y,z,e*k],(i*2+e)*4)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(N*2*3),3));g.setAttribute('a',new THREE.Float32BufferAttribute(a,4));
+  // the drops drift towards the car with the wind, and each streak is drawn along the drop's motion as seen from the moving car,
+  // so when driving they come slanting at the windscreen and the camera
+  const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,fog:false,uniforms:{cp:{value:new THREE.Vector3()},off:{value:new THREE.Vector3()},rv:{value:new THREE.Vector3(0,-1,0)},tm:{value:0},op:{value:.55}},
+    vertexShader:`attribute vec4 a;uniform vec3 cp,off,rv;uniform float tm;varying float vA;
+      void main(){vec3 B=vec3(46.,26.,46.),p=a.xyz*B+off;p.y-=tm*4.*a.z;
+        p=mod(p-cp+B*.5,B)-B*.5+cp;p+=rv*a.w;
+        float r=length(p-cp);vA=(1.-smoothstep(9.,23.,r))*smoothstep(.4,1.8,r);
+        gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+    fragmentShader:`uniform float op;varying float vA;void main(){gl_FragColor=vec4(.82,.86,.92,op*vA);}`});
+  const L=new THREE.LineSegments(g,m);L.frustumCulled=false;L.renderOrder=3;scene.add(L);RAIN={L,m};
+  const r=M.road;r.color.setScalar(.62);r.roughness=.3;r.envMap=envMap;r.envMapIntensity=1.1;
+  r.onBeforeCompile=sh=>{
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vWp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWp=(modelMatrix*vec4(position,1.)).xz;');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+      varying vec2 vWp;float hsW(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+      float vnW(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hsW(i),hsW(i+vec2(1,0)),f.x),mix(hsW(i+vec2(0,1)),hsW(i+vec2(1,1)),f.x),f.y);}`)
+      .replace('#include <map_fragment>',`#include <map_fragment>
+      vec2 wq=mod(vWp,4096.);float pz=vnW(wq*.16)*.6+vnW(wq*.55)*.28+vnW(wq*2.1)*.12,pd=smoothstep(.56,.64,pz);
+      diffuseColor.rgb*=1.-.35*pd;`)
+      .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=mix(roughnessFactor,.14,pd);')}
+  M.line.roughness=.3;M.line.color.multiplyScalar(.85);M.line.envMap=envMap;M.shoulder.color.multiplyScalar(.7);
+}
 const CM={
   paint:new THREE.MeshPhysicalMaterial({color:'#c3101b',metalness:.4,roughness:.32,clearcoat:1,clearcoatRoughness:.05,envMap,envMapIntensity:1.2}),
   glass:new THREE.MeshPhysicalMaterial({color:'#0f1219',metalness:.3,roughness:.04,clearcoat:1,envMap,envMapIntensity:1.6}),
@@ -1934,7 +2007,7 @@ function resetTraffic(n){for(const c of traffic)scene.remove(c.m.root);traffic.l
 resetTraffic(0);
 
 /* ---------- audio ---------- */
-let sirG=null,AC=null,eng,filt,gain,PA=null,BX=null,HV=null,wind,wf,wg,sg=null,cwG=null,muted=false,unlockEl=null;
+let RG=null,sirG=null,AC=null,eng,filt,gain,PA=null,BX=null,HV=null,wind,wf,wg,sg=null,cwG=null,muted=false,unlockEl=null;
 function silentWav(){ // 2 minutes of silence: keeps iPhone audio in "playback" mode (silent switch) without restarting every half second
   const rate=4000,n=rate*120,b=new ArrayBuffer(44+n),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
   w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
@@ -1951,6 +2024,10 @@ function audioInit(){
   audioUnlock();
   if(AC)return;
   try{AC=new (window.AudioContext||window.webkitAudioContext)();
+    // the rain's hiss: two seconds of noise on a loop, its lows and highs cut off
+    if(WET){const n=AC.sampleRate*2,b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);let l=0;for(let i=0;i<n;i++){l=.6*l+.4*(Math.random()*2-1);d[i]=l+(Math.random()<.0008?(Math.random()-.5)*3:0)}
+      const sr=AC.createBufferSource();sr.buffer=b;sr.loop=true;const hp=AC.createBiquadFilter();hp.type='highpass';hp.frequency.value=500;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=5000;
+      RG=AC.createGain();RG.gain.value=0;sr.connect(hp);hp.connect(lp);lp.connect(RG);RG.connect(AC.destination);sr.start()}
     const o1=AC.createOscillator(),o2=AC.createOscillator(),o3=AC.createOscillator();o1.type='sawtooth';o2.type='square';o3.type='sawtooth';
     filt=AC.createBiquadFilter();filt.type='lowpass';filt.frequency.value=800;filt.Q.value=2;gain=AC.createGain();gain.gain.value=0;
     o1.connect(filt);o2.connect(filt);o3.connect(filt);o1.start();o2.start();o3.start();eng=[o1,o2,o3];
@@ -2047,6 +2124,7 @@ function audioTick(vn){
     PA.nf.frequency.setTargetAtTime(260+vn*260,t,.1);PA.wh.gain.setTargetAtTime(on?(NEVE?.02:.035)*(.4+vn):0,t,.15)}
   wf.frequency.setTargetAtTime(500+vn*1500+(offroad?-200:0),t,.1);wg.gain.setTargetAtTime(on?(.01+vn*.07)*(offroad?1.5:1):0,t,.15);Radio.level(on?(NEVE?.85:.5):0);
   if(sg)sg.gain.setTargetAtTime(on?P.dr*P.dr*.9:0,t,.08);
+  if(RG)RG.gain.setTargetAtTime(muted?0:.05,t,.3);
   if(sirG)sirG.gain.setTargetAtTime(on&&POL.on?(NEVE?.035:.06):0,t,.05);
   if(cwG)cwG.gain.setTargetAtTime(on?cin*.5:0,t,.4);
   Radio.interf(cin,on);
@@ -2300,7 +2378,14 @@ function draw(dt){
   look.set(carX-Math.sin(camT)*12,(BIG?2:TALL?1.35:1.1)+camY-FLY.k*(BIG?4.3:3.5),carZ-Math.cos(camT)*12);cam.lookAt(look);
   const fov=baseFov+vn*3,nr=1+FLY.k*3;if(Math.abs(cam.fov-fov)>.01||Math.abs(cam.near-nr)>.01){cam.fov=fov;cam.near=nr;cam.updateProjectionMatrix()}
   // world followers
-  sky.position.copy(cam.position);mts.position.set(cam.position.x,0,cam.position.z);if(NEVE&&MTW>=0&&++MTW>4){MTW=-1;for(const m of mts.children)m.frustumCulled=true}if(VOL)VOL.update(dt,duskE,cam.position.x,cam.position.z,camT);if(NEVE)snowUpdate(dt,cam.position.x,cam.position.y,cam.position.z);
+  sky.position.copy(cam.position);if(RAIN){const T=performance.now()/1000,U=RAIN.m.uniforms,dt2=Math.min(.1,Math.max(1e-3,T-(RAIN.t||T-.016)));RAIN.t=T;skyMat.uniforms.tm.value=T;U.tm.value=T%1000;
+    // the car's velocity (from the camera's motion), the wind blowing from ahead towards the car, the drops' fall
+    const pv=RAIN.pv||(RAIN.pv=cam.position.clone()),cv=RAIN.cv||(RAIN.cv=new THREE.Vector3()),f=RAIN.f||(RAIN.f=new THREE.Vector3());
+    cv.lerp(f.copy(cam.position).sub(pv).divideScalar(dt2),.15);pv.copy(cam.position);
+    cam.getWorldDirection(f);f.y=0;f.normalize();
+    const wv=f.clone().multiplyScalar(-5);wv.y=-23;U.off.value.addScaledVector(wv,dt2);U.off.value.x%=7000;U.off.value.y%=4000;U.off.value.z%=7000;
+    // streak: the motion relative to the camera over a short exposure
+    U.rv.value.copy(wv).sub(cv).multiplyScalar(.036);if(U.rv.value.length()>2)U.rv.value.setLength(2);U.cp.value.copy(cam.position)}mts.position.set(cam.position.x,0,cam.position.z);if(NEVE&&MTW>=0&&++MTW>4){MTW=-1;for(const m of mts.children)m.frustumCulled=true}if(VOL)VOL.update(dt,duskE,cam.position.x,cam.position.z,camT);if(NEVE)snowUpdate(dt,cam.position.x,cam.position.y,cam.position.z);
   sunDisc.position.copy(cam.position).addScaledVector(SUNDIR,2300);sunDisc.lookAt(cam.position);
   if(DSTAR&&DSTAR.visible)DSTAR.position.copy(cam.position);if(!ISL)desertFx(dt);
   if(MOON&&MOON.m.visible){MOON.m.position.copy(cam.position).addScaledVector(MOON.dir,2200);MOON.m.lookAt(cam.position);MOON.h.position.copy(MOON.m.position)}
@@ -2488,7 +2573,7 @@ const timeU=()=>CITY?1-Math.max(0,duskT-NIGHT_T)/DUSK_T:duskT/DUSK_T;
 const lin=h=>new THREE.Color(h).convertSRGBToLinear();
 if(CITY){sunDisc.material.toneMapped=false;sunDisc.scale.setScalar(.75);scene.add(sunDisc)}
 // city: the moon, high ahead and to the right, while it is night; it fades away as the sky turns red
-const MOON=CITY||!ISL?(()=>{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
+const MOON=CITY||DNT?(()=>{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
   const g=x.createRadialGradient(110,104,10,128,128,120);g.addColorStop(0,'#fbf7ea');g.addColorStop(.85,'#e6e0cc');g.addColorStop(1,'#cfc8b2');
   x.fillStyle=g;x.beginPath();x.arc(128,128,120,0,6.2832);x.fill();
   // the dark seas and a few craters
@@ -2503,7 +2588,7 @@ const MOON=CITY||!ISL?(()=>{const c=document.createElement('canvas');c.width=c.h
   return {m,h,dir:new THREE.Vector3(.3,.21,-.93).normalize()}})():null;
 // desert night: a dark blue haze, and a sky full of stars with the Milky Way across it
 const DNF=new THREE.Color(.05,.05,.1),DNH=lin('#26305a');let DSTAR=null;
-if(!ISL){DSTAR=new THREE.Group();DSTAR.visible=false;DSTAR.userData.mats=[];scene.add(DSTAR);
+if(DNT){DSTAR=new THREE.Group();DSTAR.visible=false;DSTAR.userData.mats=[];scene.add(DSTAR);
   // the galaxy's frame: P its pole, C toward its centre (the bright, warm core, up in the sky), B the third axis;
   // the core rises about 15 degrees above the horizon and the band climbs steeply from it, leaning a little, as in desert photos
   const AZ=2.4,EL=.26,C=new THREE.Vector3(Math.sin(AZ)*Math.cos(EL),Math.sin(EL),Math.cos(AZ)*Math.cos(EL)),P=new THREE.Vector3(Math.cos(AZ),.32,-Math.sin(AZ)).normalize();P.addScaledVector(C,-P.dot(C)).normalize();const B=P.clone().cross(C);
@@ -2543,7 +2628,7 @@ void main(){vec3 d=normalize(vD);float b=asin(clamp(dot(d,P),-1.,1.)),l=atan(dot
 let NGL=1;const DAWN=CITY?{d0:new THREE.Color('#ffd04a'),d1:new THREE.Color('#e8180a'),g0:new THREE.Color('#ffe08a'),g1:new THREE.Color('#ff3018'),l:lin('#ff3a22'),f:new THREE.Color(.62,.2,.2)}:null;const NMOON=new THREE.Color(.22,.27,.45);const NH1=SKC.H1.clone(),NH1N=new THREE.Vector3(.09,.1,.2);
 // the desert's night sky is a deep blue with a touch of violet (darker than the dusk's), so the Milky Way can stand out
 const DM1=SKC.M1.clone(),DM1N=new THREE.Vector3(.058,.042,.108),DZ1=SKC.Z1.clone(),DZ1N=new THREE.Vector3(.011,.009,.036);
-const DK={fog0:FOGC.clone(),fog1:CITY?new THREE.Color(.16,.09,.2):NEVE?new THREE.Color(.13,.12,.22):ISL?new THREE.Color(.84,.62,.62):new THREE.Color(.5,.25,.19),sun0:sunL.color.clone(),sun1:lin(CITY?'#ff6a48':NEVE?'#ff7a5a':ISL?'#ff6a60':'#ff6a3a'),
+const DK={fog0:FOGC.clone(),fog1:CITY?new THREE.Color(.16,.09,.2):NEVE?new THREE.Color(.13,.12,.22):ISL?new THREE.Color(.42,.46,.6):new THREE.Color(.5,.25,.19),sun0:sunL.color.clone(),sun1:lin(CITY?'#ff6a48':NEVE?'#ff7a5a':ISL?'#ffa080':'#ff6a3a'),
   hs0:hemiL.color.clone(),hs1:lin(CITY?'#3a3070':NEVE?'#34407a':ISL?'#6d6a9c':'#7c5a86'),hg0:hemiL.groundColor.clone(),hg1:lin(CITY?'#1a1420':NEVE?'#1c2230':ISL?'#4a3a30':'#5c3426'),gm:ground.material,
   deep0:lin(CITY?'#1c3a52':NEVE?'#9ab2c6':'#06384f'),deep1:lin(CITY?'#04060e':NEVE?'#0c1424':'#06141f'),shal0:lin('#3fb7ad'),shal1:lin('#1d4f5a')};
 const CNY={hs:new THREE.Color('#8a1c0c').convertSRGBToLinear(),hg:new THREE.Color('#1a0402').convertSRGBToLinear(),fog:new THREE.Color('#5a1408').convertSRGBToLinear()};
@@ -2553,11 +2638,13 @@ function setDusk(u){
   // snow: deep in the night the sunset glow fades out and only the aurora is left
   // city: the glow of dawn is already full when the sun's edge appears (e .75)
   // the desert goes on into the night: after dusk the glow fades and the stars come out
-  if(NEVE||CITY||!ISL){const q=Math.min(1,Math.max(0,CITY?(e-.76)/.17:!ISL?(e-.72)/.26:(e-.6)/.35));NGL=1-q*q*(3-2*q);skyMat.uniforms.glow.value=NGL;sunGlow.material.opacity=NGL;sunDisc.visible=NGL>.01;SKC.H1.copy(NH1).lerp(NH1N,1-NGL);if(!ISL){SKC.M1.copy(DM1).lerp(DM1N,1-NGL);SKC.Z1.copy(DZ1).lerp(DZ1N,1-NGL)}}
+  if(NEVE||CITY||DNT){const q=Math.min(1,Math.max(0,CITY?(e-.76)/.17:DNT?(e-.72)/.26:(e-.6)/.35));NGL=1-q*q*(3-2*q);skyMat.uniforms.glow.value=NGL;sunGlow.material.opacity=NGL;sunDisc.visible=NGL>.01;SKC.H1.copy(NH1).lerp(NH1N,1-NGL);if(DNT){SKC.M1.copy(DM1).lerp(DM1N,1-NGL);SKC.Z1.copy(DZ1).lerp(DZ1N,1-NGL)}}
   // city: the sun climbs well clear of the skyline, so the red disc is seen rising above the towers
   SUNDIR.set(SUN0.x,CITY?.24-.32*e:SUN0.y+(-.035-SUN0.y)*e,SUN0.z).normalize();
   LDIR.set(SUNDIR.x,.32-.2*e,SUNDIR.z).normalize();
   skyMat.uniforms.dusk.value=e;
+  // rainy island: towards night the clouds thin out and clear (so the stars show) and the rain is only caught faintly
+  if(WET){skyMat.uniforms.cl.value=NGL;VOLK.value=.4*(.12+.88*NGL);M.road.envMapIntensity=1.1*(.1+.9*NGL*(1-.4*e));M.line.envMapIntensity=.1+.9*NGL;if(RAIN)RAIN.m.uniforms.op.value=.55*(.3+.7*NGL)}
   FOGC.copy(DK.fog0).lerp(DK.fog1,e);scene.fog.color.copy(FOGC);
   sunL.color.copy(DK.sun0).lerp(DK.sun1,e);sunL.intensity=2.6-2.25*e;
   hemiL.color.copy(DK.hs0).lerp(DK.hs1,e);hemiL.groundColor.copy(DK.hg0).lerp(DK.hg1,e);hemiL.intensity=1.45-.85*e;
@@ -2566,22 +2653,22 @@ function setDusk(u){
   sandMat.emissiveIntensity=DK.gm.emissiveIntensity=.55-.42*e;
   CM.paint.envMapIntensity=1.2-.8*e;if(carPaint)carPaint.envMapIntensity=CM.paint.envMapIntensity*(JEEP?.45:CAR==='lambo'||CAR==='stelvio'?.4:1);CM.glass.envMapIntensity=1.6-1.0*e;
   R.toneMappingExposure=1.1-.1*e;duskE=e;
-  if((NEVE||CITY||!ISL)&&NGL<1)sunL.color.lerp(NMOON,1-NGL);
-  if(!ISL){const n=1-NGL;FOGC.lerp(DNF,n*.85);scene.fog.color.copy(FOGC);hemiL.intensity*=1-.45*n;hemiL.color.lerp(DNH,n*.7);sandMat.emissiveIntensity=DK.gm.emissiveIntensity=(.55-.42*e)*(1-.7*n);
+  if((NEVE||CITY||DNT)&&NGL<1)sunL.color.lerp(NMOON,1-NGL);
+  if(DNT){const n=1-NGL;FOGC.lerp(DNF,n*.85);scene.fog.color.copy(FOGC);hemiL.intensity*=1-.45*n;hemiL.color.lerp(DNH,n*.7);sandMat.emissiveIntensity=DK.gm.emissiveIntensity=(.55-.42*e)*(1-.7*n);
     if(DSTAR){for(const m of DSTAR.userData.mats){if(m.uniforms)m.uniforms.op.value=n;else m.opacity=n}DSTAR.visible=n>.01}MOON.m.material.opacity=n;MOON.h.material.opacity=.5*n;MOON.m.visible=MOON.h.visible=n>.01;
     for(const m of STOPN)m.color.setScalar(.6+.7*e)}
   // desert and snow night: the starlight and the Milky Way light the sand a little, a cool blue-violet glow from the whole sky
-  if(!CITY&&(NEVE||!ISL)){const n=1-NGL,k=NEVE?.55:1;hemiL.intensity+=.95*k*n;hemiL.color.lerp(SKL.s,.6*k*n);hemiL.groundColor.lerp(SKL.g,.6*k*n);sunL.intensity+=.32*k*n}
+  if(!CITY&&(NEVE||DNT)){const n=1-NGL,k=NEVE?.55:1;hemiL.intensity+=.95*k*n;hemiL.color.lerp(SKL.s,.6*k*n);hemiL.groundColor.lerp(SKL.g,.6*k*n);sunL.intensity+=.32*k*n}
   // plain island: the dusk never turns to night, so the late twilight lights the land a little more
-  if(ISL&&!NEVE&&!CITY){const n=ss((e-.45)/.5);hemiL.intensity+=.95*n;hemiL.color.lerp(SKL.s,.3*n);hemiL.groundColor.lerp(SKL.g,.4*n);sunL.intensity+=.2*n}
+  if(ISL&&!NEVE&&!CITY&&!WET){const n=ss((e-.45)/.5);hemiL.intensity+=.95*n;hemiL.color.lerp(SKL.s,.3*n);hemiL.groundColor.lerp(SKL.g,.4*n);sunL.intensity+=.2*n}
   // city: the sun comes up red, then turns golden as it climbs
   if(CITY){const rd=NGL*ss((e-.08)/.4);const mo=ss((e-.8)/.15);MOON.m.material.opacity=mo;MOON.h.material.opacity=.5*mo;MOON.m.visible=MOON.h.visible=mo>.01;skyMat.uniforms.red.value=rd;sunDisc.material.color.copy(DAWN.d0).lerp(DAWN.d1,rd);sunGlow.material.color.copy(DAWN.g0).lerp(DAWN.g1,rd);sunGlow.material.opacity=NGL*(1-.75*rd);
     sunL.color.lerp(DAWN.l,rd*.6);FOGC.lerp(DAWN.f,rd*.6);scene.fog.color.copy(FOGC)}
   if(cin>.001){const k=cin;sunL.intensity*=1-.85*k;hemiL.color.lerp(CNY.hs,k);hemiL.groundColor.lerp(CNY.hg,k);hemiL.intensity*=1-.75*k;
     sandMat.emissiveIntensity*=1-.95*k;FOGC.lerp(CNY.fog,k*.8);scene.fog.color.copy(FOGC);R.toneMappingExposure*=1-.15*k}
   trailMat.emissiveIntensity=sandMat.emissiveIntensity;
-  {const lk=Math.max(Math.min(1,Math.max(0,(e-.5)/.35)),Math.min(1,cin*1.5));headL.intensity=24*lk*(1-.5*(ISL&&!NEVE&&!CITY?ss((e-.45)/.5):CITY?0:1-NGL)*(1-Math.min(1,cin*1.5)));for(const h of heads)h.material.opacity=CAR==='f10'?0:.95*lk}
-  if(seaMat){const U=seaMat.uniforms;U.sun.value.copy(SUNDIR);U.hor.value.copy(SKC.H0).lerp(SKC.H1,e);U.zen.value.copy(SKC.Z0).lerp(SKC.Z1,e);U.deep.value.copy(DK.deep0).lerp(DK.deep1,e);if(U.shal)U.shal.value.copy(DK.shal0).lerp(DK.shal1,e);U.sc.value.copy(sunL.color);U.glint.value=(1-.5*e)*(NEVE||CITY?NGL:1)}
+  {const lk=Math.max(Math.min(1,Math.max(0,(e-.5)/.35)),Math.min(1,cin*1.5));headL.intensity=24*lk*(1-.5*(ISL&&!NEVE&&!CITY&&!WET?ss((e-.45)/.5):CITY?0:1-NGL)*(1-Math.min(1,cin*1.5)));for(const h of heads)h.material.opacity=CAR==='f10'?0:.95*lk}
+  if(seaMat){const U=seaMat.uniforms;U.sun.value.copy(SUNDIR);U.hor.value.copy(SKC.H0).lerp(SKC.H1,e);U.zen.value.copy(SKC.Z0).lerp(SKC.Z1,e);U.deep.value.copy(DK.deep0).lerp(DK.deep1,e);if(U.shal)U.shal.value.copy(DK.shal0).lerp(DK.shal1,e);U.sc.value.copy(sunL.color);U.glint.value=(1-.5*e)*(NEVE||CITY||WET?NGL:1)}
   glowU.value=.45+2.4*cin;beamMat.opacity=.1+.5*cin;
   if(CITY&&CM_){const C=CM_,lt=ss((e-.15)/.55);for(const m of C.fac)m.emissiveIntensity=.25+1.5*e;for(const m of C.sky)m.emissiveIntensity=.2+1.9*e;for(const m of TOW.mats)m.emissiveIntensity=.15+1.6*e;for(const m of TOW.smats)m.emissiveIntensity=.25+2.6*e;C.neon.color.setScalar(.45+.75*e);C.edge.forEach((m,i)=>m.color.set(['#ff4fb8','#3ce8ff','#a46bff'][i]).multiplyScalar(.35+.9*e));C.gl.opacity=.95*lt;C.pool.opacity=.5*lt;C.st.opacity=.95*ss((e-.2)/.5)}
   if(NEVE){for(const m of WHM)m.emissiveIntensity=4*(1-NGL);for(const m of CBM)m.color.setScalar(.4-.12*(1-NGL));AUR.k.value=.72*ss((e-.33)/.45);hemiL.color.lerp(AURG,.07*AUR.k.value);stars.material.opacity=ss((e-.42)/.4);snow.material.color.setScalar(1-.55*e);seaMat.uniforms.au.value.setRGB(.05,.4,.18).multiplyScalar(AUR.k.value)}
