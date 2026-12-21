@@ -1351,7 +1351,7 @@ function rockBody(r){
     room=pts.map(p=>r.ex?.25+.75*ss((Math.hypot(p[0]-r.ex[0],p[1]-r.ex[1])-70)/110):1);
   for(let i=0;i<N;i++){const s=arc[i];const g=Math.max(0,noise(s/11+sd)-.45)*1.8;// deep clefts between broad pillars, and a rim broken into blocks
     const w=noise(s/19+sd*7),pil=Math.pow(1-Math.abs(w*2-1),5);grooveA.push(g*g*6+pil*11);
-    const bk=Math.floor(s/9+noise(s/40+sd)*3);hA.push(r.h*(1+.62*(noise(s/95+sd)-.5)+.07*(hash(bk+sd)-.5))-pil*r.h*.07)}
+    const bk=Math.floor(s/9+noise(s/40+sd)*3);const lw=noise(s/95+sd)*5,lf=Math.floor(lw);hA.push(r.h*(1+.44*((lf+ss((lw-lf-.4)/.2))/5-.5)+.07*(hash(bk+sd)-.5))-pil*r.h*.07)}
   for(let j=0;j<=nT;j++){const t=j/nT;
     for(let i=0;i<N;i++){
       let off=0;
@@ -1385,7 +1385,22 @@ function rockBody(r){
   for(let j=0;j<nT;j++)for(let i=0;i<N;i++){const a=j*N+i,e=i===N-1,b=e?V0+j:a+1,d=e?V0+j+1:a+N+1;idx.push(a,b,a+N,b,d,a+N)}
   // flat top
   const top=nT*N,ring=[];for(let i=0;i<N;i++)ring.push(new THREE.Vector2(pos[(top+i)*3],pos[(top+i)*3+2]));
-  try{for(const f of THREE.ShapeUtils.triangulateShape(ring,[]))idx.push(top+f[0],top+f[2],top+f[1])}catch(e){}
+  // the summit: a rock surface of its own, cut into small faces (every edge over 18 m is halved, the same way on both its sides) whose
+  // height follows the rim near it and levels out inside, instead of long slanting sheets from one side to the other
+  try{const f0=THREE.ShapeUtils.triangulateShape(ring,[]),B=pos.length/3,X=[],Z=[],Y=[];
+    for(let i=0;i<N;i++){X.push(ring[i].x);Z.push(ring[i].y);Y.push(pos[(top+i)*3+1])}
+    let F=f0.map(f=>[f[0],f[2],f[1]]),mid=new Map();
+    const hm=Y.reduce((a,b)=>a+b,0)/N,half=(a,b)=>{const lo=Math.min(a,b),hi=Math.max(a,b);if(hi<N&&(hi-lo===1||hi-lo===N-1))return -1;if((X[a]-X[b])**2+(Z[a]-Z[b])**2<324)return -1;
+      const k=lo*1e6+hi;let m=mid.get(k);if(m===undefined){m=X.length;X.push((X[a]+X[b])/2);Z.push((Z[a]+Z[b])/2);mid.set(k,m)}return m};
+    for(let it=0;it<7;it++){const G=[];let cut=0;for(const [a,b,c0] of F){const p=half(a,b),q=half(b,c0),u=half(c0,a),n=(p>=0)+(q>=0)+(u>=0);if(!n){G.push([a,b,c0]);continue}cut=1;
+        if(n===3)G.push([a,p,u],[p,b,q],[u,q,c0],[p,q,u]);
+        else if(n===2){if(p<0)G.push([u,q,c0],[a,b,q],[a,q,u]);else if(q<0)G.push([a,p,u],[p,b,c0],[p,c0,u]);else G.push([p,b,q],[a,p,q],[a,q,c0])}
+        else if(p>=0)G.push([a,p,c0],[p,b,c0]);else if(q>=0)G.push([a,b,q],[a,q,c0]);else G.push([a,b,u],[u,b,c0])}
+      F=G;if(!cut)break}
+    for(let v=N;v<X.length;v++){let sw=0,sh=0,dm=1e9;for(let i=0;i<N;i+=2){const d=(X[v]-X[i])**2+(Z[v]-Z[i])**2,w=1/(d*d+1);sw+=w;sh+=w*Y[i];if(d<dm)dm=d}
+      const k=ss(Math.sqrt(dm)/45);Y.push(sh/sw*(1-k)+(hm-6)*k+(noise(X[v]/23+sd)+noise(Z[v]/19+sd*2)-1)*5*Math.min(1,Math.sqrt(dm)/12))}
+    for(let v=0;v<X.length;v++){pos.push(X[v],Y[v],Z[v]);c.copy(A1).lerp(Bc,.5*noise(X[v]/31+Z[v]/27+sd)).lerp(Hz0,.12).convertSRGBToLinear();col.push(c.r,c.g,c.b);glw.push(0);uvs.push(X[v]/88,Z[v]/44)}
+    for(const f of F)idx.push(B+f[0],B+f[1],B+f[2])}catch(e){console.warn('summit',e)}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setAttribute('glow',new THREE.Float32BufferAttribute(glw,1));g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));g.setIndex(idx);g.computeVertexNormals();
   {const n=g.attributes.normal;for(let j=0;j<=nT;j++){const a=j*N,b=V0+j;let x=n.getX(a)+n.getX(b),y=n.getY(a)+n.getY(b),z=n.getZ(a)+n.getZ(b);const l=Math.hypot(x,y,z)||1;n.setXYZ(a,x/l,y/l,z/l);n.setXYZ(b,x/l,y/l,z/l)}}
   r.coll=coll;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const p of coll){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);z0=Math.min(z0,p[1]);z1=Math.max(z1,p[1])}r.bb=[x0,x1,z0,z1];
