@@ -1738,12 +1738,10 @@ function* tileJob(tx,tz,seg){
     const LOWP=ISL&&!NEVE&&!CITY?[M.shrub,M.bush,M.tabaiba,M.aulaga,M.opuntia]:[];
     const add=(l,m,uv)=>{const lp=LOWP.includes(m),kp=keep*(lp&&!near?.35:1);if(kp<1)l=l.filter(e=>hash(e[1].elements[12]*.37+e[1].elements[14]*.71)<kp);if(l.length){const o=new THREE.Mesh(merge(l,uv),m);o.castShadow=near&&!lp;o.receiveShadow=true;grp.add(o)}};
     yield;if(!ISL)cactusAdd(grp,cs,near);yield;add(sh,M.shrub);add(rk,M.rock);
-    if(ISL){yield;add(pt,M.trunk);add(pf,M.frond);if(pp.length){const B=PPACK.mats.map(()=>[]);for(const [v,m] of pp)for(const e of PPACK.P[v])B[e.mi].push([e.g,m]);B.forEach((l,i)=>add(l,PPACK.mats[i],true))}add(lv,M.lava);if(tt.length||tb.length||tp.length||tl.length||sb.length){yield;add(tt,M.bark);add(tp,M.bush);add(tl,M.opuntia);add(tb,M.tabaiba);add(ta,M.aulaga);if(fn.length){
-      // firs of the near tiles, in cells of 100 m: each cell has the full trees and the coarse ones, drawn according to its distance (firLod)
-      const C=[[],[],[],[]],lod=[];fn.forEach((e,i)=>{const m=e[1].elements;C[(m[12]>x0+TS/2?1:0)+(m[14]>z0+TS/2?2:0)].push(i)});
-      for(let c=0;c<4;c++){const I=C[c];if(!I.length)continue;yield;const cell=(l,mt,sh)=>{const g=merge(I.map(i=>l[i]),true);g.setAttribute('fk',new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(sh?1:-1),1));const o=new THREE.Mesh(g,mt);o.castShadow=sh>1;o.receiveShadow=sh>0;grp.add(o);return o};
-        const L={y:fn[I[0]][1].elements[13],x:x0+TS*(c&1?.75:.25),z:z0+TS*(c&2?.75:.25),near:[cell(fn,M.fir,2),cell(fs,M.fsnow,1)],far:cell(ff,TPACK?M.fir:M.fsnow,0)};firLod(L);lod.push(L)}
-      grp.userData.lod=lod}if(fl.length){const g=merge(fl,true);g.setAttribute('fk',new THREE.BufferAttribute(new Float32Array(g.attributes.position.count),1));grp.add(new THREE.Mesh(g,TPACK?M.fir:M.fsnow))}add(sb,M.snowb)}if(pb.length)grp.add(new THREE.Mesh(merge(pb),M.peb))}
+    if(ISL){yield;add(pt,M.trunk);add(pf,M.frond);if(pp.length){const B=PPACK.mats.map(()=>[]);// coconut palms: detailed near by, coarse further off; the small sago palms are light enough as they are
+        const cn=[],cf=[];for(const [v,m] of pp){if(v<3&&PPACK.F){if(seg>=50)cn.push([PPACK.F[v].n,m]);cf.push([PPACK.F[v].f,m])}else for(const e of PPACK.P[v])B[e.mi].push([e.g,m])}
+        if(cn.length)yield* lodCells(grp,x0,z0,[[cn,PPACK.F.mat,2]],[cf,PPACK.F.mat]);else if(cf.length)grp.add(new THREE.Mesh(fkGeo(merge(cf,true),0),PPACK.F.mat));
+        B.forEach((l,i)=>add(l,PPACK.mats[i],true))}add(lv,M.lava);if(tt.length||tb.length||tp.length||tl.length||sb.length){yield;add(tt,M.bark);add(tp,M.bush);add(tl,M.opuntia);add(tb,M.tabaiba);add(ta,M.aulaga);if(fn.length)yield* lodCells(grp,x0,z0,[[fn,M.fir,2],[fs,M.fsnow,1]],[ff,TPACK?M.fir:M.fsnow]);if(fl.length){const g=fkGeo(merge(fl,true),0);grp.add(new THREE.Mesh(g,TPACK?M.fir:M.fsnow))}add(sb,M.snowb)}if(pb.length)grp.add(new THREE.Mesh(merge(pb),M.peb))}
   }
   return {grp,seg};
 }
@@ -1784,9 +1782,9 @@ if(NEVE)fetch('models/trees.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.s
 let PPACK=null;
 if(WET||!ISL){const ld=u=>fetch(u).then(r=>r.text()).then(t=>new Promise((ok,ko)=>{const cib=window.createImageBitmap;
     try{window.createImageBitmap=undefined;new THREE.GLTFLoader().parse(t,'models/',G=>{G.scene.updateMatrixWorld(true);ok(G.scene)},ko)}finally{window.createImageBitmap=cib}}));
-  Promise.all([ld('models/coconut.json'),ld('models/sago.json')]).then(([co,sa])=>{
+  Promise.all([ld('models/coconut.json'),ld('models/sago.json'),WET?fetch('models/palmfar.json').then(r=>r.ok?r.json():null).catch(()=>null):null]).then(([co,sa,pf])=>{
     const mats=[],part=(o)=>{const g=unIndex(o.geometry.clone().applyMatrix4(o.matrixWorld)),m=o.material;
-      if(!mats.includes(m)){m.vertexTangents=false;if(m.alphaTest||m.transparent){m.transparent=false;m.alphaTest=.5;m.depthWrite=true}m.side=THREE.DoubleSide;m.metalness=0;hazeFar(m);mats.push(m)}
+      if(!mats.includes(m)){m.vertexTangents=false;if(m.alphaTest||m.transparent){m.transparent=false;m.alphaTest=.5;m.depthWrite=true}m.side=THREE.DoubleSide;m.metalness=0;(pf&&o.name.match(/^(base|palm)/)?firFade:hazeFar)(m);mats.push(m)}
       return {g,mi:mats.indexOf(m)}};
     const C={};co.traverse(o=>{if(o.isMesh)C[o.name.replace(/_\d+$/,'')]=part(o)});
     const S=[];sa.traverse(o=>{if(o.isMesh)S.push(part(o))});
@@ -1798,14 +1796,24 @@ if(WET||!ISL){const ld=u=>fetch(u).then(r=>r.text()).then(t=>new Promise((ok,ko)
     const fitS=(L,h)=>{const b=new THREE.Box3();for(const e of L){e.g.computeBoundingBox();b.union(e.g.boundingBox)}const c=stump.getCenter(new THREE.Vector3()),k=h/(b.max.y-b.min.y);
       return L.map(e=>({g:e.g.clone().translate(-c.x,-stump.min.y,-c.z).scale(k,k,k),mi:e.mi}))};
     PPACK={P:[fitS([base,A,B],9),fitS([base,A],8.6),fitS([base,B],8.2),fit(S,1.7)],mats};
+    if(pf){const far=k=>{const o=pf[k],g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(o.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(o.n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(o.uv,2));g.setIndex(o.i);return unIndex(g)},
+        fb=far('base'),fA=far('palmA'),fB=far('palmB'),I=new THREE.Matrix4(),one=(L,K,h)=>{const b=new THREE.Box3();for(const e of L)b.union(e.g.boundingBox);const c=stump.getCenter(new THREE.Vector3()),k=h/(b.max.y-b.min.y);
+          return {n:merge(L.map(e=>[e.g,I]),true).translate(-c.x,-stump.min.y,-c.z).scale(k,k,k),f:merge(K.map(g=>[g,I]),true).translate(-c.x,-stump.min.y,-c.z).scale(k,k,k)}};
+      PPACK.F=[one([base,A,B],[fb,fA,fB],9),one([base,A],[fb,fA],8.6),one([base,B],[fb,fB],8.2)];PPACK.F.mat=mats[base.mi]}
     if(!ISL){oasFill();return}
     for(const [kk,tl] of tiles){scene.remove(tl.grp);tl.grp.traverse(o=>{if(o.geometry)o.geometry.dispose()});tiles.delete(kk)}tCell='';tIdle=false}).catch(e=>console.warn('palms',e))}
+// trees of the near tiles, in cells of 100 m: each cell has the detailed trees and the coarse ones, drawn according to its distance (firLod)
+const fkGeo=(g,v)=>{g.setAttribute('fk',new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(v),1));return g};
+function* lodCells(grp,x0,z0,near,far){const C=[[],[],[],[]],lod=grp.userData.lod||(grp.userData.lod=[]);
+  near[0][0].forEach((e,i)=>{const m=e[1].elements;C[(m[12]>x0+TS/2?1:0)+(m[14]>z0+TS/2?2:0)].push(i)});
+  for(let c=0;c<4;c++){const I=C[c];if(!I.length)continue;yield;const cell=(l,mt,sh)=>{const o=new THREE.Mesh(fkGeo(merge(I.map(i=>l[i]),true),sh?1:-1),mt);o.castShadow=sh>1;o.receiveShadow=sh>0;grp.add(o);return o};
+    const L={x:x0+TS*(c&1?.75:.25),y:near[0][0][I[0]][1].elements[13],z:z0+TS*(c&2?.75:.25),near:near.map(n=>cell(...n)),far:cell(...far,0)};firLod(L);lod.push(L)}}
 // a cell draws its detailed firs, its coarse ones, or both while they dissolve into each other
 function firLod(L){const ax=Math.abs(cam.position.x-L.x),az=Math.abs(cam.position.z-L.z),h=TS/4,y=cam.position.y-L.y,
     d0=Math.hypot(Math.max(0,ax-h),Math.max(0,az-h)),d1=Math.hypot(ax+h,az+h,Math.abs(y)+30);
-  L.near[0].visible=L.near[1].visible=d0<FIRB;L.far.visible=d1>FIRA}
+  for(const o of L.near)o.visible=d0<FIRB;L.far.visible=d1>FIRA}
 let tCell='',tWant=[],tIdle=false;
-function updTiles(x,z,budget,fx=0,fz=0){if(NEVE)for(const t of tiles.values()){const l=t.grp.userData.lod;if(l)for(const L of l)firLod(L)}
+function updTiles(x,z,budget,fx=0,fz=0){if(NEVE||WET)for(const t of tiles.values()){const l=t.grp.userData.lod;if(l)for(const L of l)firLod(L)}
   
   // work is only re-planned when the car enters a new tile, so nothing is allocated on ordinary frames
   const cx=Math.floor(x/TS),cz=Math.floor(z/TS),cell=cx+','+cz;
