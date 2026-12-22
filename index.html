@@ -32,6 +32,9 @@ button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;s
 .ic .b,.ic.off .a{display:none}.ic.off .b{display:block}
 .ic.dim.off{opacity:.62}
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#ph{position:fixed;inset:0;background:#8d86a8;transition:opacity .7s;pointer-events:none}#ph.off{opacity:0}
+#ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .35s}#ph img.on{opacity:1}
+#go.ld{pointer-events:none;background:linear-gradient(90deg,#d3202a var(--p,0%),rgba(40,24,52,.6) var(--p,0%));border-color:rgba(255,255,255,.35)}
 #start{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(rgba(40,20,60,.05),rgba(40,20,60,.5));text-align:center;padding:24px}
 #start h1{font-weight:700;font-size:clamp(40px,8vw,80px);line-height:1.05;letter-spacing:-.02em;margin:0;text-shadow:0 6px 30px rgba(60,20,60,.45)}
 #start p{font-size:17px;max-width:32em;margin:14px auto 22px;line-height:1.4;text-shadow:0 2px 10px rgba(40,10,40,.6)}
@@ -76,6 +79,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 </head>
 <body>
 <canvas id="g"></canvas>
+<div id="ph"><img alt=""><img alt=""></div>
 <div id="fl"></div>
 
 <div class="hud hidden" id="hud">
@@ -115,17 +119,67 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   </div>
 </div>
 
+<script>
+// The start screen. It is only a picture (menu/<landscape>-<car>.webp, a real shot of the game) with the choices on top, so that changing landscape or
+// car is instant; the 3D world is built once, when "Parti" is pressed. Meanwhile the files of the current choice are fetched in the background
+const MENU=(()=>{
+  const $=id=>document.getElementById(id),SC=['deserto','isola','neve','citta'],CARS=['corvette','jeep','stelvio','giulia','kart','lee','f500','f10','t1','lambo','lambog','panda','delorean','tank','camel','baron','santa','police','tumbler','gmc'];
+  const HT=location.hash.slice(1).split(','),get=k=>{try{return localStorage.getItem(k)}catch(_){return null}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch(_){}};
+  // the choices also travel in the address (#isola,jeep): inside Claude's viewer the page may not be allowed to keep localStorage
+  const pick=(L,k,d)=>HT.find(h=>L.includes(h))||(L.includes(get(k))?get(k):d);
+  const M={scn:pick(SC,'route-infinita-scn','deserto'),car:pick(CARS,'route-infinita-car','corvette'),CARS,built:false,busy:false,pend:0,done:0,quiet:0};
+  const SUB={deserto:'Una strada senza fine nel deserto, al tramonto.',isola:'Una strada senza fine lungo il mare, al tramonto.',neve:'Una strada senza fine nella neve, verso la notte e l\'aurora boreale.',citta:'Una superstrada senza fine sopra la città, dalla notte tra le luci al neon fino all’alba.'};
+  const FILES={deserto:['mountain','mesas','bush','cactus','cactusfar'],isola:['volcano','smoke','hill','casa','tropbush','coconut','sago','palmfar'],neve:['mountain','trees','rock','cabin1','redcabin'],citta:['palazzi']},
+    SONG={deserto:'banjo-fever',isola:'transition',neve:'valhalla',citta:'lucid-dreaming'},CF={lambo:'aventador',lambog:'aventador-gialla'};
+  const keys0=$('keysHint').textContent,wing=c=>c==='camel'||c==='baron';
+  /* the picture */
+  const im=$('ph').children,url=(s,c)=>'menu/'+s+'-'+c+'.webp',seen={};let cur=0,want='';
+  function photo(){const u=want=url(M.scn,M.car),n=new Image();n.onload=()=>{if(u!==want)return;const a=im[cur^=1],b=im[cur^1];a.src=u;a.classList.add('on');b.classList.remove('on')};n.onerror=()=>{if(u!==want)return;for(const i of im)i.classList.remove('on')};n.src=u}
+  /* files fetched ahead: only those of the current choice are kept */
+  const PRE=new Map();let preT=0;
+  const list=()=>[...FILES[M.scn],CF[M.car]||M.car].map(f=>'models/'+f+'.json').concat(M.car==='santa'?['models/reindeer.json']:[],'music/'+SONG[M.scn]+'.mp3');
+  function ahead(){clearTimeout(preT);if(M.built)return;preT=setTimeout(async()=>{const L=list(),mine=M.scn+M.car;for(const k of PRE.keys())if(!L.includes(k))PRE.delete(k);
+    for(const s of SC){const n=new Image();n.src=url(s,M.car)}
+    for(const u of L){if(M.built||mine!==M.scn+M.car)return;if(PRE.has(u))continue;const q=fetch(u).then(async r=>{const b=await r.blob();return new Response(b,{status:r.status})});PRE.set(u,q);await q.catch(()=>PRE.delete(u))}},700)}
+  M.fetch=(u,o)=>{const q=PRE.get(u)||fetch(u,o);PRE.delete(u);if(!String(u).startsWith('models/'))return q;M.pend++;const end=()=>{M.pend--;M.done++;M.quiet=0};q.then(end,end);return q};
+  /* what the page shows for a choice */
+  const DMCK='route-infinita-dmc';
+  function show(){$('scnSel').value=M.scn;$('carSel').value=M.car;$('sub').innerHTML=SUB[M.scn]+'<br>Guida quanto vuoi.';
+    $('keysHint').textContent=keys0+(M.car==='police'?' · F: sirena e lampeggianti':wing(M.car)?' · ↑: decolla · ↓: atterra':M.car==='delorean'||M.car==='santa'?' · ↑: vola · ↓: atterra':'');
+    const d=M.car==='delorean',on=get(DMCK)!=='pae';$('dmcMode').style.display=d?'':'none';$('dmcBox').style.display=d&&on?'':'none';if(d)$('dmcSel').value=on?'mia':'pae';photo();ahead()}
+  function choose(k,v){if(M[k]===v||M.busy)return;M[k]=v;put('route-infinita-'+k,v);location.hash='#'+M.scn+','+M.car;if(M.built){for(const i of im)i.classList.remove('on');$('ph').classList.remove('off');setTimeout(()=>location.reload(),30)}else show()}
+  $('scnSel').addEventListener('change',e=>choose('scn',e.target.value));$('carSel').addEventListener('change',e=>choose('car',e.target.value));
+  /* Parti: build the world behind the picture, then lift it */
+  const tick=()=>new Promise(f=>requestAnimationFrame(()=>setTimeout(f,0)));
+  M.go=async()=>{if(M.busy)return;if(M.built){M.start();return}M.busy=true;clearTimeout(preT);const b=$('go'),t0=performance.now();
+    try{M.AC=new (window.AudioContext||window.webkitAudioContext)();M.AC.resume().catch(()=>{})}catch(_){}
+    b.classList.add('ld');b.textContent='Preparo la strada…';$('scnSel').disabled=$('carSel').disabled=true;await tick();await tick();
+    try{if(typeof GAME==='undefined')throw new Error('gioco mancante');M.built=true;GAME()}catch(e){console.error(e);b.textContent='Errore: ricarica la pagina';return}
+    const N=list().length-1;let p=0;M.quiet=0;
+    while(performance.now()-t0<45000){await tick();M.quiet++;p=Math.max(p,.1+.5*Math.min(1,M.done/N)+.4*M.tiles());b.style.setProperty('--p',Math.round(p*100)+'%');if(M.pend===0&&M.quiet>12&&M.tiles()===1)break}
+    M.busy=false;M.start();$('ph').classList.add('off');b.classList.remove('ld');b.textContent='Parti';$('scnSel').disabled=$('carSel').disabled=false};
+  /* DeLorean: the player's own song, chosen from their device and kept only there (IndexedDB), never uploaded */
+const MyTune={keep(){try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}},
+  db(){return new Promise((res,rej)=>{const r=indexedDB.open('route-infinita',1);r.onupgradeneeded=()=>r.result.createObjectStore('mus');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})},
+  async get(){try{const d=await this.db();return await new Promise(res=>{const q=d.transaction('mus').objectStore('mus').get('delorean');q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)})}catch(e){return null}},
+  async put(f){const d=await this.db();const ab=await f.arrayBuffer();return new Promise((res,rej)=>{const t=d.transaction('mus','readwrite');t.objectStore('mus').put({name:f.name,ab},'delorean');t.oncomplete=()=>{this.keep();res()};t.onerror=()=>rej(t.error)})}};
+  M.tune=MyTune;
+  $('dmcSel').addEventListener('change',e=>{try{localStorage.setItem(DMCK,e.target.value)}catch(_){}$('dmcBox').style.display=e.target.value==='mia'?'':'none';M.radio&&M.radio.reload()});MyTune.get().then(m=>{if(m)MyTune.keep();if(m)$('dmcTxt').textContent='🎵 '+m.name.replace(/\.[^.]+$/,'')});
+  $('dmcFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;$('dmcTxt').textContent='…';
+    try{await MyTune.put(f);$('dmcTxt').textContent='🎵 '+f.name.replace(/\.[^.]+$/,'');M.radio&&M.radio.reload()}catch(_){$('dmcTxt').textContent='Errore, riprova'}})
+  $('go').addEventListener('click',M.go);show();
+  return M})();
+</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
-{
+function GAME(){
+const fetch=MENU.fetch;
 const $=id=>document.getElementById(id);
-if(!window.THREE){$('start').querySelector('p').textContent='Non è stato possibile caricare la grafica 3D. Ricarica la pagina.';throw new Error('three missing')}
+if(!window.THREE){$('sub').textContent='Non è stato possibile caricare la grafica 3D. Ricarica la pagina.';throw new Error('three missing')}
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 // scenario: the desert at sunset, or the island road by the sea; chosen on the start screen and remembered
-// the choices also travel in the address (#isola,jeep): inside Claude's viewer the page may not be allowed to keep localStorage
-const HT=location.hash.slice(1).split(',');
-const SCN=(()=>{for(const h of HT)if(h==='isola'||h==='deserto'||h==='neve'||h==='citta')return h;try{const v=localStorage.getItem('route-infinita-scn');return v==='isola'||v==='neve'||v==='citta'?v:'deserto'}catch(e){return 'deserto'}})();
+const SCN=MENU.scn;
 // the snow scenario reuses the island's machinery: its "sea" is a frozen lake beside the road, its land snowfields, fir forests and mountains
 // the neon city: an elevated motorway on piers above an endless city (ground at CITY_G), a river or a bay now and then
 const CITY=SCN==='citta',NEVE=SCN==='neve',ISL=SCN==='isola'||NEVE||CITY,SEA_Y=CITY?-13:-1.4,CITY_G=-9;
@@ -143,28 +197,12 @@ if(WET)THREE.ShaderChunk.tonemapping_fragment=`#if defined(USE_FOG)&&defined(STA
    gl_FragColor.rgb=mix(c,l*vec3(.7,1.02,.98),.6*k)*(1.-.32*k);}
 #endif
 `+THREE.ShaderChunk.tonemapping_fragment;
-$('scnSel').value=SCN;
-$('scnSel').addEventListener('change',e=>{const v=e.target.value;if(v===SCN)return;try{localStorage.setItem('route-infinita-scn',v)}catch(_){}location.hash='#'+v+','+CAR;location.reload()});
 // car: the red Corvette, or a black Jeep Renegade as the alternative; also chosen on the start screen and remembered
-const CARS=['corvette','jeep','stelvio','giulia','kart','lee','f500','f10','t1','lambo','lambog','panda','delorean','tank','camel','baron','santa','police','tumbler','gmc'];
-const CAR=(()=>{for(const h of HT)if(CARS.includes(h))return h;try{const c=localStorage.getItem('route-infinita-car');return CARS.includes(c)?c:'corvette'}catch(e){return 'corvette'}})(),JEEP=CAR==='jeep',TALL=JEEP||CAR==='t1'||CAR==='stelvio'||CAR==='panda'||CAR==='tank'||CAR==='tumbler',PLANE=CAR==='camel'||CAR==='baron',SLEIGH=CAR==='santa',BIG=CAR==='tank'||CAR==='gmc'||PLANE||SLEIGH,CANFLY=CAR==='delorean'||PLANE||SLEIGH,POLICE=CAR==='police';
-$('carSel').value=CAR;
-$('carSel').addEventListener('change',e=>{const v=e.target.value;if(v===CAR)return;try{localStorage.setItem('route-infinita-car',v)}catch(_){}location.hash='#'+SCN+','+v;location.reload()});
-/* DeLorean: the player's own song, chosen from their device and kept only there (IndexedDB), never uploaded */
-const MyTune={keep(){try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}},
-  db(){return new Promise((res,rej)=>{const r=indexedDB.open('route-infinita',1);r.onupgradeneeded=()=>r.result.createObjectStore('mus');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})},
-  async get(){try{const d=await this.db();return await new Promise(res=>{const q=d.transaction('mus').objectStore('mus').get('delorean');q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)})}catch(e){return null}},
-  async put(f){const d=await this.db();const ab=await f.arrayBuffer();return new Promise((res,rej)=>{const t=d.transaction('mus','readwrite');t.objectStore('mus').put({name:f.name,ab},'delorean');t.oncomplete=()=>{this.keep();res()};t.onerror=()=>rej(t.error)})}};
+const CAR=MENU.car,JEEP=CAR==='jeep',TALL=JEEP||CAR==='t1'||CAR==='stelvio'||CAR==='panda'||CAR==='tank'||CAR==='tumbler',PLANE=CAR==='camel'||CAR==='baron',SLEIGH=CAR==='santa',BIG=CAR==='tank'||CAR==='gmc'||PLANE||SLEIGH,CANFLY=CAR==='delorean'||PLANE||SLEIGH,POLICE=CAR==='police';
+const MyTune=MENU.tune;
 const DMCK='route-infinita-dmc',dmcOn=()=>{try{return localStorage.getItem(DMCK)!=='pae'}catch(_){return true}};
-if(CAR==='delorean'){$('dmcMode').style.display='';$('dmcSel').value=dmcOn()?'mia':'pae';$('dmcBox').style.display=dmcOn()?'':'none';
-  $('dmcSel').addEventListener('change',e=>{try{localStorage.setItem(DMCK,e.target.value)}catch(_){}$('dmcBox').style.display=e.target.value==='mia'?'':'none';Radio.reload()});MyTune.get().then(m=>{if(m)MyTune.keep();if(m)$('dmcTxt').textContent='🎵 '+m.name.replace(/\.[^.]+$/,'')});
-  $('dmcFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;$('dmcTxt').textContent='…';
-    try{await MyTune.put(f);$('dmcTxt').textContent='🎵 '+f.name.replace(/\.[^.]+$/,'');Radio.reload()}catch(_){$('dmcTxt').textContent='Errore, riprova'}})}
-if(ISL)$('sub').innerHTML='Una strada senza fine lungo il mare, al tramonto.<br>Guida quanto vuoi.';
-if(POLICE){$('keysHint').textContent+=' · F: sirena e lampeggianti';$('fly').textContent='SIRENA';$('fly').setAttribute('aria-label','Sirena e lampeggianti')}
-if(CANFLY)$('keysHint').textContent+=PLANE?' · ↑: decolla · ↓: atterra':' · ↑: vola · ↓: atterra';if(PLANE)$('fly').textContent='DECOLLA';
-if(CITY)$('sub').innerHTML='Una superstrada senza fine sopra la città, dalla notte tra le luci al neon fino all’alba.<br>Guida quanto vuoi.';
-if(NEVE)$('sub').innerHTML='Una strada senza fine nella neve, verso la notte e l\'aurora boreale.<br>Guida quanto vuoi.';
+if(POLICE){$('fly').textContent='SIRENA';$('fly').setAttribute('aria-label','Sirena e lampeggianti')}
+if(PLANE)$('fly').textContent='DECOLLA';
 
 /* ---------- endless road ---------- */
 const hash=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)};
@@ -3053,7 +3091,7 @@ function audioUnlock(){
 function audioInit(){
   audioUnlock();
   if(AC)return;
-  try{AC=new (window.AudioContext||window.webkitAudioContext)();
+  try{AC=MENU.AC||new (window.AudioContext||window.webkitAudioContext)();
     // the rain's hiss: two seconds of noise on a loop, its lows and highs cut off
     if(WET){const n=AC.sampleRate*2,b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);let l=0;for(let i=0;i<n;i++){l=.6*l+.4*(Math.random()*2-1);d[i]=l+(Math.random()<.0008?(Math.random()-.5)*3:0)}
       const sr=AC.createBufferSource();sr.buffer=b;sr.loop=true;const hp=AC.createBiquadFilter();hp.type='highpass';hp.frequency.value=500;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=5000;
@@ -3278,7 +3316,7 @@ function update(dt){
      else{P.vy=nvy;P.y=yc;P.pit+=(pit-P.pit)*k2;P.rol+=(rol-P.rol)*k2;P.v-=9.8*Math.sin(P.pit)*dt*.8;if(P.v<0)P.v=0}}
    else{P.vy-=18*dt;P.y+=P.vy*dt;P.pit+=(-.12-P.pit)*dt*.8;P.rol*=1-dt*2;
      if(P.y<=yc){if(P.vy<-8){P.bv=Math.max(-3,P.vy*.12);if(!demo)boom()}P.y=yc;P.air=false;P.vy=0}}
-   if((offroad||onTrail)&&!P.air&&FLY.k<.05){const yy=gy(P.x,P.z);if(ISL&&yy<SEA_Y+.05)emitSmoke(dt,.6+vn);else emitDust(dt,vn)}}
+   if((offroad||onTrail)&&!P.air&&FLY.k<.05){const yy=gy(P.x,P.z);if(ISL&&yy<SEA_Y+.05){if(!NEVE)emitSmoke(dt,.6+vn)}else emitDust(dt,vn)}}
   ensure(Math.floor((P.s+4000)/STEP));
   const rt=road(P.s,cp).t;let y=P.h-rt;y=Math.atan2(Math.sin(y),Math.cos(y));P.yaw=y;
   // traffic
@@ -3298,7 +3336,7 @@ function update(dt){
   if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').style.opacity=0}
   if(run&&!demo){P.odo+=P.v*dt;const mi=P.odo/1609;if(Math.floor(mi/10)>lastTen){lastTen=Math.floor(mi/10);say(lastTen*10+' miglia!',1.6)}if(mi>best)best=mi}
   if(ISL){const [g,d,v,f]=zoneW(P.x,P.z);scene.fog.density=(CITY?.0012:NEVE?.0014+.0003*duskE:.0022)*(1-.5*v);M.shoulder.color.copy(SHZ[0]).lerp(SHZ[1],v);dust.material.color.setRGB(DUSTZ[0].r*g+DUSTZ[1].r*d+DUSTZ[2].r*v+DUSTZ[3].r*f,DUSTZ[0].g*g+DUSTZ[1].g*d+DUSTZ[2].g*v+DUSTZ[3].g*f,DUSTZ[0].b*g+DUSTZ[1].b*d+DUSTZ[2].b*v+DUSTZ[3].b*f)}
-  updChunks(P.s);updSites(P.s,true);{road(Math.max(0,P.s+(RBACK?-300:300)),tmpF);const dx=tmpF.x-P.x,dz=tmpF.z-P.z,dl=Math.hypot(dx,dz)||1;updTiles(P.x,P.z,tiles.size<tWant.length?5:2,dx/dl,dz/dl)}
+  updChunks(P.s);updSites(P.s,true);{road(Math.max(0,P.s+(RBACK?-300:300)),tmpF);const dx=tmpF.x-P.x,dz=tmpF.z-P.z,dl=Math.hypot(dx,dz)||1;updTiles(P.x,P.z,MENU.busy?(MENU.pend?8:60):tiles.size<tWant.length?5:2,dx/dl,dz/dl)}
 }
 
 /* ---------- draw ---------- */
@@ -3503,7 +3541,7 @@ const linDone=new WeakSet();
 function linMat(m){if(!m||linDone.has(m))return;linDone.add(m);for(const k of ['color','emissive'])if(m[k]&&m[k].isColor&&!(m.vertexColors&&k==='color'))m[k].convertSRGBToLinear();if(m.map)m.map.encoding=THREE.sRGBEncoding;m.needsUpdate=true}
 if(CITY){const C=cityMats();for(const m of [C.neon,C.conc,C.concP,C.steel,C.head,C.board,C.grass,C.pave,C.lot,C.leaf,C.trunk,C.lines])linMat(m)}
 function linAll(){scene.traverse(o=>{if(o.material)[].concat(o.material).forEach(linMat);if(o.isLight&&!linDone.has(o)){linDone.add(o);o.color.convertSRGBToLinear();if(o.groundColor)o.groundColor.convertSRGBToLinear()}})}
-ensure(1200);updSites(P.s,false);updTiles(P.x,P.z,1e9);
+ensure(1200);updSites(P.s,false);updTiles(P.x,P.z,30);
 linAll();
 // the volcanic trail's own meshes: a ribbon of packed black sand with two wheel ruts, pale stones lining its edges,
 // lava boulders and outcrops around it (solid: the car bumps into them), and a wooden sign at each end
@@ -3799,7 +3837,7 @@ function start(){
   $('start').classList.add('hidden');$('hud').classList.remove('hidden');$('touch').classList.remove('hidden');if(CANFLY||POLICE)$('fly').classList.remove('hidden');FLY.on=false;if(POLICE)setSiren(false);
   say('Via!',1);
 }
-$('go').addEventListener('click',start);
+MENU.start=start;MENU.radio=Radio;MENU.tiles=()=>tIdle&&!tJob?1:Math.min(.98,tiles.size/Math.max(1,tWant.length));
 $('snd').addEventListener('click',()=>{audioInit();setMute(!muted)});
 $('rad').addEventListener('click',()=>{audioInit();const o=Radio.toggle();$('rad').classList.toggle('off',!o);$('rad').setAttribute('aria-pressed',String(o))});
 $('pz').addEventListener('click',()=>setPause(!paused));
