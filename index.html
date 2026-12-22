@@ -133,8 +133,9 @@ const MENU=(()=>{
     SONG={deserto:'banjo-fever',isola:'transition',neve:'valhalla',citta:'lucid-dreaming'},CF={lambo:'aventador',lambog:'aventador-gialla'};
   const keys0=$('keysHint').textContent,wing=c=>c==='camel'||c==='baron';
   /* the picture */
-  const im=$('ph').children,url=(s,c)=>'menu/'+s+'-'+c+'.webp',seen={};let cur=0,want='';
+  const im=$('ph').children,tall=()=>innerHeight>innerWidth,url=(s,c)=>'menu/'+s+'-'+c+(tall()?'-v':'')+'.webp';let cur=0,want='';
   function photo(){const u=want=url(M.scn,M.car),n=new Image();n.onload=()=>{if(u!==want)return;const a=im[cur^=1],b=im[cur^1];a.src=u;a.classList.add('on');b.classList.remove('on')};n.onerror=()=>{if(u!==want)return;for(const i of im)i.classList.remove('on')};n.src=u}
+  let was=tall();addEventListener('resize',()=>{if(was!==tall()){was=tall();photo()}}); // held upright the picture is one taken upright (-v)
   /* files fetched ahead: only those of the current choice are kept */
   const PRE=new Map();let preT=0;
   const list=()=>[...FILES[M.scn],CF[M.car]||M.car].map(f=>'models/'+f+'.json').concat(M.car==='santa'?['models/reindeer.json']:[],'music/'+SONG[M.scn]+'.mp3');
@@ -3257,7 +3258,6 @@ function project(again){
 }
 const tmpF={x:0,z:0,t:0};
 const SHZ=(CITY?['#55555c','#55555c']:NEVE?['#c2c9d4','#c2c9d4']:['#83725f','#3e3c3c']).map(h=>new THREE.Color(h).convertSRGBToLinear());
-const DUSTZ=(NEVE?['#f4f7fc','#f4f7fc','#f4f7fc','#f4f7fc']:['#b59572','#efe2c6','#3a3836','#8a7050']).map(h=>new THREE.Color(h).convertSRGBToLinear());
 // on the island the car rides on the sea's surface where the ground is under water
 const carY=CITY?()=>0:(x,z)=>{const y=gy(x,z);return ISL&&y<SEA_Y+.02?SEA_Y+.02:y};
 function update(dt){
@@ -3316,7 +3316,7 @@ function update(dt){
      else{P.vy=nvy;P.y=yc;P.pit+=(pit-P.pit)*k2;P.rol+=(rol-P.rol)*k2;P.v-=9.8*Math.sin(P.pit)*dt*.8;if(P.v<0)P.v=0}}
    else{P.vy-=18*dt;P.y+=P.vy*dt;P.pit+=(-.12-P.pit)*dt*.8;P.rol*=1-dt*2;
      if(P.y<=yc){if(P.vy<-8){P.bv=Math.max(-3,P.vy*.12);if(!demo)boom()}P.y=yc;P.air=false;P.vy=0}}
-   if((offroad||onTrail)&&!P.air&&FLY.k<.05){const yy=gy(P.x,P.z);if(ISL&&yy<SEA_Y+.05){if(!NEVE)emitSmoke(dt,.6+vn)}else emitDust(dt,vn)}}
+  }
   ensure(Math.floor((P.s+4000)/STEP));
   const rt=road(P.s,cp).t;let y=P.h-rt;y=Math.atan2(Math.sin(y),Math.cos(y));P.yaw=y;
   // traffic
@@ -3335,7 +3335,7 @@ function update(dt){
   shk=Math.max(0,shk-dt*1.8);flash=Math.max(0,flash-dt*2.5);
   if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').style.opacity=0}
   if(run&&!demo){P.odo+=P.v*dt;const mi=P.odo/1609;if(Math.floor(mi/10)>lastTen){lastTen=Math.floor(mi/10);say(lastTen*10+' miglia!',1.6)}if(mi>best)best=mi}
-  if(ISL){const [g,d,v,f]=zoneW(P.x,P.z);scene.fog.density=(CITY?.0012:NEVE?.0014+.0003*duskE:.0022)*(1-.5*v);M.shoulder.color.copy(SHZ[0]).lerp(SHZ[1],v);dust.material.color.setRGB(DUSTZ[0].r*g+DUSTZ[1].r*d+DUSTZ[2].r*v+DUSTZ[3].r*f,DUSTZ[0].g*g+DUSTZ[1].g*d+DUSTZ[2].g*v+DUSTZ[3].g*f,DUSTZ[0].b*g+DUSTZ[1].b*d+DUSTZ[2].b*v+DUSTZ[3].b*f)}
+  if(ISL){const [g,d,v,f]=zoneW(P.x,P.z);scene.fog.density=(CITY?.0012:NEVE?.0014+.0003*duskE:.0022)*(1-.5*v);M.shoulder.color.copy(SHZ[0]).lerp(SHZ[1],v);}
   updChunks(P.s);updSites(P.s,true);{road(Math.max(0,P.s+(RBACK?-300:300)),tmpF);const dx=tmpF.x-P.x,dz=tmpF.z-P.z,dl=Math.hypot(dx,dz)||1;updTiles(P.x,P.z,MENU.busy?(MENU.pend?8:60):tiles.size<tWant.length?5:2,dx/dl,dz/dl)}
 }
 
@@ -3451,7 +3451,7 @@ function draw(dt){
     player.ws.forEach(w=>{w.p.rotation.z=(w.p.position.x<0?-1:1)*e*Math.PI/2});
     if(FLY.glow)FLY.glow.forEach((g,i)=>{g.material.opacity=e*(.55+.25*Math.sin(spin*.7+i))})}
   {const br=keys.b&&run&&!demo;if(br!==lastBr){lastBr=br;CM.tail.color.set(br?'#ff3a4c':'#e0142a')}const TB=!!LGT&&LGT[3]===0;for(const g of player.glows){g.visible=!PLANE&&!SLEIGH&&!POLICE&&!(TB&&g===player.glows[1]);g.material.opacity=br?.85:.32+.4*duskE;g.scale.set((br?1.5:.9)*(TB?1.7:1),(br?1:.6)*(TB?.55:1),1)}}
-  player.root.position.x=P.x;player.root.position.z=P.z;player.root.rotation.y=P.h+P.slip;player.root.position.y=P.y;player.root.rotation.x=P.pit;player.root.rotation.z=P.rol;updDust(dt);if(P.dr>.25&&!paused)emitSmoke(dt,P.dr);updSmoke(dt);
+  player.root.position.x=P.x;player.root.position.z=P.z;player.root.rotation.y=P.h+P.slip;player.root.position.y=P.y;player.root.rotation.x=P.pit;player.root.rotation.z=P.rol;
   player.body.position.y=0;
   for(const c of traffic){c.dist=(c.dist||0)+Math.abs(c.v)*dt;poseCar(c.m,c.s,c.d,c.on?Math.PI:0,0,0,c.dist)}
   // camera
@@ -3505,37 +3505,7 @@ function cityMirror(){const k=NEVE?1:NT_.value;REFL_.k.value=k*(1-.6*FLY.k);if(k
   if(!CITY){t.texture.encoding=THREE.GammaEncoding}REFL_.car.value.set(P.x+Math.sin(P.h)*3.6,P.z+Math.cos(P.h)*3.6,FLY.k>.05?0:1);
   const g=CITY?CM_.gl:{size:1},gs=g.size,au=R.shadowMap.autoUpdate;g.size=gs*h/cv.height*1.3;R.shadowMap.autoUpdate=false;R.setRenderTarget(t);R.clear();R.render(scene,c);R.setRenderTarget(null);R.shadowMap.autoUpdate=au;g.size=gs}
 
-/* ---------- dust ---------- */
-const DN=500,dPos=new Float32Array(DN*3).fill(-999),dVel=new Float32Array(DN*3),dAge=new Float32Array(DN).fill(99);let dI=0;
-const dGeo=new THREE.BufferGeometry();dGeo.setAttribute('position',new THREE.BufferAttribute(dPos,3));
-const puff=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,.9)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
-const dust=new THREE.Points(dGeo,new THREE.PointsMaterial({size:2.1,map:puff,color:ISL?'#b59572':'#c98462',transparent:true,opacity:.25,depthWrite:false}));dust.frustumCulled=false;scene.add(dust);
-const wv=new THREE.Vector3();let dAcc=0;
-function emitDust(dt,vn){
-  dAcc+=dt*(18+vn*70);
-  while(dAcc>1){dAcc--;const sx=Math.random()<.5?-.84:.84;wv.set(sx,.1,2.7);player.root.localToWorld(wv);
-    const i=dI++%DN;dPos[i*3]=wv.x;dPos[i*3+1]=wv.y;dPos[i*3+2]=wv.z;dVel[i*3]=(Math.random()-.5)*3;dVel[i*3+1]=.5+Math.random()*1.2;dVel[i*3+2]=(Math.random()-.5)*3;dAge[i]=0}
-}
-function updDust(dt){
-  for(let i=0;i<DN;i++){if(dAge[i]>9)continue;dAge[i]+=dt;if(dAge[i]>1.2){dAge[i]=99;dPos[i*3+1]=-999;continue}
-    dPos[i*3]+=dVel[i*3]*dt;dPos[i*3+1]+=dVel[i*3+1]*dt;dPos[i*3+2]+=dVel[i*3+2]*dt;dVel[i*3+1]*=.97}
-  dGeo.attributes.position.needsUpdate=true;
-}
-/* ---------- tyre smoke while drifting ---------- */
-const SN=400,sPos=new Float32Array(SN*3).fill(-999),sVel=new Float32Array(SN*3),sAge=new Float32Array(SN).fill(99);let sI=0,sAcc=0;
-const sGeo=new THREE.BufferGeometry();sGeo.setAttribute('position',new THREE.BufferAttribute(sPos,3));
-const smoke=new THREE.Points(sGeo,new THREE.PointsMaterial({size:2.6,map:puff,color:'#ece4dc',transparent:true,opacity:.3,depthWrite:false}));smoke.frustumCulled=false;scene.add(smoke);
-function emitSmoke(dt,k){
-  sAcc+=dt*70*k;
-  while(sAcc>1){sAcc--;const sx=Math.random()<.5?-.84:.84;wv.set(sx,.15,1.35);player.root.localToWorld(wv);
-    const i=sI++%SN;sPos[i*3]=wv.x;sPos[i*3+1]=wv.y;sPos[i*3+2]=wv.z;sVel[i*3]=(Math.random()-.5)*2.5;sVel[i*3+1]=.4+Math.random()*.9;sVel[i*3+2]=(Math.random()-.5)*2.5;sAge[i]=0}
-}
-let sLive=false;
-function updSmoke(dt){sLive=false;
-  for(let i=0;i<SN;i++){if(sAge[i]>9)continue;sAge[i]+=dt;if(sAge[i]>1.6){sAge[i]=99;sPos[i*3+1]=-999;continue}sLive=true;
-    sPos[i*3]+=sVel[i*3]*dt;sPos[i*3+1]+=sVel[i*3+1]*dt;sPos[i*3+2]+=sVel[i*3+2]*dt;sVel[i*3+1]*=.98}
-  sGeo.attributes.position.needsUpdate=true;
-}
+const wv=new THREE.Vector3();
 /* ---------- colours: authored in sRGB, rendered in linear space ---------- */
 const linDone=new WeakSet();
 function linMat(m){if(!m||linDone.has(m))return;linDone.add(m);for(const k of ['color','emissive'])if(m[k]&&m[k].isColor&&!(m.vertexColors&&k==='color'))m[k].convertSRGBToLinear();if(m.map)m.map.encoding=THREE.sRGBEncoding;m.needsUpdate=true}
