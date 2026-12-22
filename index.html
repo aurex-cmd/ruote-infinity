@@ -727,11 +727,11 @@ const SAND=ISL?grainTex():sandTex(),SANDN=rippleNormal();if(WET)SANDN.anisotropy
 const waterT={value:0};
 const hazeFar=m=>{const prev=m.onBeforeCompile,pk=m.customProgramCacheKey?m.customProgramCacheKey():'';m.customProgramCacheKey=()=>pk+'|haze';m.onBeforeCompile=(sh,r)=>{if(prev)prev.call(m,sh,r);sh.fragmentShader=sh.fragmentShader.replace('#include <fog_fragment>','#ifdef USE_FOG\n float fogFactor=1.0-exp(-fogDensity*fogDensity*2.2*fogDepth*fogDepth);\n gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,fogFactor);\n#endif')};return m};
 // firs: between FIRA and FIRB metres the detailed trees dissolve, tuft by tuft, into the coarse ones (attribute fk: 1 detailed, -1 coarse, 0 always drawn)
-const FIRA=WET?62:130,FIRB=WET?92:178;
+const FIRA=WET?62:NEVE?58:130,FIRB=WET?92:NEVE?88:178;
 const firFade=m=>{hazeFar(m);const prev=m.onBeforeCompile,pk=m.customProgramCacheKey();m.customProgramCacheKey=()=>pk+'|fade';m.onBeforeCompile=(sh,r)=>{prev.call(m,sh,r);
-  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float fk;varying float vFk;varying vec4 vFw;').replace('#include <project_vertex>','#include <project_vertex>\nvFk=fk;vFw=vec4((modelMatrix*vec4(transformed,1.)).xyz,length(mvPosition.xyz));');
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vFk;varying vec4 vFw;').replace('#include <alphatest_fragment>',`#include <alphatest_fragment>
-    if(abs(vFk)>.5){float t=clamp((vFw.w-${FIRA}.)/${FIRB-FIRA}.,0.,1.);vec3 c=mod(floor(vFw.xyz*2.5),289.);float n=.002+.996*fract(sin(dot(c,vec3(12.9898,78.233,37.719)))*43758.5453);if(vFk>0.?n<t:n>=t)discard;}`)};return m};
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float fk;varying float vFk;varying vec4 vFw;varying vec3 vFd;').replace('#include <project_vertex>','#include <project_vertex>\nvFk=fk;vFw=vec4((modelMatrix*vec4(transformed,1.)).xyz,length(mvPosition.xyz));vFd=mvPosition.xyz*mat3(viewMatrix);');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vFk;varying vec4 vFw;varying vec3 vFd;').replace('#include <alphatest_fragment>',`#include <alphatest_fragment>
+    if(abs(vFk)>.5){float t=${NEVE?`vFk>0.&&vUv.y<.76?clamp((vFw.w-${(FIRA+FIRB)/2}.)/${(FIRB-FIRA)/2}.,0.,1.):clamp((vFw.w-${FIRA}.)/${(FIRB-FIRA)/2}.,0.,1.)`:`clamp((vFw.w-${FIRA}.)/${FIRB-FIRA}.,0.,1.)`};vec3 c=mod(floor(${NEVE?'normalize(vFd)*230.':'vFw.xyz*2.5'}),289.);float n=.002+.996*fract(sin(dot(c,vec3(12.9898,78.233,37.719)))*43758.5453);if(vFk>0.?n<t:n>=t)discard;}${NEVE?'if(vFk<.5)diffuseColor.a*=1.-smoothstep(600.,900.,vFw.w);':''}`)};return m};
 const sandMat=ISL?new THREE.MeshStandardMaterial({map:SAND,normalMap:SANDN,normalScale:new THREE.Vector2(NEVE||CITY?.12:.55,NEVE||CITY?.12:.55),roughness:NEVE?.85:1,vertexColors:true,emissive:CITY?'#14141c':NEVE?'#283048':'#2c241c',emissiveIntensity:.55})
   :new THREE.MeshStandardMaterial({map:SAND,normalMap:SANDN,normalScale:new THREE.Vector2(.55,.55),roughness:1,emissive:'#5e2416',emissiveIntensity:.55});
 // desert: the salt flats are white, with a faint crust of polygonal cracks
@@ -1086,6 +1086,12 @@ function merge(parts,withUV){
   let n=0;for(const [g] of parts)n+=g.attributes.position.count;
   const P=new Float32Array(n*3),N=new Float32Array(n*3),U=withUV?new Float32Array(n*2):null,v=new THREE.Vector3(),nm=new THREE.Matrix3();let o=0;
   for(const [g,m] of parts){const p=g.attributes.position,q=g.attributes.normal,uv=g.attributes.uv;nm.getNormalMatrix(m);
+    // plain arrays (nearly always): the same sums without going through the vector classes, some three times faster
+    if(p.array instanceof Float32Array&&q.array instanceof Float32Array&&!p.data&&!q.data){const a=p.array,b=q.array,e=m.elements,f=nm.elements,c=p.count;
+      for(let i=0,j=o*3;i<c*3;i+=3,j+=3){const x=a[i],y=a[i+1],z=a[i+2],w=1/(e[3]*x+e[7]*y+e[11]*z+e[15]);P[j]=(e[0]*x+e[4]*y+e[8]*z+e[12])*w;P[j+1]=(e[1]*x+e[5]*y+e[9]*z+e[13])*w;P[j+2]=(e[2]*x+e[6]*y+e[10]*z+e[14])*w;
+        const s=b[i],t=b[i+1],u=b[i+2],k=f[0]*s+f[3]*t+f[6]*u,l=f[1]*s+f[4]*t+f[7]*u,h=f[2]*s+f[5]*t+f[8]*u,d=1/(Math.sqrt(k*k+l*l+h*h)||1);N[j]=k*d;N[j+1]=l*d;N[j+2]=h*d}
+      if(U&&uv){if(uv.array instanceof Float32Array&&!uv.data)U.set(uv.array.length===c*2?uv.array:uv.array.subarray(0,c*2),o*2);else for(let i=0;i<c;i++){U[(o+i)*2]=uv.getX(i);U[(o+i)*2+1]=uv.getY(i)}}
+      o+=c;continue}
     for(let i=0;i<p.count;i++,o++){v.fromBufferAttribute(p,i).applyMatrix4(m);P[o*3]=v.x;P[o*3+1]=v.y;P[o*3+2]=v.z;v.fromBufferAttribute(q,i).applyMatrix3(nm).normalize();N[o*3]=v.x;N[o*3+1]=v.y;N[o*3+2]=v.z;if(U&&uv){U[o*2]=uv.getX(i);U[o*2+1]=uv.getY(i)}}}
   const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(P,3));G.setAttribute('normal',new THREE.BufferAttribute(N,3));if(U)G.setAttribute('uv',new THREE.BufferAttribute(U,2));return G;
 }
@@ -2180,7 +2186,7 @@ function* tileJob(tx,tz,seg){const seg0=seg;
     if(NEVE){const rot=k=>hash(seed+k*3.9)*6.3,cx=x0+TS/2,cz=z0+TS/2,O=Z[0],F=Z[3];
       const at=(k,ax,az,rr,lim)=>{const x=ax+(hash(seed+k*1.31)-.5)*rr,z=az+(hash(seed+k*2.77)-.5)*rr;if(roadDist(x,z)<lim||santaD(x,z)<34)return null;
         for(const h of HS)if(Math.abs(x-h[0])<h[2]+h[3]+3&&Math.abs(z-h[1])<h[2]+h[3]+3)return null;const y=gy(x,z);if(y<SEA_Y+1.3)return null;return [x,y,z]};
-      const fir=(k,q)=>{const m=mat4(q[0],q[1]-.2,q[2],rot(k),0,.75+hash(seed+k*4.4)*.55);if(seg<50){const T=FIRL[k%4];if(T[0])tt.push([T[0],m]);fl.push([T[1],m]);return}const T=FIRS[k%4];if(T[0])tt.push([T[0],m]);fn.push([T[1],m]);fs.push([T[2],m]);ff.push([FIRL[k%4][1],m])};
+      const fir=(k,q)=>{const m=mat4(q[0],q[1]-.2,q[2],rot(k),0,.75+hash(seed+k*4.4)*.55);if(seg<50){const T=FIRL[k%4];if(T[0])tt.push([T[0],m]);fl.push([T[1],m]);return}const T=FIRS[k%4];if(T[0])tt.push([T[0],m]);fn.push([T[1],m]);if(T[2])fs.push([T[2],m]);ff.push([FIRL[k%4][1],m])};
       // dense fir forest, thinning near the road; in the open fields only small groups and lone trees
       for(let k=3000;k<3000+Math.round(120*F);k++){const q=at(k,cx,cz,TS,15);if(q)fir(k,q)}
       for(let c=0;c<6;c++){if(hash(seed+c*5.5)>.6)continue;const gx=x0+hash(seed+c*13.7)*TS,gz=z0+hash(seed+c*7.9)*TS;
@@ -2232,7 +2238,7 @@ function* tileJob(tx,tz,seg){const seg0=seg;
     if(ISL){yield;add(pt,M.trunk);add(pf,M.frond);if(pp.length){const B=PPACK.mats.map(()=>[]);// coconut palms: detailed near by, coarse further off; the small sago palms are light enough as they are
         const cn=[],cf=[];for(const [v,m] of pp){if(v<3&&PPACK.F){if(seg>=50)cn.push([PPACK.F[v].n,m]);cf.push([PPACK.F[v].f,m])}else for(const e of PPACK.P[v])B[e.mi].push([e.g,m])}
         if(cn.length)yield* lodCells(grp,x0,z0,[[cn,PPACK.F.mat,2]],[cf,PPACK.F.mat]);else if(cf.length)grp.add(new THREE.Mesh(fkGeo(merge(cf,true),0),PPACK.F.mat));
-        B.forEach((l,i)=>add(l,PPACK.mats[i],true))}if(NEVE){if(lv.length)grp.add(boulders(lv,near))}else if(!GRN)add(lv,M.lava);if(tt.length||tb.length||tp.length||tl.length||sb.length){yield;add(tt,M.bark);add(GRN?tp.filter(e=>!BUSH.includes(e[0])):tp,M.bush);if(!GRN)add(tl,M.opuntia);if(!GRN)add(tb,M.tabaiba);add(ta,M.aulaga);if(fn.length)yield* lodCells(grp,x0,z0,[[fn,M.fir,2],[fs,M.fsnow,1]],[ff,TPACK?M.fir:M.fsnow]);if(fl.length){const g=fkGeo(merge(fl,true),0);grp.add(new THREE.Mesh(g,TPACK?M.fir:M.fsnow))}add(sb,M.snowb)}if(pb.length&&!GRN)grp.add(new THREE.Mesh(merge(pb),M.peb))}
+        B.forEach((l,i)=>add(l,PPACK.mats[i],true))}if(NEVE){if(lv.length)grp.add(boulders(lv,near))}else if(!GRN)add(lv,M.lava);if(tt.length||tb.length||tp.length||tl.length||sb.length){yield;add(tt,M.bark);add(GRN?tp.filter(e=>!BUSH.includes(e[0])):tp,M.bush);if(!GRN)add(tl,M.opuntia);if(!GRN)add(tb,M.tabaiba);add(ta,M.aulaga);if(fn.length)yield* lodCells(grp,x0,z0,TPACK?[[fn,M.fir,1],[ff,M.fsnow,3]]:[[fn,M.fir,2],[fs,M.fsnow,1]],[ff,M.fsnow]);if(fl.length){const g=fkGeo(TPACK?firFar(fl):merge(fl,true),0);grp.add(new THREE.Mesh(g,M.fsnow))}add(sb,M.snowb)}if(pb.length&&!GRN)grp.add(new THREE.Mesh(merge(pb),M.peb))}
   }
   return {grp,seg:seg0};
 }
@@ -2296,19 +2302,69 @@ if(!ISL)Promise.all([fetch('models/cactus.json').then(r=>{if(!r.ok)throw new Err
 // trees of the snow scenario (Sketchfab "Low Poly Trees Free", leaves recoloured dark green and snow): three trees, each split into
 // green cards and snowy cards (no trunk: the lowest branches lie on the snow), plus a coarse version for far off. They take the place of the drawn firs once loaded
 if(NEVE)fetch('models/rock.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(J=>new THREE.TextureLoader().load(J.rock,t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;boulderT.value=t})).catch(e=>console.warn('rock',e));
-let TPACK=false;
+let TPACK=false,FIRSH=null;
+// a fir from drawn boughs: whorls of drooping branches round a dark heart, each a sagging roof-shaped card seen from above and an upright one with the
+// twigs that hang below; hv: how many of them carry a heavy load of snow. Returns position, normal and uv in the sheet of boughs
+function firTree({H,R:rad,wh,n0,drop,hv,seed,base,pow}){const P=[],N=[],U=[];let q=seed;const rn=()=>(q=hash(q*91.7+13.1),q);
+  const v=(x,y,z,u,w)=>{P.push(x,y,z);const l=Math.hypot(x,z)||1,k=Math.min(1,l/(rad*.45)),a=x/l*k,b=z/l*k,m=Math.hypot(a,.55,b);N.push(a/m,.55/m,b/m);U.push(u,w)},
+    tri=(a,b,c)=>{v(...a);v(...b);v(...c)},quad=(a,b,c,d)=>{tri(a,b,c);tri(a,c,d)};
+  for(let k=0;k<8;k++){const a=k/8*6.2832,b=(k+1)/8*6.2832,r0=rad*.3,y0=base+H*.03;tri([Math.cos(a)*r0,y0,Math.sin(a)*r0,k/8,.99],[Math.cos(b)*r0,y0,Math.sin(b)*r0,(k+1)/8,.99],[0,H*.92,0,(k+.5)/8,.8])} // the heart
+  let tw=rn()*6;
+  for(let i=0;i<wh;i++){const t=i/(wh-1),y=base+(H*.965-base)*Math.pow(t,.8),n=Math.max(3,Math.round(n0*(1-.5*t))),L0=rad*Math.pow(1-t*.93,pow)+.12*rad*(1-t);tw+=2.4;
+    for(let b=0;b<n;b++){const f=tw+(b+rn()*.45)/n*6.2832,L=L0*(.84+.3*rn()),dr=drop*(1-.45*t)*(.85+.3*rn()),hy=rn()<hv?1:0,c=Math.cos(f),s=Math.sin(f),yy=y+(rn()-.5)*H/wh*.45,W=L*.58+.07*rad,u0=hy*.5+.004,u1=hy*.5+.496,um=hy*.5+.25;
+      // height along the bough: it sags, and the tip lifts a little
+      const h=g=>yy+L*(.06-dr*(g*1.25-.27*g*g*g)),p=(g,w,u,o)=>[c*L*g-s*w,h(g)-o,s*L*g+c*w,u,.004+g*.49],o=W*.34;
+      for(const [w,u] of [[-W,u0],[W,u1]]){if(t>.5){quad(p(.02,0,um,0),p(.02,w,u,o),p(1,w,u,o),p(1,0,um,0));continue}quad(p(.02,0,um,0),p(.02,w,u,o),p(.5,w,u,o),p(.5,0,um,0));quad(p(.5,0,um,0),p(.5,w,u,o),p(1,w,u,o),p(1,0,um,0))}
+      // the upright card follows the same sag: its stem runs from .24 to .42 of the way down
+      const e=(g,k)=>[c*L*g,h(g)+L*(.12+.09*g)-k*L*.72,s*L*g,hy*.5+.004+g*.49,.508+k*.232];
+      if(t>.5)quad(e(0,0),e(0,1),e(1,1),e(1,0));else{quad(e(0,0),e(0,1),e(.5,1),e(.5,0));quad(e(.5,0),e(.5,1),e(1,1),e(1,0))}}}
+  // the leader
+  for(const f of [0,1.57]){const c=Math.cos(f),s=Math.sin(f),w=.09*rad+.22,y0=H*.86,y1=H*.995;quad([-c*w,y0,-s*w,.02,.4],[c*w,y0,s*w,.48,.4],[c*w,y1,s*w,.48,.492],[-c*w,y1,-s*w,.02,.492])}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));return g}
+// the four of them: broad, slim, young, old and laden. FBOX: half width and height of their pictures for far off
+const FKIND=[{H:10.5,R:3.3,wh:15,n0:7,drop:.5,hv:.45,seed:3,base:.75,pow:.8},{H:14,R:2.8,wh:20,n0:6,drop:.75,hv:.25,seed:17,base:.9,pow:.72},{H:6.5,R:2.1,wh:14,n0:7,drop:.36,hv:.2,seed:29,base:.5,pow:.9},{H:17,R:4.5,wh:18,n0:7,drop:.68,hv:.85,seed:41,base:1.1,pow:.78}],FBOX=FKIND.map(k=>[k.R*1.3,k.H*1.06]);
+const FIRT={value:0};
+// Far firs: a card that always faces the car and shows the tree from the side it is seen from. The pictures (FV sides of each kind) are taken once, from the
+// very trees that stand near the road, so when the real one takes over every bough is already in its place
+const FV=16,FCW=160,FCH=384;
+function firShots(map){const W=FV*FCW,H=4*FCH,t=new (R.capabilities.isWebGL2?THREE.WebGLMultisampleRenderTarget:THREE.WebGLRenderTarget)(W,H,{minFilter:THREE.LinearMipmapLinearFilter,magFilter:THREE.LinearFilter,generateMipmaps:true,encoding:THREE.sRGBEncoding,stencilBuffer:false});
+  t.texture.anisotropy=4;const S=new THREE.Scene(),m=new THREE.MeshBasicMaterial({map,alphaTest:.4,side:THREE.DoubleSide,toneMapped:false}),me=new THREE.Mesh(FIRS[0][1],m);S.add(me);me.frustumCulled=false;
+  const cc=new THREE.Color(),ca=R.getClearAlpha();R.getClearColor(cc);const au=R.shadowMap.autoUpdate,ac=R.autoClear;R.shadowMap.autoUpdate=false;R.setRenderTarget(t);R.setClearColor(new THREE.Color(.42,.48,.47),0);R.clear();R.autoClear=false;
+  for(let i=0;i<4;i++){const [w,h]=FBOX[i],c=new THREE.OrthographicCamera(-w,w,h,0,.1,100);me.geometry=FIRS[i][1];
+    for(let v=0;v<FV;v++){const a=v/FV*Math.PI*2;c.position.set(Math.sin(a)*50,0,Math.cos(a)*50);c.lookAt(0,0,0);c.updateMatrixWorld();t.viewport.set(v*FCW,i*FCH,FCW,FCH);t.scissor.copy(t.viewport);t.scissorTest=true;R.setRenderTarget(t);R.render(S,c)}}
+  R.setRenderTarget(null);R.autoClear=ac;R.shadowMap.autoUpdate=au;R.setClearColor(cc,ca);m.dispose();return t.texture}
+// position: foot of the tree; fc: corner of the card (-1..1, 0..1), kind, turn; fz: half width and height, and when its tile was born (updTiles)
+function firFar(L){const n=L.length,P=new Float32Array(n*36),N=new Float32Array(n*36),C=new Float32Array(n*48),Z=new Float32Array(n*36),B=new THREE.Box3(),v=new THREE.Vector3();let o=0;
+  for(const [g,m] of L){const e=m.elements,s=Math.hypot(e[0],e[2]),yaw=Math.atan2(e[8],e[0]),[w,h]=FBOX[g.kind];B.expandByPoint(v.set(e[12]-w*s,e[13],e[14]-w*s));B.expandByPoint(v.set(e[12]+w*s,e[13]+h*s,e[14]+w*s));
+    for(const [x,y] of [[-1,0],[0,0],[0,1],[-1,0],[0,1],[-1,1],[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){P[o*3]=e[12];P[o*3+1]=e[13];P[o*3+2]=e[14];N[o*3+1]=1;C[o*4]=x;C[o*4+1]=y;C[o*4+2]=g.kind;C[o*4+3]=yaw;Z[o*3]=w*s;Z[o*3+1]=h*s;Z[o*3+2]=-9;o++}}
+  const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(P,3));G.setAttribute('normal',new THREE.BufferAttribute(N,3));G.setAttribute('fc',new THREE.BufferAttribute(C,4));G.setAttribute('fz',new THREE.BufferAttribute(Z,3));
+  G.boundingBox=B;G.boundingSphere=B.getBoundingSphere(new THREE.Sphere());return G}
+// three crossed cards with the first picture: they only throw the shadow of the near firs
+const firCard=i=>{const [w,h]=FBOX[i],P=[],N=[],U=[];for(let k=0;k<3;k++){const a=k*Math.PI/3,c=Math.cos(a),s=Math.sin(a);
+    for(const [x,y] of [[-1,0],[1,0],[1,1],[-1,0],[1,1],[-1,1]]){P.push(x*w*c,y*h,x*w*s);N.push(0,1,0);U.push((.5+x*.49)/FV,(i+y*.99+.005)/4)}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.kind=i;return g};
 if(NEVE)fetch('models/trees.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(J=>{
-  const img=u=>new Promise((ok,ko)=>{const t=new THREE.TextureLoader().load(u,()=>ok(t),undefined,ko);t.flipY=false;t.encoding=THREE.sRGBEncoding;t.anisotropy=4});
-  return Promise.all([img(J.green),img(J.snow)]).then(([gt,st])=>{
-    const geo=(o,k,crown)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(o.p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(o.uv,2));g.setIndex(o.i);g.computeVertexNormals();
-      // the leaves take the light as one full crown, not card by card
-      if(crown){const p=g.attributes.position,a=g.attributes.normal,v=new THREE.Vector3();for(let i=0;i<p.count;i++){v.set(p.getX(i)*4,.45,p.getZ(i)*4).normalize();a.setXYZ(i,v.x,v.y,v.z)}}
-      const q=unIndex(g);q.scale(k,k,k);if(crown){const a=q.attributes.normal,v=new THREE.Vector3();for(let i=0;i<a.count;i++){v.fromBufferAttribute(a,i).normalize();a.setXYZ(i,v.x,v.y,v.z)}}return q};
-    // height, and which of the three trees
-    [[10,0],[14,1],[8,2],[17,0]].forEach(([H,j],i)=>{const T=J.trees[j];FIRS[i]=[null,geo(T.g,H,1),geo(T.s,H,1)];FIRL[i]=[null,geo(T.f,H,1)]});
-    for(const [m,t] of [[M.fir,gt],[M.fsnow,st]]){m.map.dispose();m.map=t;m.alphaTest=.3;
-      // both faces of a leaf card are lit as the crown is
-      const f=m.onBeforeCompile,k=m.customProgramCacheKey();m.onBeforeCompile=(sh,R)=>{f.call(m,sh,R);sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 geometryNormal=normal;')};m.customProgramCacheKey=()=>k+'|crown';m.needsUpdate=true}
+  const img=u=>new Promise((ok,ko)=>{const t=new THREE.TextureLoader().load(u,()=>ok(t),undefined,ko);t.flipY=false;t.encoding=THREE.sRGBEncoding;t.anisotropy=8});
+  return img(J.boughs).then(bt=>{
+    FKIND.forEach((k,i)=>{FIRS[i]=[null,firTree(k),null];FIRL[i]=[null,firCard(i)]});const ft=firShots(bt);
+    // lit at the corners of the cards (their normals are the crown's, so nothing is lost) and not at every point: they overlap a great deal
+    for(const [n,t] of [['fir',bt],['fsnow',ft]]){M[n].map.dispose();const m=M[n]=firFade(new THREE.MeshLambertMaterial({map:t,alphaTest:.3,side:THREE.DoubleSide}));linDone.add(m);m.alphaToCoverage=true;const far=n==='fsnow';if(far)m.color.setRGB(.87,.9,.86);
+      const f=m.onBeforeCompile,k=m.customProgramCacheKey();m.onBeforeCompile=(sh,R)=>{f.call(m,sh,R);sh.vertexShader='#undef DOUBLE_SIDED\n'+sh.vertexShader;
+        if(!far){sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying float vRm;').replace('#include <fog_vertex>','#include <fog_vertex>\n{vec3 v=normalize(vFd);vRm=abs(normal.x*v.z-normal.z*v.x)/.876;}');sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vRm;')}
+        if(far){sh.uniforms.cpU={value:cam.position};sh.uniforms.ftU=FIRT;sh.vertexShader=sh.vertexShader.replace('#include <common>',`#include <common>
+            attribute vec4 fc;attribute vec3 fz;uniform vec3 cpU;uniform float ftU;varying vec3 vFa;varying vec2 vFb;`)
+          .replace('#include <beginnormal_vertex>',`vec2 fd=normalize(cpU.xz-position.xz);vec3 fr=vec3(fd.y,0.,-fd.x);vec3 objectNormal=normalize(fr*fc.x+vec3(fd.x,0.,fd.y)*(1.-.8*abs(fc.x))+vec3(0.,.55,0.));
+            {float a=fract((atan(fd.x,fd.y)-fc.w)/6.2831853+1.)*${FV}.,i=floor(a);vFa=vec3((vec2(i,mod(i+1.,${FV}.))+.5+fc.x*.5)/${FV}.,smoothstep(.4,.6,a-i));vFb=vec2((fc.z+.003+fc.y*.994)/4.,smoothstep(0.,1.6,ftU-fz.z));}`)
+          .replace('#include <begin_vertex>','vec3 transformed=position+fr*fc.x*fz.x+vec3(0.,fc.y*fz.y,0.);');
+          sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vFa;varying vec2 vFb;').replace('#include <map_fragment>','diffuseColor*=mapTexelToLinear(mix(texture2D(map,vec2(vFa.x,vFb.x)),texture2D(map,vec2(vFa.y,vFb.x)),vFa.z));if(fract(vFb.x*4.)>.993)diffuseColor.a=0.;')}
+        sh.fragmentShader='#undef DOUBLE_SIDED\n'+sh.fragmentShader
+        // soft edges instead of glittering ones; needles do not thin out with the distance
+        .replace('#include <alphatest_fragment>',(far?`{vec2 q=vec2(vFa.x*${FV*FCW}.,vFb.x*${4*FCH}.);`:'{vec2 q=vUv*1024.;')+'float l=max(0.,.5*log2(max(dot(dFdx(q),dFdx(q)),dot(dFdy(q),dFdy(q)))));float a=diffuseColor.a*(1.+.22*l);diffuseColor.a=clamp((a-.4)/max(fwidth(a)*1.7,.0001)+.5,0.,1.);'+(far?'diffuseColor.a*=vFb.y;':'')+'if(diffuseColor.a<.06)discard;}')
+        // air: a veil of the haze's colour, thicker along the outline of the crown, so the firs sit in the same light as the mountains behind them
+        .replace('#include <tonemapping_fragment>',`{float rim=${far?'1.-smoothstep(.2,.85,mix(texture2D(map,vec2(vFa.x,vFb.x),3.5).a,texture2D(map,vec2(vFa.y,vFb.x),3.5).a,vFa.z))':'smoothstep(.55,1.05,vRm)'};gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor*.85,(.04+.06*smoothstep(15.,90.,vFw.w)+${far?'.24':'.2'}*rim)*smoothstep(4.,25.,vFw.w));}
+#include <tonemapping_fragment>`)};
+      m.customProgramCacheKey=()=>k+'|bough'+(far?'far':'')}
+    FIRSH=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:ft,alphaTest:.4,side:THREE.DoubleSide});
     TPACK=true;for(const [kk,tl] of tiles){scene.remove(tl.grp);tl.grp.traverse(o=>{if(o.geometry)o.geometry.dispose()});tiles.delete(kk)}tJob=null;tCell='';tIdle=false})}).catch(e=>console.warn('trees',e));
 let PPACK=null;
 if(WET){const ld=u=>fetch(u).then(r=>r.text()).then(t=>new Promise((ok,ko)=>{const cib=window.createImageBitmap;
@@ -2334,16 +2390,17 @@ if(WET){const ld=u=>fetch(u).then(r=>r.text()).then(t=>new Promise((ok,ko)=>{con
     for(const [kk,tl] of tiles){scene.remove(tl.grp);tl.grp.traverse(o=>{if(o.geometry)o.geometry.dispose()});tiles.delete(kk)}tCell='';tIdle=false}).catch(e=>console.warn('palms',e))}
 // trees of the near tiles, in cells of 100 m: each cell has the detailed trees and the coarse ones, drawn according to its distance (firLod)
 const fkGeo=(g,v)=>{g.setAttribute('fk',new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(v),1));return g};
+const SHONLY=new THREE.ShaderMaterial({colorWrite:false,depthWrite:false,vertexShader:'void main(){gl_Position=vec4(2.,2.,2.,1.);}',fragmentShader:'void main(){gl_FragColor=vec4(0.);}',side:THREE.DoubleSide}); // for meshes that only throw a shadow
 function* lodCells(grp,x0,z0,near,far){const C=[[],[],[],[]],lod=grp.userData.lod||(grp.userData.lod=[]);
   near[0][0].forEach((e,i)=>{const m=e[1].elements;C[(m[12]>x0+TS/2?1:0)+(m[14]>z0+TS/2?2:0)].push(i)});
-  for(let c=0;c<4;c++){const I=C[c];if(!I.length)continue;yield;const cell=(l,mt,sh)=>{const o=new THREE.Mesh(fkGeo(merge(I.map(i=>l[i]),true),sh?1:-1),mt);o.castShadow=sh>1;o.receiveShadow=sh>0;grp.add(o);return o};
+  for(let c=0;c<4;c++){const I=C[c];if(!I.length)continue;yield;const cell=(l,mt,sh)=>{const o=new THREE.Mesh(fkGeo(!sh&&l[0][0].kind!==undefined?firFar(I.map(i=>l[i])):merge(I.map(i=>l[i]),true),sh?1:-1),mt);o.castShadow=sh>1;o.receiveShadow=sh>0;if(sh===3){o.material=SHONLY;o.customDepthMaterial=FIRSH;o.renderOrder=-1}grp.add(o);return o};
     const L={x:x0+TS*(c&1?.75:.25),y:near[0][0][I[0]][1].elements[13],z:z0+TS*(c&2?.75:.25),near:near.map(n=>cell(...n)),far:cell(...far,0)};firLod(L);lod.push(L)}}
 // a cell draws its detailed firs, its coarse ones, or both while they dissolve into each other
 function firLod(L){const ax=Math.abs(cam.position.x-L.x),az=Math.abs(cam.position.z-L.z),h=L.h||TS/4,y=cam.position.y-L.y,
     d0=Math.hypot(Math.max(0,ax-h),Math.max(0,az-h)),d1=Math.hypot(ax+h,az+h,Math.abs(y)+30);
   for(const o of L.near)o.visible=d0<FIRB;L.far.visible=d1>FIRA}
 let tCell='',tWant=[],tIdle=false;
-function updTiles(x,z,budget,fx=0,fz=0){if(NEVE||WET||!ISL)for(const t of tiles.values()){const l=t.grp.userData.lod;if(l)for(const L of l)firLod(L)}
+function updTiles(x,z,budget,fx=0,fz=0){FIRT.value=performance.now()/1e3;if(NEVE||WET||!ISL)for(const t of tiles.values()){const l=t.grp.userData.lod;if(l)for(const L of l)firLod(L)}
   
   // work is only re-planned when the car enters a new tile, so nothing is allocated on ordinary frames
   const cx=Math.floor(x/TS),cz=Math.floor(z/TS),cell=cx+','+cz;
@@ -2358,7 +2415,7 @@ function updTiles(x,z,budget,fx=0,fz=0){if(NEVE||WET||!ISL)for(const t of tiles.
       if(!tJob)for(const w of tWant){const seg=tileSeg(w.cd),t=tiles.get(w.k);if(t&&t.seg===seg)continue;tJob={k:w.k,tx:w.tx,tz:w.tz,it:tileJob(w.tx,w.tz,seg)};break}
       if(!tJob){tIdle=true;break}}
     const st=tJob.it.next();
-    if(st.done){const t=tiles.get(tJob.k);if(t){scene.remove(t.grp);t.grp.traverse(o=>{if(o.geometry)o.geometry.dispose()})}
+    if(st.done){const t=tiles.get(tJob.k);if(NEVE&&TPACK){const bt=t?t.bt:tiles.size<tWant.length*.6?-9:performance.now()/1e3;st.value.bt=bt;if(bt>0)st.value.grp.traverse(o=>{const a=o.geometry&&o.geometry.attributes.fz;if(a)for(let i=2;i<a.array.length;i+=3)a.array[i]=bt})}if(t){scene.remove(t.grp);t.grp.traverse(o=>{if(o.geometry)o.geometry.dispose()})}
       st.value.tx=tJob.tx;st.value.tz=tJob.tz;scene.add(st.value.grp);tiles.set(tJob.k,st.value);tJob=null}
     if(performance.now()-t0>budget)break}
 }
