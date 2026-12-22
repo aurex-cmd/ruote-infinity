@@ -219,17 +219,17 @@ R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.
 // colour grade after the filmic curve: in full daylight ACES washes the strong colours out (the bright sand and snow go pale),
 // so every scenario gets back some saturation and contrast (the snow most, the desert least). It fades out towards dusk, when the light
 // is low and the colours are already rich: the strength follows the exposure, 1.1 by day down to 1.0 at dusk
-{const G=SCN==='deserto'?'.2':SCN==='neve'?'.85':'.22',CT=SCN==='neve'?'0.24':'0.6';
+{const G=SCN==='deserto'?'.2':SCN==='neve'?'.55':'.22',CT=SCN==='neve'?'0.4':'0.6';
  if(G!=='0.')THREE.ShaderChunk.tonemapping_pars_fragment=THREE.ShaderChunk.tonemapping_pars_fragment
   .replace('vec3 ACESFilmicToneMapping( vec3 color ) {','vec3 ACESFilmicToneMapping0( vec3 color ) {')
   .replace('vec3 CustomToneMapping','vec3 ACESFilmicToneMapping( vec3 color ) {\n\tvec3 c = ACESFilmicToneMapping0( color );\n\tfloat k = '+G+' * clamp( ( toneMappingExposure - 1.0 ) * 10.0, 0.0, 1.0 );\n\tfloat l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );\n\tc = max( mix( vec3( l ), c, 1.0 + k ), 0.0 );\n\tc = mix( c, c * c * ( 3.0 - 2.0 * c ), k * '+CT+' );\n\treturn saturate( c );\n}\nvec3 CustomToneMapping')}
 const scene=new THREE.Scene();
 const V3=(a,b,c)=>new THREE.Vector3(a,b,c);
 const SKC=CITY?{H0:V3(1,.56,.36),H1:V3(.5,.2,.34),M0:V3(.72,.42,.6),M1:V3(.13,.07,.26),Z0:V3(.22,.28,.58),Z1:V3(.02,.02,.08),G0:V3(.5,.4,.45),G1:V3(.1,.06,.12)}
-  :NEVE?{H0:V3(1,.64,.46),H1:V3(.34,.2,.32),M0:V3(.78,.58,.8),M1:V3(.07,.07,.18),Z0:V3(.34,.48,.8),Z1:V3(.015,.02,.075),G0:V3(.7,.66,.74),G1:V3(.06,.06,.12)}
+  :NEVE?{H0:V3(1,.64,.46),H1:V3(.34,.2,.32),M0:V3(.59,.56,.86),M1:V3(.07,.07,.18),Z0:V3(.17,.33,.75),Z1:V3(.015,.02,.075),G0:V3(.7,.66,.74),G1:V3(.06,.06,.12)}
   :ISL?{H0:V3(.56,.75,.97),H1:V3(.5,.5,.66),M0:V3(.16,.44,.96),M1:V3(.24,.3,.56),Z0:V3(.02,.14,.74),Z1:V3(.05,.1,.32),G0:V3(.55,.6,.66),G1:V3(.22,.24,.32)}
   :{H0:V3(1,.56,.3),H1:V3(.8,.3,.17),M0:V3(.78,.27,.16),M1:V3(.3,.12,.2),Z0:V3(.08,.07,.2),Z1:V3(.025,.025,.08),G0:V3(.6,.28,.16),G1:V3(.25,.11,.09)};
-const FOGC=CITY?new THREE.Color(.82,.6,.62):NEVE?new THREE.Color(.84,.75,.86):ISL?new THREE.Color(.69,.75,.81):new THREE.Color(1,.56,.3);
+const FOGC=CITY?new THREE.Color(.82,.6,.62):NEVE?new THREE.Color(.76,.745,.89):ISL?new THREE.Color(.69,.75,.81):new THREE.Color(1,.56,.3);
 scene.background=FOGC;scene.fog=new THREE.FogExp2(FOGC,.0022);
 const SUNDIR=new THREE.Vector3(-.2,WET?.34:.1,-1).normalize();
 const cam=new THREE.PerspectiveCamera(60,1,1,NEVE?5200:WET?9000:ISL?4000:9000);
@@ -238,7 +238,7 @@ function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspe
 addEventListener('resize',resize);resize();
 
 const hemiL=CITY?new THREE.HemisphereLight('#e8d8e0','#5a5058',1.3):NEVE?new THREE.HemisphereLight('#dfe4f4','#8a8ea0',1.3):ISL?new THREE.HemisphereLight('#dde6f2','#5e5a54',1.35):new THREE.HemisphereLight('#ffd0a8','#c27a58',1.45);scene.add(hemiL);
-const sunL=new THREE.DirectionalLight(CITY?'#ffc8a0':NEVE?'#ffd4b4':ISL?'#fff2e2':'#ffb77a',2.6);
+const sunL=new THREE.DirectionalLight(CITY?'#ffc8a0':NEVE?'#ffe4cc':ISL?'#fff2e2':'#ffb77a',2.6);
 sunL.castShadow=true;sunL.shadow.mapSize.set(2048,2048);sunL.shadow.radius=3;
 Object.assign(sunL.shadow.camera,{left:-32,right:32,top:32,bottom:-32,near:1,far:200});
 sunL.shadow.bias=-.0006;
@@ -2762,7 +2762,7 @@ function update(dt){
   shk=Math.max(0,shk-dt*1.8);flash=Math.max(0,flash-dt*2.5);
   if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').style.opacity=0}
   if(run&&!demo){P.odo+=P.v*dt;const mi=P.odo/1609;if(Math.floor(mi/10)>lastTen){lastTen=Math.floor(mi/10);say(lastTen*10+' miglia!',1.6)}if(mi>best)best=mi}
-  if(ISL){const [g,d,v,f]=zoneW(P.x,P.z);scene.fog.density=(CITY?.0012:.0022)*(1-.5*v);M.shoulder.color.copy(SHZ[0]).lerp(SHZ[1],v);dust.material.color.setRGB(DUSTZ[0].r*g+DUSTZ[1].r*d+DUSTZ[2].r*v+DUSTZ[3].r*f,DUSTZ[0].g*g+DUSTZ[1].g*d+DUSTZ[2].g*v+DUSTZ[3].g*f,DUSTZ[0].b*g+DUSTZ[1].b*d+DUSTZ[2].b*v+DUSTZ[3].b*f)}
+  if(ISL){const [g,d,v,f]=zoneW(P.x,P.z);scene.fog.density=(CITY?.0012:NEVE?.0014+.0003*duskE:.0022)*(1-.5*v);M.shoulder.color.copy(SHZ[0]).lerp(SHZ[1],v);dust.material.color.setRGB(DUSTZ[0].r*g+DUSTZ[1].r*d+DUSTZ[2].r*v+DUSTZ[3].r*f,DUSTZ[0].g*g+DUSTZ[1].g*d+DUSTZ[2].g*v+DUSTZ[3].g*f,DUSTZ[0].b*g+DUSTZ[1].b*d+DUSTZ[2].b*v+DUSTZ[3].b*f)}
   updChunks(P.s);updSites(P.s,true);{road(P.s+300,tmpF);const dx=tmpF.x-P.x,dz=tmpF.z-P.z,dl=Math.hypot(dx,dz)||1;updTiles(P.x,P.z,tiles.size<tWant.length?5:2,dx/dl,dz/dl)}
 }
 
@@ -3151,6 +3151,7 @@ const DK={fog0:FOGC.clone(),fog1:CITY?new THREE.Color(.16,.09,.2):NEVE?new THREE
   hs0:hemiL.color.clone(),hs1:lin(CITY?'#3a3070':NEVE?'#34407a':ISL?'#6d6a9c':'#7c5a86'),hg0:hemiL.groundColor.clone(),hg1:lin(CITY?'#1a1420':NEVE?'#1c2230':ISL?'#4a3a30':'#5c3426'),gm:ground.material,
   deep0:lin(CITY?'#1c3a52':NEVE?'#9ab2c6':'#06384f'),deep1:lin(CITY?'#04060e':NEVE?'#0c1424':'#06141f'),shal0:lin('#3fb7ad'),shal1:lin('#1d4f5a')};
 const CNY={hs:new THREE.Color('#8a1c0c').convertSRGBToLinear(),hg:new THREE.Color('#1a0402').convertSRGBToLinear(),fog:new THREE.Color('#5a1408').convertSRGBToLinear()};
+const SNS=new THREE.Color('#9dbcf4').convertSRGBToLinear(); // snow by day: the clear sky's blue in the shadows
 const SKL={s:new THREE.Color('#8f9ad8').convertSRGBToLinear(),g:new THREE.Color('#4a3e5e').convertSRGBToLinear()};
 function setDusk(u){
   const e=u*u*(3-2*u);
@@ -3168,8 +3169,9 @@ function setDusk(u){
   sunL.color.copy(DK.sun0).lerp(DK.sun1,e);sunL.intensity=2.6-2.25*e;
   hemiL.color.copy(DK.hs0).lerp(DK.hs1,e);hemiL.groundColor.copy(DK.hg0).lerp(DK.hg1,e);hemiL.intensity=1.45-.85*e;
   // snow: the white ground bounces a lot of light into the shadows, so they are much softer than on sand
-  if(NEVE){hemiL.intensity*=2.4;sunL.intensity*=.66}
-  sandMat.emissiveIntensity=DK.gm.emissiveIntensity=.55-.42*e;
+  if(NEVE){hemiL.intensity*=1.9+.5*e;sunL.intensity*=.96-.3*e;hemiL.color.lerp(SNS,.6*(1-e))}
+  sandMat.emissiveIntensity=DK.gm.emissiveIntensity=NEVE?.13+.19*(1-e):.55-.42*e;
+  if(NEVE)M.road.color.setRGB(1-.38*(1-e),1-.31*(1-e),1-.25*(1-e));
   CM.paint.envMapIntensity=1.2-.8*e;if(carPaint)carPaint.envMapIntensity=CM.paint.envMapIntensity*(JEEP?.45:CAR==='lambo'||CAR==='stelvio'?.4:1);CM.glass.envMapIntensity=1.6-1.0*e;
   R.toneMappingExposure=1.1-.1*e;duskE=e;
   if((NEVE||CITY||DNT)&&NGL<1)sunL.color.lerp(NMOON,1-NGL);
