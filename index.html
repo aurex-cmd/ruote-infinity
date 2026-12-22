@@ -158,7 +158,7 @@ const MENU=(()=>{
     try{if(typeof GAME==='undefined')throw new Error('gioco mancante');M.built=true;GAME()}catch(e){console.error(e);b.textContent='Errore: ricarica la pagina';return}
     const N=list().length-1;let p=0;M.quiet=0;
     while(performance.now()-t0<45000){await tick();M.quiet++;p=Math.max(p,.1+.5*Math.min(1,M.done/N)+.4*M.tiles());b.style.setProperty('--p',Math.round(p*100)+'%');if(M.pend===0&&M.quiet>12&&M.tiles()===1)break}
-    M.busy=false;M.start();$('ph').classList.add('off');b.classList.remove('ld');b.textContent='Parti';$('scnSel').disabled=$('carSel').disabled=false};
+    M.busy=false;M.start();M.align();$('ph').classList.add('off');b.classList.remove('ld');b.textContent='Parti';$('scnSel').disabled=$('carSel').disabled=false};
   /* DeLorean: the player's own song, chosen from their device and kept only there (IndexedDB), never uploaded */
 const MyTune={keep(){try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}},
   db(){return new Promise((res,rej)=>{const r=indexedDB.open('route-infinita',1);r.onupgradeneeded=()=>r.result.createObjectStore('mus');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})},
@@ -168,6 +168,13 @@ const MyTune={keep(){try{if(navigator.storage&&navigator.storage.persist)navigat
   $('dmcSel').addEventListener('change',e=>{try{localStorage.setItem(DMCK,e.target.value)}catch(_){}$('dmcBox').style.display=e.target.value==='mia'?'':'none';M.radio&&M.radio.reload()});MyTune.get().then(m=>{if(m)MyTune.keep();if(m)$('dmcTxt').textContent='🎵 '+m.name.replace(/\.[^.]+$/,'')});
   $('dmcFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;$('dmcTxt').textContent='…';
     try{await MyTune.put(f);$('dmcTxt').textContent='🎵 '+f.name.replace(/\.[^.]+$/,'');M.radio&&M.radio.reload()}catch(_){$('dmcTxt').textContent='Errore, riprova'}})
+  // iPhone: after a rotation, or once a list of choices closes, the page can stay shifted, so that the buttons are drawn in one place and answer in another.
+  // It is put back at once, again when the system's animation is over, and when the game starts
+  const back=()=>{scrollTo(0,0);document.documentElement.scrollTop=document.body.scrollTop=$('start').scrollTop=0},kick=()=>{back();const b=document.body;b.style.inset='0 0 1px 0';b.getBoundingClientRect();requestAnimationFrame(()=>{b.style.inset='';back()})};
+  M.align=()=>{back();for(const t of [120,400,900])setTimeout(kick,t)};
+  addEventListener('orientationchange',M.align);let vw=innerWidth;addEventListener('resize',()=>{back();if(innerWidth!==vw){vw=innerWidth;M.align()}});addEventListener('pageshow',M.align);
+  if(window.visualViewport)visualViewport.addEventListener('scroll',()=>{if(visualViewport.offsetTop>0&&visualViewport.scale===1)back()});
+  for(const i of ['scnSel','carSel','dmcSel'])$(i).addEventListener('blur',M.align),$(i).addEventListener('change',M.align);
   $('go').addEventListener('click',M.go);show();
   return M})();
 </script>
