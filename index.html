@@ -601,14 +601,11 @@ const sandMat=ISL?new THREE.MeshStandardMaterial({map:SAND,normalMap:SANDN,norma
   :new THREE.MeshStandardMaterial({map:SAND,normalMap:SANDN,normalScale:new THREE.Vector2(.55,.55),roughness:1,emissive:'#5e2416',emissiveIntensity:.55});
 // desert: the salt flats are white, with a faint crust of polygonal cracks
 if(!ISL)sandMat.onBeforeCompile=sh=>{
-  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float salt,oas;varying float vSalt,vOas;varying vec3 vWq;').replace('#include <begin_vertex>','#include <begin_vertex>\nvSalt=salt;vOas=oas;vWq=(modelMatrix*vec4(transformed,1.)).xyz;');
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vSalt,vOas;varying vec3 vWq;\nfloat oaK=0.;float oH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat oN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(oH(i),oH(i+vec2(1,0)),f.x),mix(oH(i+vec2(0,1)),oH(i+vec2(1,1)),f.x),f.y);}').replace('#include <map_fragment>',`#include <map_fragment>
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float salt;varying float vSalt;varying vec3 vWq;').replace('#include <begin_vertex>','#include <begin_vertex>\nvSalt=salt;vWq=(modelMatrix*vec4(transformed,1.)).xyz;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vSalt;varying vec3 vWq;').replace('#include <map_fragment>',`#include <map_fragment>
     {vec2 q=vWq.xz/7.;vec2 i=floor(q),f=fract(q);float md=8.,m2=8.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(float(x),float(y));vec2 o=fract(sin(vec2(dot(i+g,vec2(127.1,311.7)),dot(i+g,vec2(269.5,183.3))))*43758.5453);float d=length(g+o-f);if(d<md){m2=md;md=d;}else if(d<m2)m2=d;}
      float cr=smoothstep(.0,.09,m2-md);float lum=dot(diffuseColor.rgb,vec3(.33));
-     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.9,.87,.82)*(.86+.5*lum)*mix(.72,1.,cr),vSalt);}
-    // an oasis: sparse green in patches, thicker towards the pond, then a rim of wet sand
-    if(vOas>0.){float n=oN(vWq.xz*.16)*.6+oN(vWq.xz*.55)*.4,lu=dot(diffuseColor.rgb,vec3(.33)),wet=smoothstep(.8,.97,vOas+n*.12-.06),gr=smoothstep(.12,.55,vOas+n*.7-.35)*(1.-wet);
-      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.19,.035)*(.45+1.5*lu)*(.7+.6*n),gr*.94);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.045,.032,.02)*(.6+1.4*lu),wet*.9);oaK=max(gr,wet);}`).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n    totalEmissiveRadiance*=(1.-.75*vSalt)*(1.-.8*oaK);')};
+     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.9,.87,.82)*(.86+.5*lum)*mix(.72,1.,cr),vSalt);}`).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n    totalEmissiveRadiance*=(1.-.75*vSalt);')};
 // the lava of the volcanic zone (rainy island): shared by the ground and the road
 const LVGL=`float lvH(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
     float lvN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(lvH(i),lvH(i+vec2(1,0)),f.x),mix(lvH(i+vec2(0,1)),lvH(i+vec2(1,1)),f.x),f.y);}
@@ -859,28 +856,11 @@ function DZ(x,z){const salt=ss((noise2(x/2600+37,z/2600+3)-.64)/.06),sag=ss((noi
 const STOP0=2500,STOPP=5000,STOPC=new Map();let STOPT=[];const STOPN=[];
 function stopC(k){let c=STOPC.get(k);if(!c){const o=place(STOP0+k*STOPP,44,{});c={x:o.x,z:o.z,t:o.t};STOPC.set(k,c)}return c}
 function stopD(x,z){if(ISL)return 1e9;roadDist(x,z);const k=Math.round((RDJ*STEP-STOP0)/STOPP);if(k<0)return 1e9;const c=stopC(k);return Math.hypot(x-c.x,z-c.z)}
-// an oasis every 10 km, on the left of the road, a little before each canyon: a pond in a shallow bowl, ringed with palms.
-// It keeps off the salt flats and the buttes, and off any bend that would bring the road too near
-const OAS0=3700,OASP=10000,OASC=new Map();let OE=1e9;
-function oasC(k){let c=OASC.get(k);if(c===undefined){const J=RDJ;c=null;
-    for(const ds of [0,-250,250,-500,500,-750,750]){const o=place(OAS0+k*OASP+ds,-74,{}),z=DZ(o.x,o.z);if(z[0]>.05||z[2]>.3)continue;let ok=true;
-      for(let i=0;i<12&&ok;i++)if(roadDist(o.x+Math.cos(i/6*Math.PI)*50,o.z+Math.sin(i/6*Math.PI)*50)<21)ok=false;
-      if(ok){c={x:o.x,z:o.z,t:o.t,s:OAS0+k*OASP+ds,a:hash(k*3.7+1)*6.28,b:hash(k*5.1+2)*6.28};break}}
-    RDJ=J;OASC.set(k,c)}return c}
-// the shore, as a distance from the middle
-const oasR=(c,a)=>31*(1+.2*Math.sin(2*a+c.a)+.1*Math.sin(3*a+c.b)+.04*Math.sin(7*a+c.a*2));
-// the nearest oasis to a point (looked up by position: far from the road the nearest stretch of it is not known)
-let OASN=0;const OASL=[];
-function oasAt(x,z){while(OAS0+OASN*OASP+1000<(RX.length-1)*STEP){const c=oasC(OASN++);if(c)OASL.push(c)}
-  let b=null,m=62500;for(let i=OASL.length-1;i>=0;i--){const c=OASL[i],dx=x-c.x,dz=z-c.z,q=dx*dx+dz*dz;if(q<m){m=q;b=c}}return b}
-function oasD(x,z){if(ISL)return 1e9;const c=oasAt(x,z);return c?Math.hypot(x-c.x,z-c.z):1e9}
-const gy=ISL?islandY:(x,z)=>{OE=1e9;const r=roadDist(x,z);if(r<=14)return 0;const oc=oasAt(x,z);let bowl=0,fl=1;
-  if(oc){const dx=x-oc.x,dz=z-oc.z,q=Math.hypot(dx,dz);if(q<150){fl=ss((q-62)/80);OE=q/oasR(oc,Math.atan2(dz,dx));bowl=-.5*(1-ss((OE-.72)/.56))}}
+const gy=ISL?islandY:(x,z)=>{const r=roadDist(x,z);if(r<=14)return 0;
   const k=Math.round((RDJ*STEP-STOP0)/STOPP);let d=dune(x,z);if(SITES.length){const f=siteFlat(x,z);if(f>0)d*=1-f*.92}
   d*=1-.97*DZ(x,z)[0];
   if(k>=0){const c=stopC(k),q=Math.hypot(x-c.x,z-c.z);if(q<95)d*=ss((q-60)/35)}
-  d*=fl;
-  if(r>=48)return d+bowl;const t=(r-14)/34;return d*t*t*(3-2*t)+bowl};
+  if(r>=48)return d;const t=(r-14)/34;return d*t*t*(3-2*t)};
 
 /* ---------- materials ---------- */
 const WALLS=new Set();
@@ -1418,57 +1398,6 @@ function dashes(i0,i1,list,y){
     idx.push(o,o+1,o+2,o+1,o+3,o+2);o+=4}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setIndex(idx);return g;
 }
-// what stands in an oasis: the pond (a sheet of water that mirrors the sky and, upside down inside its own outline, the palms on its
-// shore), coconut and sago palms. The models are those of the rainy island
-const OASY=-.3,OAS_={q:[],P:null,U:null,rm:[]};
-function oasis(k,c,grp){
-  const g=new THREE.Group();g.position.set(c.x,0,c.z);grp.add(g);
-  if(!OAS_.U){OAS_.U=THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{t:{value:0},sun:{value:new THREE.Vector3(0,1,0)},hor:{value:new THREE.Vector3()},zen:{value:new THREE.Vector3()},sc:{value:new THREE.Color()},day:{value:1}}]);OAS_.U.nm={value:waveNormal()};
-    OAS_.W=new THREE.ShaderMaterial({fog:true,transparent:true,depthWrite:false,uniforms:OAS_.U,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4,stencilWrite:true,stencilRef:1,stencilZPass:THREE.ReplaceStencilOp,
-      vertexShader:`attribute float e;varying float vE;varying vec3 vW;
-        #include <fog_pars_vertex>
-        void main(){vE=e;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vec4 mvPosition=viewMatrix*w;gl_Position=projectionMatrix*mvPosition;
-        #include <fog_vertex>
-        }`,
-      fragmentShader:`uniform float t,day;uniform sampler2D nm;uniform vec3 sun,hor,zen,sc;varying float vE;varying vec3 vW;
-        #include <fog_pars_fragment>
-        void main(){vec2 p=vW.xz;float d=length(cameraPosition-vW),k=1.-smoothstep(20.,160.,d);
-          vec3 a=texture2D(nm,p*.045+vec2(t*.012,t*.008)).xyz*2.-1.,b=texture2D(nm,p*.11-vec2(t*.016,-t*.011)).xyz*2.-1.;
-          float sh=vE+(a.x+b.y)*.012;if(sh>1.02)discard;
-          vec3 v=normalize(cameraPosition-vW),n=normalize(vec3((a.x+b.x*.7)*(.25+.75*k),13.,(a.y+b.y*.7)*(.25+.75*k)));
-          float F=.03+.97*pow(1.-max(dot(n,v),0.),4.);vec3 r=reflect(-v,n);r.y=abs(r.y);
-          vec3 sky=mix(hor,zen,pow(r.y,.55));float sd=max(dot(r,sun),0.),dep=1.-smoothstep(.45,1.,sh);
-          vec3 body=mix(vec3(.11,.43,.38),vec3(.01,.17,.23),dep)*day;
-          vec3 col=mix(body,sky*vec3(.5,.84,.95),min(F*.85,.42))+sc*(pow(sd,700.)*14.+pow(sd,50.)*.16);
-          float al=smoothstep(1.02,.93,sh)*mix(.72,.97,max(dep,F));
-          gl_FragColor=vec4(col,al);
-          #include <tonemapping_fragment>
-          #include <encodings_fragment>
-          #include <fog_fragment>
-        }`})}
-  const NA=72,NR=9,ps=[],es=[],ix=[];for(let j=0;j<=NR;j++)for(let i=0;i<NA;i++){const a=i/NA*Math.PI*2,e=1.06*Math.sqrt(j/NR),q=oasR(c,a)*e;ps.push(Math.cos(a)*q,OASY,Math.sin(a)*q);es.push(e)}
-  for(let j=0;j<NR;j++)for(let i=0;i<NA;i++){const a=j*NA+i,b=j*NA+(i+1)%NA;ix.push(a,b,a+NA,b,b+NA,a+NA)}
-  const wg=new THREE.BufferGeometry();wg.setAttribute('position',new THREE.Float32BufferAttribute(ps,3));wg.setAttribute('e',new THREE.Float32BufferAttribute(es,1));wg.setIndex(ix);
-  OAS_.W.side=THREE.DoubleSide;const w=new THREE.Mesh(wg,OAS_.W);w.renderOrder=-.4;g.add(w);
-  const sd=k*977+31,H=i=>hash(sd+i),at=(i,e0,e1)=>{const a=H(i*1.7)*Math.PI*2,e=e0+(e1-e0)*H(i*2.9),q=oasR(c,a)*e;return [Math.cos(a)*q,Math.sin(a)*q,a,e]};
-  const stones=[];for(let i=0;i<26;i++){const [x,z]=at(300+i,.93,1.3);stones.push([i,mat4(x,gy(c.x+x,c.z+z)-.05,z,H(i*7)*6,0,.22+H(i*5.3)**2*.8)])}
-  g.add(boulders(stones,true));
-  const job={g,c,at,H,p:false};OAS_.q.push(job);oasFill()}
-// the palms are added as soon as their models are in
-function oasFill(){
-  for(const J of OAS_.q){const {g,c,at,H}=J,SP=new THREE.Sphere(new THREE.Vector3(0,4,0),95);
-    const inst=(geo,mat,l,refl)=>{const G=new THREE.BufferGeometry();for(const n in geo.attributes)G.setAttribute(n,geo.attributes[n]);if(geo.index)G.setIndex(geo.index);G.boundingSphere=SP;
-      const o=new THREE.InstancedMesh(G,mat,l.length);l.forEach((m,i)=>o.setMatrixAt(i,m));g.add(o);if(!refl)o.receiveShadow=true;return o};
-    if(PPACK&&!J.p){J.p=true;const V=[[],[],[],[]],RF=[[],[],[],[]],pts=[];
-      for(let i=0;i<160&&pts.length<32;i++){const near=pts.length<18,[x,z]=at(500+i,near?1.1:1.4,near?1.42:2.2);if(roadDist(c.x+x,c.z+z)<20||pts.some(q=>Math.hypot(q[0]-x,q[1]-z)<4.4))continue;pts.push([x,z]);
-        const v=(H(i*4.7)*3)|0,m=mat4(x,gy(c.x+x,c.z+z)-.12,z,H(i*6.1)*6.283,0,1.15+H(i*8.3)**1.5*.95);V[v].push(m);if(near&&pts.length<13)RF[v].push(new THREE.Matrix4().makeScale(1,-1,1).setPosition(0,2*OASY,0).multiply(m))}
-      for(let i=0;i<60;i++){const [x,z]=at(800+i,1.06,2);if(roadDist(c.x+x,c.z+z)<17)continue;V[3].push(mat4(x,gy(c.x+x,c.z+z)-.1,z,H(i*3.1)*6.283,0,.7+H(i*9.7)*1.1));const M_=V[3][V[3].length-1];M_.elements[13]-=.28*M_.elements[5]}
-      if(!OAS_.R)OAS_.R=PPACK.mats.map(m=>{const q=new THREE.MeshBasicMaterial({map:m.map,color:m.color,alphaTest:.5,side:THREE.DoubleSide,transparent:true,opacity:.8,depthTest:false,depthWrite:false,stencilWrite:true,stencilRef:1,stencilFunc:THREE.EqualStencilFunc,stencilZPass:THREE.IncrementStencilOp});
-        q.userData.c=m.color.clone();q.onBeforeCompile=sh=>{sh.uniforms.oT=OAS_.U.t;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float oT;').replace('#include <project_vertex>','#include <project_vertex>\nmvPosition.x+=.09*sin(position.y*2.6+oT*1.7)+.05*sin(position.y*6.1-oT*2.3);gl_Position=projectionMatrix*mvPosition;')};return q});
-      V.forEach((l,v)=>{if(l.length)for(const e of PPACK.P[v]){const o=inst(e.g,PPACK.mats[e.mi],l);o.castShadow=v<3;const K=new Float32Array(l.length*3);for(let i=0;i<l.length;i++){const b=.62+.22*H(i*3.7+v);K.set([b,b*1.02,b*.9],i*3)}o.instanceColor=new THREE.InstancedBufferAttribute(K,3)}});
-      RF.forEach((l,v)=>{if(l.length)for(const e of PPACK.P[v]){const o=inst(e.g,OAS_.R[e.mi],l,true);o.renderOrder=-.3;OAS_.rm.push([o,c,260])}})}
-  }
-  OAS_.q=OAS_.q.filter(J=>!J.p)}
 // rainy island: what is built along the road on the level (surface, lines, posts, walls, signs) is raised onto its waves
 function lift(g){const p=g.attributes.position,n=g.attributes.normal;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),j=roadNear(x,z)[2];p.setY(i,p.getY(i)+HR(x,z,j));if(n){const k=HRm*n.getY(i),a=n.getX(i)+k*Math.sin(RT[j]),c=n.getZ(i)+k*Math.cos(RT[j]),b=n.getY(i),l=Math.hypot(a,b,c)||1;n.setXYZ(i,a/l,b/l,c/l)}}
   p.needsUpdate=true;g.boundingSphere=null;g.boundingBox=null}
@@ -1480,7 +1409,6 @@ function buildChunk(c){
   add(lvAttr(strips(i0,i1,CITY?[[-HALF,0],[0,HALF]]:[[-HALF,HALF]],0,10)),M.road);
   if(NEVE)for(let k=Math.max(0,Math.ceil((i0*STEP-SANTA0)/SANTAP));SANTA0+k*SANTAP<i1*STEP;k++)santaHouse(k,grp);
   if(!ISL)for(let k=Math.max(0,Math.ceil((i0*STEP-STOP0)/STOPP));STOP0+k*STOPP<i1*STEP;k++)route66(k,grp,c);
-  if(!ISL)for(let k=Math.max(0,Math.floor((i0*STEP-OAS0)/OASP));OAS0+k*OASP-750<i1*STEP;k++){const o=oasC(k);if(o&&o.s>=i0*STEP&&o.s<i1*STEP)oasis(k,o,grp)}
   add(lvAttr(strips(i0,i1,[[-HALF-.8,-HALF],[HALF,HALF+.8]],-.01,10)),M.shoulder);
   // the lava field: a band either side of the road, drawn with the road's own material, where the cobbles spill raggedly
   // out over the black rock (everywhere else it draws nothing)
@@ -1947,15 +1875,15 @@ let BUT=null;
 function* tileJob(tx,tz,seg){const seg0=seg;
   if(CITY){let flat=true;for(let a=0;a<=8&&flat;a++)for(let b=0;b<=8;b++)if(gy((tx+a/8)*TS,(tz+b/8)*TS)<CITY_G-.01){flat=false;break}if(flat)seg=8;yield}
   const grp=new THREE.Group(),x0=tx*TS,z0=tz*TS,n=seg+1,st=TS/seg,pos=new Float32Array(n*n*3),uv=new Float32Array(n*n*2),idx=[];
-  const col=ISL?new Float32Array(n*n*3):null,nzA=ISL?new Float32Array(n*n):null,lvA=WET?new Float32Array(n*n):null,slt=ISL?null:new Float32Array(n*n),oaA=ISL?null:new Float32Array(n*n);
-  for(let j=0;j<n;j++){for(let i=0;i<n;i++){const x=x0+i*st,z=z0+j*st,k=j*n+i,y=gy(x,z);if(oaA)oaA[k]=Math.max(0,(2.7-OE)/1.7);pos[k*3]=x;pos[k*3+1]=y-(WET&&seg<50&&IR<40?.08+(seg<14?.8:seg<25?.45:.2)*(1-ss((IR-16)/22)):.08);pos[k*3+2]=z;uv[k*2]=x/6;uv[k*2+1]=z/6;if(col){islandCol(x,z,y,col,k*3);nzA[k]=NZ*ss((IPD-5)/16);if(lvA){lvA[k]=zoneW(x,z)[4]*ss((y-SEA_Y-.3)/.6);nzA[k]*=1-lvA[k]}}if(slt)slt[k]=DZ(x,z)[0]}yield}
+  const col=ISL?new Float32Array(n*n*3):null,nzA=ISL?new Float32Array(n*n):null,lvA=WET?new Float32Array(n*n):null,slt=ISL?null:new Float32Array(n*n);
+  for(let j=0;j<n;j++){for(let i=0;i<n;i++){const x=x0+i*st,z=z0+j*st,k=j*n+i,y=gy(x,z);pos[k*3]=x;pos[k*3+1]=y-(WET&&seg<50&&IR<40?.08+(seg<14?.8:seg<25?.45:.2)*(1-ss((IR-16)/22)):.08);pos[k*3+2]=z;uv[k*2]=x/6;uv[k*2+1]=z/6;if(col){islandCol(x,z,y,col,k*3);nzA[k]=NZ*ss((IPD-5)/16);if(lvA){lvA[k]=zoneW(x,z)[4]*ss((y-SEA_Y-.3)/.6);nzA[k]*=1-lvA[k]}}if(slt)slt[k]=DZ(x,z)[0]}yield}
   for(let j=0;j<seg;j++)for(let i=0;i<seg;i++){const a=j*n+i;idx.push(a,a+n,a+1,a+1,a+n,a+n+1)}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));if(col){g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setAttribute('nz',new THREE.BufferAttribute(nzA,1));if(lvA)g.setAttribute('lv',new THREE.BufferAttribute(lvA,1))}if(slt){g.setAttribute('salt',new THREE.BufferAttribute(slt,1));g.setAttribute('oas',new THREE.BufferAttribute(oaA,1))}g.setIndex(idx);g.computeVertexNormals();yield;
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));if(col){g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setAttribute('nz',new THREE.BufferAttribute(nzA,1));if(lvA)g.setAttribute('lv',new THREE.BufferAttribute(lvA,1))}if(slt){g.setAttribute('salt',new THREE.BufferAttribute(slt,1));}g.setIndex(idx);g.computeVertexNormals();yield;
   const me=new THREE.Mesh(g,sandMat);me.receiveShadow=true;grp.add(me);
   const HS=ISL?(CITY?yield* cityBlocks(tx,tz,grp):NEVE?cabins(tx,tz,grp):village(tx,tz,grp,seg)):[];grp.userData.houses=HS;
   if(seg>=25&&!CITY){
     const cs=[],sh=[],rk=[],seed=tx*7919+tz*104729;
-    const put=(list,tpl,k,sc,yo)=>{const x=x0+hash(seed+k*1.31)*TS,z=z0+hash(seed+k*2.77)*TS;if(!ISL&&(stopD(x,z)<70||oasD(x,z)<72||DZ(x,z)[0]>.4||onTrack(x,z,8)))return null;if(santaD(x,z)<34||roadDist(x,z)<14||rockHit(x,z,16,1))return null;if(ISL&&(gy(x,z)<SEA_Y+1.2||IPD<12))return null;const m=mat4(x,gy(x,z)+yo*sc,z,hash(seed+k*3.9)*6.3,0,sc);list.push([tpl,m]);return m};
+    const put=(list,tpl,k,sc,yo)=>{const x=x0+hash(seed+k*1.31)*TS,z=z0+hash(seed+k*2.77)*TS;if(!ISL&&(stopD(x,z)<70||DZ(x,z)[0]>.4||onTrack(x,z,8)))return null;if(santaD(x,z)<34||roadDist(x,z)<14||rockHit(x,z,16,1))return null;if(ISL&&(gy(x,z)<SEA_Y+1.2||IPD<12))return null;const m=mat4(x,gy(x,z)+yo*sc,z,hash(seed+k*3.9)*6.3,0,sc);list.push([tpl,m]);return m};
     const Z=ISL?zoneW(x0+TS/2,z0+TS/2):[1,0,0,0],pp=[],pt=[],pf=[],lv=[],pb=[],tt=[],tp=[],tl=[],tb=[],ta=[],fn=[],ff=[],fs=[],fl=[],sb=[];
     const DZt=ISL?[0,0,0]:DZ(x0+TS/2,z0+TS/2);
     if(!ISL)for(let k=0;k<14;k++)put(cs,CACTI[(hash(seed+k*5.3)*3)|0],k,.8+hash(seed+k*4.4)*.9,-.04);
@@ -1967,7 +1895,7 @@ function* tileJob(tx,tz,seg){const seg0=seg;
         m:new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true})};linMat(BUT.m);
         // light haze, as on the canyon walls, so they keep their red like the mesas on the horizon
         BUT.m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <fog_fragment>','#ifdef USE_FOG\n float fogFactor=1.0-exp(-fogDensity*fogDensity*0.12*fogDepth*fogDepth);\n gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,fogFactor);\n#endif')}}
-      for(let k=700;k<700+Math.round(3*DZt[2]);k++){const x=x0+hash(seed+k*1.31)*TS,z=z0+hash(seed+k*2.77)*TS,rr=roadDist(x,z);if(rr<90||rr>600||stopD(x,z)<200||oasD(x,z)<230||DZ(x,z)[0]>.2||siteFlat(x,z)>0)continue;
+      for(let k=700;k<700+Math.round(3*DZt[2]);k++){const x=x0+hash(seed+k*1.31)*TS,z=z0+hash(seed+k*2.77)*TS,rr=roadDist(x,z);if(rr<90||rr>600||stopD(x,z)<200||DZ(x,z)[0]>.2||siteFlat(x,z)>0)continue;
         const G=BUT.g[(hash(seed+k*5.1)*6)|0],b=new THREE.Mesh(G,G.userData.m||BUT.m);let y=gy(x,z);for(let q=0;q<10;q++){const a=q/10*6.283,rq=G.userData.r*(q%2?.55:.8);y=Math.min(y,gy(x+Math.cos(a)*rq,z+Math.sin(a)*rq))}b.position.set(x,y-2,z);b.rotation.y=hash(seed+k*3.9)*6.3;b.castShadow=seg>=50;b.receiveShadow=true;grp.add(b)}}
     for(let k=20;k<(ISL?20+Math.round((NEVE?12:100)*(Z[0]+.25*Z[1])):32);k++)put(sh,SHRUB,k,.5+hash(seed+k*4.4)*.9,-.05);
     for(let k=90;k<(ISL?90+Math.round(9*Z[0]+2*Z[1]):95);k++){if(ISL){put(rk,ROCK,k,.4+hash(seed+k*4.4)*1.6,.1);continue}
@@ -2108,7 +2036,7 @@ if(NEVE)fetch('models/trees.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.s
       const f=m.onBeforeCompile,k=m.customProgramCacheKey();m.onBeforeCompile=(sh,R)=>{f.call(m,sh,R);sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 geometryNormal=normal;')};m.customProgramCacheKey=()=>k+'|crown';m.needsUpdate=true}
     TPACK=true;for(const [kk,tl] of tiles){scene.remove(tl.grp);tl.grp.traverse(o=>{if(o.geometry)o.geometry.dispose()});tiles.delete(kk)}tJob=null;tCell='';tIdle=false})}).catch(e=>console.warn('trees',e));
 let PPACK=null;
-if(WET||!ISL){const ld=u=>fetch(u).then(r=>r.text()).then(t=>new Promise((ok,ko)=>{const cib=window.createImageBitmap;
+if(WET){const ld=u=>fetch(u).then(r=>r.text()).then(t=>new Promise((ok,ko)=>{const cib=window.createImageBitmap;
     try{window.createImageBitmap=undefined;new THREE.GLTFLoader().parse(t,'models/',G=>{G.scene.updateMatrixWorld(true);ok(G.scene)},ko)}finally{window.createImageBitmap=cib}}));
   Promise.all([ld('models/coconut.json'),ld('models/sago.json'),WET?fetch('models/palmfar.json').then(r=>r.ok?r.json():null).catch(()=>null):null]).then(([co,sa,pf])=>{
     const mats=[],part=(o)=>{const g=unIndex(o.geometry.clone().applyMatrix4(o.matrixWorld)),m=o.material;
@@ -2128,7 +2056,6 @@ if(WET||!ISL){const ld=u=>fetch(u).then(r=>r.text()).then(t=>new Promise((ok,ko)
         fb=far('base'),fA=far('palmA'),fB=far('palmB'),I=new THREE.Matrix4(),one=(L,K,h)=>{const b=new THREE.Box3();for(const e of L)b.union(e.g.boundingBox);const c=stump.getCenter(new THREE.Vector3()),k=h/(b.max.y-b.min.y);
           return {n:merge(L.map(e=>[e.g,I]),true).translate(-c.x,-stump.min.y,-c.z).scale(k,k,k),f:merge(K.map(g=>[g,I]),true).translate(-c.x,-stump.min.y,-c.z).scale(k,k,k)}};
       PPACK.F=[one([base,A,B],[fb,fA,fB],9),one([base,A],[fb,fA],8.6),one([base,B],[fb,fB],8.2)];PPACK.F.mat=mats[base.mi]}
-    if(!ISL){oasFill();return}
     for(const [kk,tl] of tiles){scene.remove(tl.grp);tl.grp.traverse(o=>{if(o.geometry)o.geometry.dispose()});tiles.delete(kk)}tCell='';tIdle=false}).catch(e=>console.warn('palms',e))}
 // trees of the near tiles, in cells of 100 m: each cell has the detailed trees and the coarse ones, drawn according to its distance (firLod)
 const fkGeo=(g,v)=>{g.setAttribute('fk',new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(v),1));return g};
@@ -2914,7 +2841,7 @@ function update(dt){
      else{P.vy=nvy;P.y=yc;P.pit+=(pit-P.pit)*k2;P.rol+=(rol-P.rol)*k2;P.v-=9.8*Math.sin(P.pit)*dt*.8;if(P.v<0)P.v=0}}
    else{P.vy-=18*dt;P.y+=P.vy*dt;P.pit+=(-.12-P.pit)*dt*.8;P.rol*=1-dt*2;
      if(P.y<=yc){if(P.vy<-8){P.bv=Math.max(-3,P.vy*.12);if(!demo)boom()}P.y=yc;P.air=false;P.vy=0}}
-   if((offroad||onTrail)&&!P.air&&FLY.k<.05){const yy=gy(P.x,P.z);if(ISL?yy<SEA_Y+.05:OE<1)emitSmoke(dt,.6+vn);else emitDust(dt,vn)}}
+   if((offroad||onTrail)&&!P.air&&FLY.k<.05){const yy=gy(P.x,P.z);if(ISL&&yy<SEA_Y+.05)emitSmoke(dt,.6+vn);else emitDust(dt,vn)}}
   ensure(Math.floor((P.s+4000)/STEP));
   const rt=road(P.s,cp).t;let y=P.h-rt;y=Math.atan2(Math.sin(y),Math.cos(y));P.yaw=y;
   // traffic
@@ -3083,7 +3010,7 @@ function draw(dt){
   {const y=WET?P.y:0;sunL.position.set(carX+LDIR.x*80,y+LDIR.y*80,carZ+LDIR.z*80);sunL.target.position.set(carX,y,carZ)}
   $('fl').style.opacity=flash*.7;
   // the mirrored palms are drawn only from fairly near
-  if(OAS_.U){waterT.value+=dt;OAS_.U.t.value=waterT.value;if(OAS_.rm.length>12)OAS_.rm=OAS_.rm.filter(q=>q[1].s>P.s-3000);for(const q of OAS_.rm)q[0].visible=Math.hypot(cam.position.x-q[1].x,cam.position.z-q[1].z)<q[2]}
+
   R.render(scene,cam);
   topTint();
 }
@@ -3360,7 +3287,7 @@ function setDusk(u){
     sandMat.emissiveIntensity*=1-.95*k;FOGC.lerp(CNY.fog,k*.8);scene.fog.color.copy(FOGC);R.toneMappingExposure*=1-.15*k}
   trailMat.emissiveIntensity=sandMat.emissiveIntensity;
   {const lk=Math.max(Math.min(1,Math.max(0,(e-.5)/.35)),Math.min(1,cin*1.5));headL.intensity=24*lk*(1-.5*(ISL&&!NEVE&&!CITY&&!WET?ss((e-.45)/.5):CITY?0:1-NGL)*(1-Math.min(1,cin*1.5)));for(const h of heads)h.material.opacity=CAR==='f10'?0:.95*lk}
-  if(OAS_.U){const U=OAS_.U,d=(1-.8*e)*(.35+.65*NGL);U.sun.value.copy(SUNDIR);U.hor.value.copy(SKC.H0).lerp(SKC.H1,e);U.zen.value.copy(SKC.Z0).lerp(SKC.Z1,e);U.sc.value.copy(sunL.color).multiplyScalar(1-.8*e);U.day.value=d;if(OAS_.R)for(const m of OAS_.R)m.color.copy(m.userData.c).multiplyScalar(.36*d)}
+
   if(seaMat){const U=seaMat.uniforms;U.sun.value.copy(SUNDIR);U.hor.value.copy(SKC.H0).lerp(SKC.H1,e);U.zen.value.copy(SKC.Z0).lerp(SKC.Z1,e);U.deep.value.copy(DK.deep0).lerp(DK.deep1,e);if(U.shal)U.shal.value.copy(DK.shal0).lerp(DK.shal1,e);U.sc.value.copy(sunL.color);U.glint.value=(1-.5*e)*(NEVE||CITY||WET?NGL:1)}
   glowU.value=.45+2.4*cin;beamMat.opacity=.1+.5*cin;
   if(CITY&&CM_){const C=CM_,lt=ss((e-.15)/.55);FAC.nt.value=lt;FAC.fl.value=ss((FLY.k-.3)/.5);FAC.hor.value.copy(SKC.H0).lerp(SKC.H1,e).multiplyScalar(.8);FAC.zen.value.copy(SKC.Z0).lerp(SKC.Z1,e);C.neon.color.setScalar(.45+.75*e);C.edge.forEach((m,i)=>m.color.set(['#ff4fb8','#3ce8ff','#a46bff'][i]).multiplyScalar(.35+.9*e));{const fe=FLY.k*FLY.k*(3-2*FLY.k);C.gl.opacity=Math.max(.95*lt,.9*fe);C.gl.size=7+16*fe;C.rail.opacity=fe*(.6+.4*lt);C.rail.visible=fe>.01}C.pool.opacity=.5*lt;C.st.opacity=.95*ss((e-.2)/.5)}
