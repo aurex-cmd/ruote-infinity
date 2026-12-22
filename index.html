@@ -3274,15 +3274,15 @@ if(NEVE){
       // seen a little steeper than it is, so that the best of it stands over the mountains and not above the screen
       float e2=el+.12*sin(2.*el);dy=sin(e2);vec2 d=vec2(sin(az),-cos(az))*cos(e2)/dy;
       float jit=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));vec3 c=vec3(0.);
-      for(int i=0;i<88;i++){float a=(float(i)+jit)/88.,z=1.+2.3*a*sqrt(a),dz=2.3*1.5*sqrt(a)/88.;vec2 q=d*z+vec2(0.,.12)*(z-1.);
+      for(int i=0;i<88;i++){float a=(float(i)+.25+.5*jit)/88.,z=1.+2.3*a*sqrt(a),dz=2.3*1.5*sqrt(a)/88.;vec2 q=d*z+vec2(0.,.12)*(z-1.);
         if(abs(q.x)>9.||abs(q.y)>9.)break;
-        float st=length(d)*dz/.0234;vec3 s=texture2DLodEXT(m,q/18.+.5,clamp(log2(st+.001)-1.3,0.,4.5)).rgb;
+        float st=length(d)*dz/.0234;vec3 s=texture2DLodEXT(m,q/18.+.5,clamp(log2(st+.001)-.6,0.,5.)).rgb;
         float l=s.r*s.r,H=.22+s.g*1.5,e=(z-1.)/H,b=smoothstep(0.,.05+.05*s.b,z-1.);
         // oxygen green over the hem, thinning upward into violet and a dim red; nitrogen pink right under the liveliest stretches
         vec3 k=vec3(.13,1.,.3)*exp(-e*2.6)+vec3(.05,.42,.38)*exp(-e*1.5)*.35+vec3(.5,.1,.62)*.42*smoothstep(.3,1.2,e)*exp(-e*.9)+vec3(1.,.22,.55)*.9*s.b*s.b*exp(-(z-1.)*26.);
         c+=k*l*b*dz*(1.-smoothstep(.5,1.,a));}
       // the path through a sheet is longer low down, and there the air dims it
-      c*=44.*pow(dy,-.1)*smoothstep(.05,.2,el);
+      c*=62.*pow(dy,-.1)*smoothstep(.05,.2,el);
       // the brightest parts burn out towards white, as to the eye and in photographs
       float g=dot(c,vec3(.25,.6,.15));c=mix(c,vec3(g)*vec3(.85,1.1,.95),.26*smoothstep(.7,2.6,g));c=1.-exp(-c*1.05);
       gl_FragColor=vec4(sqrt(c),1.);}`);
@@ -3292,7 +3292,7 @@ if(NEVE){
     vertexShader:'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader:`uniform sampler2D a,b;uniform float f,k;varying vec3 vD;void main(){vec3 d=normalize(vD);float el=asin(clamp(d.y,0.,1.));if(el<.062)discard;
       vec2 u=vec2(atan(d.x,-d.z)/6.28318+.5,pow((el-.06)/1.51,1./1.35));vec3 A=texture2D(a,u).rgb,B=texture2D(b,u).rgb;
-      gl_FragColor=vec4(mix(A*A,B*B,f)*k*1.25,1.);}`}));
+      gl_FragColor=vec4(mix(A*A,B*B,f)*k*1.42,1.);}`}));
   aurora.frustumCulled=false;aurora.renderOrder=-1.5;scene.add(aurora);aurora.visible=false;
   let ai=0,as=-1,aT=0;
   const draw1=(sc,t,i,n)=>{const o=R.getRenderTarget(),ac=R.autoClear,h=t.height/n;t.scissorTest=n>1;t.scissor.set(0,Math.round(i*h),t.width,Math.ceil(h));R.autoClear=false;R.setRenderTarget(t);R.render(sc,cm);R.setRenderTarget(o);R.autoClear=ac},
