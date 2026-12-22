@@ -588,7 +588,7 @@ function grainTex(){
   for(let i=0;i<70;i++){x.fillStyle='rgba(90,70,55,.06)';x.beginPath();x.ellipse(Math.random()*S,Math.random()*S,20+Math.random()*60,10+Math.random()*30,Math.random()*3,0,7);x.fill()}
   const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=R.capabilities.getMaxAnisotropy();return t;
 }
-const SAND=ISL?grainTex():sandTex(),SANDN=rippleNormal();
+const SAND=ISL?grainTex():sandTex(),SANDN=rippleNormal();if(WET)SANDN.anisotropy=R.capabilities.getMaxAnisotropy();
 const waterT={value:0};
 const hazeFar=m=>{const prev=m.onBeforeCompile,pk=m.customProgramCacheKey?m.customProgramCacheKey():'';m.customProgramCacheKey=()=>pk+'|haze';m.onBeforeCompile=(sh,r)=>{if(prev)prev.call(m,sh,r);sh.fragmentShader=sh.fragmentShader.replace('#include <fog_fragment>','#ifdef USE_FOG\n float fogFactor=1.0-exp(-fogDensity*fogDensity*2.2*fogDepth*fogDepth);\n gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,fogFactor);\n#endif')};return m};
 // firs: between FIRA and FIRB metres the detailed trees dissolve, tuft by tuft, into the coarse ones (attribute fk: 1 detailed, -1 coarse, 0 always drawn)
@@ -641,7 +641,7 @@ if(ISL)sandMat.onBeforeCompile=sh=>{
     // by night the moon and the Milky Way pick out the slabs with a faint cold sheen
     totalEmissiveRadiance+=vec3(.04,.048,.072)*(1.-ngl)*vLv*(.4+.6*cj)*(.7+.6*lvN(wq*1.7));
     diffuseColor.rgb*=1.-.8*lg;totalEmissiveRadiance=totalEmissiveRadiance*(1.-vLv)+(vec3(1.,.16,.01)+vec3(0.,.42,.08)*smoothstep(.6,1.,lg))*lg*2.6+vec3(.35,.05,.0)*smoothstep(.0,.3,lg)*vLv*.25;`);
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uT;varying vec3 vWp;varying float vNz;').replace('mapN.xy *= normalScale;','mapN.xy *= normalScale*vNz;').replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n    material.specularColor*=1.-.92*bk;').replace('#include <tonemapping_fragment>','gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(dot(gl_FragColor.rgb,vec3(.3,.59,.11)))*vec3(.9,.96,1.1),bk*.75);\n#include <tonemapping_fragment>').replace('#include <color_fragment>',`#include <color_fragment>
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uT;varying vec3 vWp;varying float vNz;').replace('mapN.xy *= normalScale;','mapN.xy *= normalScale*vNz'+(WET?'*(1.45-.75*bk)*(1.-.7*smoothstep(.12,.45,max(fwidth(vUv.x),fwidth(vUv.y))*14.));':';')).replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n    material.specularColor*=1.-.92*bk;').replace('#include <tonemapping_fragment>','gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(dot(gl_FragColor.rgb,vec3(.3,.59,.11)))*vec3(.9,.96,1.1),bk*.75);\n#include <tonemapping_fragment>').replace('#include <color_fragment>',`#include <color_fragment>
     float w=vWp.y-(${SEA_Y.toFixed(2)});
     float sw=.28+.24*sin(uT*.9+vWp.x*.021+vWp.z*.017)+.08*sin(uT*2.3+vWp.x*.07);
     diffuseColor.rgb*=mix(.6,1.,smoothstep(sw-.1,sw+1.1,w));
@@ -649,6 +649,10 @@ if(ISL)sandMat.onBeforeCompile=sh=>{
     float mxc=max(vColor.r,max(vColor.g,vColor.b)),mnc=min(vColor.r,min(vColor.g,vColor.b));float bk=(1.-smoothstep(.03,.09,mxc))*(1.-smoothstep(.2,.45,(mxc-mnc)/max(mxc,.001)));
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.59,.11)))*vec3(.8,.92,1.2),bk);
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.94,.95),clamp(fo,0.,1.)*.85);`).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n    totalEmissiveRadiance*=min(vColor.rgb*1.8,vec3(1.));');
+  // the sand of the rainy island: warm crests and darker troughs along the ripples, broad patches of damp and dry sand
+  if(WET)sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>',`{vec2 sq=mod(vWp.xz,4096.);vec2 wu=mat2(.94,.34,-.34,.94)*vUv*.21+lvN(sq*.03)*.25;float rp=texture2D(normalMap,vUv).y*2.-1.,rl=texture2D(normalMap,wu).y*2.-1.,pa=lvN(sq*.045)*.6+lvN(sq*.17+7.)*.4,sn=vNz*(1.-bk)*(1.-vLv);
+      diffuseColor.rgb*=mix(vec3(1.),vec3(.98,.8,.58)*(1.+.5*rp+.4*rl)*(.55+.62*pa),sn);}
+    #include <emissivemap_fragment>`);
   if(WET)sh.fragmentShader=sh.fragmentShader.replace('bk*.75);','bk*.75*(1.-LGv));').replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n reflectedLight.directSpecular*=1.-vLv;reflectedLight.indirectSpecular*=1.-vLv;')};
 const gMap=SAND.clone();gMap.needsUpdate=true;gMap.repeat.set(ISL?800:2400,ISL?800:2400);const gN=SANDN.clone();gN.needsUpdate=true;gN.repeat.set(ISL?800:2400,ISL?800:2400);
 const GRW=ISL?4000:12000,ground=new THREE.Mesh(new THREE.PlaneGeometry(GRW,GRW,ISL?1:40,ISL?1:40).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({map:gMap,normalMap:gN,normalScale:new THREE.Vector2(.55,.55),roughness:1,emissive:'#5e2416',emissiveIntensity:.55}));
@@ -788,7 +792,7 @@ function trailAt(s){if(!ISL||NEVE||CITY||s<2000)return null;const n=Math.floor(s
     if(ok)t={n,s0,s1:s0+TRL,A:65+45*hash(n*3.7+1),ph:hash(n*5.1+2)*6.28,built:null};TRAILS.set(n,t)}
   return t&&s>=t.s0&&s<=t.s1?t:null}
 function trailD(t,s){const u=(s-t.s0)/TRL,e=ss(u/.18)*(1-ss((u-.82)/.18));return HALF+.5+(t.A-HALF)*e+16*Math.sin(u*Math.PI*3.4+t.ph)*e*e}
-let IPD=1e9,HB=0; // HB: rainy island, the height of the land under a point before its own hills and dunes
+let IPD=1e9,HB=0,BCH=0; // HB: rainy island, the height of the land under a point before its own hills and dunes
 function islandY(x,z){IPD=1e9;const y=islandY0(x,z);
   if(ISD>0&&ZV>.5){const t=trailAt(ROADJ*STEP);if(t){const pd=Math.abs(ISD-trailD(t,ROADJ*STEP));IPD=pd;if(pd<34){const f=ss((pd-6)/26);return y*f+(1-f)*(HB+noise2(x/31,z/29)*.25)}}}
   return y}
@@ -844,7 +848,7 @@ function islandCol(x,z,y,out,o){
   if(LEFT){c.copy(IC_.land);const b=ss((IR-IC+6)/14)*(1-ss((y-1.4)/1.2));c.lerp(IC_.beach,Math.max(b,ss((1.2-y)/1.5)*ss((IR-IC)/8)))}
   else{c.copy(IC_.land).lerp(IC_.hill,ss((IR-30)/120)*(NEVE?1:1-ss((IL-.4)/.12)));c.lerp(IC_.dark,ss((y-18)/40)*.6+.25*ss((noise2(x/45,z/38)-.55)/.2))}
   // island: golden beaches along the shores of the bays
-  const bch=!NEVE&&!CITY?ss((IL-(WET?.535:.545))/.04)*(1-ss((y-1.6)/1.4)):0;if(bch>0)c.lerp(IC_.beach,bch);
+  const bch=!NEVE&&!CITY?ss((IL-(WET?.535:.545))/.04)*(1-ss((y-1.6)/1.4)):0;BCH=bch;if(bch>0)c.lerp(IC_.beach,bch);
   const gk=(1-ss((y-25)/20))*(LEFT?ss((IC-IR)/10):1)*(1-bch),g=ss((noise2(x/70+5,z/64)-.52)/.14)*gk,g2=ss((noise2(x/13+11,z/12)-.5)/.15)*gk;c.lerp(IC_.green,Math.min(1,g*.8+g2*.45)*ZG);if(ZG>.01&&!LEFT)c.lerp(IC_.green,ZG*.55*ss((y-14)/30)*ss((noise2(x/30+2,z/26)-.35)/.25));
   if(ZF>.01){const n=noise2(x/9+3,z/8.5),n2=noise2(x/60+7,z/55);c.lerp(IC_.dark,ZF*.4*ss((n-.55)/.2)*(1-ss((IR-80)/60)));c.lerp(IC_.green,ZF*.5*ss((n2-.45)/.2))}
   c.convertSRGBToLinear();out[o]=c.r;out[o+1]=c.g;out[o+2]=c.b;
@@ -1876,7 +1880,7 @@ function* tileJob(tx,tz,seg){const seg0=seg;
   if(CITY){let flat=true;for(let a=0;a<=8&&flat;a++)for(let b=0;b<=8;b++)if(gy((tx+a/8)*TS,(tz+b/8)*TS)<CITY_G-.01){flat=false;break}if(flat)seg=8;yield}
   const grp=new THREE.Group(),x0=tx*TS,z0=tz*TS,n=seg+1,st=TS/seg,pos=new Float32Array(n*n*3),uv=new Float32Array(n*n*2),idx=[];
   const col=ISL?new Float32Array(n*n*3):null,nzA=ISL?new Float32Array(n*n):null,lvA=WET?new Float32Array(n*n):null,slt=ISL?null:new Float32Array(n*n);
-  for(let j=0;j<n;j++){for(let i=0;i<n;i++){const x=x0+i*st,z=z0+j*st,k=j*n+i,y=gy(x,z);pos[k*3]=x;pos[k*3+1]=y-(WET&&seg<50&&IR<40?.08+(seg<14?.8:seg<25?.45:.2)*(1-ss((IR-16)/22)):.08);pos[k*3+2]=z;uv[k*2]=x/6;uv[k*2+1]=z/6;if(col){islandCol(x,z,y,col,k*3);nzA[k]=NZ*ss((IPD-5)/16);if(lvA){lvA[k]=zoneW(x,z)[4]*ss((y-SEA_Y-.3)/.6);nzA[k]*=1-lvA[k]}}if(slt)slt[k]=DZ(x,z)[0]}yield}
+  for(let j=0;j<n;j++){for(let i=0;i<n;i++){const x=x0+i*st,z=z0+j*st,k=j*n+i,y=gy(x,z);pos[k*3]=x;pos[k*3+1]=y-(WET&&seg<50&&IR<40?.08+(seg<14?.8:seg<25?.45:.2)*(1-ss((IR-16)/22)):.08);pos[k*3+2]=z;uv[k*2]=x/6;uv[k*2+1]=z/6;if(col){islandCol(x,z,y,col,k*3);nzA[k]=(WET?Math.max(NZ,BCH):NZ)*ss((IPD-5)/16);if(lvA){lvA[k]=zoneW(x,z)[4]*ss((y-SEA_Y-.3)/.6);nzA[k]*=1-lvA[k]}}if(slt)slt[k]=DZ(x,z)[0]}yield}
   for(let j=0;j<seg;j++)for(let i=0;i<seg;i++){const a=j*n+i;idx.push(a,a+n,a+1,a+1,a+n,a+n+1)}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));if(col){g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setAttribute('nz',new THREE.BufferAttribute(nzA,1));if(lvA)g.setAttribute('lv',new THREE.BufferAttribute(lvA,1))}if(slt){g.setAttribute('salt',new THREE.BufferAttribute(slt,1));}g.setIndex(idx);g.computeVertexNormals();yield;
   const me=new THREE.Mesh(g,sandMat);me.receiveShadow=true;grp.add(me);
