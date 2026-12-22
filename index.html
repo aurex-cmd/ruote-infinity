@@ -1689,10 +1689,10 @@ function* tileJob(tx,tz,seg){
         for(const h of HS)if(Math.abs(x-h[0])<h[2]+h[3]+3&&Math.abs(z-h[1])<h[2]+h[3]+3)return null;const y=gy(x,z);if(y<SEA_Y+1.3)return null;return [x,y,z]};
       const fir=(k,q)=>{const m=mat4(q[0],q[1]-.2,q[2],rot(k),0,.75+hash(seed+k*4.4)*.55);if(seg<50){const T=FIRL[k%4];if(T[0])tt.push([T[0],m]);fl.push([T[1],m]);return}const T=FIRS[k%4];if(T[0])tt.push([T[0],m]);fn.push([T[1],m]);fs.push([T[2],m])};
       // dense fir forest, thinning near the road; in the open fields only small groups and lone trees
-      for(let k=3000;k<3000+Math.round(58*F);k++){const q=at(k,cx,cz,TS,15);if(q)fir(k,q)}
-      for(let c=0;c<3;c++){if(hash(seed+c*5.5)>.5)continue;const gx=x0+hash(seed+c*13.7)*TS,gz=z0+hash(seed+c*7.9)*TS;
-        for(let k=3200+c*12;k<3203+c*12+(hash(seed+c)*5|0);k++){const q=at(k,gx,gz,40,14);if(q)fir(k,q)}}
-      for(let k=3300;k<3303;k++){const q=at(k,cx,cz,TS,14);if(q)fir(k,q)}
+      for(let k=3000;k<3000+Math.round(120*F);k++){const q=at(k,cx,cz,TS,15);if(q)fir(k,q)}
+      for(let c=0;c<6;c++){if(hash(seed+c*5.5)>.6)continue;const gx=x0+hash(seed+c*13.7)*TS,gz=z0+hash(seed+c*7.9)*TS;
+        for(let k=3200+c*12;k<3204+c*12+(hash(seed+c)*7|0);k++){const q=at(k,gx,gz,40,14);if(q)fir(k,q)}}
+      for(let k=3300;k<3307;k++){const q=at(k,cx,cz,TS,14);if(q)fir(k,q)}
       // snow-covered boulders and mounds, a few dark rocks poking through
       for(let k=3400;k<3400+Math.round(14+10*O);k++){const q=at(k,cx,cz,TS,12);if(!q)continue;const sc=.5+hash(seed+k*4.4)**2*1.6;sb.push([DRIFT[k%3],mat4(q[0],q[1]-.12*sc,q[2],rot(k),0,sc*1.3)])}
       for(let k=3500;k<3508;k++){const q=at(k,cx,cz,TS,12);if(!q)continue;lv.push([ROCKS[k%6],mat4(q[0],q[1]-.1,q[2],rot(k),0,.4+hash(seed+k*4.4)**3*1.8)])}}
