@@ -1343,7 +1343,14 @@ function rockBody(r){
   // resample every ~5 m
   const pts=[];for(let i=0;i<P0.length;i++){const a=P0[i],b=P0[(i+1)%P0.length],L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.round(L/5));for(let j=0;j<n;j++)pts.push([a[0]+(b[0]-a[0])*j/n,a[1]+(b[1]-a[1])*j/n,a[2]&&b[2]?1:0,a[2]&&b[2]?a[3]+(b[3]-a[3])*j/n:0])}
   const N=pts.length,nor=[],arc=[];let acc=0;
+  // worn, rounded corners (the slot's own walls stay where they are); rock is only ever taken away, never added, so the way through stays free
+  const p0=pts.map(p=>[p[0],p[1]]);
+  for(let k=0;k<36;k++){const o=pts.map(p=>[p[0],p[1]]);for(let i=0;i<N;i++){if(pts[i][2])continue;const a=o[(i-1+N)%N],b=o[(i+1)%N];pts[i][0]=o[i][0]*.5+(a[0]+b[0])*.25;pts[i][1]=o[i][1]*.5+(a[1]+b[1])*.25}}
+  for(let i=0;i<N;i++){const p=p0[(i-1+N)%N],q=p0[(i+1)%N];let nx=q[1]-p[1],nz=p[0]-q[0];const l=Math.hypot(nx,nz)||1;nx/=l;nz/=l;const d=(pts[i][0]-p0[i][0])*nx+(pts[i][1]-p0[i][1])*nz;if(d>0){pts[i][0]-=d*nx;pts[i][1]-=d*nz}}
   for(let i=0;i<N;i++){const p=pts[(i-1+N)%N],q=pts[(i+1)%N];let nx=q[1]-p[1],nz=-(q[0]-p[0]);const l=Math.hypot(nx,nz)||1;nor.push([nx/l,nz/l]);arc.push(acc);acc+=Math.hypot(q[0]-pts[i][0],q[1]-pts[i][1])/2}
+  // how far each point can move inwards before it meets the wall coming from the other side: beyond that the rock would turn inside out
+  const room2=pts.map((p,i)=>{let m=1e9;for(let j=0;j<N;j++){const x=pts[j][0]-p[0],z=pts[j][1]-p[1],d=-(x*nor[i][0]+z*nor[i][1]);if(d>.01)m=Math.min(m,(x*x+z*z)/(2*d))}return m*.8});
+  {const o=room2.slice();for(let i=0;i<N;i++)for(let k=-4;k<=4;k++)room2[i]=Math.min(room2[i],o[(i+k+N)%N]+Math.abs(k)*2)}
   const nT=30,sd=r.seed,tal=r.tal,pos=[],col=[],idx=[],coll=[],glw=[],uvs=[];
   const Hz0=new THREE.Color('#fcc296'),tc=new THREE.Color(),Ik=new THREE.Color('#1c0604'),Ir=new THREE.Color('#b8321a'),Io=new THREE.Color('#ff7a3a'),Vn0=new THREE.Color('#6e3a28'),A1=new THREE.Color('#c47a50'),Bc=new THREE.Color('#e2a67a'),D=new THREE.Color('#a35a3a'),T=new THREE.Color('#c98a5e'),c=new THREE.Color();
   const per=acc*2,UL=per/Math.max(1,Math.round(per/88)),grooveA=[],hA=[],
@@ -1356,14 +1363,16 @@ function rockBody(r){
     for(let i=0;i<N;i++){
       let off=0;
       if(t<tal){const q=(tal-t)/tal;off+=q**1.45*r.ta*room[i]*(1+.6*(noise(arc[i]/17+sd+3)-.2))}
-      off-=grooveA[i]*(t<tal?t/tal:1)*(t>.95?.4:1);
+      off-=grooveA[i]*(t<tal?t/tal:1)*(1-.12*ss((t-.9)/.1));
       off-=(t>tal?(t-tal)*9:0);
       const bed=Math.sin((t*7+noise(arc[i]/50+sd)*.4)*Math.PI*2);if(t>tal)off-=Math.max(0,bed)*1.6;
       for(const L of [.48+.08*noise(arc[i]/200+sd),.72+.06*noise(arc[i]/180+sd+5)])off-=(r.ex?11:4)*ss((t-L)*18)*(.35+1.3*noise(arc[i]/45+sd+L*9));
-      if(t>.93)off+=1.5;
+      if(t>.93)off+=.6;
+      if(off<0)off=-room2[i]*Math.tanh(-off/room2[i]);
       const inn=pts[i][2],dp=inn?ss((pts[i][3]-(CE+260))/240)*(1-ss((pts[i][3]-(CEND-200))/180)):0;
       // slot walls: smooth flowing waves, leaning in at the top so only a thin slit of sky is left
-      if(inn){off=(t<tal?3*((tal-t)/tal)**1.7:0)+2.6*Math.sin(t*9+arc[i]/13+sd)+1.6*Math.sin(t*23-arc[i]/7)+7*t*t*dp}
+      // (they start above the car: at the ground the way through is always as wide as planned)
+      if(inn){off=(t<tal?1.5*((tal-t)/tal)**1.7:0)+ss(t/.16)*(2.6*Math.sin(t*9+arc[i]/13+sd)+1.6*Math.sin(t*23-arc[i]/7))+7*t*t*dp}
       const x=pts[i][0]+nor[i][0]*off,z=pts[i][1]+nor[i][1]*off;
       pos.push(x,t*hA[i]-.5,z);
       const ly=t*r.h/11+noise(arc[i]/90+sd)*.8,band=noise(ly*1.7+sd*3)*.75+.25*hash(Math.floor(ly*1.3)+sd);
