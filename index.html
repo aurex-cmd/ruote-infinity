@@ -1520,9 +1520,13 @@ function santaHouse(k,grp){
   SANTAT.push({grp:g,ch:Math.floor(i0g(k)/CLEN)});
 }
 const i0g=k=>SANTA0+k*SANTAP;
+// the road is laid well ahead of the car in the direction it is facing, nearest stretches first; what has just been driven over is
+// kept for a while, so that turning round finds it still there
+let RBACK=false,chT=0;
 function updChunks(s){
-  const c0=Math.floor((s-80)/CLEN),c1=Math.floor((s+1600)/CLEN);
-  for(let c=Math.max(0,c0);c<=c1;c++)if(!chunks.has(c)){buildChunk(c);chunks.get(c).grp.traverse(o=>{if(o.material)linMat(o.material)});return}
+  const cy=Math.cos(P.yaw||0);if(RBACK?cy>.25:cy<-.05)RBACK=!RBACK;chT++;
+  const c0=Math.floor((s-(RBACK?1600:800))/CLEN),c1=Math.floor((s+(RBACK?800:1600))/CLEN),m=Math.floor(s/CLEN),a=Math.floor((s-(RBACK?1600:80))/CLEN),b=Math.floor((s+(RBACK?80:1600))/CLEN);
+  for(let i=0;i<=9;i++)for(const c of RBACK?[m-i,m+i]:[m+i,m-i])if(c>=Math.max(0,a)&&c<=b&&!chunks.has(c)){if(i>3&&chT%3)return;buildChunk(c);chunks.get(c).grp.traverse(o=>{if(o.material)linMat(o.material)});return}
   for(const [c,ch] of chunks)if(c<c0||c>c1){scene.remove(ch.grp);ch.grp.traverse(o=>{if(o.geometry)o.geometry.dispose()});chunks.delete(c);if(SANTAT.length)SANTAT=SANTAT.filter(e=>e.ch!==c);if(STOPT.length)STOPT=STOPT.filter(e=>e.ch!==c)}
 }
 for(let c=0;c<10;c++)buildChunk(c);
@@ -2869,7 +2873,7 @@ function update(dt){
   if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').style.opacity=0}
   if(run&&!demo){P.odo+=P.v*dt;const mi=P.odo/1609;if(Math.floor(mi/10)>lastTen){lastTen=Math.floor(mi/10);say(lastTen*10+' miglia!',1.6)}if(mi>best)best=mi}
   if(ISL){const [g,d,v,f]=zoneW(P.x,P.z);scene.fog.density=(CITY?.0012:NEVE?.0014+.0003*duskE:.0022)*(1-.5*v);M.shoulder.color.copy(SHZ[0]).lerp(SHZ[1],v);dust.material.color.setRGB(DUSTZ[0].r*g+DUSTZ[1].r*d+DUSTZ[2].r*v+DUSTZ[3].r*f,DUSTZ[0].g*g+DUSTZ[1].g*d+DUSTZ[2].g*v+DUSTZ[3].g*f,DUSTZ[0].b*g+DUSTZ[1].b*d+DUSTZ[2].b*v+DUSTZ[3].b*f)}
-  updChunks(P.s);updSites(P.s,true);{road(P.s+300,tmpF);const dx=tmpF.x-P.x,dz=tmpF.z-P.z,dl=Math.hypot(dx,dz)||1;updTiles(P.x,P.z,tiles.size<tWant.length?5:2,dx/dl,dz/dl)}
+  updChunks(P.s);updSites(P.s,true);{road(Math.max(0,P.s+(RBACK?-300:300)),tmpF);const dx=tmpF.x-P.x,dz=tmpF.z-P.z,dl=Math.hypot(dx,dz)||1;updTiles(P.x,P.z,tiles.size<tWant.length?5:2,dx/dl,dz/dl)}
 }
 
 /* ---------- draw ---------- */
