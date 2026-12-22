@@ -396,7 +396,10 @@ else if(CITY){}else if(WET){
     for(let i=0;i<14;i++){const a=i/14*Math.PI*2+hash(i+3)*.3,dist=1750+hash(i+40)*800,m=new THREE.Mesh(g,mat);m.frustumCulled=false;
       const w=(700+500*hash(i*3.7+1))*(dist/2000),fl=hash(i*7.1+3)<.5?-1:1;
       m.scale.set(w*fl*(.8+.4*hash(i*2.2+4)),w*(1.2+1.1*hash(i*5.3+2)),w*(.8+.4*hash(i*9.1+6)));m.rotation.y=hash(i*4.4+5)*Math.PI*2;
-      m.position.set(Math.cos(a)*dist,SEA_Y-8,Math.sin(a)*dist);m.userData.hill={y0:SEA_Y-8,h:m.scale.y*H,r:.5*Math.max(Math.abs(m.scale.x),m.scale.z),s:-1};mts.add(m)}},e=>console.warn('hill',e))}).catch(e=>console.warn('hill',e))}
+      m.position.set(Math.cos(a)*dist,SEA_Y-8,Math.sin(a)*dist);m.userData.hill={y0:SEA_Y-8,h:m.scale.y*H,r:.5*Math.max(Math.abs(m.scale.x),m.scale.z),s:-1};mts.add(m)}
+    // more of them close the horizon on both sides of the volcano, in view from the start, just clear of its slopes: [bearing to the right in degrees, distance, width, height, turn]
+    for(const [b,dist,w,h,ry] of [[45,2250,560,2.9,1.1],[54,1900,760,2.6,4],[-3,2750,560,1.25,2.6],[-12.5,2450,640,1.65,5.2],[-22,2150,700,1.9,.5]]){const m=new THREE.Mesh(g,mat),a=b*Math.PI/180;m.frustumCulled=false;
+      m.scale.set(w,w*h,w*.85);m.rotation.y=ry;m.position.set(Math.sin(a)*dist,SEA_Y-8,-Math.cos(a)*dist);mts.add(m)}},e=>console.warn('hill',e))}).catch(e=>console.warn('hill',e))}
 else if(ISL)for(let k=0;k<13;k++){const m=isle(k*4.3+2),a=k/13*Math.PI*2+hash(k+3)*.35,dist=1700+hash(k+40)*900;m.position.x=Math.cos(a)*dist;m.position.z=Math.sin(a)*dist;mts.add(m)}
 else for(let k=0;k<16;k++){const ty=hash(k+70)<.45?0:1,m=mesa(k*3.7+1,ty),a=k/16*Math.PI*2+hash(k)*.3,dist=1500+hash(k+40)*800;m.position.x=Math.cos(a)*dist;m.position.z=Math.sin(a)*dist;mts.add(m);
   if(hash(k+90)<.5){const sp=mesa(k*5.1+2,2),o=a+(hash(k+91)-.5)*.14,dd=dist+(hash(k+92)-.5)*300;sp.position.set(Math.cos(o)*dd,-25,Math.sin(o)*dd);mts.add(sp)}}
@@ -959,14 +962,14 @@ function boulderGeo(seed,det,pal=['#b4663c','#8a4527','#d99a5e']){const g=new TH
 const LROCK=ISL&&!NEVE&&!CITY,BOULD=ISL&&!LROCK?null:[0,1,2,3,4,5].map(k=>(LROCK?[1,2,4]:[1,5]).map(d=>boulderGeo(k*3.7+2,d,LROCK?['#5d5856','#38332f',k%2?'#66703a':'#8b857c']:undefined)));
 let boulderMat=null;const boulderT={value:null};
 // list: [which boulder, matrix]
-function boulders(L,near){if(!boulderMat){boulderMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:LROCK?.82:1});
+function boulders(L,near,fine){if(!boulderMat){boulderMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:LROCK?.82:1});
     // the grain is laid on from three sides and blended, so no seams show
     boulderMat.onBeforeCompile=sh=>{sh.uniforms.rkT=boulderT;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 op,on;varying vec3 vOp,vOn;').replace('#include <begin_vertex>','#include <begin_vertex>\nvOp=op;vOn=on;');
       sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D rkT;varying vec3 vOp,vOn;').replace('#include <color_fragment>',`#include <color_fragment>
         {vec3 w=pow(abs(normalize(vOn)),vec3(5.));w/=w.x+w.y+w.z;vec3 q=vOp*${LROCK?'.62':'.34'};vec3 c=texture2D(rkT,vec2(q.z*.6,q.y)).rgb*w.x+texture2D(rkT,vec2(q.x*.6+.37,q.z)).rgb*w.y+texture2D(rkT,vec2(q.x*.6+.71,q.y)).rgb*w.z;diffuseColor.rgb*=mix(vec3(dot(c,vec3(.333))),c,.5)*1.1-.05;}`)};
     boulderMat.customProgramCacheKey=()=>'boulder';hazeFar(boulderMat)}
   if(!LROCK)boulderT.value=rockMat.map;else if(!boulderT.value){const t=boulderT.value=new THREE.DataTexture(new Uint8Array([120,120,120,255]),1,1,THREE.RGBAFormat);t.needsUpdate=true}
-  const W=L.map(([k,m,t])=>{const z=Math.hypot(m.elements[0],m.elements[2]);return [BOULD[k%6][!near?0:LROCK?(z>1.1?2:z>.5?1:0):z>.4?1:0],m,t]}),g=merge(W);
+  const W=L.map(([k,m,t])=>{const z=Math.hypot(m.elements[0],m.elements[2]);return [BOULD[k%6][fine!==undefined?fine:!near?0:LROCK?(z>1.1?2:z>.5?1:0):z>.4?1:0],m,t]}),g=merge(W);
   for(const k of ['color','op','on']){const A=new Float32Array(g.attributes.position.count*3);let n=0;for(const [q,,t] of W){A.set(q.attributes[k].array,n);if(t&&k==='color')for(let i=n;i<n+q.attributes.color.array.length;i++)A[i]*=t;n+=q.attributes[k].array.length}g.setAttribute(k,new THREE.BufferAttribute(A,3))}
   const o=new THREE.Mesh(g,boulderMat);o.castShadow=near;o.receiveShadow=true;return o}
 function cactusTpl(arms){
@@ -2975,8 +2978,7 @@ function volSignTex(){const c=document.createElement('canvas');c.width=512;c.hei
 function buildTrail(t){
   if(!TRM.mat){TRM.mat=new THREE.MeshStandardMaterial({map:volTrailTex(),roughness:1,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});TRM.mat.color.set('#c4c4c8');
     TRM.mat.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <tonemapping_fragment>','gl_FragColor.rgb=vec3(dot(gl_FragColor.rgb,vec3(.3,.59,.11)))*vec3(.9,.96,1.1);\n#include <tonemapping_fragment>').replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\nmaterial.specularColor*=.15;')};
-    TRM.stone=rockShade(new THREE.MeshStandardMaterial({color:'#57575a',roughness:.9,flatShading:true}),9);TRM.rockM=rockShade(new THREE.MeshStandardMaterial({color:'#302d2d',roughness:.95,flatShading:true}),3.2);
-    TRM.signM=new THREE.MeshStandardMaterial({map:volSignTex(),roughness:.8});TRM.wood=new THREE.MeshStandardMaterial({color:'#5a3e26',roughness:.9});for(const m of [TRM.mat,TRM.stone,TRM.rockM,TRM.signM,TRM.wood])linMat(m)}
+    TRM.signM=new THREE.MeshStandardMaterial({map:volSignTex(),roughness:.8});TRM.wood=new THREE.MeshStandardMaterial({color:'#5a3e26',roughness:.9});for(const m of [TRM.mat,TRM.signM,TRM.wood])linMat(m)}
   const grp=new THREE.Group(),o={},pos=[],uv=[],idx=[],W=3.6,st=[],rk=[],coll=[];let v=0,len=0,px=null,pz=null;
   for(let s=t.s0;s<=t.s1;s+=2){const d=trailD(t,s),d2=trailD(t,s+1);place(s,d,o);const a=place(s+1,d2,{}),hx=a.x-o.x,hz=a.z-o.z,L=Math.hypot(hx,hz)||1,nx=-hz/L,nz=hx/L;
     if(px!==null)len+=Math.hypot(o.x-px,o.z-pz);px=o.x;pz=o.z;
@@ -2987,17 +2989,18 @@ function buildTrail(t){
     for(let k=0;k<7;k++){const q=hash(s*1.31+k*7.7+t.n),sg=hash(s*2.17+k*3.1)<.5?-1:1,line=k<3;
       const e=line?W-.6+hash(s*3.7+k)*1.6:W+.5+Math.pow(hash(s*4.3+k*2.2),2)*14;if(!line&&hash(s*5.1+k)<.35)continue;
       const along=(hash(s*6.7+k*1.9)-.5)*2,x=o.x+nx*e*sg-hx/L*along,z=o.z+nz*e*sg-hz/L*along,sc=(line?.1+.24*q*q:.05+.16*q*q*q)*(1+.5*hash(s+k*9));
-      st.push([PEBS[(k+(s|0))%4],new THREE.Matrix4().compose(V(x,gy(x,z)+.07-sc*.35,z),rot(q*3,hash(s*7+k)*6.3,q*2),V(sc*(1+.5*q),sc*(.55+.3*hash(s*8+k)),sc))])}
+      st.push([(k+(s|0))%3*2,new THREE.Matrix4().compose(V(x,gy(x,z)+.07-sc*.35,z),rot(q*3,hash(s*7+k)*6.3,q*2),V(sc*(1+.5*q),sc*(.55+.3*hash(s*8+k)),sc))])}
     // lava boulders in clusters: a main rock with smaller ones fallen around it; now and then a big outcrop
     if(s>t.s0+30&&s<t.s1-30&&hh<.22){const sg=hash(s*3.3)<.5?-1:1,big=hash(s*4.7+1)<.14,sc=big?4+hash(s*6.1)*5:.9+hash(s*6.7)**2*2.4,e=W+2+sc*1.1+hash(s*5.9)*(big?26:20);
       const cx=o.x+nx*e*sg,cz=o.z+nz*e*sg,nk=big?6:2+(hash(s*9.1)*3|0);
       for(let k=0;k<=nk;k++){const f=k?(.25+.35*hash(s*3+k)):1,an=hash(s*5+k*1.3)*6.3,dd=k?sc*(1.1+.9*hash(s*7+k)):0,x=cx+Math.cos(an)*dd,z=cz+Math.sin(an)*dd,r=sc*f;
         if(Math.abs(e+(Math.cos(an)*nx+Math.sin(an)*nz)*dd*sg)-r*1.2<W+.5)continue;
-        rk.push([ROCKS[(k+((s*.5)|0))%6],new THREE.Matrix4().compose(V(x,gy(x,z)-r*.22,z),rot((hash(s+k)-.5)*.6,hash(s*9+k)*6.3,(hash(s*8+k)-.5)*.5),V(r*(1+.5*hash(s*2+k)),r*(big&&!k?1.25:.8+.3*hash(s*4+k)),r*(1+.5*hash(s*3+k))))]);coll.push([x,z,r*1.15])}}}
+        rk.push([(k+((s*.5)|0))%3*2,new THREE.Matrix4().compose(V(x,gy(x,z)-r*.22,z),rot((hash(s+k)-.5)*.6,hash(s*9+k)*6.3,(hash(s*8+k)-.5)*.5),V(r*(1+.5*hash(s*2+k)),r*(big&&!k?1.25:.8+.3*hash(s*4+k)),r*(1+.5*hash(s*3+k))))]);coll.push([x,z,r*1.15])}}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
   const rib=new THREE.Mesh(g,TRM.mat);rib.receiveShadow=true;grp.add(rib);
-  if(st.length)grp.add(new THREE.Mesh(merge(st),TRM.stone));
-  if(rk.length){const m=new THREE.Mesh(merge(rk),TRM.rockM);m.castShadow=m.receiveShadow=true;grp.add(m)}
+  // the same porous lava stone as elsewhere on the island, darker and without moss; in stretches, so only those in view are drawn
+  for(let c=0;c<6;c++){const at=l=>l.filter((e,i)=>(i*6/l.length|0)===c),big=at(rk),sm=big.filter(e=>e[1].getMaxScaleOnAxis()<1.6),lg=big.filter(e=>e[1].getMaxScaleOnAxis()>=1.6),pb=at(st);
+    for(const [l,f,t] of [[pb,0,.95],[sm,1,.62],[lg,2,.55]])if(l.length){const m=boulders(l.map(e=>[e[0],e[1],t*(.8+.4*hash(e[1].elements[12]))]),true,f);m.castShadow=f>0;grp.add(m)}}
   for(const [ss_,dir] of [[t.s0+6,1],[t.s1-6,-1]]){place(ss_,HALF+2.2,o);const y=gy(o.x,o.z);
     for(const dx of [-1.1,1.1]){const pst=new THREE.Mesh(new THREE.BoxGeometry(.14,2.1,.14),TRM.wood);pst.position.set(o.x+Math.sin(o.t)*dx,y+1.05,o.z+Math.cos(o.t)*dx);grp.add(pst)}
     const b=new THREE.Mesh(new THREE.PlaneGeometry(2.6,.82),TRM.signM);b.position.set(o.x,y+1.75,o.z);b.rotation.y=o.t+(dir>0?0:Math.PI);grp.add(b);
