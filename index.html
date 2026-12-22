@@ -175,20 +175,12 @@ function curv(s,h){if(s<300)return 0;
   if(!ISL){const k=Math.floor((s+800-SITE0)/SITESP),l=s-(SITE0+k*SITESP);if(k>=0&&l<DEND+300){if(l<0)return 0;
     if(SIDES[k]===undefined)SIDES[k]=h>.15?1:h<-.15?-1:(hash(k*13.7+5)<.5?1:-1);const c=SIDES[k]/DR;
     let q=l;if(q<DB)return -c;q-=DB+DA;if(q<0)return 0;if(q<DB)return c;q-=DB+DM;if(q<0)return 0;if(q<DB)return c;q-=DB+DA;if(q<0)return 0;return q<DB?-c:0}}
-  else if(!WET){const k=Math.round((s-SITE0)/SITESP),l=s-(SITE0+k*SITESP);if(k>=0){if(l>-800&&l<0)return 0;
+  else{const k=Math.round((s-SITE0)/SITESP),l=s-(SITE0+k*SITESP);if(k>=0){const wv=WET?.0013*Math.sin(l/85):0;if(l>-800&&l<0)return wv;
     if(l>=0&&l<SITE_L){if(SIDES[k]===undefined)SIDES[k]=h>.15?1:h<-.15?-1:(hash(k*13.7+5)<.5?1:-1);return -SIDES[k]/SITE_R}
-    if(l>=SITE_L&&l<SITE_L+1600)return 0}}
+    if(l>=SITE_L&&l<SITE_L+1600)return wv}}
   let c=(noise(s/380)-.5)*2.4;const a=Math.abs(c);c=a<.35?0:Math.sign(c)*(a-.35);const r=Math.min(1,(s-300)/200);return (c*.0072-.0025*h)*r}
-// rainy island: how close to a bay a point is (above about .55 there is water). The road looks ahead and bends away from the middle of the
-// bays: it follows their shores, and crosses the shallower ones on spits of sand; it never turns so far as to curl back on itself
-const wetL=(x,z)=>noise2(x/900+18.46,z/900+7.2)*.7+noise2(x/300+5,z/300+9)*.3;
-// Every 16 m it weighs nine bends, looking half a kilometre down each: too much water ahead, the shore too far away (it likes to follow it), too much turning back, and how far each is from its own free wandering
-let WTK=0;const WTG=[];
-function wetTurn(x,z,h,c,s){if(s<120)return 0;const n=s/STEP|0;
-  if(n%4===0||!WTG.length){let b=1e9,bk=0;for(let i=-4;i<=4;i++){const k=i*.0019;let e=((k-c)*300)**2*.35+((k-WTK)*300)**2*.12,a=h,X=x,Z=z;
-      for(let d=0;d<9;d++){a+=k*(d<5?56:20);X-=Math.sin(a)*56;Z-=Math.cos(a)*56;const q=wetL(X,Z),l=Math.min(.16,Math.max(0,q-.63)),f=Math.max(0,.59-q);e+=l*l*(d<7?700:350)+f*f*40}
-      const q=Math.max(0,Math.abs(h+k*260)-1.15);e+=q*q*90+.12*(h+k*260)**2;if(e<b){b=e;bk=k}}WTG[0]=bk}
-  WTK+=(WTG[0]-WTK)*.09;return WTK*Math.min(1,(s-120)/200)}
+// rainy island: how close to a bay a point is (above about .59 there is water)
+const wetL=(x,z)=>noise2(x/900+21,z/900-7)*.7+noise2(x/300+5,z/300+9)*.3;
 const RK=[];
 const kAt=s=>{const i=Math.max(0,Math.floor(s/STEP));ensure(i+1);return RK[i]};
 const RX=[0],RZ=[0],RT=[0],RH=new Map(),RC=50;
@@ -197,11 +189,11 @@ const rhKey=(cx,cz)=>cx*100003+cz;
 const RH2=new Map(),RC2=500;
 function rhAdd(j){if(j%10===0){const k2=rhKey(Math.floor(RX[j]/RC2),Math.floor(RZ[j]/RC2));let b=RH2.get(k2);if(!b)RH2.set(k2,b=[]);b.push(j)}const k=rhKey(Math.floor(RX[j]/RC),Math.floor(RZ[j]/RC));let a=RH.get(k);if(!a)RH.set(k,a=[]);a.push(j)}
 rhAdd(0);
-function ensure(i){while(RX.length<=i){const j=RX.length-1,kk=RK[j]=WET?wetTurn(RX[j],RZ[j],RT[j],curv(j*STEP+STEP/2,RT[j]),j*STEP):curv(j*STEP+STEP/2,RT[j]),t=RT[j]+kk*STEP,m=(RT[j]+t)/2;RX.push(RX[j]-Math.sin(m)*STEP);RZ.push(RZ[j]-Math.cos(m)*STEP);RT.push(t);rhAdd(j+1)}}
+function ensure(i){while(RX.length<=i){const j=RX.length-1,kk=RK[j]=curv(j*STEP+STEP/2,RT[j]),t=RT[j]+kk*STEP,m=(RT[j]+t)/2;RX.push(RX[j]-Math.sin(m)*STEP);RZ.push(RZ[j]-Math.cos(m)*STEP);RT.push(t);rhAdd(j+1)}}
 let RDJ=0;
 // rainy island: the land rises and falls in long waves, lower towards the bays, and the road rides over them. EL is the height of the
 // land; the road takes a smoothed height of its own, RYv at each of its points; HR gives it anywhere across the road (level from side to side)
-const EL=(x,z)=>{const n=noise2(x/340+3,z/340+8),m=noise2(x/165+7,z/165+2);return (n*n*(3-2*n)*17+m*8)*(1-.68*ss((wetL(x,z)-.48)/.17))};
+const EL=(x,z)=>{const n=noise2(x/340+3,z/340+8),m=noise2(x/165+7,z/165+2);return (n*n*(3-2*n)*27+m*10)*(1-.5*ss((wetL(x,z)-.48)/.17))};
 const RYA=[],RY0=[];
 function RYv(j){if(j<0)j=0;let y=RYA[j];if(y!==undefined)return y;ensure(j+16);let a=0,b=0;for(let k=-14;k<=14;k++){const i=Math.max(0,j+k),w=1+Math.cos(k/15*Math.PI);if(RY0[i]===undefined)RY0[i]=EL(RX[i],RZ[i]);a+=w*RY0[i];b+=w}return RYA[j]=a/b}
 let HRm=0;
@@ -595,7 +587,7 @@ const SAND=ISL?grainTex():sandTex(),SANDN=rippleNormal();
 const waterT={value:0};
 const hazeFar=m=>{const prev=m.onBeforeCompile,pk=m.customProgramCacheKey?m.customProgramCacheKey():'';m.customProgramCacheKey=()=>pk+'|haze';m.onBeforeCompile=(sh,r)=>{if(prev)prev.call(m,sh,r);sh.fragmentShader=sh.fragmentShader.replace('#include <fog_fragment>','#ifdef USE_FOG\n float fogFactor=1.0-exp(-fogDensity*fogDensity*2.2*fogDepth*fogDepth);\n gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,fogFactor);\n#endif')};return m};
 // firs: between FIRA and FIRB metres the detailed trees dissolve, tuft by tuft, into the coarse ones (attribute fk: 1 detailed, -1 coarse, 0 always drawn)
-const FIRA=130,FIRB=178;
+const FIRA=WET?62:130,FIRB=WET?92:178;
 const firFade=m=>{hazeFar(m);const prev=m.onBeforeCompile,pk=m.customProgramCacheKey();m.customProgramCacheKey=()=>pk+'|fade';m.onBeforeCompile=(sh,r)=>{prev.call(m,sh,r);
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float fk;varying float vFk;varying vec4 vFw;').replace('#include <project_vertex>','#include <project_vertex>\nvFk=fk;vFw=vec4((modelMatrix*vec4(transformed,1.)).xyz,length(mvPosition.xyz));');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vFk;varying vec4 vFw;').replace('#include <alphatest_fragment>',`#include <alphatest_fragment>
@@ -802,7 +794,7 @@ let ROADJ=0;
 // how far the sea may come in towards the road: the spit of sand that carries it is now a few steps wide, now a broad beach, with points,
 // notches and hooks, different on its two sides; the shore itself is steep in places and slack in others
 function spit(x,z,r){if(r<19)return 0;if(r>230)return 1;const a=noise2(x/150+61,z/150+4),b=noise2(x/52+9,z/52+33),c=noise2(x/17+2,z/17);
-  return ss((r-(18+120*a*a*(.25+.95*b)+16*b*b+8*c))/(9+26*noise2(x/75+20,z/75)))}
+  return ss((r-(17+115*ss((a-.42)/.4)*(.3+.9*b)+30*b*b+9*c))/(9+26*noise2(x/75+20,z/75)))}
 // Santa's house in the snow: one every 5 km, on the right of the road
 const SANTA0=2600,SANTAP=5000,SANTAC=new Map();let SANTAT=[];
 function santaC(k){let c=SANTAC.get(k);if(!c){const o=place(SANTA0+k*SANTAP,42,{});c={x:o.x,z:o.z,t:o.t};SANTAC.set(k,c)}return c}
@@ -823,10 +815,10 @@ function islandYb(x,z){
     // so the ground is the same whichever stretch of road is nearest. Near the water the land flattens into a beach
     IC=1e4;const H=noise2(x/420,z/420)*58+noise2(x/130+4,z/130)*14+noise2(x/37,z/41)*2.2;
     const l=IL=NEVE?noise2(x/700+11,z/700-3)*.75+noise2(x/260+5,z/260+9)*.25:wetL(x,z),
-      w=ss((l-(NEVE?.6:WET?.545:.59))/.05)*(WET?spit(x,z,r):ss((r-30)/25));
-    const h=H*(NEVE?1.3:1)*(ZG+ZF*.8)*ss((r-14)/260)*ss((r-14)/40)*(1-ss((l-(NEVE?.38:WET?.33:.37))/.2))+fine*(ZG+ZF)+(S>0?S*dune(x,z)*ss((r-14)/34)*(1-ss((l-.45)/.1)):0);
+      w=ss((l-(NEVE?.6:WET?.58:.59))/.05)*(WET?spit(x,z,r):ss((r-30)/25));
+    const h=H*(NEVE?1.3:1)*(ZG+ZF*.8)*ss((r-14)/(WET?150:260))*ss((r-14)/40)*(1-ss((l-(NEVE?.38:.37))/(WET?.17:.2)))+fine*(ZG+ZF)+(S>0?S*dune(x,z)*ss((r-14)/34)*(1-ss((l-.45)/.1)):0);
     if(WET){// low dunes on the spits; out in the shallows, sandbanks and islets that break the surface here and there
-      const k=ss((l-.45)/.08),a=noise2(x/36+13,z/31),b=k>0?noise2(x/95+41,z/80+6)*.7+noise2(x/27,z/30+17)*.3:0,H1=HB*(1-.75*k*ss((r-13)/34))+h+k*a*a*2.2*ss((r-18)/22),bed=SEA_Y-5+6*k*(1-ss((r-150)/160))*ss((b-.63)/.16);return H1+(bed-H1)*w}
+      const k=ss((l-.48)/.08),a=noise2(x/36+13,z/31),b=k>0?noise2(x/95+41,z/80+6)*.7+noise2(x/27,z/30+17)*.3:0,H1=HB*(1-.9*k*ss((r-12)/26))+h+k*a*a*2.2*ss((r-18)/22),bed=SEA_Y-5+6*k*(1-ss((r-150)/160))*ss((b-.63)/.16);return H1+(bed-H1)*w}
     return h+(SEA_Y-5-h)*w}
   if(sd<0){const C=IC=coastAt(j*STEP),du=dune(x,z),land=(du*.16+fine)*(1-S)*ss((r-14)/30)+S*du*ss((r-14)/34)*ss((C-r)/45);
     if(r<C)return land;return land+(SEA_Y-5-land)*ss((r-C)/30)}
@@ -850,7 +842,7 @@ function islandCol(x,z,y,out,o){
   if(LEFT){c.copy(IC_.land);const b=ss((IR-IC+6)/14)*(1-ss((y-1.4)/1.2));c.lerp(IC_.beach,Math.max(b,ss((1.2-y)/1.5)*ss((IR-IC)/8)))}
   else{c.copy(IC_.land).lerp(IC_.hill,ss((IR-30)/120)*(NEVE?1:1-ss((IL-.4)/.12)));c.lerp(IC_.dark,ss((y-18)/40)*.6+.25*ss((noise2(x/45,z/38)-.55)/.2))}
   // island: golden beaches along the shores of the bays
-  const bch=!NEVE&&!CITY?ss((IL-(WET?.5:.545))/.04)*(1-ss((y-1.6)/1.4)):0;if(bch>0)c.lerp(IC_.beach,bch);
+  const bch=!NEVE&&!CITY?ss((IL-(WET?.535:.545))/.04)*(1-ss((y-1.6)/1.4)):0;if(bch>0)c.lerp(IC_.beach,bch);
   const gk=(1-ss((y-25)/20))*(LEFT?ss((IC-IR)/10):1)*(1-bch),g=ss((noise2(x/70+5,z/64)-.52)/.14)*gk,g2=ss((noise2(x/13+11,z/12)-.5)/.15)*gk;c.lerp(IC_.green,Math.min(1,g*.8+g2*.45)*ZG);if(ZG>.01&&!LEFT)c.lerp(IC_.green,ZG*.55*ss((y-14)/30)*ss((noise2(x/30+2,z/26)-.35)/.25));
   if(ZF>.01){const n=noise2(x/9+3,z/8.5),n2=noise2(x/60+7,z/55);c.lerp(IC_.dark,ZF*.4*ss((n-.55)/.2)*(1-ss((IR-80)/60)));c.lerp(IC_.green,ZF*.5*ss((n2-.45)/.2))}
   c.convertSRGBToLinear();out[o]=c.r;out[o+1]=c.g;out[o+2]=c.b;
@@ -940,7 +932,7 @@ function lavaRockGeo(seed,det,amp){const g=ni(new THREE.IcosahedronGeometry(1,de
     let r=1+amp*(noise2(n.x*1.6+seed,n.z*1.6+n.y)-.5)*2+amp*.5*(noise2(n.y*3.1+seed*2,n.x*3.1-n.z)-.5)*2;
     v.copy(n).multiplyScalar(r);if(v.y<-.15)v.y=-.15+(v.y+.15)*.35;p.setXYZ(i,v.x,v.y,v.z)}
   g.computeVertexNormals();return g}
-const ROCKS=[0,1,2,3,4,5].map(k=>lavaRockGeo(k*7.7+3,2,.32)),PEBS=[0,1,2,3].map(k=>lavaRockGeo(k*5.3+11,1,.22));
+const ROCKS=[0,1,2,3,4,5].map(k=>lavaRockGeo(k*7.7+3,2,.32)),PEBS=[0,1,2,3].map(k=>lavaRockGeo(k*5.3+11,1,.22)),PEB0=[0,1,2,3].map(k=>lavaRockGeo(k*5.3+11,0,.22));
 // vesicular, grainy look for lava stone: brightness varies with world-space noise
 function rockShade(m,f,ds=.6){m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vRp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvRp=(modelMatrix*vec4(transformed,1.)).xyz;');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vRp;float rh(vec3 p){return fract(sin(dot(floor(p),vec3(12.9898,78.233,37.719)))*43758.5453);}').replace('#include <color_fragment>',`#include <color_fragment>
@@ -2995,13 +2987,13 @@ function buildTrail(t){
     for(let k=0;k<7;k++){const q=hash(s*1.31+k*7.7+t.n),sg=hash(s*2.17+k*3.1)<.5?-1:1,line=k<3;
       const e=line?W-.6+hash(s*3.7+k)*1.6:W+.5+Math.pow(hash(s*4.3+k*2.2),2)*14;if(!line&&hash(s*5.1+k)<.35)continue;
       const along=(hash(s*6.7+k*1.9)-.5)*2,x=o.x+nx*e*sg-hx/L*along,z=o.z+nz*e*sg-hz/L*along,sc=(line?.1+.24*q*q:.05+.16*q*q*q)*(1+.5*hash(s+k*9));
-      st.push([PEBS[(k+(s|0))%4],new THREE.Matrix4().compose(V(x,gy(x,z)+.07-sc*.35,z),rot(q*3,hash(s*7+k)*6.3,q*2),V(sc*(1+.5*q),sc*(.55+.3*hash(s*8+k)),sc))])}
+      st.push([PEB0[(k+(s|0))%4],new THREE.Matrix4().compose(V(x,gy(x,z)+.07-sc*.35,z),rot(q*3,hash(s*7+k)*6.3,q*2),V(sc*(1+.5*q),sc*(.55+.3*hash(s*8+k)),sc))])}
     // lava boulders in clusters: a main rock with smaller ones fallen around it; now and then a big outcrop
     if(s>t.s0+30&&s<t.s1-30&&hh<.22){const sg=hash(s*3.3)<.5?-1:1,big=hash(s*4.7+1)<.14,sc=big?4+hash(s*6.1)*5:.9+hash(s*6.7)**2*2.4,e=W+2+sc*1.1+hash(s*5.9)*(big?26:20);
       const cx=o.x+nx*e*sg,cz=o.z+nz*e*sg,nk=big?6:2+(hash(s*9.1)*3|0);
       for(let k=0;k<=nk;k++){const f=k?(.25+.35*hash(s*3+k)):1,an=hash(s*5+k*1.3)*6.3,dd=k?sc*(1.1+.9*hash(s*7+k)):0,x=cx+Math.cos(an)*dd,z=cz+Math.sin(an)*dd,r=sc*f;
         if(Math.abs(e+(Math.cos(an)*nx+Math.sin(an)*nz)*dd*sg)-r*1.2<W+.5)continue;
-        rk.push([ROCKS[(k+((s*.5)|0))%6],new THREE.Matrix4().compose(V(x,gy(x,z)-r*.22,z),rot((hash(s+k)-.5)*.6,hash(s*9+k)*6.3,(hash(s*8+k)-.5)*.5),V(r*(1+.5*hash(s*2+k)),r*(big&&!k?1.25:.8+.3*hash(s*4+k)),r*(1+.5*hash(s*3+k))))]);coll.push([x,z,r*1.15])}}}
+        rk.push([r<1.3?PEBS[(k+((s*.5)|0))%4]:ROCKS[(k+((s*.5)|0))%6],new THREE.Matrix4().compose(V(x,gy(x,z)-r*.22,z),rot((hash(s+k)-.5)*.6,hash(s*9+k)*6.3,(hash(s*8+k)-.5)*.5),V(r*(1+.5*hash(s*2+k)),r*(big&&!k?1.25:.8+.3*hash(s*4+k)),r*(1+.5*hash(s*3+k))))]);coll.push([x,z,r*1.15])}}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
   const rib=new THREE.Mesh(g,TRM.mat);rib.receiveShadow=true;grp.add(rib);
   if(st.length)grp.add(new THREE.Mesh(merge(st),TRM.stone));
