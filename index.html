@@ -47,14 +47,16 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .dd #dmcTxt{font-size:inherit;text-transform:none;letter-spacing:0;opacity:1;padding-left:0;text-shadow:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dd option{color:#3a1c30;background:#fff}
 #go{font-size:20px;background:#d3202a;border-color:#d3202a;padding:0 44px;min-height:56px;border-radius:28px}
-.touch{position:fixed;bottom:max(18px,env(safe-area-inset-bottom));left:0;right:0;display:none;justify-content:space-between;align-items:flex-end;padding:0 18px;pointer-events:none}
+:root{--tb:max(18px,env(safe-area-inset-bottom))}
+@media (orientation:portrait){:root{--tb:calc(max(18px,env(safe-area-inset-bottom)) + 9vh)}}/* upright: the buttons sit higher, where the thumbs are */
+.touch{position:fixed;bottom:var(--tb);left:0;right:0;display:none;justify-content:space-between;align-items:flex-end;padding:0 18px;pointer-events:none}
 .touch button{pointer-events:auto;width:80px;height:80px;padding:0}
 .touch button svg{width:34px;height:34px;stroke-width:2.6}
 @media (orientation:landscape){.touch #tl,.touch #tr{width:clamp(120px,22vw,190px)}}
 .touch #tb,#fly{height:56px;min-width:118px;padding:0 22px;font-size:14px;letter-spacing:.08em;text-transform:uppercase}
 .touch #tb{align-self:center}
 .touch .on{background:rgba(255,255,255,.32)}
-#fly{position:fixed;right:18px;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 94px);background:rgba(60,140,220,.45);border-color:rgba(170,220,255,.6);pointer-events:auto;z-index:5}
+#fly{position:fixed;right:18px;bottom:calc(var(--tb) + 94px);background:rgba(60,140,220,.45);border-color:rgba(170,220,255,.6);pointer-events:auto;z-index:5}
 #fly.on{background:rgba(255,140,60,.5);border-color:rgba(255,205,160,.7)}
 @media (pointer:fine){#fly{right:24px;bottom:24px}}
 @media (pointer:coarse){.touch{display:flex}}
@@ -958,18 +960,22 @@ function boulderGeo(seed,det,pal=['#b4663c','#8a4527','#d99a5e']){const g=new TH
   for(let i=0;i<n;i++){const e=M.get(K[i]),l=Math.hypot(...e)||1,y=p.getY(i)/sy;nr.setXYZ(i,e[0]/l,e[1]/l,e[2]/l);
     c.copy(a).lerp(b,Math.min(1,.75*noise2(y*5+seed,p.getX(i)*.7)+.35*Math.max(0,-y)));c.lerp(d,.55*Math.max(0,e[1]/l-.55)/.45);const w=2*(1-.35*Math.max(0,Math.min(1,.15-y)));C[i*3]=c.r*w;C[i*3+1]=c.g*w;C[i*3+2]=c.b*w}
   g.deleteAttribute('uv');g.setAttribute('color',new THREE.BufferAttribute(C,3));g.setAttribute('op',new THREE.BufferAttribute(O,3));g.setAttribute('on',new THREE.BufferAttribute(new Float32Array(nr.array),3));return g}
-// on the island they are of dark porous lava stone, some with moss on top
-const LROCK=ISL&&!NEVE&&!CITY,BOULD=ISL&&!LROCK?null:[0,1,2,3,4,5].map(k=>(LROCK?[1,2,4]:[1,5]).map(d=>boulderGeo(k*3.7+2,d,LROCK?['#5d5856','#38332f',k%2?'#66703a':'#8b857c']:undefined)));
+// on the island they are of dark porous lava stone, some with moss on top; in the snow, of grey granite with snow lying on them
+const LROCK=ISL&&!NEVE&&!CITY,SROCK=LROCK||NEVE,BOULD=ISL&&!SROCK?null:[0,1,2,3,4,5].map(k=>(SROCK?[1,2,4]:[1,5]).map(d=>boulderGeo(k*3.7+2,d,NEVE?[k%2?'#6f7075':'#7a7672','#3f4147','#9b9ca0']:LROCK?['#5d5856','#38332f',k%2?'#66703a':'#8b857c']:undefined)));
 let boulderMat=null;const boulderT={value:null};
 // list: [which boulder, matrix]
-function boulders(L,near,fine){if(!boulderMat){boulderMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:LROCK?.82:1});
+function boulders(L,near,fine){if(!boulderMat){boulderMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:SROCK?.82:1});
     // the grain is laid on from three sides and blended, so no seams show
     boulderMat.onBeforeCompile=sh=>{sh.uniforms.rkT=boulderT;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 op,on;varying vec3 vOp,vOn;').replace('#include <begin_vertex>','#include <begin_vertex>\nvOp=op;vOn=on;');
       sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D rkT;varying vec3 vOp,vOn;').replace('#include <color_fragment>',`#include <color_fragment>
-        {vec3 w=pow(abs(normalize(vOn)),vec3(5.));w/=w.x+w.y+w.z;vec3 q=vOp*${LROCK?'.62':'.34'};vec3 c=texture2D(rkT,vec2(q.z*.6,q.y)).rgb*w.x+texture2D(rkT,vec2(q.x*.6+.37,q.z)).rgb*w.y+texture2D(rkT,vec2(q.x*.6+.71,q.y)).rgb*w.z;diffuseColor.rgb*=mix(vec3(dot(c,vec3(.333))),c,.5)*1.1-.05;}`)};
+        {vec3 w=pow(abs(normalize(vOn)),vec3(5.));w/=w.x+w.y+w.z;vec3 q=vOp*${SROCK?'.62':'.34'};vec3 c=texture2D(rkT,vec2(q.z*.6,q.y)).rgb*w.x+texture2D(rkT,vec2(q.x*.6+.37,q.z)).rgb*w.y+texture2D(rkT,vec2(q.x*.6+.71,q.y)).rgb*w.z;${NEVE?`// granite: the lava's pores filled in, a speckled grain, broad paler and darker patches, and a few dark cracks
+        {float g0=dot(c,vec3(.333)),b=texture2D(rkT,vec2(q.x+q.z*.7,q.y*1.6-q.z*.4)*.13).g,f=texture2D(rkT,vec2(q.x-q.z,q.y+q.z*.5)*2.3).g;float v=abs(sin(q.y*5.+q.x*2.6+q.z*1.7+b*9.));
+        float w2=abs(sin(q.x*4.2-q.y*2.1+q.z*3.3+b*13.+4.));diffuseColor.rgb*=(.1+.9*max(g0,.3))*(.35+1.2*b)*(.55+.9*f)*(1.-.7*(1.-smoothstep(.0,.13,v)))*(1.-.55*(1.-smoothstep(.0,.08,w2)))*1.15;}`:'diffuseColor.rgb*=mix(vec3(dot(c,vec3(.333))),c,.5)*1.1-.05;'}
+        ${NEVE?`// snow settled on the flatter tops, thinning out raggedly towards the edges, caught in the hollows and banked against the foot
+        float g=dot(c,vec3(.333)),e=texture2D(rkT,q.xz*.31+.2).g,k=max(smoothstep(.5,.72,normalize(vOn).y+(e-.5)*.9+(g-.5)*.35),1.-smoothstep(.02,.12,vOp.y+(e-.5)*.22));diffuseColor.rgb=mix(diffuseColor.rgb*.8,vec3(.86,.89,.95),k);`:''}}`)};
     boulderMat.customProgramCacheKey=()=>'boulder';hazeFar(boulderMat)}
-  if(!LROCK)boulderT.value=rockMat.map;else if(!boulderT.value){const t=boulderT.value=new THREE.DataTexture(new Uint8Array([120,120,120,255]),1,1,THREE.RGBAFormat);t.needsUpdate=true}
-  const W=L.map(([k,m,t])=>{const z=Math.hypot(m.elements[0],m.elements[2]);return [BOULD[k%6][fine!==undefined?fine:!near?0:LROCK?(z>1.1?2:z>.5?1:0):z>.4?1:0],m,t]}),g=merge(W);
+  if(!SROCK)boulderT.value=rockMat.map;else if(!boulderT.value){const t=boulderT.value=new THREE.DataTexture(new Uint8Array([120,120,120,255]),1,1,THREE.RGBAFormat);t.needsUpdate=true}
+  const W=L.map(([k,m,t])=>{const z=Math.hypot(m.elements[0],m.elements[2]);return [BOULD[k%6][fine!==undefined?fine:!near?0:SROCK?(z>1.1?2:z>.5?1:0):z>.4?1:0],m,t]}),g=merge(W);
   for(const k of ['color','op','on']){const A=new Float32Array(g.attributes.position.count*3);let n=0;for(const [q,,t] of W){A.set(q.attributes[k].array,n);if(t&&k==='color')for(let i=n;i<n+q.attributes.color.array.length;i++)A[i]*=t;n+=q.attributes[k].array.length}g.setAttribute(k,new THREE.BufferAttribute(A,3))}
   const o=new THREE.Mesh(g,boulderMat);o.castShadow=near;o.receiveShadow=true;return o}
 function cactusTpl(arms){
@@ -1818,7 +1824,10 @@ function* tileJob(tx,tz,seg){
       for(let k=3300;k<3307;k++){const q=at(k,cx,cz,TS,14);if(q)fir(k,q)}
       // snow-covered boulders and mounds, a few dark rocks poking through
       for(let k=3400;k<3400+Math.round(14+10*O);k++){const q=at(k,cx,cz,TS,12);if(!q)continue;const sc=.5+hash(seed+k*4.4)**2*1.6;sb.push([DRIFT[k%3],mat4(q[0],q[1]-.12*sc,q[2],rot(k),0,sc*1.3)])}
-      for(let k=3500;k<3508;k++){const q=at(k,cx,cz,TS,12);if(!q)continue;lv.push([ROCKS[k%6],mat4(q[0],q[1]-.1,q[2],rot(k),0,.4+hash(seed+k*4.4)**3*1.8)])}}
+      for(let k=3500;k<3508;k++){const q=at(k,cx,cz,TS,12);if(!q)continue;const sc=.45+hash(seed+k*4.4)**3*2.3;
+        lv.push([k%6,mat4(q[0],q[1]-.05*sc,q[2],rot(k),0,sc)]);
+        // the larger ones have broken pieces lying beside them
+        if(sc>.9)for(let j=0;j<2;j++){const a=hash(seed+k*2.9+j*5)*6.3,d=sc*(1.5+.5*hash(k+j*3.3)),x=q[0]+Math.cos(a)*d,z=q[2]+Math.sin(a)*d,s2=sc*(.22+.2*hash(seed+k+j*7));if(roadDist(x,z)>12)lv.push([(k+j*2+1)%6,mat4(x,gy(x,z)-.05*s2,z,a*3,0,s2)])}}}
     else if(ISL){if(PPACK&&WET)for(let k=700;k<700+Math.round(22*Z[0]);k++)put(pp,3,k,.7+hash(seed+k*4.4)*.6,-.02);for(let k=200;k<200+Math.round((PPACK&&WET?27:32)*Z[0]);k++){if(PPACK&&WET){const h=hash(seed+k*5.1);put(pp,h<.34?0:h<.67?1:2,k,.75+hash(seed+k*4.4)*.35,-.05);continue}const P_=PALMS[(hash(seed+k*5.1)*3)|0],m=put(pt,P_[0],k,.85+hash(seed+k*4.4)*.4,-.1);if(m)pf.push([P_[1],m])}
       for(let k=300;k<300+Math.round(6*Z[2]);k++)put(lv,ROCKS[k%6],k,.4+hash(seed+k*4.4)**3*2.4,.05);
       // valley woodland like Betancuria: tall Canary palms, young palms, prickly-pear patches, dense green bushes, a few tamarisks and tabaibas
@@ -1855,11 +1864,11 @@ function* tileJob(tx,tz,seg){
     const LOWP=ISL&&!NEVE&&!CITY?[M.shrub,M.bush,M.tabaiba,M.aulaga,M.opuntia]:[];
     const add=(l,m,uv)=>{const lp=LOWP.includes(m),kp=keep*(lp&&!near?.35:1);if(kp<1)l=l.filter(e=>hash(e[1].elements[12]*.37+e[1].elements[14]*.71)<kp);if(l.length){const o=new THREE.Mesh(merge(l,uv),m);o.castShadow=near&&!lp;o.receiveShadow=true;grp.add(o)}};
     yield;if(!ISL){grp.userData.cx=x0+TS/2;grp.userData.cz=z0+TS/2;cactusAdd(grp,cs,near);yield;bushAdd(grp,sh,near)}yield;const GRN=ISL&&!NEVE&&!CITY;if(GRN){const st=[...rk,...lv,...pb].map(e=>{const E=e[1].elements;return [E[12],E[14],Math.hypot(E[0],E[2])]}).filter(e=>e[2]>.6); // no bush grows through a stone
-      isleBush(grp,sh.concat(tp.filter(e=>BUSH.includes(e[0])),tb,tl).filter(e=>{const E=e[1].elements,w=Math.hypot(E[0],E[2]);return !st.some(q=>Math.hypot(q[0]-E[12],q[1]-E[14])<q[2]*1.3+w*.6)}),near,keep);yield}else if(ISL)add(sh,M.shrub);if(GRN){const R=(l,a,b,kp)=>l.filter(e=>hash(e[1].elements[12]*.37+e[1].elements[14]*.71)<kp).map(e=>{const h=hash(e[1].elements[12]*1.9+e[1].elements[14]);return [(h*6)|0,e[1],a+(b-a)*hash(h*77)]}),l=R(rk,.6,.95,keep).concat(R(lv,.45,.8,keep),R(pb,.9,1.5,near?.75:.5));if(l.length)grp.add(boulders(l,near));yield}else if(ISL)add(rk,M.rock);else if(rk.length)grp.add(boulders(rk,near));
+      isleBush(grp,sh.concat(tp.filter(e=>BUSH.includes(e[0])),tb,tl).filter(e=>{const E=e[1].elements,w=Math.hypot(E[0],E[2]);return !st.some(q=>Math.hypot(q[0]-E[12],q[1]-E[14])<q[2]*1.3+w*.6)}),near,keep);yield}else if(NEVE)rk.push(...sh.filter(e=>hash(e[1].elements[12]*.83+e[1].elements[14]*.29)<.4));/* the dry shrubs looked like black spots on the snow: small stones instead */else if(ISL)add(sh,M.shrub);if(GRN){const R=(l,a,b,kp)=>l.filter(e=>hash(e[1].elements[12]*.37+e[1].elements[14]*.71)<kp).map(e=>{const h=hash(e[1].elements[12]*1.9+e[1].elements[14]);return [(h*6)|0,e[1],a+(b-a)*hash(h*77)]}),l=R(rk,.6,.95,keep).concat(R(lv,.45,.8,keep),R(pb,.9,1.5,near?.75:.5));if(l.length)grp.add(boulders(l,near));yield}else if(NEVE){if(rk.length)grp.add(boulders(rk.map(e=>{const E=e[1].elements;return [(hash(E[12]*1.9+E[14])*6)|0,e[1]]}),near))}else if(ISL)add(rk,M.rock);else if(rk.length)grp.add(boulders(rk,near));
     if(ISL){yield;add(pt,M.trunk);add(pf,M.frond);if(pp.length){const B=PPACK.mats.map(()=>[]);// coconut palms: detailed near by, coarse further off; the small sago palms are light enough as they are
         const cn=[],cf=[];for(const [v,m] of pp){if(v<3&&PPACK.F){if(seg>=50)cn.push([PPACK.F[v].n,m]);cf.push([PPACK.F[v].f,m])}else for(const e of PPACK.P[v])B[e.mi].push([e.g,m])}
         if(cn.length)yield* lodCells(grp,x0,z0,[[cn,PPACK.F.mat,2]],[cf,PPACK.F.mat]);else if(cf.length)grp.add(new THREE.Mesh(fkGeo(merge(cf,true),0),PPACK.F.mat));
-        B.forEach((l,i)=>add(l,PPACK.mats[i],true))}if(!GRN)add(lv,M.lava);if(tt.length||tb.length||tp.length||tl.length||sb.length){yield;add(tt,M.bark);add(GRN?tp.filter(e=>!BUSH.includes(e[0])):tp,M.bush);if(!GRN)add(tl,M.opuntia);if(!GRN)add(tb,M.tabaiba);add(ta,M.aulaga);if(fn.length)yield* lodCells(grp,x0,z0,[[fn,M.fir,2],[fs,M.fsnow,1]],[ff,TPACK?M.fir:M.fsnow]);if(fl.length){const g=fkGeo(merge(fl,true),0);grp.add(new THREE.Mesh(g,TPACK?M.fir:M.fsnow))}add(sb,M.snowb)}if(pb.length&&!GRN)grp.add(new THREE.Mesh(merge(pb),M.peb))}
+        B.forEach((l,i)=>add(l,PPACK.mats[i],true))}if(NEVE){if(lv.length)grp.add(boulders(lv,near))}else if(!GRN)add(lv,M.lava);if(tt.length||tb.length||tp.length||tl.length||sb.length){yield;add(tt,M.bark);add(GRN?tp.filter(e=>!BUSH.includes(e[0])):tp,M.bush);if(!GRN)add(tl,M.opuntia);if(!GRN)add(tb,M.tabaiba);add(ta,M.aulaga);if(fn.length)yield* lodCells(grp,x0,z0,[[fn,M.fir,2],[fs,M.fsnow,1]],[ff,TPACK?M.fir:M.fsnow]);if(fl.length){const g=fkGeo(merge(fl,true),0);grp.add(new THREE.Mesh(g,TPACK?M.fir:M.fsnow))}add(sb,M.snowb)}if(pb.length&&!GRN)grp.add(new THREE.Mesh(merge(pb),M.peb))}
   }
   return {grp,seg};
 }
@@ -1922,6 +1931,7 @@ if(!ISL)Promise.all([fetch('models/cactus.json').then(r=>{if(!r.ok)throw new Err
 // island has its own drawn palms; once they are in, the tiles already built are made again with them
 // trees of the snow scenario (Sketchfab "Low Poly Trees Free", leaves recoloured dark green and snow): three trees, each split into
 // green cards and snowy cards (no trunk: the lowest branches lie on the snow), plus a coarse version for far off. They take the place of the drawn firs once loaded
+if(NEVE)fetch('models/rock.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(J=>new THREE.TextureLoader().load(J.rock,t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;boulderT.value=t})).catch(e=>console.warn('rock',e));
 let TPACK=false;
 if(NEVE)fetch('models/trees.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(J=>{
   const img=u=>new Promise((ok,ko)=>{const t=new THREE.TextureLoader().load(u,()=>ok(t),undefined,ko);t.flipY=false;t.encoding=THREE.sRGBEncoding;t.anisotropy=4});
