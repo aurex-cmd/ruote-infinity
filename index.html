@@ -3241,51 +3241,65 @@ function trailsUpdate(){
 for(const m of [M.fir,M.fsnow,M.snowb,M.spole,M.trunk,M.frond,M.lava,M.peb,M.post,M.refl,M.bark,M.pine,M.laurel,M.tabaiba,M.aulaga,M.opuntia,M.bush,M.wall])linMat(m);
 
 /* ---------- snow scenario: aurora borealis, stars and falling snow ---------- */
-// the aurora: tall curtains hung in arcs across the sky, folding slowly; a sharp, wavy yellow-green hem, green rays of
-// different heights sliding along them, bright knots and dim gaps, a faint red top and a pink fringe where it is strongest
+// the aurora, built as the real one: thin sheets of light, folded and curling, standing on lines a hundred kilometres up. A plan of those lines
+// is drawn first, seen from above; then for every direction of the sky the light is added up from the hem to the top, so that the
+// sheets foreshorten, overlap and draw together overhead by themselves. The dome is painted a strip a frame, each picture fading into the next (the first out of the dark)
 const AUR={t:{value:0},k:{value:0}};const AURG=new THREE.Color(.25,1,.55); // the aurora's green light on the snow
-let aurora=null,stars=null,snow=null;
+let aurora=null,aurUpdate=null,stars=null,snow=null;
 if(NEVE){
-  aurora=new THREE.Group();
+  const MN=768,AW=2048,AH=384,AS=16,rt=(w,h,m)=>new THREE.WebGLRenderTarget(w,h,{depthBuffer:false,stencilBuffer:false,minFilter:m?THREE.LinearMipmapLinearFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,generateMipmaps:!!m,wrapS:m?THREE.ClampToEdgeWrapping:THREE.RepeatWrapping}),
+    plan=rt(MN,MN,1),dome=[0,1,2].map(()=>rt(AW,AH)),VS='varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}',cm=new THREE.Camera();
+  const pass=(uniforms,fragmentShader)=>{const c=new THREE.Scene(),m=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms,fragmentShader,vertexShader:VS,depthTest:false,depthWrite:false,extensions:{derivatives:true,shaderTextureLOD:true}}));m.frustumCulled=false;c.add(m);return c};
+  // the plan: red the light, green how tall the rays are there, blue how lively that stretch is (18 units wide, one unit the height of the hem)
+  const uP={t:{value:0}},sP=pass(uP,`uniform float t;varying vec2 vU;
+    float h(vec2 p){p=fract(p*vec2(.1031,.1130)+.5);p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*7.13);}
+    float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+    void main(){vec2 p=(vU-.5)*18.;
+      // slow drift and curls of the whole sheet, then its small folds
+      vec2 q=p+1.5*(vec2(n(p*.33+vec2(t*.012,3.)),n(p*.33+vec2(9.,t*.015)))-.5);
+      q+=1.05*(vec2(n(q*1.05+vec2(t*.03,17.)),n(q*1.05+vec2(31.,-t*.035)))-.5);
+      q+=.34*(vec2(n(q*3.1+vec2(-t*.07,5.)),n(q*3.1+vec2(2.,t*.08)))-.5);
+      float L=0.,G=0.,H=0.,A=0.,W=1e-4;
+      for(int i=0;i<6;i++){float k=float(i),c=i==0?-1.5:i==1?-3.1:i==2?-5.2:i==3?1.3:i==4?3.2:5.6;
+        float F=q.y-c-1.1*sin(q.x*.37+k*2.1)-.12*q.x*sin(k*3.7),g=length(vec2(dFdx(F),dFdy(F)))/(18./768.),d=abs(F)/max(g,.35);
+        float act=smoothstep(.27,.72,n(vec2(q.x*.6+k*7.3+t*.02,k*3.1+t*.013)));
+        // rays: strands of light side by side along the line, sliding and flickering
+        float r1=n(vec2(q.x*3.1+t*.08,k*5.+t*.05)),r2=n(vec2(q.x*10.-t*.2,k*9.+t*.12)),ray=.1+2.3*r1*r1*(.15+1.4*r2);
+        float w=.035+.03*r1,l=exp(-d*d/(w*w))*ray*(.09+1.5*act)+.012*exp(-d/.5)*(.3+act);
+        L+=l;H+=l*(.35+.9*r1*(.5+r2));A+=l*act;W+=l;}
+      float ed=smoothstep(9.,7.,length(p));
+      gl_FragColor=vec4(sqrt(min(L*ed*.45,1.)),H/W*.6,A/W,1.);}`);
+  const uD={m:{value:plan.texture},t:uP.t},sD=pass(uD,`uniform sampler2D m;varying vec2 vU;
+    void main(){float az=(vU.x-.5)*6.28318,el=.06+1.51*pow(vU.y,1.35),dy;
+      // seen a little steeper than it is, so that the best of it stands over the mountains and not above the screen
+      float e2=el+.12*sin(2.*el);dy=sin(e2);vec2 d=vec2(sin(az),-cos(az))*cos(e2)/dy;
+      float jit=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));vec3 c=vec3(0.);
+      for(int i=0;i<88;i++){float a=(float(i)+jit)/88.,z=1.+2.3*a*sqrt(a),dz=2.3*1.5*sqrt(a)/88.;vec2 q=d*z+vec2(0.,.12)*(z-1.);
+        if(abs(q.x)>9.||abs(q.y)>9.)break;
+        float st=length(d)*dz/.0234;vec3 s=texture2DLodEXT(m,q/18.+.5,clamp(log2(st+.001)-1.3,0.,4.5)).rgb;
+        float l=s.r*s.r,H=.22+s.g*1.5,e=(z-1.)/H,b=smoothstep(0.,.05+.05*s.b,z-1.);
+        // oxygen green over the hem, thinning upward into violet and a dim red; nitrogen pink right under the liveliest stretches
+        vec3 k=vec3(.13,1.,.3)*exp(-e*2.6)+vec3(.05,.42,.38)*exp(-e*1.5)*.35+vec3(.5,.1,.62)*.42*smoothstep(.3,1.2,e)*exp(-e*.9)+vec3(1.,.22,.55)*.9*s.b*s.b*exp(-(z-1.)*26.);
+        c+=k*l*b*dz*(1.-smoothstep(.5,1.,a));}
+      // the path through a sheet is longer low down, and there the air dims it
+      c*=44.*pow(dy,-.1)*smoothstep(.05,.2,el);
+      // the brightest parts burn out towards white, as to the eye and in photographs
+      float g=dot(c,vec3(.25,.6,.15));c=mix(c,vec3(g)*vec3(.85,1.1,.95),.26*smoothstep(.7,2.6,g));c=1.-exp(-c*1.05);
+      gl_FragColor=vec4(sqrt(c),1.);}`);
+  const uS={a:{value:null},b:{value:null},f:{value:0},k:AUR.k};
   // drawn with the opaque pass, before the mountains and the trees, so they always cover it
-  const mat=new THREE.ShaderMaterial({uniforms:AUR,transparent:false,depthWrite:false,blending:THREE.CustomBlending,blendEquation:THREE.AddEquation,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcColorFactor,side:THREE.DoubleSide,fog:false,
-    vertexShader:`uniform float t;attribute vec3 nrm;attribute vec2 au2;varying vec2 vU;varying float vL;
-      void main(){vU=au2;vL=uv.x;vec3 p=position+nrm*(90.*sin(au2.x*3.1+t*.11)+45.*sin(au2.x*7.3-t*.23)+18.*sin(au2.x*17.-t*.5))*(.6+.4*uv.y);
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
-    fragmentShader:`uniform float t,k;varying vec2 vU;varying float vL;
-      float h(float x){return fract(sin(x*12.9898)*43758.5453);}
-      float n1(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(h(i),h(i+1.),f);}
-      void main(){float u=vU.x,v=vU.y;
-        // activity along the curtain: bright knots and dim gaps that drift slowly sideways
-        float act=smoothstep(.25,.85,.6*n1(u*1.3+t*.025)+.4*n1(u*3.7-t*.06));
-        // fine rays of different heights, sliding along the curtain
-        float r1=n1(u*70.+t*.9),r2=n1(u*190.-t*1.7),r3=n1(u*22.+t*.25);
-        float rays=pow(.35*r1+.2*r2+.55*r3,1.6);
-        float rtop=.35+.6*n1(u*55.+t*.4);
-        // a sharp, wavy lower edge, bright just above it, and light fading upward, longest in the rays
-        float edge=.02+.16*n1(u*2.2+t*.05)+.06*n1(u*8.-t*.12)+.015*n1(u*31.-t*.3);
-        float above=v-edge;
-        float bot=smoothstep(-.012,.012,above);
-        float body=exp(-max(above,0.)*(2.6+1.6*(1.-rays)))*bot;
-        float hem=exp(-max(above,0.)*28.)*bot;
-        float ray=rays*bot*(1.-smoothstep(rtop-.25,rtop,above));
-        float ends=smoothstep(0.,.14,vL)*smoothstep(1.,.86,vL);
-        float pulse=.75+.25*sin(t*.5+u*6.)*sin(t*.27-u*2.1);
-        // oxygen green, yellow-green at the hem, a faint red high up; a pink fringe under the brightest parts
-        vec3 g=mix(vec3(.45,1.,.32),vec3(.12,.95,.38),smoothstep(0.,.12,above));
-        vec3 c=mix(g,vec3(.7,.12,.3),smoothstep(.22,.7,above)*.85);
-        c=mix(c,vec3(1.,.35,.6),smoothstep(.006,-.004,above)*act*.8);
-        float a=k*ends*pulse*(.3+1.1*act)*(body*.8+ray*.45+hem*.7*act)*(1.-smoothstep(.75,1.,v));
-        gl_FragColor=vec4(c*min(a,.6),1.);}`});
-  const ribbon=(a0,a1,dist,y0,H,seed)=>{const n=160,pos=[],nrm=[],uv=[],uv2=[],idx=[];
-    for(let i=0;i<=n;i++){const f=i/n,a=a0+(a1-a0)*f,d=dist*(1+.12*Math.sin(f*5+seed)),x=Math.sin(a)*d,z=-Math.cos(a)*d,yb=y0+110*Math.sin(f*3.3+seed*2)+45*Math.sin(f*11+seed*5);
-      for(const v of [0,1]){pos.push(x,yb+v*H,z);nrm.push(Math.sin(a),0,-Math.cos(a));uv.push(f,v);uv2.push(f*(a1-a0)*3+seed,v)}
-      if(i<n){const o=i*2;idx.push(o,o+1,o+2,o+1,o+3,o+2)}}
-    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('nrm',new THREE.Float32BufferAttribute(nrm,3));
-    g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setAttribute('au2',new THREE.Float32BufferAttribute(uv2,2));g.setIndex(idx);
-    const m=new THREE.Mesh(g,mat);m.frustumCulled=false;m.renderOrder=-1.5;aurora.add(m)};
-  ribbon(-1.4,.5,1900,330,800,1.3);ribbon(-.3,1.5,2200,420,700,4.1);ribbon(-.9,1.1,1500,520,560,7.7);ribbon(1.2,2.6,1800,380,650,2.2);ribbon(-2.6,-1.2,2000,400,600,5.5);
-  scene.add(aurora);aurora.visible=false;
+  aurora=new THREE.Mesh(new THREE.SphereGeometry(2300,48,16,0,Math.PI*2,0,Math.PI*.5),new THREE.ShaderMaterial({uniforms:uS,side:THREE.BackSide,transparent:false,depthWrite:false,fog:false,blending:THREE.CustomBlending,blendEquation:THREE.AddEquation,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcColorFactor,
+    vertexShader:'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:`uniform sampler2D a,b;uniform float f,k;varying vec3 vD;void main(){vec3 d=normalize(vD);float el=asin(clamp(d.y,0.,1.));if(el<.062)discard;
+      vec2 u=vec2(atan(d.x,-d.z)/6.28318+.5,pow((el-.06)/1.51,1./1.35));vec3 A=texture2D(a,u).rgb,B=texture2D(b,u).rgb;
+      gl_FragColor=vec4(mix(A*A,B*B,f)*k*1.25,1.);}`}));
+  aurora.frustumCulled=false;aurora.renderOrder=-1.5;scene.add(aurora);aurora.visible=false;
+  let ai=0,as=-1,aT=0;
+  const draw1=(sc,t,i,n)=>{const o=R.getRenderTarget(),ac=R.autoClear,h=t.height/n;t.scissorTest=n>1;t.scissor.set(0,Math.round(i*h),t.width,Math.ceil(h));R.autoClear=false;R.setRenderTarget(t);R.render(sc,cm);R.setRenderTarget(o);R.autoClear=ac},
+    key=()=>{uP.t.value=aT;draw1(sP,plan,0,1)};
+  aurUpdate=dt=>{aT+=dt;if(AUR.k.value<=.003)return;
+    if(as<0||as>=AS){ai=as<0?1:(ai+1)%3;uS.a.value=dome[(ai+2)%3].texture;uS.b.value=dome[ai].texture;as=0;key()}
+    draw1(sD,dome[(ai+1)%3],as,AS);as++;uS.f.value=as/AS};
   // stars
   const sp=[];for(let i=0;i<2200;i++){const u=hash(i*1.37+.5)*6.2832,v=Math.pow(hash(i*2.71+.3),.8)*.97+.03,r=2350,c=Math.sqrt(1-v*v);sp.push(Math.cos(u)*c*r,v*r,Math.sin(u)*c*r)}
   const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));
@@ -3297,7 +3311,7 @@ if(NEVE){
   snow=new THREE.Points(fg,new THREE.PointsMaterial({map:ft,color:'#ffffff',size:.2,transparent:true,opacity:.9,depthWrite:false}));snow.frustumCulled=false;scene.add(snow);
   }
 function snowUpdate(dt,cx,cy,cz){
-  AUR.t.value+=dt;aurora.position.set(cx,0,cz);aurora.visible=AUR.k.value>.003;stars.position.set(cx,cy,cz);
+  AUR.t.value+=dt;aurUpdate(dt);aurora.position.set(cx,cy,cz);aurora.visible=AUR.k.value>.003;stars.position.set(cx,cy,cz);
   // flakes stay put in the world and drift down; those that leave the box round the camera come back in on the other side
   const p=snow.geometry.attributes.position,a=p.array,t=AUR.t.value;
   for(let i=0;i<a.length;i+=3){a[i+1]-=dt*(1.1+(i%7)*.12);a[i]+=dt*(.6*Math.sin(t*.7+i)+.5);a[i+2]+=dt*.4*Math.cos(t*.5+i*.3);
