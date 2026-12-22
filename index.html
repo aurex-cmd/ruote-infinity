@@ -406,7 +406,7 @@ else if(CITY){}else if(WET){
     g.setAttribute('color',new THREE.BufferAttribute(col,3));
     const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,fog:false,side:THREE.DoubleSide});
     // by night the moonlight would wash them grey-blue: their own greens and browns are brought back, but dark, in keeping with the land
-    mat.onBeforeCompile=sh=>{sh.uniforms.ngl=NGLU;sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float ngl;').replace('#include <tonemapping_fragment>','{float l=dot(gl_FragColor.rgb,vec3(.3,.59,.11)),n=1.-ngl;vec3 vc=vColor/max(dot(vColor,vec3(.3,.59,.11)),1e-3)*l;gl_FragColor.rgb=mix(gl_FragColor.rgb,vc,.7*n);l=dot(gl_FragColor.rgb,vec3(.3,.59,.11));gl_FragColor.rgb=max(vec3(0.),mix(vec3(l),gl_FragColor.rgb,1.+.15*n))*(1.-.32*n);}\n#include <tonemapping_fragment>')};
+    mat.onBeforeCompile=sh=>{sh.uniforms.ngl=NGLU;sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float ngl;').replace('#include <tonemapping_fragment>','{float l=dot(gl_FragColor.rgb,vec3(.3,.59,.11)),n=1.-ngl;vec3 vc=vColor/max(dot(vColor,vec3(.3,.59,.11)),1e-3)*l;gl_FragColor.rgb=mix(gl_FragColor.rgb,vc,.7*n);l=dot(gl_FragColor.rgb,vec3(.3,.59,.11));gl_FragColor.rgb=max(vec3(0.),mix(vec3(l),gl_FragColor.rgb,1.+.15*n))*(1.-.42*n);}\n#include <tonemapping_fragment>')};
     for(let i=0;i<14;i++){const a=i/14*Math.PI*2+hash(i+3)*.3,dist=1750+hash(i+40)*800,m=new THREE.Mesh(g,mat);m.frustumCulled=false;
       const w=(700+500*hash(i*3.7+1))*(dist/2000),fl=hash(i*7.1+3)<.5?-1:1;
       m.scale.set(w*fl*(.8+.4*hash(i*2.2+4)),w*(1.2+1.1*hash(i*5.3+2)),w*(.8+.4*hash(i*9.1+6)));m.rotation.y=hash(i*4.4+5)*Math.PI*2;
@@ -492,7 +492,7 @@ if(ISL&&!NEVE&&!CITY){
   const lavaMat=new THREE.MeshBasicMaterial({vertexColors:true,fog:false,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4});
 
   // crater glow
-  const cGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:'#ff5a1e',fog:false,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:.8}));cGlow.scale.set(700,420,1);cGlow.position.y=Hv+40;g.add(cGlow);
+  const cGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:'#ff4a10',fog:false,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:.8}));cGlow.scale.set(700,420,1);cGlow.position.y=Hv+40;g.add(cGlow);
   // the ash column: a real volume of smoke, marched through by the light of the sun. The volcano is a backdrop that keeps its bearing and
   // its distance, so the column is always seen from the same side: it is drawn small, off screen, one strip per frame, into three pictures
   // in turn, and what is shown is a slow cross-fade of the last two finished ones. That costs a phone next to nothing.
@@ -534,7 +534,7 @@ if(ISL&&!NEVE&&!CITY){
     vertexShader:'varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader:`uniform sampler2D a,b;uniform float f,hk;uniform vec3 hz;varying vec2 vU;void main(){vec4 A=texture2D(a,vU),B=texture2D(b,vU);float al=mix(A.a,B.a,f);if(al<.004)discard;
       vec3 c=mix(A.rgb*A.a,B.rgb*B.a,f)/al;c*=c;gl_FragColor=linearToOutputTexel(vec4(mix(c,hz,hk),al));}`});
-  const plume=new THREE.Mesh(new THREE.PlaneGeometry(PX1-PX0,PY1-PY0).translate((PX0+PX1)/2,(PY0+PY1)/2+Hv,0),pShow);plume.frustumCulled=false;plume.visible=false;g.add(plume);g.userData.volc=true;
+  const plume=new THREE.Mesh(new THREE.PlaneGeometry(PX1-PX0,PY1-PY0).translate((PX0+PX1)/2,(PY0+PY1)/2-150,0),pShow);plume.position.y=Hv+150;plume.frustumCulled=false;plume.visible=false;g.add(plume);g.userData.volc=true;
   let pT=40,pi=0,ps=-1;
   const strip=(k,i,n)=>{const t=pRT[k],o=R.getRenderTarget(),ac=R.autoClear,h=PH/n;t.scissorTest=true;t.scissor.set(0,Math.round(i*h),PW,Math.ceil(h));R.autoClear=false;R.setRenderTarget(t);R.render(pSc,pCam);R.setRenderTarget(o);R.autoClear=ac};
   const pTime=()=>{const w=.12*pT,m=x=>x-Math.floor(x);pU.o0.value=m(w*.055);pU.o1.value=m(w*.2);pU.o2.value=m(w*.47*1.12);pU.o3.value=m(w*1.15*1.3)};
@@ -554,15 +554,46 @@ if(ISL&&!NEVE&&!CITY){
     strip((pi+1)%3,ps,NS);ps++;pShow.uniforms.f.value=ps/NS;
     pShow.uniforms.hz.value.copy(FOGC);pShow.uniforms.hk.value=lerp(.1,.03);
     function light(){pU.sc.value.set(lerp(1.15,.05),lerp(1.06,.055),lerp(.95,.08));pU.am.value.set(lerp(.3,.045),lerp(.33,.042),lerp(.4,.07));pU.ag.value.set(lerp(.085,.014),lerp(.078,.011),lerp(.08,.018));pU.hot.value.set(1.2,.3,.05).multiplyScalar(lerp(.5,1.9)*fl)}}
-  const sparks=[];
-  for(let k=0;k<40;k++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:sunGlow.material.map,color:'#ff7a2a',fog:false,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));g.add(sp);sparks.push({sp,age:hash(k*2.3),sd:hash(k*5.9+1),sd2:hash(k*8.1+4)})}
+  // the lava fountain: a pulsing incandescent jet, and hundreds of clots thrown up on arcs that stretch with their speed and cool as they
+  // fly, from yellow to a dull red. All of it is worked out on the graphics card from the time alone: two draws
+  const fT={value:0},fD={value:0},fire=new THREE.Group(),FSC=1.35;fire.scale.setScalar(FSC);fire.position.y=Hv*(1-FSC);g.add(fire);
+  // the strength of the eruption at a given moment: slow surges with quicker spurts on them
+  const PLS='float pls(float t){return clamp(.62+.3*sin(t*.83)*sin(t*.37+1.)+.2*sin(t*2.1+2.*sin(t*.6)),.22,1.1);}',
+    pls=t=>Math.max(.22,Math.min(1.1,.62+.3*Math.sin(t*.83)*Math.sin(t*.37+1)+.2*Math.sin(t*2.1+2*Math.sin(t*.6)))),
+    HOTC='vec3 heat(float h){return mix(mix(vec3(.3,.012,.0),vec3(1.,.13,.008),smoothstep(0.,.42,h)),vec3(1.,.66,.2),smoothstep(.42,1.05,h));}',
+    PRE={transparent:true,depthWrite:false,fog:false,blending:THREE.CustomBlending,blendEquation:THREE.AddEquation,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor};
+  {const JW=190,JH=330,jet=new THREE.Mesh(new THREE.PlaneGeometry(JW,JH).translate(0,JH/2-188,0),new THREE.ShaderMaterial({...PRE,uniforms:{nz:pU.nz,T:fT,dk:fD},
+      vertexShader:'varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader:`precision highp sampler3D;uniform sampler3D nz;uniform float T,dk;varying vec2 vU;${PLS}${HOTC}
+        void main(){float x=(vU.x-.5)*2.,y=vU.y,H=.3+.5*pls(T-y*1.6);x+=.1*y*y;
+          float n=texture(nz,vec3(x*.55+.3,y*.75-T*.23,T*.045)).r*.6+texture(nz,vec3(x*1.5,y*1.7-T*.43,.4+T*.07)).r*.4;
+          float w=.13+.3*y,d=1.-abs(x)/w-smoothstep(.25,1.,y/H)*1.15+(n-.5)*(1.2+2.2*y);
+          d*=smoothstep(1.,.85,y)*smoothstep(1.,.8,abs(x));float a=smoothstep(.02,.5,d);if(a<.01)discard;
+          vec3 c=heat(.25+d*.75-.35*y/H);gl_FragColor=linearToOutputTexel(vec4(c,1.));a*=.95;gl_FragColor=vec4(gl_FragColor.rgb*a,a*mix(.95,.75,dk));}`}));
+    jet.position.set(0,Hv+150,22);jet.frustumCulled=false;jet.visible=false;fire.add(jet);fire.jet=jet;
+    const NE=950,q=new THREE.InstancedBufferGeometry(),h=new Float32Array(NE*4);q.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));q.setIndex([0,1,2,0,2,3]);
+    for(let i=0;i<h.length;i++)h[i]=hash(i*1.37+11);q.setAttribute('h',new THREE.InstancedBufferAttribute(h,4));q.instanceCount=NE;
+    const em=new THREE.Mesh(q,new THREE.ShaderMaterial({...PRE,uniforms:{T:fT,dk:fD},
+      vertexShader:`attribute vec4 h;uniform float T;varying vec2 vQ;varying float vH,vA,vL;${PLS}float hh(float a){return fract(sin(a*91.17+3.1)*43758.5453);}
+        void main(){float life=4.2+3.4*h.x,c=T/life+h.y,k=floor(c),t=(c-k)*life,t0=T-t,b=pls(t0),r1=hh(h.z*7.+k),r2=hh(h.w*9.+k*1.7),r3=hh(h.x*5.+k*2.3+h.z);
+          // thrown in jets that lean a little this way and that, a few clots much wider than the rest
+          float ln=.16*sin(t0*.9)+.1*sin(t0*2.3),an=r1*6.2831,sp=(.05+.34*r2*r2+.35*step(.9,r3))*(.7+.5*r3),v=(78.+70.*sqrt(r3))*(.45+.62*b);
+          vec3 V=vec3(sin(an)*sp+ln,1.,cos(an)*sp)*v;float dr=(1.-exp(-.22*t))/.22;
+          vec3 p=vec3(V.x*dr-1.6*t*t,V.y*t-21.*t*t,V.z*dr);vec2 u=vec2(V.x*exp(-.22*t)-3.2*t,V.y-42.*t);
+          float s=(1.2+4.2*hh(h.y*13.+k)*hh(h.w+k))*(1.-.35*t/life),L=s+length(u)*.045;vec2 d=normalize(u+vec2(.001));
+          p.xy+=d*position.y*L+vec2(d.y,-d.x)*position.x*s;vQ=position.xy;vL=s/L;vH=1.12-.95*t/life-.18*r2;vA=smoothstep(0.,.12,t)*smoothstep(life,life*.72,t);
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(p-vec3(0.,172.,0.),1.);}`,
+      fragmentShader:`uniform float dk;varying vec2 vQ;varying float vH,vA,vL;${HOTC}
+        void main(){float hd=1.-vL,e=vQ.y>hd?length(vec2(vQ.x,(vQ.y-hd)/vL)):abs(vQ.x)/mix(.25,1.,(vQ.y+1.)/(hd+1.)),a=smoothstep(1.,.25,e)*vA*smoothstep(-1.,-.3,vQ.y);if(a<.01)discard;
+          gl_FragColor=linearToOutputTexel(vec4(heat(vH+.25*(1.-e)),1.));gl_FragColor=vec4(gl_FragColor.rgb*a,a*mix(.95,.6,dk));}`}));
+    em.position.set(0,Hv+150,30);em.frustumCulled=false;fire.add(em)}
   g.position.y=SEA_Y-6;scene.add(g);let vh=null;
   let VRAD=1000;const VSC=1.8;
   VOL={g,
     update(dt,dusk,cx,cz,ct){
     // a backdrop like the horizon hills: far off and large, it keeps its bearing and its distance, travelling with the
     // horizon, so it can never be reached; it stands a little to the right of the road's overall direction
-    {const D=4500;if(vh===null){vh=-.4;g.scale.setScalar(VSC);g.rotation.y=-Math.atan2(Math.cos(vh),Math.sin(vh));plume.rotation.y=vh-g.rotation.y}
+    {const D=4500;if(vh===null){vh=-.4;g.scale.setScalar(VSC);g.rotation.y=-Math.atan2(Math.cos(vh),Math.sin(vh));plume.rotation.y=fire.rotation.y=vh-g.rotation.y}
       g.position.x=cx-Math.sin(vh)*D;g.position.z=cz-Math.cos(vh)*D;const dx=g.position.x-cx,dz=g.position.z-cz,dist=D,VR=VRAD*VSC;
       // a hill that would stand in front of the volcano's silhouette sinks slowly below the horizon, and rises again once clear
       const vb=Math.atan2(dz,dx),vw=Math.atan(VR*1.1/dist);
@@ -570,13 +601,10 @@ if(ISL&&!NEVE&&!CITY){
         d=Math.abs(Math.atan2(Math.sin(Math.atan2(m.position.z,m.position.x)-vb),Math.cos(Math.atan2(m.position.z,m.position.x)-vb))),
         hit=hd<dist+VR&&d<vw+Math.atan(u.r/hd)*.9;
         u.s=u.s<0?(hit?1:0):u.s+((hit?1:0)-u.s)*Math.min(1,dt*.6);m.visible=u.s<.98;m.position.y=u.y0-u.s*u.h*1.05}}
-    const T=performance.now()/1000,fl=.85+.15*Math.sin(T*3.1)*Math.sin(T*1.7+1);
-    cGlow.material.opacity=(.55+.5*dusk)*fl;lavaMat.opacity=.55+.4*dusk;
+    fT.value+=dt;fD.value=dusk;fire.jet.visible=!!pU.nz.value;const pw=pls(fT.value),fl=.55+.5*pw;
+    cGlow.material.opacity=(.3+.5*dusk)*fl;cGlow.scale.set(520+240*pw,330+200*pw,1);lavaMat.opacity=.55+.4*dusk;
     plumeUpdate(dt,dusk,fl);
-    for(const p of sparks){p.age+=dt/(2.2+p.sd2);if(p.age>1){p.age-=1;p.sd=Math.random();p.sd2=Math.random()}
-      const t=p.age*(2.2+p.sd2),v=150+110*p.sd2,ang=p.sd*6.28,hv=25+35*p.sd;
-      p.sp.position.set(Math.cos(ang)*hv*t,Hv+10+v*t-9.8*12*t*t*.5,Math.sin(ang)*hv*t);const sc=55+40*p.sd2;p.sp.scale.set(sc,sc,1);
-      p.sp.material.opacity=(1-p.age)*(.6+.4*dusk)}}};
+    }};
 }
 
 // ground
