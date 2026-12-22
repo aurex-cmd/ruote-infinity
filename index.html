@@ -381,13 +381,33 @@ function snowMt(seed,n){
   if(!SMT)SMT=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.92,fog:false});
   const msh=new THREE.Mesh(g,SMT);msh.position.y=SEA_Y-4;msh.frustumCulled=false;return msh;
 }
+// their colours, worked on the finished picture: the model's rock is a bluish grey, and under the blue light of the shadows it came out violet.
+// So the rock goes back to a grey-brown stone with its own streaks, the snow to a clean white with only a breath of blue in the shade, the high
+// flanks turned to the low sun catch its warm light, and the feet fade into the haze of the valley
+function mtLook(m){m.onBeforeCompile=sh=>{sh.uniforms.ngl=NGLU;sh.uniforms.sdir={value:SUNDIR};sh.uniforms.hz={value:FOGC};
+  sh.vertexShader='varying vec3 vWm;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvWm=(modelMatrix*vec4(transformed,1.)).xyz-cameraPosition;');
+  sh.fragmentShader=`varying vec3 vWm;uniform float ngl;uniform vec3 sdir,hz;float RK=0.;
+    float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+    float n1(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
+    `+sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+    RK=1.-smoothstep(.12,.42,dot(diffuseColor.rgb,vec3(.333)));
+    {float a=n1(vUv*vec2(34.,60.)),b=n1(vUv*vec2(110.,190.)+7.),c=n1(vUv*vec2(9.,13.)+3.);diffuseColor.rgb*=1.+RK*((a-.5)*.75+(b-.5)*.7+(c-.5)*.4);}`)
+    .replace('#include <encodings_fragment>',`#include <encodings_fragment>
+    {vec3 g=gl_FragColor.rgb,wn=inverseTransformDirection(normal,viewMatrix);float l=dot(g,vec3(.3,.55,.15)),k=mix(.45,1.,ngl);
+     float w=n1(vUv*vec2(16.,24.)+11.);
+     vec3 st=l*(1.+.14*ngl)*mix(vec3(.95,.985,1.1),vec3(1.09,.98,.96),w),sn=l*mix(vec3(.94,.99,1.08),vec3(1.),smoothstep(.55,.95,l));
+     g=mix(g,mix(sn,st,RK),k*.92);
+     float up=smoothstep(90.,520.,vWm.y),lit=smoothstep(-.25,.55,dot(wn,normalize(vec3(sdir.x,.25,sdir.z))))*up*ngl;
+     g=mix(g,min(g*vec3(1.28,1.,.9)+vec3(.05,.015,.01),vec3(1.,.87,.8)),lit*.8);
+     g=mix(g,hz*vec3(1.02,1.,.98),.42*ngl*(1.-smoothstep(0.,260.,vWm.y)));
+     gl_FragColor.rgb=g;}`)}}
 if(NEVE){// sculpted mountains from one detailed model (Sketchfab), reused all round: every copy turned, stretched, scaled and
   // sometimes mirrored differently, so from the road they read as different peaks. Two rings: nearer ones, and taller ones behind.
   // Each lies along its ring (front or back face towards the road), so neighbours meet only at their low, tapering ends, never flank to flank
   const SP=[];for(let k=0;k<11;k++)SP.push([k/11*Math.PI*2+hash(k+3)*.2,2000+hash(k+40)*350,0]);
   for(let k=0;k<9;k++)SP.push([(k+.5)/9*Math.PI*2+hash(k+13)*.2,2750+hash(k+60)*250,1]);
   fetch('models/mountain.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text()}).then(t=>{const cib=window.createImageBitmap;
-    try{window.createImageBitmap=undefined;new THREE.GLTFLoader().parse(t,'models/',G=>{const src=G.scene;src.traverse(o=>{if(o.isMesh){o.material.fog=false;o.frustumCulled=false}});
+    try{window.createImageBitmap=undefined;new THREE.GLTFLoader().parse(t,'models/',G=>{const src=G.scene;src.traverse(o=>{if(o.isMesh){o.material.fog=false;mtLook(o.material);o.frustumCulled=false}});
       SP.forEach(([a,dist,far],i)=>{const m=src.clone(),sc=(far?2.1:1.5)*(.85+.35*hash(i*3.7+1)),ys=(.8+.55*hash(i*5.3+2))*(far?1.2:1),fl=hash(i*7.1+3)<.5?-1:1;
         m.scale.set(sc*fl*(.8+.4*hash(i*2.2+4)),sc*ys,sc*(.8+.4*hash(i*9.1+6)));m.rotation.y=-a+(hash(i*4.4+5)<.5?0:Math.PI)+(hash(i*6.6+7)-.5)*.5;
         m.position.set(Math.cos(a)*dist,SEA_Y-4-(far?26:14)-6*sc,Math.sin(a)*dist);mts.add(m)})},e=>console.warn('mountain',e))}finally{window.createImageBitmap=cib}}).catch(e=>console.warn('mountain',e))}
@@ -605,7 +625,7 @@ if(ISL&&!NEVE&&!CITY){
         d=Math.abs(Math.atan2(Math.sin(Math.atan2(m.position.z,m.position.x)-vb),Math.cos(Math.atan2(m.position.z,m.position.x)-vb))),
         hit=hd<dist+VR&&d<vw+Math.atan(u.r/hd)*.9;
         u.s=u.s<0?(hit?1:0):u.s+((hit?1:0)-u.s)*Math.min(1,dt*.6);m.visible=u.s<.98;m.position.y=u.y0-u.s*u.h*1.05}}
-    fT.value+=dt;fD.value=dusk;fire.jet.visible=!!pU.nz.value;{const q=pls(fT.value);fire.pw=Math.max(q,(fire.pw||0)*Math.exp(-dt*.9))}const pw=fire.pw,fl=.28+.8*pw;
+    fT.value+=dt;fD.value=dusk;fire.jet.visible=!!pU.nz.value;{const q=pls(fT.value);if(q>.04){if(!fire.on){fire.on=true;volcBoom(.86+.24*Math.sin(Math.floor(fT.value/12)*3.1+2))}}else if(q===0)fire.on=false;fire.pw=Math.max(q,(fire.pw||0)*Math.exp(-dt*.9))}const pw=fire.pw,fl=.28+.8*pw;
     cGlow.material.opacity=(.3+.5*dusk)*fl;cGlow.scale.set(420+360*pw,260+290*pw,1);lavaMat.opacity=.55+.4*dusk;
     plumeUpdate(dt,dusk,fl);
     }};
@@ -2710,7 +2730,7 @@ function audioInit(){
     // the rain's hiss: two seconds of noise on a loop, its lows and highs cut off
     if(WET){const n=AC.sampleRate*2,b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);let l=0;for(let i=0;i<n;i++){l=.6*l+.4*(Math.random()*2-1);d[i]=l+(Math.random()<.0008?(Math.random()-.5)*3:0)}
       const sr=AC.createBufferSource();sr.buffer=b;sr.loop=true;const hp=AC.createBiquadFilter();hp.type='highpass';hp.frequency.value=500;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=5000;
-      RG=AC.createGain();RG.gain.value=0;sr.connect(hp);hp.connect(lp);lp.connect(RG);RG.connect(AC.destination);sr.start()}
+      RG=AC.createGain();RG.gain.value=0;sr.connect(hp);hp.connect(lp);lp.connect(RG);RG.connect(AC.destination);sr.start();volcReady()}
     const o1=AC.createOscillator(),o2=AC.createOscillator(),o3=AC.createOscillator();o1.type='sawtooth';o2.type='square';o3.type='sawtooth';
     filt=AC.createBiquadFilter();filt.type='lowpass';filt.frequency.value=800;filt.Q.value=2;gain=AC.createGain();gain.gain.value=0;
     o1.connect(filt);o2.connect(filt);o3.connect(filt);o1.start();o2.start();o3.start();eng=[o1,o2,o3];
@@ -2807,7 +2827,7 @@ function audioTick(vn){
     PA.nf.frequency.setTargetAtTime(260+vn*260,t,.1);PA.wh.gain.setTargetAtTime(on?.012*(.4+vn):0,t,.15)}
   wf.frequency.setTargetAtTime(500+vn*1500+(offroad?-200:0),t,.1);wg.gain.setTargetAtTime(on?(.01+vn*.07)*(offroad?1.5:1)*.4:0,t,.15);Radio.level(on?(NEVE?.85:CITY?1.1:.5):0);
   if(sg)sg.gain.setTargetAtTime(on?P.dr*P.dr*.35:0,t,.08);
-  if(RG)RG.gain.setTargetAtTime(muted?0:.05,t,.3);
+  if(RG)RG.gain.setTargetAtTime(muted?0:.05,t,.3);if(VB)VB.gain.setTargetAtTime(on?1:0,t,.12);
   if(sirG)sirG.gain.setTargetAtTime(on&&POL.on?.03:0,t,.05);
   if(cwG)cwG.gain.setTargetAtTime(on?cin*.5:0,t,.4);
   Radio.interf(cin,on);
@@ -2819,6 +2839,24 @@ function pop(){
     for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/(len*.18));
     const s=AC.createBufferSource(),g=AC.createGain(),bp=AC.createBiquadFilter();bp.type='lowpass';bp.frequency.value=650+Math.random()*350;g.gain.value=(NEVE?.35:.6)*(.7+Math.random()*.3);
     s.buffer=b;s.connect(bp);bp.connect(g);g.connect(AC.destination);s.start()}catch(e){}
+}
+// the volcano's far-off explosion: a dull thump, a long uneven rumble and its echoes off the hills. Worked out once, then played a little
+// higher or lower each time; it follows the flash after a moment, as the mountain is a long way away
+let VB=null,VBUF=null;
+function volcSound(rate){
+  const n=rate*7|0,d=new Float32Array(n);let a=0,b=0,c=0,ph=0,pk=0;
+  for(let i=0;i<n;i++){const t=i/rate,w=Math.random()*2-1;a+=(w-a)*.045;b+=(a-b)*.045;c+=(w-c)*.004;
+    const e=(1-Math.exp(-t*28))*(Math.exp(-t*2.1)+.5*Math.exp(-t*.62)),rol=.62+.38*Math.sin(t*9.3+3*Math.sin(t*2.7))*Math.sin(t*3.1+1);
+    ph+=2*Math.PI*(46+60*Math.exp(-t*7))/rate;d[i]=Math.sin(ph)*Math.exp(-t*3.6)*.5*(1-Math.exp(-t*60))+(b*7+a*1.1+c*3)*e*rol}
+  for(const [dl,g] of [[.83,.34],[1.61,.24],[2.7,.15]]){const k=dl*rate|0;for(let i=n-1;i>=k;i--)d[i]+=d[i-k]*g}
+  const q=Math.min(n,rate*1.5|0);for(let i=0;i<q;i++)d[n-1-i]*=i/q;
+  for(let i=0;i<n;i++)pk=Math.max(pk,Math.abs(d[i]));for(let i=0;i<n;i++)d[i]=Math.tanh(d[i]/pk*2.2)/.976;return d}
+function volcReady(){if(VBUF)return;const d=volcSound(AC.sampleRate);VBUF=AC.createBuffer(1,d.length,AC.sampleRate);VBUF.getChannelData(0).set(d);VB=AC.createGain();VB.connect(AC.destination)}
+function volcBoom(force){
+  if(!AC||muted||!run||demo)return;
+  try{volcReady();
+    const s=AC.createBufferSource(),g=AC.createGain(),lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=330+260*force;g.gain.value=.55*force;
+    s.buffer=VBUF;s.playbackRate.value=.85+Math.random()*.25;s.connect(lp);lp.connect(g);g.connect(VB);s.start(AC.currentTime+1.3);s.onended=()=>g.disconnect()}catch(e){}
 }
 function boom(){
   if(!AC||muted)return;
@@ -3334,6 +3372,7 @@ function setDusk(u){
   LDIR.set(SUNDIR.x,.32-.2*e,SUNDIR.z).normalize();
   skyMat.uniforms.dusk.value=e;
   // rainy island: towards night the clouds thin out and clear (so the stars show) and the rain is only caught faintly
+  if(NEVE)NGLU.value=NGL;
   if(WET){NGLU.value=NGL;skyMat.uniforms.cl.value=NGL;VOLK.value=.4*(.12+.88*NGL);M.road.envMapIntensity=1.1*(.1+.9*NGL*(1-.4*e));M.line.envMapIntensity=.1+.9*NGL;if(RAIN)RAIN.m.uniforms.op.value=.55*(.3+.7*NGL)}
   FOGC.copy(DK.fog0).lerp(DK.fog1,e);scene.fog.color.copy(FOGC);
   sunL.color.copy(DK.sun0).lerp(DK.sun1,e);sunL.intensity=2.6-2.25*e;
