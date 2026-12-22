@@ -399,10 +399,10 @@ function mtLook(m){const ct=cragTex();m.onBeforeCompile=sh=>{sh.uniforms.ngl=NGL
      vec3 A=mix(b,a,bx),B=mix(d,c,bx);vec2 g=(A.gb-.5)*1.1+(B.gb-.5)*1.3;
      CG=vec3(g.x*(1.-bx),g.y,g.x*bx);CW=B.r+.25*(A.r-.5);
      // snow lies where the picture has it and on the gentler slopes, and on every ledge of the rock that faces up
-     float v=sqrt(dot(diffuseColor.rgb,vec3(.333)))+g.y*.6+(n.y-.6)*.4+(.5-A.r)*.15,e=max(.075,fwidth(v)),sn=smoothstep(.57-e,.57+e,v);
-     RK=1.-sn;diffuseColor.rgb=mix(vec3(.066)*(.25+2.6*A.r*A.r)*(.4+1.2*B.r),vec3(.7,.72,.76),sn);}`)
+     float v=sqrt(dot(diffuseColor.rgb,vec3(.333)))+g.y*.6+(n.y-.6)*.4+(.5-A.r)*.15,e=max(.1,fwidth(v)*1.2),sn=smoothstep(.57-e,.57+e,v);
+     RK=1.-sn;diffuseColor.rgb=mix(vec3(.066)*(.45+1.9*A.r*A.r)*(.55+.9*B.r),vec3(.7,.72,.76),sn);}`)
     .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-    normal=normalize(normal+(viewMatrix*vec4(CG*(.35+1.5*RK),0.)).xyz);`)
+    normal=normalize(normal+(viewMatrix*vec4(CG*(.3+1.05*RK),0.)).xyz);`)
     .replace('#include <encodings_fragment>',`#include <encodings_fragment>
     {vec3 g=gl_FragColor.rgb,wn=inverseTransformDirection(normal,viewMatrix);float l=dot(g,vec3(.3,.55,.15)),k=mix(.45,1.,ngl),y=vWm.y-cameraPosition.y;
      vec3 st=l*(1.+.14*ngl)*mix(vec3(.95,.985,1.1),vec3(1.09,.98,.96),smoothstep(.3,.7,CW)),sn=l*mix(vec3(.94,.99,1.08),vec3(1.),smoothstep(.55,.95,l));
@@ -411,7 +411,10 @@ function mtLook(m){const ct=cragTex();m.onBeforeCompile=sh=>{sh.uniforms.ngl=NGL
      g=mix(g,g*vec3(1.03,.94,1.3)+vec3(.012,.0,.04),(1.-smoothstep(.45,.95,l))*.45*k);
      float up=smoothstep(90.,520.,y),lit=smoothstep(-.25,.55,dot(wn,normalize(vec3(sdir.x,.25,sdir.z))))*up*ngl;
      g=mix(g,min(g*vec3(1.28,1.,.9)+vec3(.05,.015,.01),vec3(1.,.87,.8)),lit*.8);
-     g=mix(g,hz*vec3(1.02,1.,.98),.42*ngl*(1.-smoothstep(0.,260.,y)));
+     // the air in between: the farther the mountain, the paler and softer, the darkest cracks first; thickest at the feet
+     float far=smoothstep(1300.,3300.,length(vWm-cameraPosition)),air=(.2+.26*far)*(1.-.35*smoothstep(.35,.9,l));
+     g=mix(g,mix(hz*1.25,hz*vec3(.98,.98,1.03),ngl),air*mix(.6,1.,ngl));
+     g=mix(g,hz*vec3(1.02,1.,.98),.42*ngl*(1.-smoothstep(0.,300.,y)));
      gl_FragColor.rgb=g;}`)}}
 if(NEVE){// sculpted mountains from one detailed model (Sketchfab), reused all round: every copy turned, stretched, scaled and
   // sometimes mirrored differently, so from the road they read as different peaks. Two rings: nearer ones, and taller ones behind.
