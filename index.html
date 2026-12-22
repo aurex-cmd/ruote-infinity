@@ -161,9 +161,9 @@ const noise=x=>{const i=Math.floor(x),t=x-i,s=t*t*(3-2*t),a=hash(i);return a+(ha
 // top speed per car in m/s (90 m/s = 200 mph): Jeep 170 mph, Lamborghini 250 mph, biplane 120 mph, the others 200 mph
 const SCL_D=100,ROT_D=Math.PI,ROT_T=0;
 // VM: the top speed right now. The DeLorean and the biplane in the air go up to 350 mph (156.5 m/s)
-const VMAX={jeep:76,tank:76,lambo:111.8,lambog:111.8,camel:54,baron:54,santa:80,police:98.3,kart:67,lee:67,f500:40.2,f10:93.9,t1:44.7}[CAR]||90,VFLY=CANFLY?156.5:VMAX;let VM=VMAX;
+const VMAX={jeep:76,tank:76,lambo:111.8,lambog:111.8,camel:54,baron:54,santa:80,police:98.3,kart:67,lee:67,f500:40.2,f10:93.9,t1:44.7,delorean:111.4}[CAR]||90,VFLY=CAR==='delorean'?111.4:CANFLY?156.5:VMAX;let VM=VMAX;
 // top speed on sand: 80 mph, the Lamborghini 120 mph
-const VOFF=CAR==='tumbler'?76:CAR==='lambo'||CAR==='lambog'?53.6:35.8; // off the road: 80 mph, 120 for the Lambos, 170 for the Tumbler, built for rough ground
+const VOFF=CAR==='tumbler'?76:CAR==='lambo'||CAR==='lambog'?53.6:CAR==='delorean'?38.4:35.8; // off the road: 80 mph, 100 for the DeLorean, 120 for the Lambos, 170 for the Tumbler, built for rough ground
 // the city's motorway is wider: 6 lanes, 3 each way
 const STEP=4,CHUNK=50,CLEN=STEP*CHUNK,HALF=CITY?11.2:7.6,LANE=1.8;
 const SITE0=5000,SITESP=10000,SITE_R=200,SITE_L=SITE_R*Math.PI/2,SIDES=[];
@@ -232,7 +232,7 @@ const SKC=CITY?{H0:V3(1,.56,.36),H1:V3(.5,.2,.34),M0:V3(.72,.42,.6),M1:V3(.13,.0
   :ISL?{H0:V3(.56,.75,.97),H1:V3(.5,.5,.66),M0:V3(.16,.44,.96),M1:V3(.24,.3,.56),Z0:V3(.02,.14,.74),Z1:V3(.05,.1,.32),G0:V3(.55,.6,.66),G1:V3(.22,.24,.32)}
   :{H0:V3(1,.56,.3),H1:V3(.8,.3,.17),M0:V3(.78,.27,.16),M1:V3(.3,.12,.2),Z0:V3(.08,.07,.2),Z1:V3(.025,.025,.08),G0:V3(.6,.28,.16),G1:V3(.25,.11,.09)};
 const FOGC=CITY?new THREE.Color(.82,.6,.62):NEVE?new THREE.Color(.76,.745,.89):ISL?new THREE.Color(.69,.75,.81):new THREE.Color(1,.56,.3);
-scene.background=FOGC;scene.fog=new THREE.FogExp2(FOGC,.0022);
+scene.background=FOGC;scene.fog=new THREE.FogExp2(FOGC,ISL?.0022:.0012);
 const SUNDIR=new THREE.Vector3(-.2,WET?.34:.1,-1).normalize();
 const cam=new THREE.PerspectiveCamera(60,1,1,NEVE?5200:WET?9000:ISL?4000:9000);
 let baseFov=60;
@@ -1078,7 +1078,7 @@ const POLE=merge([[ni(new THREE.CylinderGeometry(.12,.17,9,7)),mat4(0,4.5,0)],[n
 // layers of one texture: 0 brick, 1 limestone, 2 concrete offices, 3 curtain wall, 4 stucco with balconies, 5 brick lofts, 6 shops, 7 roofs.
 // Behind each pane the shader works out a room seen in perspective (walls, floor, ceiling, furniture, curtains), lit or dark flat by flat:
 // depth without a single extra triangle
-const FAC={mat:null,tx:{value:null},nt:{value:0},hor:{value:new THREE.Vector3()},zen:{value:new THREE.Vector3()}};
+const FAC={mat:null,tx:{value:null},nt:{value:0},fl:{value:0},hor:{value:new THREE.Vector3()},zen:{value:new THREE.Vector3()}};
 const FSUN=(v=>[v.x,v.y,v.z])(new THREE.Vector3(-.88,.4,.3).normalize());
 const FBAY=[3.1,3.5,6.2,4.2,3.6,4.4],FFLO=[3.2,3.8,3.6,3.7,3.2,4]; // width of a bay and height of a floor, in metres
 function facadeMat(far){if(far){facadeMat();if(!FAC.sky){const a=FAC.mat,k=FAC.sky=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.9,fog:false,defines:{FAR_:1}});k.onBeforeCompile=a.onBeforeCompile;k.customProgramCacheKey=()=>'facade_far'}return FAC.sky}if(FAC.mat)return FAC.mat;
@@ -1091,7 +1091,7 @@ function facadeMat(far){if(far){facadeMat();if(!FAC.sky){const a=FAC.mat,k=FAC.s
     for(let k=0;k<8;k++)for(let y=0;y<N;y++){const o=(((k>>2)*N+N-1-y)*4*N+(k&3)*N)*4,q=(k*N+y)*N*4;D.set(A.subarray(o,o+N*4),q);for(let x=0;x<N;x++)D[q+x*4+3]=B[o+x*4]}
     const old=FAC.tx.value;FAC.tx.value=mk(D,N,true);old.dispose()}).catch(e=>console.warn('palazzi',e));
   const m=FAC.mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.9});
-  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{fTx:FAC.tx,fNt:FAC.nt,fHo:FAC.hor,fZe:FAC.zen});
+  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{fTx:FAC.tx,fNt:FAC.nt,fFl:FAC.fl,fHo:FAC.hor,fZe:FAC.zen});
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 fu;attribute vec2 fs;varying vec3 vFu,vFw,vFn;varying vec2 vFs;\n#ifdef FAR_\nattribute vec4 fo1,fo2;varying vec4 vO1,vO2;varying vec3 vFp;\n#endif').replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef FAR_\nvO1=fo1;vO2=fo2;vFp=position;\n#endif\nvFu=fu;vFs=fs;vFn=normal;vFw=(modelMatrix*vec4(position,1.)).xyz;');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
 #ifdef FAR_
@@ -1103,13 +1103,13 @@ float shd(vec4 o){vec2 s=normalize(SL.xz),d=o.xy-vFp.xz;float a=dot(d,s),q=abs(d
 #else
 #define PJ .03
 #endif
-uniform highp sampler2DArray fTx;uniform float fNt;uniform vec3 fHo,fZe;varying vec3 vFu,vFw,vFn;varying vec2 vFs;vec3 fEm=vec3(0.);
+uniform highp sampler2DArray fTx;uniform float fNt,fFl;uniform vec3 fHo,fZe;varying vec3 vFu,vFw,vFn;varying vec2 vFs;vec3 fEm=vec3(0.);
 float fh(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}`)
     .replace('#include <color_fragment>',`#include <color_fragment>
 {float ly=floor(vFu.z+.5);vec2 q=vec2(vFu.x,ly>5.5?vFu.y*.5:vFu.y);vec2 fwq=fwidth(vFu.xy);float fw=max(fwq.x,ly>5.5?fwq.y*.5:fwq.y);vec3 wall=diffuseColor.rgb;float gl=0.;
 if(ly>-.5){vec4 t=texture(fTx,vec3(vFu.xy*.5,ly));wall*=t.rgb*t.rgb*(.7+.3*t.rgb);gl=t.a;}
 if(gl>.01&&ly<6.5){
-  vec2 c=floor(q),f=q-c;float nr=1.-smoothstep(.16,.42,fw),sd=floor(vFs.x*1024.+.5)*.0947;
+  vec2 c=floor(q),f=q-c;float nr=(1.-smoothstep(.16,.42,fw))*(1.-fFl),sd=floor(vFs.x*1024.+.5)*.0947;
   vec3 N=normalize(vFn),V=normalize(vFw-cameraPosition),Tn=vec3(N.z,0.,-N.x);
   // offices light up by runs of rooms, homes one by one
   float h1=fh(vec3(ly==2.||ly==3.?floor(c.x*.5):c.x,c.y+sd,sd)),h2=fh(vec3(c.y+3.7,c.x+sd,sd+5.)),h3=fh(vec3(c.x+9.1,sd,c.y+1.3));
@@ -1152,8 +1152,18 @@ float up=vFw.y-(${CITY_G.toFixed(1)});if(ly>-1.5&&abs(vFn.y)<.5)fEm+=wall*vec3(1
 diffuseColor.rgb=wall;}`).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=fEm;')};
   m.customProgramCacheKey=()=>'facade';return m}
 // collects the faces of many buildings into one mesh. fu: bay, floor, layer (-1 plain trim); fs: seed; colours tint the walls
-function facadeBuf(){const P=[],Nn=[],U=[],S=[],K=[],O1=[],O2=[];const B={o1:[0,0,0,-1e4],o2:[0,0,0,-1e4],n:()=>P.length/3,
-  quad(a,b,c,d,n,u,ly,sd,k){for(const [q,w] of [[a,0],[b,1],[c,2],[a,0],[c,2],[d,3]]){P.push(q[0],q[1],q[2]);Nn.push(n[0],n[1],n[2]);U.push(u[w][0],u[w][1],ly);S.push(Math.round((sd-Math.floor(sd))*1024)/1024,0);K.push(k[0],k[1],k[2]);O1.push(...B.o1);O2.push(...B.o2)}},
+// buffers are typed and reused from one tile to the next: no garbage while driving
+const FPOOL=[];
+function facadeBuf(){const T=FPOOL.pop()||{cap:6000,P:new Float32Array(18000),N:new Float32Array(18000),U:new Float32Array(18000),K:new Float32Array(18000),S:new Float32Array(12000)},O1=[],O2=[];let n_=0;
+  const grow=()=>{T.cap*=2;for(const [k,z] of [['P',3],['N',3],['U',3],['K',3],['S',2]]){const a=new Float32Array(T.cap*z);a.set(T[k]);T[k]=a}};
+  const put=(q,n,u,v,ly,sq,k)=>{const i=n_*3;T.P[i]=q[0];T.P[i+1]=q[1];T.P[i+2]=q[2];T.N[i]=n[0];T.N[i+1]=n[1];T.N[i+2]=n[2];T.U[i]=u;T.U[i+1]=v;T.U[i+2]=ly;T.K[i]=k[0];T.K[i+1]=k[1];T.K[i+2]=k[2];T.S[n_*2]=sq;T.S[n_*2+1]=0;n_++};
+  const B={o1:null,o2:null,n:()=>n_,
+  quad(a,b,c,d,n,u,ly,sd,k){if(n_+6>T.cap)grow();const sq=Math.round((sd-Math.floor(sd))*1024)/1024;
+    put(a,n,u[0][0],u[0][1],ly,sq,k);put(b,n,u[1][0],u[1][1],ly,sq,k);put(c,n,u[2][0],u[2][1],ly,sq,k);put(a,n,u[0][0],u[0][1],ly,sq,k);put(c,n,u[2][0],u[2][1],ly,sq,k);put(d,n,u[3][0],u[3][1],ly,sq,k);
+    if(B.o1)for(let i=0;i<6;i++){O1.push(...B.o1);O2.push(...B.o2)}},
+  // any small model in one plain colour (trees, car parks, sign boards)
+  geo(g,m,k){const p=g.attributes.position,q=g.attributes.normal,v=new THREE.Vector3(),w=new THREE.Vector3(),nm=new THREE.Matrix3().getNormalMatrix(m);while(n_+p.count>T.cap)grow();
+    for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(m);w.fromBufferAttribute(q,i).applyMatrix3(nm).normalize();put([v.x,v.y,v.z],[w.x,w.y,w.z],0,0,-1,0,k)}},
   // four walls standing on x,z between two heights; uw, ud: bays across, v0..v1 floors
   walls(x,z,w,d,y0,y1,uw,ud,v0,v1,ly,sd,k){const a=x-w/2,b=x+w/2,e=z-d/2,f=z+d/2,uv=(n,o)=>[[o,v0],[o+n,v0],[o+n,v1],[o,v1]];
     B.quad([a,y0,f],[b,y0,f],[b,y1,f],[a,y1,f],[0,0,1],uv(uw,0),ly,sd,k);B.quad([b,y0,f],[b,y0,e],[b,y1,e],[b,y1,f],[1,0,0],uv(ud,40),ly,sd,k);
@@ -1170,7 +1180,7 @@ function facadeBuf(){const P=[],Nn=[],U=[],S=[],K=[],O1=[],O2=[];const B={o1:[0,
     for(let i=0;i<n;i++){const p=ring(i+1,r_),q=ring(i,r_),a=(i+.5)/n*Math.PI*2,c=Math.cos(a),s=Math.sin(a),e=.86+.14*((i*7)%3);B.quad([p[0],y0,p[1]],[q[0],y0,q[1]],[q[0],y0+h,q[1]],[p[0],y0+h,p[1]],[c,0,s],u,-1,0,k.map(v=>v*e));
       const l=ring(i+1,r_*1.1),m=ring(i,r_*1.1);B.quad([l[0],y0+h,l[1]],[m[0],y0+h,m[1]],[x,y0+h+r_*.55,z],[x,y0+h+r_*.55,z],[c*.5,.86,s*.5],u,-1,0,k.map(v=>v*.6))}
     for(const [a,b] of [[1,1],[1,-1],[-1,1],[-1,-1]])B.walls(x+a*r_*.62,z+b*r_*.62,.16,.16,y,y0,1,1,0,1,-1,0,[.04,.04,.045])},
-  mesh(far){const g=new THREE.BufferGeometry(),A=(k,a,n)=>g.setAttribute(k,new THREE.BufferAttribute(new Float32Array(a),n));A('position',P,3);A('normal',Nn,3);A('color',K,3);A('fu',U,3);A('fs',S,2);if(far){A('fo1',O1,4);A('fo2',O2,4)}const m=new THREE.Mesh(g,facadeMat(far));m.castShadow=m.receiveShadow=!far;return m}};return B}
+  mesh(far){const g=new THREE.BufferGeometry(),A=(k,a,n)=>g.setAttribute(k,new THREE.BufferAttribute(a instanceof Float32Array?a.slice(0,n_*n):new Float32Array(a),n));A('position',T.P,3);A('normal',T.N,3);A('color',T.K,3);A('fu',T.U,3);A('fs',T.S,2);if(far){A('fo1',O1,4);A('fo2',O2,4)}FPOOL.push(T);const m=new THREE.Mesh(g,facadeMat(far));m.castShadow=m.receiveShadow=!far;return m}};return B}
 // wall tints per kind of front (linear), and the colour of its cornices
 const FTINT=[[[1,1,1],[1.15,.95,.85],[.72,.74,.8],[1.2,1.05,.8]],[[.8,.78,.74],[.68,.6,.54],[.85,.74,.6]],[[1,1,1],[.85,.88,.95],[1.1,1,.85]],[[1,1,1],[.8,1,1.05]],[[.8,.77,.72],[.85,.6,.42],[.56,.66,.74],[.86,.5,.42],[.72,.76,.58]],[[1,1,1],[1.35,1.1,.95],[.75,.75,.8]]];
 const FTRIM=[[.24,.19,.14],[.29,.24,.18],[.2,.19,.18],[.12,.13,.15],[.3,.25,.19],[.08,.075,.07]];
@@ -1246,7 +1256,7 @@ function cityDeck(i0,i1,add,grp){const C=cityMats();
 const neonStrip=s=>noise(s/1100+5.3)>.6;
 // each neighbourhood has a leading kind of building, with a few of the others among them
 const hoodStyle=(x,z,sd)=>{const n=noise2(x/520+11,z/520+3),q=hash(sd*2.3),a=n<.38?[0,0,0,5,1]:n<.5?[5,5,0,2,0]:n<.62?[1,1,4,0,2]:[4,4,4,1,2];return a[q*5|0]};
-function cityBlocks(tx,tz,grp){const C=cityMats(),x0=tx*TS,z0=tz*TS,out=[],FB=facadeBuf(),SP=[],SB=[],signs=[],edges=[[],[],[]],BS=50,open={grass:[],pave:[],lot:[],leaf:[],trunk:[],lines:[]};
+function* cityBlocks(tx,tz,grp){const C=cityMats(),x0=tx*TS,z0=tz*TS,out=[],FB=facadeBuf(),SP=[],SB=[],signs=[],edges=[[],[],[]],BS=50,open={grass:[],pave:[],lot:[],leaf:[],trunk:[],lines:[]};
   const UB=ni(new THREE.BoxGeometry(1,1,1)),TR=ni(new THREE.CylinderGeometry(.25,.35,1,6)),CR=ni(new THREE.IcosahedronGeometry(1,0));
   for(let bx=0;bx<4;bx++)for(let bz=0;bz<4;bz++){const cx=x0+bx*BS+BS/2,cz=z0+bz*BS+BS/2,sd=tx*977.3+tz*1531.7+bx*31.1+bz*7.3;
     if([[1,1],[1,-1],[-1,1],[-1,-1],[0,0]].some(([a,b])=>gy(cx+a*29,cz+b*29)<CITY_G-.5))continue;const dt=zoneW(cx,cz)[3],sp=hash(sd),split=sp<.35?1:sp<.7?2:4;
@@ -1259,7 +1269,7 @@ function cityBlocks(tx,tz,grp){const C=cityMats(),x0=tx*TS,z0=tz*TS,out=[],FB=fa
         open.trunk.push([TR,new THREE.Matrix4().compose(new THREE.Vector3(px,CITY_G+th/2,pz),new THREE.Quaternion(),new THREE.Vector3(1,th,1))]);
         open.leaf.push([CR,new THREE.Matrix4().compose(new THREE.Vector3(px,CITY_G+th+cr*.7,pz),new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),a*6),new THREE.Vector3(cr,cr*.9,cr))])}
       continue}
-    for(let l=0;l<split;l++){let w=34,d=34,ox=0,oz=0;if(split===2){if(hash(sd+2)<.5){w=16;ox=l?9:-9}else{d=16;oz=l?9:-9}}else if(split===4){w=d=16;ox=(l&1)?9:-9;oz=(l&2)?9:-9}
+    yield;for(let l=0;l<split;l++){if(l)yield;let w=34,d=34,ox=0,oz=0;if(split===2){if(hash(sd+2)<.5){w=16;ox=l?9:-9}else{d=16;oz=l?9:-9}}else if(split===4){w=d=16;ox=(l&1)?9:-9;oz=(l&2)?9:-9}
       const x=cx+ox,z=cz+oz,ww=w*(.82+.18*hash(sd+l*5)),dd=d*(.82+.18*hash(sd+l*7)),rr=roadNear(x,z)[0];if(rr<34+Math.max(ww,dd)*.72)continue;
       if([[1,1],[1,-1],[-1,1],[-1,-1]].some(([a,b])=>gy(x+a*(ww/2+5),z+b*(dd/2+5))<CITY_G-.5))continue;
       // low buildings by the motorway, the tall towers further back
@@ -1283,11 +1293,11 @@ function cityBlocks(tx,tz,grp){const C=cityMats(),x0=tx*TS,z0=tz*TS,out=[],FB=fa
         // never two signs close together: seen in line, their light would add up to a white blot
         if(!SP.some(q=>Math.hypot(q[0]-px,q[1]-pz)<58)){SP.push([px,pz]);signs.push([g,mat4(px,yy,pz,RT[j])]);
           const t=RT[j];SB.push([ni(new THREE.BoxGeometry(W*.9,W/7.4,.3)),mat4(px-Math.sin(t)*.22,yy,pz-Math.cos(t)*.22,t)])}}}}
-  if(FB.n())grp.add(FB.mesh());
-  if(SB.length)grp.add(new THREE.Mesh(merge(SB),C.board));
+  // parks, squares, car parks, trees and sign boards go into the same mesh as the buildings: one draw for the whole tile
+  yield;for(const k in open){const c=C[k].color,t=[c.r,c.g,c.b];for(const [g,m] of open[k])FB.geo(g,m,t)}{const c=C.board.color,t=[c.r,c.g,c.b];for(const [g,m] of SB)FB.geo(g,m,t)}
+  yield;if(FB.n())grp.add(FB.mesh());yield;
   if(signs.length)grp.add(new THREE.Mesh(merge(signs,true),C.neon));
   edges.forEach((e,i)=>{if(e.length)grp.add(new THREE.Mesh(merge(e),C.edge[i]))});
-  for(const k in open)if(open[k].length){const m=new THREE.Mesh(merge(open[k]),C[k]);m.receiveShadow=true;m.castShadow=k==='leaf'||k==='trunk';grp.add(m)}
   // street lights along the streets of the grid
   const sp=[];for(let i=0;i<=4;i++)for(let k=0;k<20;k++){const a=x0+i*BS,b=z0+k*10+5;for(const [px,pz] of [[a,b],[b-z0+x0,a-x0+z0]]){if(gy(px,pz)<CITY_G-.5)continue;sp.push(px,CITY_G+5.5,pz)}}
   if(sp.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));grp.add(new THREE.Points(g,C.st))}
@@ -1815,7 +1825,7 @@ function siteCollide(){
 
 /* ---------- endless desert tiles ---------- */
 const TS=200,TR=5,tiles=new Map();let tJob=null;
-function tileSeg(cd){return cd<=1?50:cd<=3?25:cd<=4?14:8}
+function tileSeg(cd){return CITY?32:cd<=1?50:cd<=3?25:cd<=4?14:8}
 // white Canarian houses in small villages in the green valley: cubic, whitewashed (a few ochre), flat roofs with a parapet
 // or low terracotta hip roofs, small dark windows, wooden doors. Returns [x,z,halfW,halfD,rot] boxes for collisions
 const HM={};
@@ -1934,14 +1944,15 @@ function village(tx,tz,grp,seg){const x0=tx*TS,z0=tz*TS,seed=tx*3571+tz*8191+17,
   for(const k in L)if(L[k].length){const m=new THREE.Mesh(houseMerge(L[k],k==='join'),HM[k]);m.castShadow=k!=='join';m.receiveShadow=true;grp.add(m)}
   return out}
 let BUT=null;
-function* tileJob(tx,tz,seg){
+function* tileJob(tx,tz,seg){const seg0=seg;
+  if(CITY){let flat=true;for(let a=0;a<=8&&flat;a++)for(let b=0;b<=8;b++)if(gy((tx+a/8)*TS,(tz+b/8)*TS)<CITY_G-.01){flat=false;break}if(flat)seg=8;yield}
   const grp=new THREE.Group(),x0=tx*TS,z0=tz*TS,n=seg+1,st=TS/seg,pos=new Float32Array(n*n*3),uv=new Float32Array(n*n*2),idx=[];
   const col=ISL?new Float32Array(n*n*3):null,nzA=ISL?new Float32Array(n*n):null,lvA=WET?new Float32Array(n*n):null,slt=ISL?null:new Float32Array(n*n),oaA=ISL?null:new Float32Array(n*n);
   for(let j=0;j<n;j++){for(let i=0;i<n;i++){const x=x0+i*st,z=z0+j*st,k=j*n+i,y=gy(x,z);if(oaA)oaA[k]=Math.max(0,(2.7-OE)/1.7);pos[k*3]=x;pos[k*3+1]=y-(WET&&seg<50&&IR<40?.08+(seg<14?.8:seg<25?.45:.2)*(1-ss((IR-16)/22)):.08);pos[k*3+2]=z;uv[k*2]=x/6;uv[k*2+1]=z/6;if(col){islandCol(x,z,y,col,k*3);nzA[k]=NZ*ss((IPD-5)/16);if(lvA){lvA[k]=zoneW(x,z)[4]*ss((y-SEA_Y-.3)/.6);nzA[k]*=1-lvA[k]}}if(slt)slt[k]=DZ(x,z)[0]}yield}
   for(let j=0;j<seg;j++)for(let i=0;i<seg;i++){const a=j*n+i;idx.push(a,a+n,a+1,a+1,a+n,a+n+1)}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));if(col){g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setAttribute('nz',new THREE.BufferAttribute(nzA,1));if(lvA)g.setAttribute('lv',new THREE.BufferAttribute(lvA,1))}if(slt){g.setAttribute('salt',new THREE.BufferAttribute(slt,1));g.setAttribute('oas',new THREE.BufferAttribute(oaA,1))}g.setIndex(idx);g.computeVertexNormals();yield;
   const me=new THREE.Mesh(g,sandMat);me.receiveShadow=true;grp.add(me);
-  const HS=ISL?(CITY?cityBlocks(tx,tz,grp):NEVE?cabins(tx,tz,grp):village(tx,tz,grp,seg)):[];grp.userData.houses=HS;
+  const HS=ISL?(CITY?yield* cityBlocks(tx,tz,grp):NEVE?cabins(tx,tz,grp):village(tx,tz,grp,seg)):[];grp.userData.houses=HS;
   if(seg>=25&&!CITY){
     const cs=[],sh=[],rk=[],seed=tx*7919+tz*104729;
     const put=(list,tpl,k,sc,yo)=>{const x=x0+hash(seed+k*1.31)*TS,z=z0+hash(seed+k*2.77)*TS;if(!ISL&&(stopD(x,z)<70||oasD(x,z)<72||DZ(x,z)[0]>.4||onTrack(x,z,8)))return null;if(santaD(x,z)<34||roadDist(x,z)<14||rockHit(x,z,16,1))return null;if(ISL&&(gy(x,z)<SEA_Y+1.2||IPD<12))return null;const m=mat4(x,gy(x,z)+yo*sc,z,hash(seed+k*3.9)*6.3,0,sc);list.push([tpl,m]);return m};
@@ -2020,7 +2031,7 @@ function* tileJob(tx,tz,seg){
         if(cn.length)yield* lodCells(grp,x0,z0,[[cn,PPACK.F.mat,2]],[cf,PPACK.F.mat]);else if(cf.length)grp.add(new THREE.Mesh(fkGeo(merge(cf,true),0),PPACK.F.mat));
         B.forEach((l,i)=>add(l,PPACK.mats[i],true))}if(NEVE){if(lv.length)grp.add(boulders(lv,near))}else if(!GRN)add(lv,M.lava);if(tt.length||tb.length||tp.length||tl.length||sb.length){yield;add(tt,M.bark);add(GRN?tp.filter(e=>!BUSH.includes(e[0])):tp,M.bush);if(!GRN)add(tl,M.opuntia);if(!GRN)add(tb,M.tabaiba);add(ta,M.aulaga);if(fn.length)yield* lodCells(grp,x0,z0,[[fn,M.fir,2],[fs,M.fsnow,1]],[ff,TPACK?M.fir:M.fsnow]);if(fl.length){const g=fkGeo(merge(fl,true),0);grp.add(new THREE.Mesh(g,TPACK?M.fir:M.fsnow))}add(sb,M.snowb)}if(pb.length&&!GRN)grp.add(new THREE.Mesh(merge(pb),M.peb))}
   }
-  return {grp,seg};
+  return {grp,seg:seg0};
 }
 // the cactus pack ("Cactus | Pack" by Erroratten, CC BY 4.0): nine textured saguaros, loaded once in the desert.
 // Each tile keeps its list of cacti: until the pack arrives (or if it fails) they are drawn with the simple templates, then swapped.
@@ -3012,7 +3023,7 @@ function desertFx(dt){
     x.fillStyle=gr;x.fillRect(0,0,64,256);const gx=x.getImageData(0,0,64,256);for(let yy=0;yy<256;yy++)for(let xx=0;xx<64;xx++){const e=Math.min(xx,63-xx)/14;gx.data[(yy*64+xx)*4+3]*=Math.min(1,e)}x.putImageData(gx,0,0);
     DFX.mir=new THREE.Mesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,opacity:0,fog:false}));DFX.mir.renderOrder=2;scene.add(DFX.mir)}
   {const o=place(P.s+330,0,tmp),M_=DFX.mir;M_.position.set(o.x,.06,o.z);M_.rotation.y=o.t;M_.scale.set(2*HALF+1,1,240);M_.material.color.copy(FOGC);
-    M_.material.opacity=(.32+.1*Math.sin(DFX.t*3.1)+.06*Math.sin(DFX.t*7.3))*day*(FLY.k<.2?1:0);M_.visible=M_.material.opacity>.01}
+    M_.material.opacity=(.2+.07*Math.sin(DFX.t*3.1)+.04*Math.sin(DFX.t*7.3))*day*(FLY.k<.2?1:0);M_.visible=M_.material.opacity>.01}
 }
 function draw(dt){
   const vn=Math.min(1.3,P.v/VMAX);
@@ -3352,7 +3363,7 @@ function setDusk(u){
   if(OAS_.U){const U=OAS_.U,d=(1-.8*e)*(.35+.65*NGL);U.sun.value.copy(SUNDIR);U.hor.value.copy(SKC.H0).lerp(SKC.H1,e);U.zen.value.copy(SKC.Z0).lerp(SKC.Z1,e);U.sc.value.copy(sunL.color).multiplyScalar(1-.8*e);U.day.value=d;if(OAS_.R)for(const m of OAS_.R)m.color.copy(m.userData.c).multiplyScalar(.36*d)}
   if(seaMat){const U=seaMat.uniforms;U.sun.value.copy(SUNDIR);U.hor.value.copy(SKC.H0).lerp(SKC.H1,e);U.zen.value.copy(SKC.Z0).lerp(SKC.Z1,e);U.deep.value.copy(DK.deep0).lerp(DK.deep1,e);if(U.shal)U.shal.value.copy(DK.shal0).lerp(DK.shal1,e);U.sc.value.copy(sunL.color);U.glint.value=(1-.5*e)*(NEVE||CITY||WET?NGL:1)}
   glowU.value=.45+2.4*cin;beamMat.opacity=.1+.5*cin;
-  if(CITY&&CM_){const C=CM_,lt=ss((e-.15)/.55);FAC.nt.value=lt;FAC.hor.value.copy(SKC.H0).lerp(SKC.H1,e).multiplyScalar(.8);FAC.zen.value.copy(SKC.Z0).lerp(SKC.Z1,e);C.neon.color.setScalar(.45+.75*e);C.edge.forEach((m,i)=>m.color.set(['#ff4fb8','#3ce8ff','#a46bff'][i]).multiplyScalar(.35+.9*e));{const fe=FLY.k*FLY.k*(3-2*FLY.k);C.gl.opacity=Math.max(.95*lt,.9*fe);C.gl.size=7+16*fe;C.rail.opacity=fe*(.6+.4*lt);C.rail.visible=fe>.01}C.pool.opacity=.5*lt;C.st.opacity=.95*ss((e-.2)/.5)}
+  if(CITY&&CM_){const C=CM_,lt=ss((e-.15)/.55);FAC.nt.value=lt;FAC.fl.value=ss((FLY.k-.3)/.5);FAC.hor.value.copy(SKC.H0).lerp(SKC.H1,e).multiplyScalar(.8);FAC.zen.value.copy(SKC.Z0).lerp(SKC.Z1,e);C.neon.color.setScalar(.45+.75*e);C.edge.forEach((m,i)=>m.color.set(['#ff4fb8','#3ce8ff','#a46bff'][i]).multiplyScalar(.35+.9*e));{const fe=FLY.k*FLY.k*(3-2*FLY.k);C.gl.opacity=Math.max(.95*lt,.9*fe);C.gl.size=7+16*fe;C.rail.opacity=fe*(.6+.4*lt);C.rail.visible=fe>.01}C.pool.opacity=.5*lt;C.st.opacity=.95*ss((e-.2)/.5)}
   if(NEVE){for(const m of WHM)m.emissiveIntensity=4*(1-NGL);for(const m of CBM)m.color.setScalar(.4-.12*(1-NGL));AUR.k.value=.72*ss((e-.33)/.45);hemiL.color.lerp(AURG,.07*AUR.k.value);stars.material.opacity=ss((e-.42)/.4);snow.material.color.setScalar(1-.55*e);seaMat.uniforms.au.value.setRGB(.05,.4,.18).multiplyScalar(AUR.k.value)}
 }
 let duskE=0;
