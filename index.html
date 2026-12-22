@@ -128,7 +128,7 @@ const HT=location.hash.slice(1).split(',');
 const SCN=(()=>{for(const h of HT)if(h==='isola'||h==='deserto'||h==='neve'||h==='citta')return h;try{const v=localStorage.getItem('route-infinita-scn');return v==='isola'||v==='neve'||v==='citta'?v:'deserto'}catch(e){return 'deserto'}})();
 // the snow scenario reuses the island's machinery: its "sea" is a frozen lake beside the road, its land snowfields, fir forests and mountains
 // the neon city: an elevated motorway on piers above an endless city (ground at CITY_G), a river or a bay now and then
-const CITY=SCN==='citta',NEVE=SCN==='neve',ISL=SCN==='isola'||NEVE||CITY,SEA_Y=CITY?-19:-1.4,CITY_G=-15;
+const CITY=SCN==='citta',NEVE=SCN==='neve',ISL=SCN==='isola'||NEVE||CITY,SEA_Y=CITY?-13:-1.4,CITY_G=-9;
 // the island under the rain: a blue sky with real-looking clouds, rain always falling, the road wet and shining
 const WET=SCN==='isola',DNT=SCN==='deserto'||WET; // DNT: the desert's kind of night (deep blue sky, moon, stars, Milky Way)
 $('scnSel').value=SCN;
@@ -1246,7 +1246,7 @@ function cityDeck(i0,i1,add,grp){const C=cityMats();
 const neonStrip=s=>noise(s/1100+5.3)>.6;
 // each neighbourhood has a leading kind of building, with a few of the others among them
 const hoodStyle=(x,z,sd)=>{const n=noise2(x/520+11,z/520+3),q=hash(sd*2.3),a=n<.38?[0,0,0,5,1]:n<.5?[5,5,0,2,0]:n<.62?[1,1,4,0,2]:[4,4,4,1,2];return a[q*5|0]};
-function cityBlocks(tx,tz,grp){const C=cityMats(),x0=tx*TS,z0=tz*TS,out=[],FB=facadeBuf(),signs=[],edges=[[],[],[]],BS=50,open={grass:[],pave:[],lot:[],leaf:[],trunk:[],lines:[]};
+function cityBlocks(tx,tz,grp){const C=cityMats(),x0=tx*TS,z0=tz*TS,out=[],FB=facadeBuf(),SP=[],SB=[],signs=[],edges=[[],[],[]],BS=50,open={grass:[],pave:[],lot:[],leaf:[],trunk:[],lines:[]};
   const UB=ni(new THREE.BoxGeometry(1,1,1)),TR=ni(new THREE.CylinderGeometry(.25,.35,1,6)),CR=ni(new THREE.IcosahedronGeometry(1,0));
   for(let bx=0;bx<4;bx++)for(let bz=0;bz<4;bz++){const cx=x0+bx*BS+BS/2,cz=z0+bz*BS+BS/2,sd=tx*977.3+tz*1531.7+bx*31.1+bz*7.3;
     if([[1,1],[1,-1],[-1,1],[-1,-1],[0,0]].some(([a,b])=>gy(cx+a*29,cz+b*29)<CITY_G-.5))continue;const dt=zoneW(cx,cz)[3],sp=hash(sd),split=sp<.35?1:sp<.7?2:4;
@@ -1279,8 +1279,12 @@ function cityBlocks(tx,tz,grp){const C=cityMats(),x0=tx*TS,z0=tz*TS,out=[],FB=fa
       if(rr<1e5&&rr<260&&hash(sd+l*29)<.7&&neonStrip(roadNear(x,z)[2]*STEP)){const [,,j]=roadNear(x,z),vx=RX[j]-x,vz=RZ[j]-z,ax=Math.abs(vx)>Math.abs(vz),sg=Math.sign(ax?vx:vz),fw=ax?dd:ww,k=hash(sd+l*31)*8|0,W=Math.min(fw*.9,12+hash(sd+l*37)*14);
         const g=ni(new THREE.PlaneGeometry(W,W/7.4)),u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setY(i,1-(k+1-u.getY(i))/8);
         const roof=h<34&&hash(sd+l*43)<.6,yy=roof?CITY_G+h+W/14+.6:CITY_G+Math.min(h-W/14-1,13+hash(sd+l*41)*16);
-        const off=roof?0:W/2+.3,px=ax?x+sg*(ww/2+off):x,pz=ax?z:z+sg*(dd/2+off);signs.push([g,mat4(px,yy,pz,RT[j])])}}}
+        const off=roof?0:W/2+.3,px=ax?x+sg*(ww/2+off):x,pz=ax?z:z+sg*(dd/2+off);
+        // never two signs close together: seen in line, their light would add up to a white blot
+        if(!SP.some(q=>Math.hypot(q[0]-px,q[1]-pz)<58)){SP.push([px,pz]);signs.push([g,mat4(px,yy,pz,RT[j])]);
+          const t=RT[j];SB.push([ni(new THREE.BoxGeometry(W*.9,W/7.4,.3)),mat4(px-Math.sin(t)*.22,yy,pz-Math.cos(t)*.22,t)])}}}}
   if(FB.n())grp.add(FB.mesh());
+  if(SB.length)grp.add(new THREE.Mesh(merge(SB),C.board));
   if(signs.length)grp.add(new THREE.Mesh(merge(signs,true),C.neon));
   edges.forEach((e,i)=>{if(e.length)grp.add(new THREE.Mesh(merge(e),C.edge[i]))});
   for(const k in open)if(open[k].length){const m=new THREE.Mesh(merge(open[k]),C[k]);m.receiveShadow=true;m.castShadow=k==='leaf'||k==='trunk';grp.add(m)}
@@ -1361,7 +1365,7 @@ if(CITY){
   const ord=[0,4,1,5,6,2,7,8,3,9,10];
   for(const ci of ord){ang[ci]=acc;acc+=gap[ci]/gt*Math.PI*2}
   let k=0,prev=-1;
-  CL.forEach(([n,hw,Hm],c)=>{const ca=ang[c],D=2850+hash(c*6.7)*250,T=[];
+  CL.forEach(([n,hw,Hm],c)=>{const ca=ang[c],D=2280+hash(c*6.7)*200,T=[];
     const nl=c===0?2:1;
     for(let j=0;j<n;j++,k++){let u=hash(k*3.17+.9)*2-1,h;
       if(j<nl){u=(hash(k*1.9)-.5)*.9;h=Hm*(j?.82:1)}   // landmarks: off-centre, in the middle half
@@ -1372,7 +1376,7 @@ if(CITY){
     for(const t of T){let vi;
       if(t.lm||t.h>Hm*.55){vi=t.lm&&c<4?slim[(c+(t.h<Hm?1:0))%5]:[2,0,3,7,1,4,8,9][k%8];if(vi===prev)vi=slim[(slim.indexOf(vi)+1)%slim.length]}
       else{vi=hash(k*7.9)*NK|0;if(vi===prev)vi=(vi+3)%NK}
-      prev=vi;const a=ca+t.u*hw,dist=D+(t.h/Hm-.4)*320+(hash(k*5.3)-.5)*90;
+      prev=vi;const a=ca+t.u*hw*1.12,dist=D+(t.h/Hm-.4)*280+(hash(k*5.3)-.5)*90;
       // low towers are stockier; windows a little larger than life, so that they still read at three kilometres
       TL.push([vi,Math.cos(a)*dist,Math.sin(a)*dist,t.h,Math.max(34,t.h*TKIND[vi][1]*(1+.75*(1-ss((t.h-90)/330)))),Math.PI/2-a+(hash(k*4.7)<.5?-1:1)*(.3+.5*hash(k*11.3)),k*3.7+c,1.15+t.h/420]);k++}});
   const sl=Math.hypot(FSUN[0],FSUN[2]),sx=FSUN[0]/sl,sz=FSUN[2]/sl,NO=[0,0,0,-1e4];
