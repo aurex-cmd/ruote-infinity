@@ -32,6 +32,10 @@ button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;s
 .ic .b,.ic.off .a{display:none}.ic.off .b{display:block}
 .ic.dim.off{opacity:.62}
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#crB{min-height:44px;padding:0 18px;margin-top:-6px;background:none;border:0;backdrop-filter:none;-webkit-backdrop-filter:none;font-size:14px;font-weight:400;opacity:.8;text-decoration:underline;text-underline-offset:4px;text-shadow:0 2px 10px rgba(40,10,40,.7)}
+#cr{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(20,8,24,.55);padding:16px;pointer-events:auto}
+#cr .box{display:flex;flex-direction:column;box-sizing:border-box;width:100%;max-width:520px;max-height:100%;background:rgba(40,24,52,.94);border:1px solid rgba(255,255,255,.25);border-radius:22px;padding:20px 22px;text-align:left}
+#cr h2{margin:0 0 10px;font-size:20px}#cr ul{margin:0 0 14px;padding:0;list-style:none;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;font-size:14px;line-height:1.4}#cr li{padding:5px 0}#cr button{align-self:center;min-height:46px;padding:0 26px;flex:none}
 #ph{position:fixed;inset:0;background:#8d86a8;transition:opacity .7s;pointer-events:none}#ph.off{opacity:0}
 #ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .35s}#ph img.on{opacity:1}
 #go.ld{pointer-events:none;background:linear-gradient(90deg,#d3202a var(--p,0%),rgba(40,24,52,.6) var(--p,0%));border-color:rgba(255,255,255,.35)}
@@ -75,6 +79,10 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #cf h2{margin:0 0 6px;font-size:20px}#cf p{margin:0 0 18px;font-size:14px;opacity:.85}
 #cf .row{display:flex;gap:10px;justify-content:center}#cf button{min-height:46px;padding:0 18px;white-space:nowrap;border-radius:23px;font-size:15px}#cf #cfY{background:#d3202a;border-color:#d3202a}
 @media (prefers-reduced-motion:reduce){#msg{transition:none}}
+/* low screens: everything must fit, "Parti" above all */
+@media (max-height:720px) and (orientation:portrait){#start{padding:12px 20px}#start h1{font-size:36px}#start #sub{font-size:16px;margin:8px auto 12px}#pick{gap:8px;margin-bottom:16px}#start #keysHint{margin:12px auto 10px;font-size:14px}}
+@media (max-height:500px){#start{padding:8px 20px}#start h1{font-size:34px}#start #sub{font-size:15px;margin:4px auto 8px}#pick{gap:8px 12px;margin-bottom:12px}#start #keysHint{display:none}.dd{gap:3px}#go{min-height:50px}}
+@media (max-height:500px){#crB{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(6px,env(safe-area-inset-bottom));margin:0}}
 </style>
 </head>
 <body>
@@ -103,6 +111,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <button id="rz" aria-label="Riprendi" title="Riprendi (P)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.5v13l10-6.5z" fill="currentColor"/></svg></button>
 <div id="song"></div>
 
+<div id="cr" class="hidden" role="dialog" aria-modal="true" aria-labelledby="crT"><div class="box"><h2 id="crT">Crediti</h2><ul><li>Musica: "Banjo Fever", Alexander Nakarada (free-stock-music.com), CC BY 4.0</li><li>"Transition", Alex-Productions (free-stock-music.com), CC BY 3.0</li><li>"Lucid Dreaming", FSM Team x escp (free-stock-music.com), CC BY 4.0</li><li>"Valhalla", Alexander Nakarada (CreatorChords), CC BY 4.0</li><li>Auto: "Chevrolet Corvette Stingray", JUST GAME (Sketchfab), CC BY 4.0</li><li>"2015 Jeep Renegade", ActsOfDoge (Sketchfab), Sketchfab Standard</li><li>"2017 Alfa Romeo Stelvio Quadrifoglio", tonielpro520 e "Lamborghini Aventador", Arion Digital (Sketchfab), CC BY 4.0</li><li>"FIAT Panda 4x4", Duhyeen (Sketchfab), Sketchfab Standard</li><li>"1985 DeLorean DMC-12 Time Machine BTTF", Ddiaz Design (Sketchfab), CC BY-NC-SA 4.0</li><li>"Abrams M1A1 [Free]", DerpDude (Sketchfab), CC BY 4.0</li><li>"2017 Alfa Romeo Giulia Quadrifoglio", adrianaflak09</li><li>"2010 Ferrari F10", Dave Love</li><li>"Fiat Nuova 500F", freeReef</li><li>"VW T1 style Bus Free", Libau Media</li><li>"Mario Kart", TheShibeLord</li><li>"Dodge Charger Dukes Of Hazzard General Lee", zairiq-zairiq-123-pixar-cars-bfdi (Sketchfab), CC BY 4.0</li><li>"Sopwith Camel", bradacvojtech e "The Red Baron", DFS studio (Sketchfab), CC BY 4.0</li><li>"Santa Claus", MATB e "Santa Reindeer", Brian Trepanier (Sketchfab), CC BY 4.0</li><li>"Fairheaven LT '80 Cop Cruiser", Daniel Zhabotinsky (Sketchfab), CC BY 4.0</li><li>"The Batman Begin Tumbler", XGLOL235 (Sketchfab), CC BY 4.0</li><li>"Saloon" e "Wild West Bank", dddzzz (Sketchfab)</li><li>"Cactus | Pack", Erroratten (Sketchfab), CC BY 4.0</li><li>"Bush Composition", Michele.Passerino (Sketchfab), CC BY 4.0</li><li>"Forest cabin low poly", Digital screen official (Sketchfab), CC BY 4.0</li><li>"Red Cabin", Jom (Sketchfab), CC BY 4.0</li><li>"Free GMC Motorhome Reimagined Low Poly", Lionsharp Studios (Sketchfab)</li><li>"Mountain low poly for distant mountains", adventurer</li><li>"Mount Fuji Volcano - Japan" (modificato), Nate Loper / arizonaguide</li><li>"Sago Palm", Valykor</li><li>"Hill", nachoboi1334 (Sketchfab), CC BY 4.0</li><li>"Desert Mesa V1", JayT3D, and "Desert Mesa", xdlolexe (Sketchfab), CC BY 4.0</li><li>"Low Poly Trees Free", Nicholas-3D (Sketchfab), CC BY 4.0</li><li>"Low poly coconut palm tree", iGauravRajput (Sketchfab)</li></ul><button id="crX">Chiudi</button></div></div>
 <div id="start">
   <div>
     <h1>Endless Road</h1>
@@ -115,7 +124,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     </div>
     <button id="go">Parti</button>
     <p class="keys" id="keysHint">← → sterza · ↓ frena · freno + sterzo: derapata · Q: menu</p>
-    <p class="keys" style="opacity:.5;font-size:8.5px;line-height:1.35;max-width:none">Musica: "Banjo Fever", Alexander Nakarada (free-stock-music.com), CC BY 4.0 · "Transition", Alex-Productions (free-stock-music.com), CC BY 3.0 · "Lucid Dreaming", FSM Team x escp (free-stock-music.com), CC BY 4.0 · "Valhalla", Alexander Nakarada (CreatorChords), CC BY 4.0 · Auto: "Chevrolet Corvette Stingray", JUST GAME (Sketchfab), CC BY 4.0 · "2015 Jeep Renegade", ActsOfDoge (Sketchfab), Sketchfab Standard · "2017 Alfa Romeo Stelvio Quadrifoglio", tonielpro520 e "Lamborghini Aventador", Arion Digital (Sketchfab), CC BY 4.0 · "FIAT Panda 4x4", Duhyeen (Sketchfab), Sketchfab Standard · "1985 DeLorean DMC-12 Time Machine BTTF", Ddiaz Design (Sketchfab), CC BY-NC-SA 4.0 · "Abrams M1A1 [Free]", DerpDude (Sketchfab), CC BY 4.0 · "2017 Alfa Romeo Giulia Quadrifoglio", adrianaflak09 · "2010 Ferrari F10", Dave Love · "Fiat Nuova 500F", freeReef · "VW T1 style Bus Free", Libau Media · "Mario Kart", TheShibeLord · "Dodge Charger Dukes Of Hazzard General Lee", zairiq-zairiq-123-pixar-cars-bfdi (Sketchfab), CC BY 4.0 · "Sopwith Camel", bradacvojtech e "The Red Baron", DFS studio (Sketchfab), CC BY 4.0 · "Santa Claus", MATB e "Santa Reindeer", Brian Trepanier (Sketchfab), CC BY 4.0 · "Fairheaven LT '80 Cop Cruiser", Daniel Zhabotinsky (Sketchfab), CC BY 4.0 · "The Batman Begin Tumbler", XGLOL235 (Sketchfab), CC BY 4.0 · "Saloon" e "Wild West Bank", dddzzz (Sketchfab) · "Cactus | Pack", Erroratten (Sketchfab), CC BY 4.0 · "Bush Composition", Michele.Passerino (Sketchfab), CC BY 4.0 · "Forest cabin low poly", Digital screen official (Sketchfab), CC BY 4.0 · "Red Cabin", Jom (Sketchfab), CC BY 4.0 · "Free GMC Motorhome Reimagined Low Poly", Lionsharp Studios (Sketchfab) · "Mountain low poly for distant mountains", adventurer · "Mount Fuji Volcano - Japan" (modificato), Nate Loper / arizonaguide · "Sago Palm", Valykor · "Hill", nachoboi1334 (Sketchfab), CC BY 4.0 · "Desert Mesa V1", JayT3D, and "Desert Mesa", xdlolexe (Sketchfab), CC BY 4.0 · "Low Poly Trees Free", Nicholas-3D (Sketchfab), CC BY 4.0 · "Low poly coconut palm tree", iGauravRajput (Sketchfab)</p>
+    <button id="crB" aria-haspopup="dialog">Crediti</button>
   </div>
 </div>
 
@@ -175,6 +184,9 @@ const MyTune={keep(){try{if(navigator.storage&&navigator.storage.persist)navigat
   addEventListener('orientationchange',M.align);let vw=innerWidth;addEventListener('resize',()=>{back();if(innerWidth!==vw){vw=innerWidth;M.align()}});addEventListener('pageshow',M.align);
   if(window.visualViewport)visualViewport.addEventListener('scroll',()=>{if(visualViewport.offsetTop>0&&visualViewport.scale===1)back()});
   for(const i of ['scnSel','carSel','dmcSel'])$(i).addEventListener('blur',M.align),$(i).addEventListener('change',M.align);
+  const cr=o=>{$('cr').classList.toggle('hidden',!o);(o?$('crX'):$('crB')).focus({preventScroll:true})};
+  $('crB').addEventListener('click',()=>cr(true));$('crX').addEventListener('click',()=>cr(false));$('cr').addEventListener('click',e=>{if(e.target===$('cr'))cr(false)});
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('cr').classList.contains('hidden'))cr(false)});
   $('go').addEventListener('click',M.go);show();
   return M})();
 </script>
