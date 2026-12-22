@@ -175,10 +175,20 @@ function curv(s,h){if(s<300)return 0;
   if(!ISL){const k=Math.floor((s+800-SITE0)/SITESP),l=s-(SITE0+k*SITESP);if(k>=0&&l<DEND+300){if(l<0)return 0;
     if(SIDES[k]===undefined)SIDES[k]=h>.15?1:h<-.15?-1:(hash(k*13.7+5)<.5?1:-1);const c=SIDES[k]/DR;
     let q=l;if(q<DB)return -c;q-=DB+DA;if(q<0)return 0;if(q<DB)return c;q-=DB+DM;if(q<0)return 0;if(q<DB)return c;q-=DB+DA;if(q<0)return 0;return q<DB?-c:0}}
-  else{const k=Math.round((s-SITE0)/SITESP),l=s-(SITE0+k*SITESP);if(k>=0){if(l>-800&&l<0)return 0;
+  else if(!WET){const k=Math.round((s-SITE0)/SITESP),l=s-(SITE0+k*SITESP);if(k>=0){if(l>-800&&l<0)return 0;
     if(l>=0&&l<SITE_L){if(SIDES[k]===undefined)SIDES[k]=h>.15?1:h<-.15?-1:(hash(k*13.7+5)<.5?1:-1);return -SIDES[k]/SITE_R}
     if(l>=SITE_L&&l<SITE_L+1600)return 0}}
   let c=(noise(s/380)-.5)*2.4;const a=Math.abs(c);c=a<.35?0:Math.sign(c)*(a-.35);const r=Math.min(1,(s-300)/200);return (c*.0072-.0025*h)*r}
+// rainy island: how close to a bay a point is (above about .55 there is water). The road looks ahead and bends away from the middle of the
+// bays: it follows their shores, and crosses the shallower ones on spits of sand; it never turns so far as to curl back on itself
+const wetL=(x,z)=>noise2(x/900+18.46,z/900+7.2)*.7+noise2(x/300+5,z/300+9)*.3;
+// Every 16 m it weighs nine bends, looking half a kilometre down each: too much water ahead, the shore too far away (it likes to follow it), too much turning back, and how far each is from its own free wandering
+let WTK=0;const WTG=[];
+function wetTurn(x,z,h,c,s){if(s<120)return 0;const n=s/STEP|0;
+  if(n%4===0||!WTG.length){let b=1e9,bk=0;for(let i=-4;i<=4;i++){const k=i*.0019;let e=((k-c)*300)**2*.35+((k-WTK)*300)**2*.12,a=h,X=x,Z=z;
+      for(let d=0;d<9;d++){a+=k*(d<5?56:20);X-=Math.sin(a)*56;Z-=Math.cos(a)*56;const q=wetL(X,Z),l=Math.min(.16,Math.max(0,q-.63)),f=Math.max(0,.59-q);e+=l*l*(d<7?700:350)+f*f*40}
+      const q=Math.max(0,Math.abs(h+k*260)-1.15);e+=q*q*90+.12*(h+k*260)**2;if(e<b){b=e;bk=k}}WTG[0]=bk}
+  WTK+=(WTG[0]-WTK)*.09;return WTK*Math.min(1,(s-120)/200)}
 const RK=[];
 const kAt=s=>{const i=Math.max(0,Math.floor(s/STEP));ensure(i+1);return RK[i]};
 const RX=[0],RZ=[0],RT=[0],RH=new Map(),RC=50;
@@ -187,8 +197,15 @@ const rhKey=(cx,cz)=>cx*100003+cz;
 const RH2=new Map(),RC2=500;
 function rhAdd(j){if(j%10===0){const k2=rhKey(Math.floor(RX[j]/RC2),Math.floor(RZ[j]/RC2));let b=RH2.get(k2);if(!b)RH2.set(k2,b=[]);b.push(j)}const k=rhKey(Math.floor(RX[j]/RC),Math.floor(RZ[j]/RC));let a=RH.get(k);if(!a)RH.set(k,a=[]);a.push(j)}
 rhAdd(0);
-function ensure(i){while(RX.length<=i){const j=RX.length-1,kk=RK[j]=curv(j*STEP+STEP/2,RT[j]),t=RT[j]+kk*STEP,m=(RT[j]+t)/2;RX.push(RX[j]-Math.sin(m)*STEP);RZ.push(RZ[j]-Math.cos(m)*STEP);RT.push(t);rhAdd(j+1)}}
+function ensure(i){while(RX.length<=i){const j=RX.length-1,kk=RK[j]=WET?wetTurn(RX[j],RZ[j],RT[j],curv(j*STEP+STEP/2,RT[j]),j*STEP):curv(j*STEP+STEP/2,RT[j]),t=RT[j]+kk*STEP,m=(RT[j]+t)/2;RX.push(RX[j]-Math.sin(m)*STEP);RZ.push(RZ[j]-Math.cos(m)*STEP);RT.push(t);rhAdd(j+1)}}
 let RDJ=0;
+// rainy island: the land rises and falls in long waves, lower towards the bays, and the road rides over them. EL is the height of the
+// land; the road takes a smoothed height of its own, RYv at each of its points; HR gives it anywhere across the road (level from side to side)
+const EL=(x,z)=>{const n=noise2(x/340+3,z/340+8),m=noise2(x/165+7,z/165+2);return (n*n*(3-2*n)*17+m*8)*(1-.68*ss((wetL(x,z)-.48)/.17))};
+const RYA=[],RY0=[];
+function RYv(j){if(j<0)j=0;let y=RYA[j];if(y!==undefined)return y;ensure(j+16);let a=0,b=0;for(let k=-14;k<=14;k++){const i=Math.max(0,j+k),w=1+Math.cos(k/15*Math.PI);if(RY0[i]===undefined)RY0[i]=EL(RX[i],RZ[i]);a+=w*RY0[i];b+=w}return RYA[j]=a/b}
+let HRm=0;
+function HR(x,z,j){const u=((RX[j]-x)*Math.sin(RT[j])+(RZ[j]-z)*Math.cos(RT[j]))/STEP,v=Math.max(-1,Math.min(1,u)),a=RYv(j),b=RYv(v<0?Math.max(0,j-1):j+1);HRm=(v<0?a-b:b-a)/STEP;return a+(b-a)*Math.abs(v)}
 function roadDist(x,z){const cx=Math.floor(x/RC),cz=Math.floor(z/RC);let m=1e12;
   for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const L=RH.get(rhKey(cx+a,cz+b));if(L)for(const j of L){const dx=x-RX[j],dz=z-RZ[j],q=dx*dx+dz*dz;if(q<m){m=q;RDJ=j}}}
   return Math.sqrt(m)}
@@ -777,11 +794,15 @@ function trailAt(s){if(!ISL||NEVE||CITY||s<2000)return null;const n=Math.floor(s
     if(ok)t={n,s0,s1:s0+TRL,A:65+45*hash(n*3.7+1),ph:hash(n*5.1+2)*6.28,built:null};TRAILS.set(n,t)}
   return t&&s>=t.s0&&s<=t.s1?t:null}
 function trailD(t,s){const u=(s-t.s0)/TRL,e=ss(u/.18)*(1-ss((u-.82)/.18));return HALF+.5+(t.A-HALF)*e+16*Math.sin(u*Math.PI*3.4+t.ph)*e*e}
-let IPD=1e9;
+let IPD=1e9,HB=0; // HB: rainy island, the height of the land under a point before its own hills and dunes
 function islandY(x,z){IPD=1e9;const y=islandY0(x,z);
-  if(ISD>0&&ZV>.5){const t=trailAt(ROADJ*STEP);if(t){const pd=Math.abs(ISD-trailD(t,ROADJ*STEP));IPD=pd;if(pd<34){const f=ss((pd-6)/26);return y*f+(1-f)*noise2(x/31,z/29)*.25}}}
+  if(ISD>0&&ZV>.5){const t=trailAt(ROADJ*STEP);if(t){const pd=Math.abs(ISD-trailD(t,ROADJ*STEP));IPD=pd;if(pd<34){const f=ss((pd-6)/26);return y*f+(1-f)*(HB+noise2(x/31,z/29)*.25)}}}
   return y}
 let ROADJ=0;
+// how far the sea may come in towards the road: the spit of sand that carries it is now a few steps wide, now a broad beach, with points,
+// notches and hooks, different on its two sides; the shore itself is steep in places and slack in others
+function spit(x,z,r){if(r<19)return 0;if(r>230)return 1;const a=noise2(x/150+61,z/150+4),b=noise2(x/52+9,z/52+33),c=noise2(x/17+2,z/17);
+  return ss((r-(18+120*a*a*(.25+.95*b)+16*b*b+8*c))/(9+26*noise2(x/75+20,z/75)))}
 // Santa's house in the snow: one every 5 km, on the right of the road
 const SANTA0=2600,SANTAP=5000,SANTAC=new Map();let SANTAT=[];
 function santaC(k){let c=SANTAC.get(k);if(!c){const o=place(SANTA0+k*SANTAP,42,{});c={x:o.x,z:o.z,t:o.t};SANTAC.set(k,c)}return c}
@@ -793,16 +814,19 @@ function islandYb(x,z){
   if(CITY){NZ=0;IC=coastAt(j*STEP);if(r<1e4&&sd<0){
     // a ragged shoreline: bays, headlands and small coves instead of a line parallel to the motorway
     const ic=Math.max(70,IC+150*(noise2(x/420+3,z/420+8)-.5)+60*(noise2(x/120+11,z/120)-.5)+18*(noise2(x/35,z/35+5)-.5));if(r>ic)return CITY_G+(SEA_Y-4-CITY_G)*ss((r-ic)/10)}return CITY_G}
-  if(r<=14){IC=coastAt(j*STEP);return 0}
+  if(WET){const c=r<115?HR(x,z,j):0;if(r<=14){HB=c;IC=coastAt(j*STEP);IL=0;return c}const f=ss((r-14)/100);HB=f<1?c+(EL(x,z)-c)*f:EL(x,z)}
+  else if(r<=14){IC=coastAt(j*STEP);return 0}
   const fine=noise2(x/23+9,z/19)*.3;
   const S=ZD+ZV;NZ=S;
   {// snow and island: the road runs inland among the same hills on both sides; the lakes (snow) or the sea's bays and
     // inlets (island) are scattered in the landscape (now and then one comes close to the road, never nearer than about 30 m),
     // so the ground is the same whichever stretch of road is nearest. Near the water the land flattens into a beach
     IC=1e4;const H=noise2(x/420,z/420)*58+noise2(x/130+4,z/130)*14+noise2(x/37,z/41)*2.2;
-    const l=IL=NEVE?noise2(x/700+11,z/700-3)*.75+noise2(x/260+5,z/260+9)*.25:noise2(x/900+21,z/900-7)*.7+noise2(x/300+5,z/300+9)*.3,
-      w=ss((l-(NEVE?.6:.59))/.05)*ss((r-30)/25);
-    const h=H*(NEVE?1.3:1)*(ZG+ZF*.8)*ss((r-14)/260)*ss((r-14)/40)*(1-ss((l-(NEVE?.38:.37))/.2))+fine*(ZG+ZF)+(S>0?S*dune(x,z)*ss((r-14)/34)*(1-ss((l-.45)/.1)):0);
+    const l=IL=NEVE?noise2(x/700+11,z/700-3)*.75+noise2(x/260+5,z/260+9)*.25:wetL(x,z),
+      w=ss((l-(NEVE?.6:WET?.545:.59))/.05)*(WET?spit(x,z,r):ss((r-30)/25));
+    const h=H*(NEVE?1.3:1)*(ZG+ZF*.8)*ss((r-14)/260)*ss((r-14)/40)*(1-ss((l-(NEVE?.38:WET?.33:.37))/.2))+fine*(ZG+ZF)+(S>0?S*dune(x,z)*ss((r-14)/34)*(1-ss((l-.45)/.1)):0);
+    if(WET){// low dunes on the spits; out in the shallows, sandbanks and islets that break the surface here and there
+      const k=ss((l-.45)/.08),a=noise2(x/36+13,z/31),b=k>0?noise2(x/95+41,z/80+6)*.7+noise2(x/27,z/30+17)*.3:0,H1=HB*(1-.75*k*ss((r-13)/34))+h+k*a*a*2.2*ss((r-18)/22),bed=SEA_Y-5+6*k*(1-ss((r-150)/160))*ss((b-.63)/.16);return H1+(bed-H1)*w}
     return h+(SEA_Y-5-h)*w}
   if(sd<0){const C=IC=coastAt(j*STEP),du=dune(x,z),land=(du*.16+fine)*(1-S)*ss((r-14)/30)+S*du*ss((r-14)/34)*ss((C-r)/45);
     if(r<C)return land;return land+(SEA_Y-5-land)*ss((r-C)/30)}
@@ -819,13 +843,14 @@ const PALZ=CITY?[0,1,2,3].map(()=>['#4a4a50','#2e2e34','#34343a','#222228','#2a3
 const IC_={beach:new THREE.Color(),land:new THREE.Color(),hill:new THREE.Color(),dark:new THREE.Color(),green:new THREE.Color(),c:new THREE.Color()};
 const ICK=['beach','land','hill','dark','green'];
 function islandCol(x,z,y,out,o){
+  if(WET)y-=HB;
   for(let i=0;i<5;i++){const a=PALZ[0][i],b=PALZ[1][i],d=PALZ[2][i],f=PALZ[3][i];IC_[ICK[i]].setRGB(a.r*ZG+b.r*ZD+d.r*ZV+f.r*ZF,a.g*ZG+b.g*ZD+d.g*ZV+f.g*ZF,a.b*ZG+b.b*ZD+d.b*ZV+f.b*ZF)}
   const c=IC_.c;
   const LEFT=NEVE&&ISD<0;
   if(LEFT){c.copy(IC_.land);const b=ss((IR-IC+6)/14)*(1-ss((y-1.4)/1.2));c.lerp(IC_.beach,Math.max(b,ss((1.2-y)/1.5)*ss((IR-IC)/8)))}
   else{c.copy(IC_.land).lerp(IC_.hill,ss((IR-30)/120)*(NEVE?1:1-ss((IL-.4)/.12)));c.lerp(IC_.dark,ss((y-18)/40)*.6+.25*ss((noise2(x/45,z/38)-.55)/.2))}
   // island: golden beaches along the shores of the bays
-  const bch=!NEVE&&!CITY?ss((IL-.545)/.04)*(1-ss((y-1.6)/1.4)):0;if(bch>0)c.lerp(IC_.beach,bch);
+  const bch=!NEVE&&!CITY?ss((IL-(WET?.5:.545))/.04)*(1-ss((y-1.6)/1.4)):0;if(bch>0)c.lerp(IC_.beach,bch);
   const gk=(1-ss((y-25)/20))*(LEFT?ss((IC-IR)/10):1)*(1-bch),g=ss((noise2(x/70+5,z/64)-.52)/.14)*gk,g2=ss((noise2(x/13+11,z/12)-.5)/.15)*gk;c.lerp(IC_.green,Math.min(1,g*.8+g2*.45)*ZG);if(ZG>.01&&!LEFT)c.lerp(IC_.green,ZG*.55*ss((y-14)/30)*ss((noise2(x/30+2,z/26)-.35)/.25));
   if(ZF>.01){const n=noise2(x/9+3,z/8.5),n2=noise2(x/60+7,z/55);c.lerp(IC_.dark,ZF*.4*ss((n-.55)/.2)*(1-ss((IR-80)/60)));c.lerp(IC_.green,ZF*.5*ss((n2-.45)/.2))}
   c.convertSRGBToLinear();out[o]=c.r;out[o+1]=c.g;out[o+2]=c.b;
@@ -1283,6 +1308,9 @@ function oasFill(){
       RF.forEach((l,v)=>{if(l.length)for(const e of PPACK.P[v]){const o=inst(e.g,OAS_.R[e.mi],l,true);o.renderOrder=-.3;OAS_.rm.push([o,c,260])}})}
   }
   OAS_.q=OAS_.q.filter(J=>!J.p)}
+// rainy island: what is built along the road on the level (surface, lines, posts, walls, signs) is raised onto its waves
+function lift(g){const p=g.attributes.position,n=g.attributes.normal;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),j=roadNear(x,z)[2];p.setY(i,p.getY(i)+HR(x,z,j));if(n){const k=HRm*n.getY(i),a=n.getX(i)+k*Math.sin(RT[j]),c=n.getZ(i)+k*Math.cos(RT[j]),b=n.getY(i),l=Math.hypot(a,b,c)||1;n.setXYZ(i,a/l,b/l,c/l)}}
+  p.needsUpdate=true;g.boundingSphere=null;g.boundingBox=null}
 let CHEV=null;
 function buildChunk(c){
   const i0=c*CHUNK,i1=i0+CHUNK;ensure(i1+12);
@@ -1317,9 +1345,11 @@ function buildChunk(c){
     if(pp.length){add(merge(pp),NEVE?M.spole:M.post,true);add(merge(rr),M.refl)}
     // dry-stone walls (stacked lava stones) along the right of the road through the green valley, with gaps
     const wl=[];for(let i=Math.ceil(i0/3)*3;i<i1;i+=3){place(i*STEP+6,12.6,tmp);if(NEVE||zoneW(tmp.x,tmp.z)[3]<.6||hash(i*.71)<.12)continue;WALLS.add(i/3);
-      for(let k=0;k<11;k++){const top=k>5,h=hash(i*3.1+k),u=top?(k-6)*2.2-4.4+1.1:(k*2.2-5.5),fx=-Math.sin(tmp.t),fz=-Math.cos(tmp.t);
+      if(LROCK){const fx=-Math.sin(tmp.t),fz=-Math.cos(tmp.t);for(let k=0;k<14;k++){const c=k<6?0:k<11?1:2,j=c<1?k:c<2?k-6:k-11,h=hash(i*3.1+k),h2=hash(i*5.7+k*2.3),u=(j-(c<1?2.5:c<2?2:1))*(c<2?2.1:3.4)+(h-.5)*.5,o=(h2-.5)*.22;
+        wl.push([0,new THREE.Matrix4().compose(new THREE.Vector3(tmp.x+fx*u+fz*o,[.22,.66,1.02][c]+(h2-.5)*.1,tmp.z+fz*u-fx*o),new THREE.Quaternion().setFromEuler(new THREE.Euler((h-.5)*.7,tmp.t+Math.PI/2+(h2-.5)*.7,(h-.5)*.5)),new THREE.Vector3([1.2,1.12,.8][c]*(.85+h*.35),[.42,.36,.28][c]*(.85+h2*.4),.46-.06*c))])}}
+      else for(let k=0;k<11;k++){const top=k>5,h=hash(i*3.1+k),u=top?(k-6)*2.2-4.4+1.1:(k*2.2-5.5),fx=-Math.sin(tmp.t),fz=-Math.cos(tmp.t);
         wl.push([PEBS[(i+k)%4],new THREE.Matrix4().compose(new THREE.Vector3(tmp.x+fx*u,top?.78:.3,tmp.z+fz*u),new THREE.Quaternion().setFromEuler(new THREE.Euler((h-.5)*.2,tmp.t+Math.PI/2+(h-.5)*.25,0)),new THREE.Vector3(1.25+h*.3,top?.34:.42,.42))])}}
-    if(wl.length)add(merge(wl),M.wall,true)}
+    if(wl.length){if(LROCK)grp.add(boulders(wl.map(e=>{const E=e[1].elements,h=hash(E[12]*1.9+E[14]);return [(h*6)|0,e[1],1.25+1.1*hash(h*77)]}),false));else add(merge(wl),M.wall,true)}}
   else for(let i=Math.ceil(i0/10)*10;i<i1;i+=10){
     const s=i*STEP;place(s,11.5,tmp);if(!ISL&&onTrack(tmp.x,tmp.z,7))continue;poles.push([POLE,mat4(tmp.x,0,tmp.z,tmp.t)]);obs.push({s,d:11.5,r:.5,pole:1});
     place(s+40,11.5,tmp2);
@@ -1331,6 +1361,7 @@ function buildChunk(c){
   }
   if(poles.length)add(merge(poles),M.pole,true);
   if(wires.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(wires,3));grp.add(new THREE.LineSegments(g,M.wire))}
+  if(WET)grp.traverse(o=>{if(o.geometry)lift(o.geometry)});
   scene.add(grp);chunks.set(c,{grp,obs});
 }
 function neonSign(lines,w,h,col,bg){const c=document.createElement('canvas');c.width=512;c.height=Math.round(512*h/w);const x=c.getContext('2d');x.fillStyle=bg||'#14101a';x.fillRect(0,0,c.width,c.height);
@@ -1653,52 +1684,113 @@ function cabins(tx,tz,grp){const x0=tx*TS,z0=tz*TS,seed=tx*3571+tz*8191+17;if(ha
     out.push([x,z,w,d,rot])}
   for(const k in L)if(L[k].length){const m=new THREE.Mesh(merge(L[k]),HM[k]);m.castShadow=m.receiveShadow=k!=='win';grp.add(m)}
   return out}
-function village(tx,tz,grp){const x0=tx*TS,z0=tz*TS,seed=tx*3571+tz*8191+17,cx=x0+TS/2,cz=z0+TS/2;
+// the island's houses: whitewash weathered by rain and salt, clay tiles, rubble stone, wooden shutters and doors, panes that light up at night.
+// The pictures (models/casa.json, drawn for this game) arrive a little later: until then the surfaces are plain
+const HTX={};
+function houseMats(){const C=x=>new THREE.Color(x).convertSRGBToLinear(),one=new THREE.Color(1,1,1),px=(a,b,c)=>{const t=new THREE.DataTexture(new Uint8Array([a,b,c,255]),1,1,THREE.RGBAFormat);t.needsUpdate=true;return t};
+  Object.assign(HM,{one,box:ni(new THREE.BoxGeometry(1,1,1)),WC:['#f6f2ea','#e4c48c','#efe3cc'].map(C),SC:['#28583a','#28583a','#2b5f8c','#452a19','#4f301d'].map(C),WB:C('#4a2d1a'),POT:C('#e08a60')});
+  // window, shutter and door panels: thin boxes showing one cell of the picture
+  HM.cell=[0,1,2,3,4,5,6].map(k=>{const g=ni(new THREE.BoxGeometry(1,1,.07)),u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,(k%4+.012+u.getX(i)*.976)/4,1-((k>>2)+1-(.006+u.getY(i)*.988))/2);return g});
+  HM.pyr=ni(new THREE.ConeGeometry(.7072,1,4,1).rotateY(Math.PI/4));HM.onion=ni(new THREE.LatheGeometry([[.3,0],[.42,.12],[.47,.3],[.42,.48],[.28,.66],[.12,.82],[.07,.95],[.1,1.02],[.07,1.1],[0,1.16]].map(q=>new THREE.Vector2(...q)),12));HM.pot=ni(new THREE.CylinderGeometry(1,.68,1,10,1));
+  {const g=new THREE.BufferGeometry(),p=[-.5,1,0,-.5,0,1,.5,0,1,-.5,1,0,.5,0,1,.5,1,0,-.5,1,0,-.5,.0,0,-.5,0,1,.5,1,0,.5,0,1,.5,0,0,-.5,-.12,1,.5,-.12,1,.5,0,1,-.5,-.12,1,.5,0,1,-.5,0,1];g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.computeVertexNormals();HM.shed=g}
+  Object.assign(HTX,{pl:{value:px(128,128,0)},st:{value:px(120,112,104)},rf:{value:px(178,100,66)},wn:{value:px(150,150,150)},gl:{value:px(0,0,0)}});
+  const mk=(key,frag,o={},em='')=>{const m=HM[key]=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.92,...o});m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{tPl:HTX.pl,tSt:HTX.st,tRf:HTX.rf,tWn:HTX.wn,tGl:HTX.gl,ngl:NGLU});
+      sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 op,on;attribute vec2 wuv;attribute float ex;varying vec3 vOp,vOn;varying vec2 vW;varying float vEx;').replace('#include <begin_vertex>','#include <begin_vertex>\nvOp=op;vOn=on;vW=wuv;vEx=ex;');
+      sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+uniform sampler2D tPl,tSt,tRf,tWn,tGl;uniform float ngl;varying vec3 vOp,vOn;varying vec2 vW;varying float vEx;float gA;
+vec3 lt(vec3 c){return c*c*(.78+.22*c);}
+vec3 tri(sampler2D t,vec3 p,float k){vec3 w=pow(abs(vOn),vec3(6.));w/=w.x+w.y+w.z;return texture2D(t,p.zy*k).rgb*w.x+texture2D(t,p.xz*k+.37).rgb*w.y+texture2D(t,p.xy*k+.71).rgb*w.z;}`).replace('#include <color_fragment>','#include <color_fragment>\n'+frag).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n'+em)};m.customProgramCacheKey=()=>'house_'+key;return m};
+  mk('wall',`{vec3 p=vOp+vec3(vEx*7.3,0.,vEx*3.1),a=tri(tPl,p,.5),b=tri(tPl,p,.13);float u=abs(vOn.x)>.5?p.z:p.x,up=step(.5,abs(vOn.y)),run=texture2D(tPl,vec2(u*.42,p.y*.022+vEx)).g;
+    diffuseColor.rgb*=.9+.42*(a.r-.5)+.12*(b.g-.5);
+    // rain runs down from the eaves, damp and earth rise from the ground, and here and there the coat has come off
+    diffuseColor.rgb*=1.-(1.-up)*.2*smoothstep(.52,.8,run)*vec3(.8,1.,1.25);
+    float g=(1.-up)*(1.-smoothstep(.1,1.5,vOp.y+(b.g-.5)*2.4));diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.62,.5,.36),g*.62);
+    float f=(1.-up)*smoothstep(.86,.89,b.g+.12*(a.g-.5)-.035*max(0.,vOp.y-1.));vec3 br=lt(tri(tSt,p,.5));diffuseColor.rgb=mix(diffuseColor.rgb,br*.95,f);
+    diffuseColor.rgb*=1.-.3*a.b*(1.-f);}`);
+  mk('stone','diffuseColor.rgb*=lt(tri(tSt,vOp+vec3(vEx*3.7,0.,vEx*5.3),.52))*1.25;');
+  mk('roof',`{float s=sqrt(max(.02,1.-vOn.y*vOn.y));vec2 q=vec2(abs(vOn.x)>abs(vOn.z)?vOp.z:vOp.x,vOp.y/s);vec3 c=lt(texture2D(tRf,vec2(q.x*.55+vEx*.25,q.y*.6)).rgb);if(vOn.y>.98||s>.995)c=lt(texture2D(tRf,vOp.xz*.55+vec2(.03,vOp.y)).rgb)*.9;
+    float b=texture2D(tPl,vec2(q.x*.12+vEx*.3,q.y*.12)).g;c*=.82+.5*b;c=mix(c,vec3(.17,.16,.09),.45*smoothstep(.6,.85,b));diffuseColor.rgb*=c*1.05;}`);
+  mk('wood','{float u=abs(vOn.y)>.5||abs(vOn.x)>.5?vOp.z:vOp.x;diffuseColor.rgb*=.7+.7*texture2D(tPl,vec2(vOp.y*1.7+vOp.z,u*.5+vOp.x*.1)).r;}');
+  mk('join','gA=step(.5,texture2D(tGl,vW).r);diffuseColor.rgb=mix(diffuseColor.rgb*1.35,vec3(1.),gA)*lt(texture2D(tWn,vW).rgb);',{roughness:.7},
+    'totalEmissiveRadiance+=gA*vEx*(1.-ngl)*vec3(1.,.58,.24)*(.35+.9*texture2D(tWn,vW).r);');
+  fetch('models/casa.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(J=>{for(const [k,n] of [['pl','plaster'],['st','stone'],['rf','roof'],['wn','win'],['gl','glass']])new THREE.TextureLoader().load(J[n],t=>{t.wrapS=t.wrapT=k==='wn'||k==='gl'?THREE.ClampToEdgeWrapping:THREE.RepeatWrapping;t.anisotropy=8;HTX[k].value=t})}).catch(e=>console.warn('casa',e))}
+// hipped roof with a ridge along the longer side; the slope is the same all round, and the ridges are capped with tiles
+function hipRoof(w,d,h){const s=Math.min(w,d),a=w-s,b=d-s,p=[],tr=(...v)=>{for(const q of v)p.push(...q)},A=[-w,0,d],B=[w,0,d],C=[w,0,-d],D=[-w,0,-d],E=w>d?[-a,h,0]:[0,h,b],F=w>d?[a,h,0]:[0,h,-b];
+  if(w>d){tr(A,B,F,A,F,E);tr(C,D,E,C,E,F);tr(B,C,F);tr(D,A,E)}else{tr(A,B,E);tr(C,D,F);tr(B,C,F,B,F,E);tr(D,A,E,D,E,F)}
+  for(const [q,r] of [[A,B],[B,C],[C,D],[D,A]]){const l=v=>[v[0],-.09,v[2]];tr(l(q),l(r),r,l(q),r,q)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.computeVertexNormals();
+  const P2=[[g,new THREE.Matrix4()]],T=HM.cap||(HM.cap=ni(new THREE.CylinderGeometry(.13,.13,1,6,1,true)));
+  for(const [q,r] of [[A,E],[B,w>d?F:E],[C,F],[D,w>d?E:F],[E,F]]){const u=new THREE.Vector3(...q),v=new THREE.Vector3(...r),l=u.distanceTo(v);if(l<.05)continue;P2.push([T,new THREE.Matrix4().compose(u.clone().add(v).multiplyScalar(.5),new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),v.sub(u).normalize()),new THREE.Vector3(1,l,1))])}
+  return merge(P2)}
+function houseMerge(l,lit){let n=0;for(const e of l)n+=e[0].attributes.position.count;const F=k=>new Float32Array(n*k),PO=F(3),NO=F(3),OP=F(3),ON=F(3),CO=F(3),UV=F(2),EX=F(1),v=new THREE.Vector3(),nm=new THREE.Matrix3(),rm=new THREE.Matrix3();let o=0;
+  for(const [g,M,H,c,ex,k] of l){const p=g.attributes.position,q=g.attributes.normal,u=g.attributes.uv,seed=hash(k*3.7+H.elements[12]);nm.getNormalMatrix(M);rm.setFromMatrix4(H);
+    for(let i=0;i<p.count;i++,o++){v.fromBufferAttribute(p,i).applyMatrix4(M);OP[o*3]=v.x;OP[o*3+1]=v.y;OP[o*3+2]=v.z;v.applyMatrix4(H);PO[o*3]=v.x;PO[o*3+1]=v.y;PO[o*3+2]=v.z;
+      v.fromBufferAttribute(q,i).applyMatrix3(nm).normalize();ON[o*3]=v.x;ON[o*3+1]=v.y;ON[o*3+2]=v.z;v.applyMatrix3(rm);NO[o*3]=v.x;NO[o*3+1]=v.y;NO[o*3+2]=v.z;CO[o*3]=c.r;CO[o*3+1]=c.g;CO[o*3+2]=c.b;if(u){UV[o*2]=u.getX(i);UV[o*2+1]=u.getY(i)}EX[o]=lit?ex:seed}}
+  const G=new THREE.BufferGeometry();for(const [k,a,s] of [['position',PO,3],['normal',NO,3],['op',OP,3],['on',ON,3],['color',CO,3],['wuv',UV,2],['ex',EX,1]])G.setAttribute(k,new THREE.BufferAttribute(a,s));return G}
+function village(tx,tz,grp,seg){const x0=tx*TS,z0=tz*TS,seed=tx*3571+tz*8191+17,cx=x0+TS/2,cz=z0+TS/2;
   if(zoneW(cx,cz)[3]<.5||hash(seed)>.7)return [];
-  if(!HM.w){HM.w=new THREE.MeshStandardMaterial({color:'#eee8dc',roughness:.9});HM.y=new THREE.MeshStandardMaterial({color:'#dfbd86',roughness:.9});HM.r=new THREE.MeshStandardMaterial({color:'#b15e38',roughness:.8,flatShading:true});
-    HM.d=new THREE.MeshStandardMaterial({color:'#2a292e',roughness:.6});HM.b=new THREE.MeshStandardMaterial({color:'#6a4428',roughness:.8});HM.g=new THREE.MeshStandardMaterial({color:'#3d6648',roughness:.8});HM.u=new THREE.MeshStandardMaterial({color:'#2f5f86',roughness:.75});HM.s=new THREE.MeshStandardMaterial({color:'#8a8278',roughness:.95});HM.p=new THREE.MeshStandardMaterial({color:'#c2307a',roughness:.95,flatShading:true});for(const k of ['w','y','r','d','b','g','u','s','p'])linMat(HM[k]);HM.bl=ni(new THREE.IcosahedronGeometry(.6,0))}
-  const L={w:[],y:[],r:[],d:[],b:[],g:[],u:[],s:[],p:[]},out=[],B=new THREE.BoxGeometry(1,1,1),HIP=ni(new THREE.ConeGeometry(.7072,1,4,1).rotateY(Math.PI/4)),box=ni(B);
+  if(!HM.w)houseMats();
+  // each part goes in the list of its surface, with its place in the house (from which the shaders draw plaster, tiles and stone) and its tint
+  const L={wall:[],roof:[],stone:[],join:[],wood:[]},out=[],box=HM.box,near=seg>=50;
   let vx=0,vz=0,rd=0;for(let t=0;t<6;t++){vx=x0+(.15+.7*hash(seed+1+t*13))*TS;vz=z0+(.15+.7*hash(seed+2+t*13))*TS;rd=roadDist(vx,vz);if(rd>=24&&rd<=110)break}if(rd<24||rd>110)return [];
   const base=RT[RDJ]||0,n=7+(hash(seed+3)*9|0);
   for(let k=0;k<n*3&&out.length<n;k++){const a=hash(seed+k*1.7)*6.3,r=Math.sqrt(hash(seed+k*2.3))*48,x=vx+Math.cos(a)*r,z=vz+Math.sin(a)*r;
-    const w=(3+hash(seed+k*3.1)*2.5),d=(2.5+hash(seed+k*4.1)*2),two=hash(seed+k*5.3)<.3,h=two?5.8:3.2+hash(seed+k)*.6,rot=base+(hash(seed+k*6.1)<.5?0:Math.PI/2)+(hash(seed+k*7.3)-.5)*.15;
+    const w=(3+hash(seed+k*3.1)*2.5),d=(2.5+hash(seed+k*4.1)*2),two=hash(seed+k*5.3)<.42,h=two?5.8:3.2+hash(seed+k)*.6,rot=base+(hash(seed+k*6.1)<.5?0:Math.PI/2)+(hash(seed+k*7.3)-.5)*.15;
     if(roadDist(x,z)<14+Math.max(w,d)||out.some(o=>Math.hypot(o[0]-x,o[1]-z)<Math.max(w,d)+Math.max(o[2],o[3])+3))continue;
     const c=Math.cos(rot),sn=Math.sin(rot),cy=[[1,1],[1,-1],[-1,1],[-1,-1]].map(([i,j])=>gy(x+(i*w*c+j*d*sn),z+(-i*w*sn+j*d*c)));const y=Math.min(...cy);if(y<SEA_Y+2||Math.max(...cy)-y>4)continue;
-    const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,rot,0)),M4=(lx,ly,lz,sx,sy,sz)=>new THREE.Matrix4().compose(new THREE.Vector3(x+lx*c+lz*sn,y+ly,z-lx*sn+lz*c),q,new THREE.Vector3(sx,sy,sz));
-    const wall=hash(seed+k*8.3)<.22?L.y:L.w,hk=hash(seed+k*12.7),sh=hk<.4?L.g:hk<.7?L.u:L.b,shut=hash(seed+k*13.9)<.6,P=(lx,ly,lz,sx,sy,sz,A=wall,G=box)=>A.push([G,M4(lx,ly,lz,sx,sy,sz)]);
-    P(0,(h-2)/2,0,w*2,h+2,d*2);
-    // stone plinth (zocalo) along the foot of the walls
-    if(hash(seed+k*14.3)<.55)P(0,-.7,0,w*2+.14,2.6,d*2+.14,L.s);
-    if(hash(seed+k*9.1)<.45){P(0,h+.75,0,w*2.25,1.5,d*2.25,L.r)}else{
-      // flat roof: cornice, parapet with a little stepped corner, water tank and sometimes a chimney
-      P(0,h+.06,0,w*2+.22,.14,d*2+.22);for(const sd of [-1,1]){P(0,h+.3,(d-.1)*sd,w*2,.5,.2);P((w-.1)*sd,h+.3,0,.2,.5,d*2)}
-      P(w-.3,h+.65,d-.3,.6,.25,.6);
-      if(hash(seed+k*15.1)<.7)P(-w*.45,h+.45,-d*.4,.9,.9,.9,L.w);
-      if(hash(seed+k*16.7)<.4){P(w*.5,h+.8,-d+.45,.5,1.6,.5);P(w*.5,h+1.65,-d+.45,.7,.12,.7)}}
-    const fl=two?[1.5,4.4]:[1.5],win=(lx,fy,sd,ax)=>{
-      const S=ax?(o,y,sx,sy,sz,A)=>P(d*0+w*sd,y,lx+o,sz,sy,sx,A):(o,y,sx,sy,sz,A)=>P(lx+o,y,d*sd,sx,sy,sz,A);
-      S(0,fy+.35,.85,1.05,.12,L.d);S(0,fy-.22,1.1,.1,.3);S(0,fy+.93,1.05,.12,.24);
-      if(shut){S(-.64,fy+.35,.38,1.05,.18,sh);S(.64,fy+.35,.38,1.05,.18,sh)}};
-    for(const side of [-1,1]){const nw=Math.max(1,Math.floor(w*2/3.2));for(let i=0;i<nw;i++){const lx=(i+.5)/nw*w*2-w;for(const fy of fl){
-      if(side>0&&i===((nw/2)|0)&&fy<2){P(lx,1.05,d,1.05,2.1,.14,sh);P(lx,2.2,d,1.35,.16,.24);P(lx,.06,d+.35,1.5,.12,.7,L.s);continue}
-      if(side>0&&fy>4&&hash(seed+k*17+i)<.5){P(lx,1.15+2.65,d+.45,1.7,.14,.9);P(lx,4.3,d+.86,1.7,.8,.08);P(lx+.81,4.3,d+.45,.08,.8,.9);P(lx-.81,4.3,d+.45,.08,.8,.9);P(lx,4.55,d,.95,1.9,.12,sh);continue}
-      win(lx,fy,side,0)}}}
-    for(const fy of fl)if(w>2.6&&d>2.2)win(0,fy,1,1);
-    // low whitewashed yard wall in front, with a gap for the gate
-    let cz=0,hd=d;if(hash(seed+k*20.1)<.35&&!two){const yd=2.6,gw=.8;P(-w+.1,.05,d+yd/2,.2,2.1,yd);P(w-.1,.05,d+yd/2,.2,2.1,yd);const dl=-w,dr=w,gx=((Math.max(1,Math.floor(w*2/3.2))/2|0)+.5)/Math.max(1,Math.floor(w*2/3.2))*w*2-w;
-      P((dl+gx-gw)/2,.05,d+yd,gx-gw-dl,2.1,.2);P((gx+gw+dr)/2,.05,d+yd,dr-gx-gw,2.1,.2);cz=yd/2;hd=d+yd/2}
+    const HT=new THREE.Matrix4().makeRotationY(rot).setPosition(x,y,z);
+    const hh=i=>hash(seed+k*13.37+i*5.71),WC=HM.WC[hh(1)<.88?0:1+(hh(2)*2|0)],SC=HM.SC[hh(3)*HM.SC.length|0],DC=SC,shut=hh(6)<.6,SR=hh(19)<.4,white=HM.WC[0],
+      ADD=(l,g,lx,ly,lz,sx,sy,sz,col,ex=0,ry=0)=>l.push([g,new THREE.Matrix4().compose(new THREE.Vector3(lx,ly,lz),new THREE.Quaternion().setFromEuler(new THREE.Euler(0,ry,0)),new THREE.Vector3(sx,sy,sz)),HT,col,ex,k]),
+      W=(...a)=>ADD(L.wall,box,...a,WC),WH=(...a)=>ADD(L.wall,box,...a,white),ST=(...a)=>ADD(L.stone,box,...a,HM.one),WD=(...a)=>ADD(L.wood,box,...a,HM.WB),tiled=hash(seed+k*9.1)<.6;
+    W(0,(h-2)/2,0,w*2,h+2,d*2);
+    // stone plinth along the foot of the walls, sometimes stone corners
+    const pl=hh(7)<.6;if(pl)ST(0,-.6,0,w*2+.12,2.5,d*2+.12);
+    if(hh(8)<.62&&!near)for(const a of [-1,1])for(const b of [-1,1])ST(a*(w-.14),h/2,b*(d-.14),.34,h,.34);if(hh(8)<.62&&near)for(const a of [-1,1])for(const b of [-1,1])for(let q=0;q<(h/.42|0);q++){const o=q%2?.42:.26,p=q%2?.26:.42;ST(a*(w-o/2+.03),q*.42+.2,b*(d-p/2+.03),o,.38,p)}
+    if(tiled){const rw=w+.42,rd=d+.42,rh=1.05+.35*hh(9);ADD(L.roof,hipRoof(rw,rd,rh),0,h+.1,0,1,1,1,HM.one);WD(0,h+.03,0,rw*2-.1,.14,rd*2-.1);
+      if(hh(10)<.6){const lx=w*.45,lz=-d*.3;W(lx,h+1,lz,.62,1.7,.62);ST(lx,h+1.87,lz,.8,.1,.8);ADD(L.roof,HM.pyr,lx,h+2.1,lz,.86,.28,.86,HM.one)}
+    }else{
+      // flat roof: cornice, parapet capped with tiles, beam ends, water spouts, sometimes a chimney
+      WH(0,h+.05,0,w*2+.2,.13,d*2+.2);for(const sd of [-1,1]){W(0,h+.36,(d-.11)*sd,w*2,.6,.22);W((w-.11)*sd,h+.36,0,.22,.6,d*2-.44);WH(0,h+.69,(d-.11)*sd,w*2+.1,.08,.32);WH((w-.11)*sd,h+.69,0,.32,.08,d*2+.1)}
+      W(0,h+.06,0,w*2-.3,.1,d*2-.3);
+      for(let i=0,n=Math.floor(w*2/.62);i<n;i++)if(near)WD(-w+(i+.5)*w*2/n,h-.2,d+.1,.13,.13,.34);
+      if(hh(11)<.65){const cx=w*.5,c2=-d+.7;W(cx,h+.8,c2,.8,1.5,.8);WH(cx,h+1.55,c2,.95,.1,.95);ADD(L.wall,HM.onion,cx,h+1.6,c2,1,1,1,white)}}
+    const fl=two?[1.5,4.4]:[1.5],JO=(g,lx,y,lz,sx,sy,ax,sd,col,lit)=>ADD(L.join,g,lx,y,lz,sx,sy,1,col,lit,ax?sd*Math.PI/2:sd>0?0:Math.PI);let wi=0;
+    const win=(lx,fy,sd,ax)=>{wi++;const D=ax?w:d,S=(o,y,out,sx,sy,sz,f)=>ax?f(sd*(D+out),y,lx+o,sz,sy,sx):f(lx+o,y,sd*(D+out),sx,sy,sz),J=(g,o,y,out,sx,sy,col,lit=0)=>ax?JO(g,sd*(D+out),y,lx+o,sx,sy,1,sd,col,lit):JO(g,lx+o,y,sd*(D+out),sx,sy,0,sd,col,lit),bg=hh(20+wi)<.5?0:.08;
+      J(HM.cell[hh(40+wi)*3|0],0,fy+.35,.02,.92+bg,1.16,SC,hh(60+wi)<.55?.4+.6*hh(80+wi):0);
+      // sill, lintel and the plaster surround standing out from the wall
+      S(0,fy-.28,.1,1.24+bg,.09,.24,ST);S(0,fy+1.0,.05,1.24+bg,SR?.2:.13,.12,SR?ST:hh(12)<.5?WD:WH);for(const e of [-1,1])S(e*(.53+bg/2),fy+.35,.03,SR?.17:.1,1.3,.08,SR?ST:WH);
+      if(shut)for(const e of [-1,1])J(HM.cell[3],e*(.84+bg/2),fy+.35,.06,.48,1.2,SC)};
+    const nw=Math.max(1,Math.floor(w*2/3.2));
+    // the Canarian balcony: dark pine, panelled below, open between slender posts, under its own strip of tiles
+    const balc=two&&hh(21)<.8,bw=Math.min(w-.35,w*(.55+.4*hh(22)));
+    if(balc){const D=1.15,y0=3.2,n=Math.max(2,Math.round(bw*2/1.15));WD(0,y0,d+D/2,bw*2+.1,.12,D+.1);for(let q=0;q<=n;q++){const u=-bw+q*bw*2/n;WD(u,y0-.17,d+D/2+.06,.14,.22,D+.34);WD(u,y0+1.2,d+D,.1,2.3,.1);WD(u,y0+2.2,d+D-.02,.42,.09,.09)}
+      for(const e of [-1,1]){WD(e*bw,y0+.5,d+D/2,.06,.86,D);WD(e*bw,y0+.97,d+D/2,.11,.09,D);WD(e*bw,y0+2.34,d+D/2,.1,.12,D)}
+      WD(0,y0+.5,d+D,bw*2,.86,.05);for(const yy of [.12,.97])WD(0,y0+yy,d+D+.02,bw*2+.12,.1,.12);WD(0,y0+2.34,d+D,bw*2+.12,.13,.13);
+      if(near)for(let q=0,m=Math.round(bw*2/.24);q<m;q++)WD(-bw+(q+.5)*bw*2/m,y0+.54,d+D+.045,.07,.72,.04);
+      ADD(L.roof,HM.shed,0,y0+2.42,d-.02,bw*2+.5,.42,D+.42,HM.one)}
+    for(const side of [-1,1])for(let i=0;i<nw;i++){const lx=(i+.5)/nw*w*2-w;for(const fy of fl){
+      if(side>0&&i===((nw/2)|0)&&fy<2){JO(HM.cell[hh(13)<.45?4:5],lx,1.12,d+.03,1.06,2.12,0,1,DC,0);for(const e of [-1,1])WH(lx+e*.61,1.1,d+.04,.16,2.2,.12);WD(lx,2.27,d+.06,1.5,.16,.2);ST(lx,.03,d+.4,1.6,.16,.8);
+        // a small tiled canopy, a lamp and flower pots by the door
+        if(!balc&&hh(14)<.5){ADD(L.roof,HM.shed,lx,2.42,d+.02,1.9,.42,.95,HM.one);for(const e of [-1,1])WD(lx+e*.8,2.36,d+.42,.09,.09,.84)}
+        for(const e of [-1,1])if(hh(15+e)<.6)ADD(L.roof,HM.pot,lx+e*1.02,.3,d+.42,.24,.42,.24,HM.POT);continue}
+      if(side>0&&fy>4&&balc&&Math.abs(lx)<bw-.3){JO(HM.cell[6],lx,4.32,d+.03,1.05,2.05,0,1,SC,hh(16+i)<.6?.8:0);continue}
+      win(lx,fy,side,0)}}
+    for(const fy of fl)if(w>2.6&&d>2.2){win(0,fy,1,1);if(hh(17)<.6)win(0,fy,-1,1)}
+    // a low yard wall in front, whitewashed or of bare stone, with a gap for the gate
+    let cz=0,hd=d;if(hash(seed+k*20.1)<.35&&!two){const yd=2.6,gw=.8,Y=hh(18)<.5?ST:W;Y(-w+.13,-.05,d+yd/2,.26,2.1,yd);Y(w-.13,-.05,d+yd/2,.26,2.1,yd);const dl=-w,dr=w,gx=((nw/2|0)+.5)/nw*w*2-w;
+      Y((dl+gx-gw)/2,-.05,d+yd,gx-gw-dl,2.1,.26);Y((gx+gw+dr)/2,-.05,d+yd,dr-gx-gw,2.1,.26);cz=yd/2;hd=d+yd/2}
     out.push([x+cz*sn,z+cz*c,w,hd,rot])}
-  for(const k in L)if(L[k].length){const m=new THREE.Mesh(merge(L[k]),HM[k]);m.castShadow=m.receiveShadow=true;grp.add(m)}
+  for(const k in L)if(L[k].length){const m=new THREE.Mesh(houseMerge(L[k],k==='join'),HM[k]);m.castShadow=k!=='join';m.receiveShadow=true;grp.add(m)}
   return out}
 let BUT=null;
 function* tileJob(tx,tz,seg){
   const grp=new THREE.Group(),x0=tx*TS,z0=tz*TS,n=seg+1,st=TS/seg,pos=new Float32Array(n*n*3),uv=new Float32Array(n*n*2),idx=[];
   const col=ISL?new Float32Array(n*n*3):null,nzA=ISL?new Float32Array(n*n):null,lvA=WET?new Float32Array(n*n):null,slt=ISL?null:new Float32Array(n*n),oaA=ISL?null:new Float32Array(n*n);
-  for(let j=0;j<n;j++){for(let i=0;i<n;i++){const x=x0+i*st,z=z0+j*st,k=j*n+i,y=gy(x,z);if(oaA)oaA[k]=Math.max(0,(2.7-OE)/1.7);pos[k*3]=x;pos[k*3+1]=y-.08;pos[k*3+2]=z;uv[k*2]=x/6;uv[k*2+1]=z/6;if(col){islandCol(x,z,y,col,k*3);nzA[k]=NZ*ss((IPD-5)/16);if(lvA){lvA[k]=zoneW(x,z)[4]*ss((y-SEA_Y-.3)/.6);nzA[k]*=1-lvA[k]}}if(slt)slt[k]=DZ(x,z)[0]}yield}
+  for(let j=0;j<n;j++){for(let i=0;i<n;i++){const x=x0+i*st,z=z0+j*st,k=j*n+i,y=gy(x,z);if(oaA)oaA[k]=Math.max(0,(2.7-OE)/1.7);pos[k*3]=x;pos[k*3+1]=y-(WET&&seg<50&&IR<40?.08+(seg<14?.8:seg<25?.45:.2)*(1-ss((IR-16)/22)):.08);pos[k*3+2]=z;uv[k*2]=x/6;uv[k*2+1]=z/6;if(col){islandCol(x,z,y,col,k*3);nzA[k]=NZ*ss((IPD-5)/16);if(lvA){lvA[k]=zoneW(x,z)[4]*ss((y-SEA_Y-.3)/.6);nzA[k]*=1-lvA[k]}}if(slt)slt[k]=DZ(x,z)[0]}yield}
   for(let j=0;j<seg;j++)for(let i=0;i<seg;i++){const a=j*n+i;idx.push(a,a+n,a+1,a+1,a+n,a+n+1)}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));if(col){g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setAttribute('nz',new THREE.BufferAttribute(nzA,1));if(lvA)g.setAttribute('lv',new THREE.BufferAttribute(lvA,1))}if(slt){g.setAttribute('salt',new THREE.BufferAttribute(slt,1));g.setAttribute('oas',new THREE.BufferAttribute(oaA,1))}g.setIndex(idx);g.computeVertexNormals();yield;
   const me=new THREE.Mesh(g,sandMat);me.receiveShadow=true;grp.add(me);
-  const HS=ISL?(CITY?cityBlocks(tx,tz,grp):NEVE?cabins(tx,tz,grp):village(tx,tz,grp)):[];grp.userData.houses=HS;
+  const HS=ISL?(CITY?cityBlocks(tx,tz,grp):NEVE?cabins(tx,tz,grp):village(tx,tz,grp,seg)):[];grp.userData.houses=HS;
   if(seg>=25&&!CITY){
     const cs=[],sh=[],rk=[],seed=tx*7919+tz*104729;
     const put=(list,tpl,k,sc,yo)=>{const x=x0+hash(seed+k*1.31)*TS,z=z0+hash(seed+k*2.77)*TS;if(!ISL&&(stopD(x,z)<70||oasD(x,z)<72||DZ(x,z)[0]>.4||onTrack(x,z,8)))return null;if(santaD(x,z)<34||roadDist(x,z)<14||rockHit(x,z,16,1))return null;if(ISL&&(gy(x,z)<SEA_Y+1.2||IPD<12))return null;const m=mat4(x,gy(x,z)+yo*sc,z,hash(seed+k*3.9)*6.3,0,sc);list.push([tpl,m]);return m};
@@ -1741,11 +1833,11 @@ function* tileJob(tx,tz,seg){
         // rainy island: the big palms are the coconut palms of the shore (pairs and singles), larger and fewer
         if(PPACK&&WET)for(let k=500;k<500+Math.round(16*F);k++){const q=sp(k,13);if(!q)continue;const h=hash(seed+k*5.1);pp.push([h<.34?0:h<.67?1:2,mat4(q[0],q[1]-.05,q[2],rot(k),0,1.2+hash(seed+k*4.4)*.35)])}
         else for(let k=500;k<500+Math.round(34*F);k++){const q=sp(k,13);if(!q)continue;const P_=PHOENIX[k%3],m=mat4(q[0],q[1]-.1,q[2],rot(k),0,.85+hash(seed+k*4.4)*.4);pt.push([P_[0],m]);pf.push([P_[1],m])}
-        for(let k=560;k<560+Math.round(18*F);k++){const q=sp(k,12);if(!q)continue;const P_=YPALM[k%2],m=mat4(q[0],q[1]-.05,q[2],rot(k),0,.8+hash(seed+k*4.4)*.4);pt.push([P_[0],m]);pf.push([P_[1],m])}
+        for(let k=560;k<560+Math.round(18*F);k++){const q=sp(k,12);if(!q)continue;const P_=YPALM[k%2],m=mat4(q[0],q[1]-.05,q[2],rot(k),0,.8+hash(seed+k*4.4)*.4);if(WET){tl.push([P_[1],m]);continue}pt.push([P_[0],m]);pf.push([P_[1],m])}
         for(let c=0;c<4;c++){const cx=x0+hash(seed+c*9.7)*TS,cz=z0+hash(seed+c*5.3)*TS;
           for(let k=600+c*20;k<600+c*20+Math.round(14*F);k++){const q=sp(k,11,cx,cz,26);if(!q)continue;tl.push([OPUNTIA[k%3],mat4(q[0],q[1]-.05,q[2],rot(k),0,.8+hash(seed+k*4.4)*.6)])}}
         for(let k=700;k<700+Math.round(40*F);k++){const q=sp(k,11);if(!q)continue;tp.push([BUSH[k%3],mat4(q[0],q[1]-.2,q[2],rot(k),0,.8+hash(seed+k*4.4)*1.2)])}
-        for(let k=760;k<760+Math.round(8*F);k++){const q=sp(k,12);if(!q)continue;const T=TARAJ[k%3],m=mat4(q[0],q[1]-.1,q[2],rot(k),0,.9+hash(seed+k*4.4)*.4);tt.push([T[0],m]);tp.push([T[1],m])}
+        for(let k=760;k<760+Math.round(8*F);k++){const q=sp(k,12);if(!q)continue;const T=TARAJ[k%3],m=mat4(q[0],q[1]-.1,q[2],rot(k),0,.9+hash(seed+k*4.4)*.4);if(WET){tl.push([T[1],m]);continue}tt.push([T[0],m]);tp.push([T[1],m])}
         for(let k=800;k<800+Math.round(50*Z[3]);k++){const q=sp(k,9);if(!q)continue;tb.push([TABAIBA,mat4(q[0],q[1]-.05,q[2],rot(k),0,.7+hash(seed+k*4.4)*1.1)])}}
       const rot2=k=>hash(seed+k*3.9)*6.3,at=(k,cx,cz,rr,lim)=>{const x=cx+(hash(seed+k*1.31)-.5)*rr,z=cz+(hash(seed+k*2.77)-.5)*rr;if(roadDist(x,z)<lim||IPD<12)return null;const y=gy(x,z);if(y<SEA_Y+1.3)return null;return [x,y,z]};
       // green zone (north, like the photos): lush clumps of green bushes, tabaibas and grass around a few oases, stones scattered on ochre earth
@@ -1768,11 +1860,11 @@ function* tileJob(tx,tz,seg){
     const LOWP=ISL&&!NEVE&&!CITY?[M.shrub,M.bush,M.tabaiba,M.aulaga,M.opuntia]:[];
     const add=(l,m,uv)=>{const lp=LOWP.includes(m),kp=keep*(lp&&!near?.35:1);if(kp<1)l=l.filter(e=>hash(e[1].elements[12]*.37+e[1].elements[14]*.71)<kp);if(l.length){const o=new THREE.Mesh(merge(l,uv),m);o.castShadow=near&&!lp;o.receiveShadow=true;grp.add(o)}};
     yield;if(!ISL){grp.userData.cx=x0+TS/2;grp.userData.cz=z0+TS/2;cactusAdd(grp,cs,near);yield;bushAdd(grp,sh,near)}yield;const GRN=ISL&&!NEVE&&!CITY;if(GRN){const st=[...rk,...lv,...pb].map(e=>{const E=e[1].elements;return [E[12],E[14],Math.hypot(E[0],E[2])]}).filter(e=>e[2]>.6); // no bush grows through a stone
-      isleBush(grp,sh.concat(tp.filter(e=>BUSH.includes(e[0])),tb).filter(e=>{const E=e[1].elements,w=Math.hypot(E[0],E[2]);return !st.some(q=>Math.hypot(q[0]-E[12],q[1]-E[14])<q[2]*1.3+w*.6)}),near,keep);yield}else if(ISL)add(sh,M.shrub);if(GRN){const R=(l,a,b,kp)=>l.filter(e=>hash(e[1].elements[12]*.37+e[1].elements[14]*.71)<kp).map(e=>{const h=hash(e[1].elements[12]*1.9+e[1].elements[14]);return [(h*6)|0,e[1],a+(b-a)*hash(h*77)]}),l=R(rk,.6,.95,keep).concat(R(lv,.45,.8,keep),R(pb,.9,1.5,near?.75:.5));if(l.length)grp.add(boulders(l,near));yield}else if(ISL)add(rk,M.rock);else if(rk.length)grp.add(boulders(rk,near));
+      isleBush(grp,sh.concat(tp.filter(e=>BUSH.includes(e[0])),tb,tl).filter(e=>{const E=e[1].elements,w=Math.hypot(E[0],E[2]);return !st.some(q=>Math.hypot(q[0]-E[12],q[1]-E[14])<q[2]*1.3+w*.6)}),near,keep);yield}else if(ISL)add(sh,M.shrub);if(GRN){const R=(l,a,b,kp)=>l.filter(e=>hash(e[1].elements[12]*.37+e[1].elements[14]*.71)<kp).map(e=>{const h=hash(e[1].elements[12]*1.9+e[1].elements[14]);return [(h*6)|0,e[1],a+(b-a)*hash(h*77)]}),l=R(rk,.6,.95,keep).concat(R(lv,.45,.8,keep),R(pb,.9,1.5,near?.75:.5));if(l.length)grp.add(boulders(l,near));yield}else if(ISL)add(rk,M.rock);else if(rk.length)grp.add(boulders(rk,near));
     if(ISL){yield;add(pt,M.trunk);add(pf,M.frond);if(pp.length){const B=PPACK.mats.map(()=>[]);// coconut palms: detailed near by, coarse further off; the small sago palms are light enough as they are
         const cn=[],cf=[];for(const [v,m] of pp){if(v<3&&PPACK.F){if(seg>=50)cn.push([PPACK.F[v].n,m]);cf.push([PPACK.F[v].f,m])}else for(const e of PPACK.P[v])B[e.mi].push([e.g,m])}
         if(cn.length)yield* lodCells(grp,x0,z0,[[cn,PPACK.F.mat,2]],[cf,PPACK.F.mat]);else if(cf.length)grp.add(new THREE.Mesh(fkGeo(merge(cf,true),0),PPACK.F.mat));
-        B.forEach((l,i)=>add(l,PPACK.mats[i],true))}if(!GRN)add(lv,M.lava);if(tt.length||tb.length||tp.length||tl.length||sb.length){yield;add(tt,M.bark);add(GRN?tp.filter(e=>!BUSH.includes(e[0])):tp,M.bush);add(tl,M.opuntia);if(!GRN)add(tb,M.tabaiba);add(ta,M.aulaga);if(fn.length)yield* lodCells(grp,x0,z0,[[fn,M.fir,2],[fs,M.fsnow,1]],[ff,TPACK?M.fir:M.fsnow]);if(fl.length){const g=fkGeo(merge(fl,true),0);grp.add(new THREE.Mesh(g,TPACK?M.fir:M.fsnow))}add(sb,M.snowb)}if(pb.length&&!GRN)grp.add(new THREE.Mesh(merge(pb),M.peb))}
+        B.forEach((l,i)=>add(l,PPACK.mats[i],true))}if(!GRN)add(lv,M.lava);if(tt.length||tb.length||tp.length||tl.length||sb.length){yield;add(tt,M.bark);add(GRN?tp.filter(e=>!BUSH.includes(e[0])):tp,M.bush);if(!GRN)add(tl,M.opuntia);if(!GRN)add(tb,M.tabaiba);add(ta,M.aulaga);if(fn.length)yield* lodCells(grp,x0,z0,[[fn,M.fir,2],[fs,M.fsnow,1]],[ff,TPACK?M.fir:M.fsnow]);if(fl.length){const g=fkGeo(merge(fl,true),0);grp.add(new THREE.Mesh(g,TPACK?M.fir:M.fsnow))}add(sb,M.snowb)}if(pb.length&&!GRN)grp.add(new THREE.Mesh(merge(pb),M.peb))}
   }
   return {grp,seg};
 }
@@ -1792,19 +1884,20 @@ if(!ISL)fetch('models/bush.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.st
   m.onBeforeCompile=(sh,R)=>{f.call(m,sh,R);sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 geometryNormal=normal;')};m.customProgramCacheKey=()=>k+'|crown';
   BPACK={g,m,d:new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map,alphaTest:.4,side:THREE.DoubleSide})};
   for(const t of tiles.values()){const b=t.grp.userData.bush;if(b)bushAdd(t.grp,b.sh,b.near)}},undefined,()=>console.warn('bush'))).catch(e=>console.warn('bush',e));
-// the island's bushes: three kinds (broad leaves, long arching leaves, small leaves with pink flowers), two views of each, drawn on
+// the island's bushes: three kinds (broad leaves, long arching leaves, small leaves with pink flowers), prickly pears, candelabra spurges, dragon trees, tamarisks and young palms, two views of each, drawn on
 // crossed cards. A twentieth of the triangles of the green mounds they replace, which stand in until the picture has loaded
+const TREE5=new Map([[TARAJ[0][1],5],[TARAJ[1][1],6],[TARAJ[2][1],8],[YPALM[0][1],7],[YPALM[1][1],7]]);
 let IPACK=null;
 function isleBush(grp,L,near,keep){const U=grp.userData;if(U.ib){if(U.ib.mesh){grp.remove(U.ib.mesh);U.ib.mesh.geometry.dispose()}U.ib=null}
   const h2=e=>hash(e[1].elements[12]*.37+e[1].elements[14]*.71),l=L.filter(e=>h2(e)<keep*(IPACK||near?1:.35));if(!l.length){if(!IPACK&&L.length)U.ib={L,near,keep};return}
-  const S=new THREE.Matrix4(),o=new THREE.Mesh(IPACK?merge(l.map(e=>{const E=e[1].elements,tw=e[0]===TABAIBA,q=noise2(E[12]/38+5,E[14]/38+9)+(hash(E[12]*1.7+E[14])-.5)*.5,k=q<(tw?.36:.45)?0:q<(tw?.48:.62)?2:1,z=(e[0]===SHRUB?1.25:tw?1.45:2.1)*(k===1?1.15:1);
-      return [IPACK.g[k],e[1].clone().multiply(S.makeScale(z,z*(.95+.35*hash(E[14]*2.3)),z))]}),true):merge(l),IPACK?IPACK.m:M.bush);
+  const S=new THREE.Matrix4(),o=new THREE.Mesh(IPACK?merge(l.map(e=>{const E=e[1].elements,tw=e[0]===TABAIBA,cc=OPUNTIA.includes(e[0])?3:CARDON.includes(e[0])?4:TREE5.get(e[0])||0,q=noise2(E[12]/38+5,E[14]/38+9)+(hash(E[12]*1.7+E[14])-.5)*.5,k=cc?cc:q<(tw?.36:.45)?0:q<(tw?.48:.62)?2:1,z=(cc===3?1.75:cc===4?1.9:cc===7?2.6:cc===6?3.1:cc?3.5:e[0]===SHRUB?1.25:tw?1.45:2.1)*(k===1?1.15:1);
+      return [IPACK.g[k],e[1].clone().multiply(S.makeScale(k>4?z*1.1:z,z*(k>4?.84+.22*hash(E[14]*2.3):.95+.35*hash(E[14]*2.3)),k>4?z*1.1:z))]}),true):merge(l),IPACK?IPACK.m:M.bush);
   o.receiveShadow=true;if(IPACK&&near){o.castShadow=true;o.customDepthMaterial=IPACK.d}if(!IPACK)U.ib={L,near,keep,mesh:o};grp.add(o)}
 if(ISL&&!NEVE&&!CITY)fetch('models/tropbush.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(J=>new THREE.TextureLoader().load(J.tex,map=>{map.encoding=THREE.sRGBEncoding;map.anisotropy=4;
   new THREE.TextureLoader().load(J.rock,t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;boulderT.value=t});
-  const G=[0,1,2].map(k=>{const P=[],N=[],T=[],C=341/1024;for(let i=0;i<4;i++){const a=i*Math.PI/4+[0,.12,-.1,.08][i],w=[1,.88,.97,.86][i],h=w*1.333,c=Math.cos(a)*w,s=Math.sin(a)*w,f=i>1?-1:1,ov=.13*h,off=[.17,-.2,-.15,.21][i],ox=-Math.sin(a)*off,oz=Math.cos(a)*off; // set off from the middle, so that they do not all cross in one line
+  const G=[0,1,2,3,4,5,6,7,8].map(k=>{const tr=k>4,P=[],N=[],T=[],C=k<3?341/2048:.25,TP=k<3?k*C:tr?(k-5)*.25:.5+(k-3)*.25,HH=k<3?1.333:2;for(let i=0;i<4;i++){const a=i*Math.PI/4+(tr?0:[0,.12,-.1,.08][i]),w=[1,tr?.95:.88,tr?1:.97,tr?.93:.86][i],h=w*HH,c=Math.cos(a)*w,s=Math.sin(a)*w,f=tr?1:i>1?-1:1,vw=tr?i>>1:i%2,ov=(k<3?.13:tr?.035:.06)*h,off=[.17,-.2,-.15,.21][i]*(tr?.12:1),ox=-Math.sin(a)*off,oz=Math.cos(a)*off; // set off from the middle, so that they do not all cross in one line
       
-      for(const [x,y] of [[-1,0],[1,0],[1,1],[-1,0],[1,1],[-1,1]]){P.push(x*c+ox,y*h-ov,x*s+oz);const n=new THREE.Vector3(x*Math.cos(a)*.45+ox,.9,x*Math.sin(a)*.45+oz).normalize();N.push(n.x,n.y,n.z);T.push((i%2)*.5+.25+x*f*.248,1-(k+1-y*.995)*C)}}
+      for(const [x,y] of [[-1,0],[1,0],[1,1],[-1,0],[1,1],[-1,1]]){P.push(x*c+ox,y*h-ov,x*s+oz);const n=new THREE.Vector3(x*Math.cos(a)*.45+ox,.9,x*Math.sin(a)*.45+oz).normalize();N.push(n.x,n.y,n.z);T.push((tr?.5:0)+vw*.25+.125+x*f*.124,1-TP-(1-y*.995)*C)}}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(T,2));return g});
   const m=hazeFar(new THREE.MeshStandardMaterial({map,color:new THREE.Color(.74,.76,.72),alphaTest:.42,side:THREE.DoubleSide,roughness:1})),f=m.onBeforeCompile,k=m.customProgramCacheKey();
   m.onBeforeCompile=(sh,R)=>{f.call(m,sh,R);sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 geometryNormal=normal;').replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n reflectedLight.directSpecular*=0.;reflectedLight.indirectSpecular*=0.;')};m.customProgramCacheKey=()=>k+'|crownmatt';
@@ -2651,7 +2744,7 @@ function update(dt){
      P.pit+=(Math.max(-.2,Math.min(.2,(PLANE||SLEIGH?.02:-.01)*FLY.vy))-P.pit)*Math.min(1,dt*2);P.rol+=(-P.steer*(PLANE?.6:.38)*e-P.rol)*Math.min(1,dt*3);
      if(FLY.k===0&&!up){P.y=yc}}
    else if(!P.air){const nvy=(Y(.5,0)-Y(-.5,0))*P.v,curv=(Y(5,0)-2*yc+Y(-5,0))/25;
-     if(P.v>14&&P.v*P.v*curv<-24&&nvy>-2){P.air=true;P.vy=nvy;P.y=yc+nvy*dt}
+     if((offroad||!WET)&&P.v>14&&P.v*P.v*curv<-24&&nvy>-2){P.air=true;P.vy=nvy;P.y=yc+nvy*dt}
      else{P.vy=nvy;P.y=yc;P.pit+=(pit-P.pit)*k2;P.rol+=(rol-P.rol)*k2;P.v-=9.8*Math.sin(P.pit)*dt*.8;if(P.v<0)P.v=0}}
    else{P.vy-=18*dt;P.y+=P.vy*dt;P.pit+=(-.12-P.pit)*dt*.8;P.rol*=1-dt*2;
      if(P.y<=yc){if(P.vy<-8){P.bv=Math.max(-3,P.vy*.12);if(!demo)boom()}P.y=yc;P.air=false;P.vy=0}}
@@ -2682,7 +2775,7 @@ function update(dt){
 const cp={x:0,z:0,t:0},v3=new THREE.Vector3(),look=new THREE.Vector3();
 let camT=0,camInit=false,spin=0,camY=null;
 function poseCar(m,s,d,yaw,steer,roll,dist){
-  place(s,d,cp);m.root.position.set(cp.x,0,cp.z);m.root.rotation.y=cp.t+yaw;
+  place(s,d,cp);m.root.position.set(cp.x,WET?gy(cp.x,cp.z):0,cp.z);m.root.rotation.y=cp.t+yaw;
   m.body.rotation.z=roll;
   for(let i=0;i<m.ws.length;i++){const w=m.ws[i];w.w.rotation.x=-dist/.35;if(i<2)w.p.rotation.y=steer}
 }
@@ -2821,7 +2914,7 @@ function draw(dt){
   for(const b of BEAMS)b.rotation.y=Math.atan2(cam.position.x-b.position.x,cam.position.z-b.position.z);
   ground.position.x=Math.round(carX/40)*40;ground.position.z=Math.round(carZ/40)*40;
   if(sea){sea.position.x=Math.round(carX/50)*50;sea.position.z=Math.round(carZ/50)*50;if(!NEVE){waterT.value+=dt;seaDepthTick(carX,carZ)}seaMat.uniforms.t.value=waterT.value}
-  sunL.position.set(carX+LDIR.x*80,LDIR.y*80,carZ+LDIR.z*80);sunL.target.position.set(carX,0,carZ);
+  {const y=WET?P.y:0;sunL.position.set(carX+LDIR.x*80,y+LDIR.y*80,carZ+LDIR.z*80);sunL.target.position.set(carX,y,carZ)}
   $('fl').style.opacity=flash*.7;
   // the mirrored palms are drawn only from fairly near
   if(OAS_.U){waterT.value+=dt;OAS_.U.t.value=waterT.value;if(OAS_.rm.length>12)OAS_.rm=OAS_.rm.filter(q=>q[1].s>P.s-3000);for(const q of OAS_.rm)q[0].visible=Math.hypot(cam.position.x-q[1].x,cam.position.z-q[1].z)<q[2]}
