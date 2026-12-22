@@ -578,6 +578,12 @@ function grainTex(){
 const SAND=ISL?grainTex():sandTex(),SANDN=rippleNormal();
 const waterT={value:0};
 const hazeFar=m=>{const prev=m.onBeforeCompile,pk=m.customProgramCacheKey?m.customProgramCacheKey():'';m.customProgramCacheKey=()=>pk+'|haze';m.onBeforeCompile=(sh,r)=>{if(prev)prev.call(m,sh,r);sh.fragmentShader=sh.fragmentShader.replace('#include <fog_fragment>','#ifdef USE_FOG\n float fogFactor=1.0-exp(-fogDensity*fogDensity*2.2*fogDepth*fogDepth);\n gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,fogFactor);\n#endif')};return m};
+// firs: between FIRA and FIRB metres the detailed trees dissolve, tuft by tuft, into the coarse ones (attribute fk: 1 detailed, -1 coarse, 0 always drawn)
+const FIRA=130,FIRB=178;
+const firFade=m=>{hazeFar(m);const prev=m.onBeforeCompile,pk=m.customProgramCacheKey();m.customProgramCacheKey=()=>pk+'|fade';m.onBeforeCompile=(sh,r)=>{prev.call(m,sh,r);
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float fk;varying float vFk;varying vec4 vFw;').replace('#include <project_vertex>','#include <project_vertex>\nvFk=fk;vFw=vec4((modelMatrix*vec4(transformed,1.)).xyz,length(mvPosition.xyz));');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vFk;varying vec4 vFw;').replace('#include <alphatest_fragment>',`#include <alphatest_fragment>
+    if(abs(vFk)>.5){float t=clamp((vFw.w-${FIRA}.)/${FIRB-FIRA}.,0.,1.);vec3 c=mod(floor(vFw.xyz*2.5),289.);float n=.002+.996*fract(sin(dot(c,vec3(12.9898,78.233,37.719)))*43758.5453);if(vFk>0.?n<t:n>=t)discard;}`)};return m};
 const sandMat=ISL?new THREE.MeshStandardMaterial({map:SAND,normalMap:SANDN,normalScale:new THREE.Vector2(NEVE||CITY?.12:.55,NEVE||CITY?.12:.55),roughness:NEVE?.85:1,vertexColors:true,emissive:CITY?'#14141c':NEVE?'#283048':'#2c241c',emissiveIntensity:.55})
   :new THREE.MeshStandardMaterial({map:SAND,normalMap:SANDN,normalScale:new THREE.Vector2(.55,.55),roughness:1,emissive:'#5e2416',emissiveIntensity:.55});
 // desert: the salt flats are white, with a faint crust of polygonal cracks
@@ -868,8 +874,8 @@ const M={
   trunk:hazeFar(new THREE.MeshStandardMaterial({color:'#7a6450',roughness:.9})),
   frond:hazeFar(new THREE.MeshStandardMaterial({color:'#47802a',roughness:.8,side:THREE.DoubleSide})),
   bark:hazeFar(rockShade(new THREE.MeshStandardMaterial({color:'#5e4c3e',roughness:.95,flatShading:true}),6,0)),
-  fir:hazeFar(new THREE.MeshStandardMaterial({color:'#ffffff',map:NEVE?firTex(false):null,alphaTest:.45,side:THREE.DoubleSide,roughness:.9})),
-  fsnow:hazeFar(new THREE.MeshStandardMaterial({color:'#ffffff',map:NEVE?firTex(true):null,alphaTest:.4,side:THREE.DoubleSide,roughness:.8})),
+  fir:firFade(new THREE.MeshStandardMaterial({color:'#ffffff',map:NEVE?firTex(false):null,alphaTest:.45,side:THREE.DoubleSide,roughness:.9})),
+  fsnow:firFade(new THREE.MeshStandardMaterial({color:'#ffffff',map:NEVE?firTex(true):null,alphaTest:.4,side:THREE.DoubleSide,roughness:.8})),
   snowb:hazeFar(rockShade(new THREE.MeshStandardMaterial({color:'#dfe6ef',roughness:.85,flatShading:true}),3,0)),
   spole:new THREE.MeshStandardMaterial({color:'#c42a2a',roughness:.5}),
   pine:hazeFar(rockShade(new THREE.MeshStandardMaterial({color:'#6b7a50',roughness:.95,flatShading:true}),3.4,0)),
@@ -1733,11 +1739,11 @@ function* tileJob(tx,tz,seg){
     const add=(l,m,uv)=>{const lp=LOWP.includes(m),kp=keep*(lp&&!near?.35:1);if(kp<1)l=l.filter(e=>hash(e[1].elements[12]*.37+e[1].elements[14]*.71)<kp);if(l.length){const o=new THREE.Mesh(merge(l,uv),m);o.castShadow=near&&!lp;o.receiveShadow=true;grp.add(o)}};
     yield;if(!ISL)cactusAdd(grp,cs,near);yield;add(sh,M.shrub);add(rk,M.rock);
     if(ISL){yield;add(pt,M.trunk);add(pf,M.frond);if(pp.length){const B=PPACK.mats.map(()=>[]);for(const [v,m] of pp)for(const e of PPACK.P[v])B[e.mi].push([e.g,m]);B.forEach((l,i)=>add(l,PPACK.mats[i],true))}add(lv,M.lava);if(tt.length||tb.length||tp.length||tl.length||sb.length){yield;add(tt,M.bark);add(tp,M.bush);add(tl,M.opuntia);add(tb,M.tabaiba);add(ta,M.aulaga);if(fn.length){
-      // firs of the near tiles, in cells of 100 m: each cell has the full trees and the coarse ones, and shows the coarse ones when it is not close (firLod)
+      // firs of the near tiles, in cells of 100 m: each cell has the full trees and the coarse ones, drawn according to its distance (firLod)
       const C=[[],[],[],[]],lod=[];fn.forEach((e,i)=>{const m=e[1].elements;C[(m[12]>x0+TS/2?1:0)+(m[14]>z0+TS/2?2:0)].push(i)});
-      for(let c=0;c<4;c++){const I=C[c];if(!I.length)continue;yield;const cell=(l,mt,sh)=>{const o=new THREE.Mesh(merge(I.map(i=>l[i]),true),mt);o.castShadow=sh>1;o.receiveShadow=sh>0;grp.add(o);return o};
-        const L={x:x0+TS*(c&1?.75:.25),z:z0+TS*(c&2?.75:.25),near:[cell(fn,M.fir,2),cell(fs,M.fsnow,1)],far:cell(ff,TPACK?M.fir:M.fsnow,0),on:null};firLod(L);lod.push(L)}
-      grp.userData.lod=lod}if(fl.length)grp.add(new THREE.Mesh(merge(fl,true),TPACK?M.fir:M.fsnow));add(sb,M.snowb)}if(pb.length)grp.add(new THREE.Mesh(merge(pb),M.peb))}
+      for(let c=0;c<4;c++){const I=C[c];if(!I.length)continue;yield;const cell=(l,mt,sh)=>{const g=merge(I.map(i=>l[i]),true);g.setAttribute('fk',new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(sh?1:-1),1));const o=new THREE.Mesh(g,mt);o.castShadow=sh>1;o.receiveShadow=sh>0;grp.add(o);return o};
+        const L={y:fn[I[0]][1].elements[13],x:x0+TS*(c&1?.75:.25),z:z0+TS*(c&2?.75:.25),near:[cell(fn,M.fir,2),cell(fs,M.fsnow,1)],far:cell(ff,TPACK?M.fir:M.fsnow,0)};firLod(L);lod.push(L)}
+      grp.userData.lod=lod}if(fl.length){const g=merge(fl,true);g.setAttribute('fk',new THREE.BufferAttribute(new Float32Array(g.attributes.position.count),1));grp.add(new THREE.Mesh(g,TPACK?M.fir:M.fsnow))}add(sb,M.snowb)}if(pb.length)grp.add(new THREE.Mesh(merge(pb),M.peb))}
   }
   return {grp,seg};
 }
@@ -1794,10 +1800,10 @@ if(WET||!ISL){const ld=u=>fetch(u).then(r=>r.text()).then(t=>new Promise((ok,ko)
     PPACK={P:[fitS([base,A,B],9),fitS([base,A],8.6),fitS([base,B],8.2),fit(S,1.7)],mats};
     if(!ISL){oasFill();return}
     for(const [kk,tl] of tiles){scene.remove(tl.grp);tl.grp.traverse(o=>{if(o.geometry)o.geometry.dispose()});tiles.delete(kk)}tCell='';tIdle=false}).catch(e=>console.warn('palms',e))}
-// full firs only in the cells closer than FIRD to the camera (to the edge of the cell), with some slack so that they do not flicker
-const FIRD=110;
-function firLod(L){const d=Math.hypot(Math.max(0,Math.abs(cam.position.x-L.x)-TS/4),Math.max(0,Math.abs(cam.position.z-L.z)-TS/4)),on=d<(L.on?FIRD+15:FIRD);
-  if(on!==L.on){L.on=on;L.near[0].visible=L.near[1].visible=on;L.far.visible=!on}}
+// a cell draws its detailed firs, its coarse ones, or both while they dissolve into each other
+function firLod(L){const ax=Math.abs(cam.position.x-L.x),az=Math.abs(cam.position.z-L.z),h=TS/4,y=cam.position.y-L.y,
+    d0=Math.hypot(Math.max(0,ax-h),Math.max(0,az-h)),d1=Math.hypot(ax+h,az+h,Math.abs(y)+30);
+  L.near[0].visible=L.near[1].visible=d0<FIRB;L.far.visible=d1>FIRA}
 let tCell='',tWant=[],tIdle=false;
 function updTiles(x,z,budget,fx=0,fz=0){if(NEVE)for(const t of tiles.values()){const l=t.grp.userData.lod;if(l)for(const L of l)firLod(L)}
   
