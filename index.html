@@ -311,9 +311,18 @@ addEventListener('resize',resize);resize();
 
 const hemiL=CITY?new THREE.HemisphereLight('#e8d8e0','#5a5058',1.3):NEVE?new THREE.HemisphereLight('#dfe4f4','#8a8ea0',1.3):ISL?new THREE.HemisphereLight('#dde6f2','#5e5a54',1.35):new THREE.HemisphereLight('#ffd0a8','#c27a58',1.45);scene.add(hemiL);
 const sunL=new THREE.DirectionalLight(CITY?'#ffc8a0':NEVE?'#ffe4cc':ISL?'#fff2e2':'#ffb77a',2.6);
-sunL.castShadow=true;sunL.shadow.mapSize.set(2048,2048);sunL.shadow.radius=3;
-Object.assign(sunL.shadow.camera,{left:-32,right:32,top:32,bottom:-32,near:1,far:200});
-sunL.shadow.bias=-.0006;
+// shadows are full only near by, melt away with the distance (before the things that throw them change to their light far version) and at the
+// borders of the lit box, so that none ever pops up; and they let some of the sun through
+{const D=NEVE?64:WET||CITY?90:125;THREE.ShaderChunk.shadowmap_pars_fragment=THREE.ShaderChunk.shadowmap_pars_fragment.replace('return shadow;',`float sF=.66*smoothstep(0.,.08,min(min(shadowCoord.x,1.-shadowCoord.x),min(shadowCoord.y,1.-shadowCoord.y)))*smoothstep(.02,.1,shadowCoord.z);
+    #ifdef USE_FOG
+      sF*=mix(${WET?'1.48':'1.3'},1.,smoothstep(9.,17.,fogDepth)); // the car's own shadow stays full: it holds the car to the ground
+      sF*=1.-smoothstep(${(D*.4).toFixed(1)},${D}.,fogDepth);
+    #endif
+    return 1.-(1.-shadow)*sF;`)}
+const SHW=NEVE?44:70,SHH=NEVE?25:36,SHM=NEVE?2048:3072,SHA=NEVE?24:40,shR=new THREE.Vector3(),shU=new THREE.Vector3(),shC=new THREE.Vector3();
+sunL.castShadow=true;sunL.shadow.mapSize.set(SHM,2048);sunL.shadow.radius=3;
+Object.assign(sunL.shadow.camera,{left:-SHW,right:SHW,top:SHH,bottom:-SHH,near:1,far:360});
+sunL.shadow.bias=-.0004;
 scene.add(sunL,sunL.target);
 const LDIR=new THREE.Vector3(SUNDIR.x,.32,SUNDIR.z).normalize(),SUN0=SUNDIR.clone();
 
@@ -3501,7 +3510,10 @@ function draw(dt){
   for(const b of BEAMS)b.rotation.y=Math.atan2(cam.position.x-b.position.x,cam.position.z-b.position.z);
   ground.position.x=Math.round(carX/40)*40;ground.position.z=Math.round(carZ/40)*40;
   if(sea){sea.position.x=Math.round(carX/50)*50;sea.position.z=Math.round(carZ/50)*50;if(!NEVE){waterT.value+=dt;seaDepthTick(carX,carZ)}seaMat.uniforms.t.value=waterT.value}
-  {const y=WET?P.y:0;sunL.position.set(carX+LDIR.x*80,y+LDIR.y*80,carZ+LDIR.z*80);sunL.target.position.set(carX,y,carZ)}
+  {// the shadows' box lies ahead of the car and moves by whole texels, so that edges do not shimmer
+   const y=WET?P.y:0;shC.set(carX-Math.sin(camT)*SHA,y,carZ-Math.cos(camT)*SHA);shR.set(LDIR.z,0,-LDIR.x).normalize();shU.crossVectors(LDIR,shR);
+   const a=shC.dot(shR),b=shC.dot(shU),ta=2*SHW/SHM,tb=2*SHH/2048;shC.addScaledVector(shR,Math.round(a/ta)*ta-a).addScaledVector(shU,Math.round(b/tb)*tb-b);
+   sunL.position.copy(shC).addScaledVector(LDIR,180);sunL.target.position.copy(shC)}
   $('fl').style.opacity=flash*.7;
   // the mirrored palms are drawn only from fairly near
 
