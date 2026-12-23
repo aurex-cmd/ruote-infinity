@@ -304,14 +304,14 @@ R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.
 // colour grade after the filmic curve: in full daylight ACES washes the strong colours out (the bright sand and snow go pale),
 // so every scenario gets back some saturation and contrast (the snow most, the desert least). It fades out towards dusk, when the light
 // is low and the colours are already rich: the strength follows the exposure, 1.1 by day down to 1.0 at dusk
-{const G=TOS?'.1':SCN==='isola'?'0.':SCN==='deserto'?'.2':SCN==='neve'?'.55':'.22',CT=SCN==='neve'?'0.4':'0.6';
+{const G=TOS?'.1':SCN==='isola'?'0.':SCN==='deserto'?'.2':SCN==='neve'?'.88':'.22',CT=SCN==='neve'?'0.95':'0.6';
  if(G!=='0.')THREE.ShaderChunk.tonemapping_pars_fragment=THREE.ShaderChunk.tonemapping_pars_fragment
   .replace('vec3 ACESFilmicToneMapping( vec3 color ) {','vec3 ACESFilmicToneMapping0( vec3 color ) {')
   .replace('vec3 CustomToneMapping','vec3 ACESFilmicToneMapping( vec3 color ) {\n\tvec3 c = ACESFilmicToneMapping0( color );\n\tfloat k = '+G+' * clamp( ( toneMappingExposure - 1.0 ) * 10.0, 0.0, 1.0 );\n\tfloat l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );\n\tc = max( mix( vec3( l ), c, 1.0 + k ), 0.0 );\n\tc = mix( c, c * c * ( 3.0 - 2.0 * c ), k * '+CT+' );\n\treturn saturate( c );\n}\nvec3 CustomToneMapping')}
 const scene=new THREE.Scene();
 const V3=(a,b,c)=>new THREE.Vector3(a,b,c);
 const SKC=CITY?{H0:V3(1,.56,.36),H1:V3(.5,.2,.34),M0:V3(.72,.42,.6),M1:V3(.13,.07,.26),Z0:V3(.22,.28,.58),Z1:V3(.02,.02,.08),G0:V3(.5,.4,.45),G1:V3(.1,.06,.12)}
-  :NEVE?{H0:V3(1,.64,.46),H1:V3(.34,.2,.32),M0:V3(.59,.56,.86),M1:V3(.07,.07,.18),Z0:V3(.17,.33,.75),Z1:V3(.015,.02,.075),G0:V3(.7,.66,.74),G1:V3(.06,.06,.12)}
+  :NEVE?{H0:V3(1,.57,.4),H1:V3(.34,.2,.32),M0:V3(.5,.49,.87),M1:V3(.07,.07,.18),Z0:V3(.12,.29,.78),Z1:V3(.015,.02,.075),G0:V3(.7,.66,.74),G1:V3(.06,.06,.12)}
   :TOS?{H0:V3(1.02,.66,.4),H1:V3(1.12,.34,.13),M0:V3(.62,.5,.56),M1:V3(.66,.24,.33),Z0:V3(.2,.31,.55),Z1:V3(.15,.12,.34),G0:V3(.6,.42,.3),G1:V3(.3,.17,.14)}
   :ISL?{H0:V3(.52,.58,.61),H1:V3(.95,.36,.17),M0:V3(.36,.43,.5),M1:V3(.52,.24,.34),Z0:V3(.19,.26,.36),Z1:V3(.13,.11,.27),G0:V3(.42,.45,.46),G1:V3(.18,.18,.22)}
   :{H0:V3(1,.56,.3),H1:V3(.8,.3,.17),M0:V3(.78,.27,.16),M1:V3(.3,.12,.2),Z0:V3(.08,.07,.2),Z1:V3(.025,.025,.08),G0:V3(.6,.28,.16),G1:V3(.25,.11,.09)};
@@ -345,7 +345,7 @@ if(TOS){const C=THREE.ShaderChunk;
  float fs=pow(max(dot(vFw.xz/max(length(vFw.xz),.01),vec2(-.196,-.98)),0.),3.);
  gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor*(1.+vec3(.2,.09,-.1)*fs),1.-exp(-pow(od,1.2)));}
 #endif`}
-const FOGC=CITY?new THREE.Color(.82,.6,.62):NEVE?new THREE.Color(.76,.745,.89):TOS?new THREE.Color(.84,.68,.56):ISL?new THREE.Color(.69,.725,.735):new THREE.Color(1,.56,.3);
+const FOGC=CITY?new THREE.Color(.82,.6,.62):NEVE?new THREE.Color(.69,.7,.89):TOS?new THREE.Color(.84,.68,.56):ISL?new THREE.Color(.69,.725,.735):new THREE.Color(1,.56,.3);
 scene.background=FOGC;scene.fog=new THREE.FogExp2(FOGC,WET?ISFOG:ISL?.0022:.0012);
 const SUNDIR=new THREE.Vector3(-.2,TOS?.2:WET?.34:.1,-1).normalize();
 const cam=new THREE.PerspectiveCamera(60,1,1,NEVE?5200:WET?12000:ISL?4000:9000);
@@ -565,7 +565,12 @@ function mtLook(m){const ct=cragTex();m.onBeforeCompile=sh=>{sh.uniforms.ngl=NGL
      // a breath of violet left in the shadows, as the sky at dusk gives
      g=mix(g,g*vec3(1.03,.94,1.3)+vec3(.012,.0,.04),(1.-smoothstep(.45,.95,l))*.45*k);
      float up=smoothstep(90.,520.,y),lit=smoothstep(-.25,.55,dot(wn,normalize(vec3(sdir.x,.25,sdir.z))))*up*ngl;
-     g=mix(g,min(g*vec3(1.28,1.,.9)+vec3(.05,.015,.01),vec3(1.,.87,.8)),lit*.8);
+     g=mix(g,min(g*vec3(1.28,1.,.9)+vec3(.05,.015,.01),vec3(1.,.87,.8)),lit*.25);
+     // the glow of sunset, the same on every mountain round the road: rose and orange on the heights, sinking into violet towards the feet;
+     // the light comes from beside each peak as seen from the road, so that all of them catch it alike
+     vec2 rd=normalize(vWm.xz-cameraPosition.xz);float el=y/length(vWm.xz-cameraPosition.xz),ag=smoothstep(-.25,.75,dot(wn,normalize(vec3(-rd.x*.6+rd.y*.6,.4,-rd.y*.6-rd.x*.6)))),ah=smoothstep(.06,.215,el+.06*(ag-.5));
+     g=mix(g,g*vec3(1.08,.86,1.3)+vec3(.03,.0,.055),(1.-ah)*.18*ngl);
+     g=mix(g,min(g*vec3(1.58,1.,.84)+vec3(.11,.025,.01),vec3(1.,.79,.69)),mix(.4,1.,ah)*(.15+.35*ag)*ngl);
      // the air in between: the farther the mountain, the paler and softer, the darkest cracks first; thickest at the feet
      float far=smoothstep(1300.,3300.,length(vWm-cameraPosition)),air=(.2+.26*far)*(1.-.35*smoothstep(.35,.9,l));
      g=mix(g,mix(hz*1.25,hz*vec3(.98,.98,1.03),ngl),air*mix(.6,1.,ngl));
@@ -833,7 +838,9 @@ const hazeFar=m=>{const prev=m.onBeforeCompile,pk=m.customProgramCacheKey?m.cust
 const FIRA=WET?62:NEVE?58:130,FIRB=WET?92:NEVE?88:178;
 const FCAP=23; // snow: the most firs in a square of 100 m; the hidden ones, deep in the wood, are the first to go
 const FMIR={value:0}; // 1 while the wet road's reflection is drawn: there the light firs stand in for the detailed ones at every distance
-const firFade=m=>{hazeFar(m);const prev=m.onBeforeCompile,pk=m.customProgramCacheKey();m.customProgramCacheKey=()=>pk+'|fade';m.onBeforeCompile=(sh,r)=>{prev.call(m,sh,r);sh.uniforms.fmU=FMIR;
+const firFade=m=>{hazeFar(m);const prev=m.onBeforeCompile,pk=m.customProgramCacheKey();m.customProgramCacheKey=()=>pk+'|fade';m.onBeforeCompile=(sh,r)=>{prev.call(m,sh,r);sh.uniforms.fmU=FMIR;if(NEVE){sh.uniforms.nglF=NGLU;// the same glow, fainter, on the firs: rose on the snow that takes the light, violet in the dark of the boughs, turning to warm orange with the distance
+    sh.fragmentShader='uniform float nglF;\n'+sh.fragmentShader.replace('#include <encodings_fragment>',`#include <encodings_fragment>
+    {vec3 g=gl_FragColor.rgb;float fd=smoothstep(50.,190.,vFw.w),l=smoothstep(.3,.85,dot(g,vec3(.3,.55,.15)));gl_FragColor.rgb=mix(g,mix(mix(g*vec3(1.08,.9,1.2)+vec3(.02,.0,.035),g*vec3(1.3,.98,.84)+vec3(.05,.015,.0),fd),min(g*vec3(1.2,.97,.9)+vec3(.03,.005,.0),vec3(1.,.88,.84)),l),(.55+.3*fd)*nglF);}`)}
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float fk;varying float vFk;varying vec4 vFw;varying vec3 vFd;').replace('#include <project_vertex>','#include <project_vertex>\nvFk=fk;vFw=vec4((modelMatrix*vec4(transformed,1.)).xyz,length(mvPosition.xyz));vFd=mvPosition.xyz*mat3(viewMatrix);');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float fmU;varying float vFk;varying vec4 vFw;varying vec3 vFd;').replace('#include <alphatest_fragment>',`#include <alphatest_fragment>
     if(abs(vFk)>.5){float t=${NEVE?`vFk>0.&&vUv.y<.76?clamp((vFw.w-${(FIRA+FIRB)/2}.)/${(FIRB-FIRA)/2}.,0.,1.):clamp((vFw.w-${FIRA}.)/${(FIRB-FIRA)/2}.,0.,1.)`:`clamp((vFw.w-${FIRA}.)/${FIRB-FIRA}.,0.,1.)`};t=max(t,fmU);vec3 c=mod(floor(${NEVE?'normalize(vFd)*230.':'vFw.xyz*2.5'}),289.);float n=.002+.996*${ISL?'fract(sin(dot(c,vec3(12.9898,78.233,37.719)))*43758.5453)':'fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))'};if(vFk>0.?n<t:${ISL?'n>=t':'t<=0.'})discard;}${NEVE?'if(vFk<.5)diffuseColor.a*=1.-smoothstep(600.,900.,vFw.w);':''}`)};return m};
@@ -3981,7 +3988,7 @@ function update(dt){
   shk=Math.max(0,shk-dt*1.8);flash=Math.max(0,flash-dt*2.5);
   if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').style.opacity=0}
   if(run&&!demo){P.odo+=P.v*dt;const mi=P.odo/1609;if(Math.floor(mi/10)>lastTen){lastTen=Math.floor(mi/10);say(lastTen*10+' miglia!',1.6)}if(mi>best)best=mi}
-  if(ISL){const [g,d,v,f]=zoneW(P.x,P.z);if(WET){const b=Math.max(0,isleH(P.x,P.z));FGB=FGB===null?b:FGB+(b-FGB)*.03;if(!TOS)CLOUD.F.fy.value=Math.max(-20,cam.position.y-FGB);CLOUD.fo.position.copy(cam.position)}scene.fog.density=(WET?FGB*1e-6:0)+(CITY?.0012:NEVE?.0014+.0003*duskE:WET?ISFOG:.0022)*(WET?1:1-.5*v);M.shoulder.color.copy(SHZ[0]).lerp(SHZ[1],v);}
+  if(ISL){const [g,d,v,f]=zoneW(P.x,P.z);if(WET){const b=Math.max(0,isleH(P.x,P.z));FGB=FGB===null?b:FGB+(b-FGB)*.03;if(!TOS)CLOUD.F.fy.value=Math.max(-20,cam.position.y-FGB);CLOUD.fo.position.copy(cam.position)}scene.fog.density=(WET?FGB*1e-6:0)+(CITY?.0012:NEVE?.0011+.0006*duskE:WET?ISFOG:.0022)*(WET?1:1-.5*v);M.shoulder.color.copy(SHZ[0]).lerp(SHZ[1],v);}
   updChunks(P.s);updSites(P.s,true);{road(Math.max(0,P.s+(RBACK?-300:300)),tmpF);const dx=tmpF.x-P.x,dz=tmpF.z-P.z,dl=Math.hypot(dx,dz)||1;updTiles(P.x,P.z,MENU.busy?(MENU.pend?8:60):tiles.size<tWant.length?5:2,dx/dl,dz/dl)}
 }
 
@@ -4394,7 +4401,7 @@ function setDusk(u){
   sunL.color.copy(DK.sun0).lerp(DK.sun1,e);sunL.intensity=TOS?3.1-2.1*e:WET?1.2-.6*e:2.6-2.25*e;
   hemiL.color.copy(DK.hs0).lerp(DK.hs1,e);hemiL.groundColor.copy(DK.hg0).lerp(DK.hg1,e);hemiL.intensity=TOS?1.35-.6*e:WET?1.75-.8*e:1.45-.85*e;
   // snow: the white ground bounces a lot of light into the shadows, so they are much softer than on sand
-  if(NEVE){hemiL.intensity*=1.9+.5*e;sunL.intensity*=.96-.3*e;hemiL.color.lerp(SNS,.6*(1-e))}
+  if(NEVE){hemiL.intensity*=1.76+.64*e;sunL.intensity*=.96-.3*e;hemiL.color.lerp(SNS,.6*(1-e))}
   sandMat.emissiveIntensity=DK.gm.emissiveIntensity=NEVE?.13+.19*(1-e):.55-.42*e;
   if(NEVE)M.road.color.setRGB(1-.38*(1-e),1-.31*(1-e),1-.25*(1-e));
   CM.paint.envMapIntensity=1.2-.8*e;if(carPaint)carPaint.envMapIntensity=CM.paint.envMapIntensity*(JEEP?.45:CAR==='lambo'||CAR==='stelvio'?.4:1);CM.glass.envMapIntensity=1.6-1.0*e;
