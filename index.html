@@ -4180,7 +4180,7 @@ function draw(dt){
     if(vw===1){const f=5.5+vn*3,a=ht+.3*Math.tanh((CN.k.x-ht)/.3),sh=Math.sin(a),ch=Math.cos(a);look.set(carX-sh*f,(BIG?1.9:TALL?1.25:1)+CN.y.x+Math.tan(camP)*f*.8-k*(BIG?2.6:2),carZ-ch*f)}
     else look.set(x-sx*20,y+Math.tan(camP)*20-(SLEIGH?3.2+k:.9+k*4),z-cz*20)}
   cam.lookAt(look);
-  const fov=baseFov+(vw===2?4+vn*7:vw===1?vn*8:vn*3),nr=1+(vw===2?0:FLY.k*3);if(Math.abs(cam.fov-fov)>.01||Math.abs(cam.near-nr)>.01){cam.fov=fov;cam.near=nr;cam.updateProjectionMatrix()}
+  const fov=baseFov+(vw===2?4+vn*7:vw===1?vn*8:vn*3),nr=1+(vw===2?0:FLY.k*(vw===1?1:3));if(Math.abs(cam.fov-fov)>.01||Math.abs(cam.near-nr)>.01){cam.fov=fov;cam.near=nr;cam.updateProjectionMatrix()}
   // world followers
   sky.position.copy(cam.position);if(!ISL||CITY)skyMat.uniforms.tm.value=performance.now()/1000;if(RAIN){const T=performance.now()/1000,U=RAIN.m.uniforms,dt2=Math.min(.1,Math.max(1e-3,T-(RAIN.t||T-.016)));RAIN.t=T;skyMat.uniforms.tm.value=T;if(CLOUD){CLOUD.o.position.copy(cam.position);CLOUD.U.tm.value=T%20000}U.tm.value=T%1000;PTM.value=T%1000;
     // the car's velocity (from the camera's motion), the wind blowing from ahead towards the car, the drops' fall
