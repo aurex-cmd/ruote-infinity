@@ -802,12 +802,24 @@ const firFade=m=>{hazeFar(m);const prev=m.onBeforeCompile,pk=m.customProgramCach
 const sandMat=ISL?new THREE.MeshStandardMaterial({map:SAND,normalMap:SANDN,normalScale:new THREE.Vector2(NEVE||CITY?.12:.55,NEVE||CITY?.12:.55),roughness:NEVE?.85:1,vertexColors:true,emissive:CITY?'#14141c':NEVE?'#283048':'#2c241c',emissiveIntensity:.55})
   :new THREE.MeshStandardMaterial({map:SAND,normalMap:SANDN,normalScale:new THREE.Vector2(.55,.55),roughness:1,emissive:'#5e2416',emissiveIntensity:.55});
 // desert: the salt flats are white, with a faint crust of polygonal cracks
-if(!ISL)sandMat.onBeforeCompile=sh=>{
-  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float salt;varying float vSalt;varying vec3 vWq;').replace('#include <begin_vertex>','#include <begin_vertex>\nvSalt=salt;vWq=(modelMatrix*vec4(transformed,1.)).xyz;');
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vSalt;varying vec3 vWq;').replace('#include <map_fragment>',`#include <map_fragment>
-    {vec2 q=vWq.xz/7.;vec2 i=floor(q),f=fract(q);float md=8.,m2=8.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(float(x),float(y));vec2 o=fract(sin(vec2(dot(i+g,vec2(127.1,311.7)),dot(i+g,vec2(269.5,183.3))))*43758.5453);float d=length(g+o-f);if(d<md){m2=md;md=d;}else if(d<m2)m2=d;}
+if(!ISL)sandMat.onBeforeCompile=sh=>{sh.uniforms.rpT={value:RIPT||(RIPT=rippleTile())};sh.uniforms.trT=TRK.uT;sh.uniforms.trC=TRK.uC;
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float salt;varying float vSalt;varying vec3 vWq,vSa;uniform sampler2D rpT;').replace('#include <begin_vertex>','#include <begin_vertex>\nvSalt=salt;vWq=(modelMatrix*vec4(transformed,1.)).xyz;\n{vec2 p=vWq.xz;float w1=textureLod(rpT,p.yx/97.+.31,3.).a;vSa=vec3(textureLod(rpT,p/173.,3.).a+(w1-.5)*.25,w1,mix(.1,1.,smoothstep(.42,.6,textureLod(rpT,p/61.+.7,3.).a))*mix(.3,1.,smoothstep(.84,.94,normal.y))*(1.-salt));}');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+    varying float vSalt;varying vec3 vWq,vSa;uniform sampler2D rpT,trT;uniform vec4 trC;vec2 sG=vec2(0.);float sR=0.;float trH(vec2 u){vec2 t=texture2D(trT,u).rg;return t.g*.5-t.r;}`).replace('#include <map_fragment>',`#include <map_fragment>
+    if(vSalt>.004){vec2 q=vWq.xz/7.;vec2 i=floor(q),f=fract(q);float md=8.,m2=8.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(float(x),float(y));vec2 o=fract(sin(vec2(dot(i+g,vec2(127.1,311.7)),dot(i+g,vec2(269.5,183.3))))*43758.5453);float d=length(g+o-f);if(d<md){m2=md;md=d;}else if(d<m2)m2=d;}
      float cr=smoothstep(.0,.09,m2-md);float lum=dot(diffuseColor.rgb,vec3(.33));
-     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.9,.87,.82)*(.86+.5*lum)*mix(.72,1.,cr),vSalt);}`).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n    totalEmissiveRadiance*=(1.-.75*vSalt);')};
+     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.9,.87,.82)*(.86+.5*lum)*mix(.72,1.,cr),vSalt);}
+    // the salt keeps no ripples and no tracks, and pays for none
+    if(vSalt<.99){vec2 p=vWq.xz;float D=length(vWq-cameraPosition);
+     // two directions of the wind, one giving way to the other from place to place; smooth stretches in between and on the steep faces
+     vec2 a1=vec2(.96,.28),a2=vec2(.80,-.60);float w1=vSa.y,k=smoothstep(.46,.54,vSa.x),am=vSa.z;
+     vec2 qa=vec2(dot(p,a1),dot(p,vec2(-a1.y,a1.x))),ua=qa/5.7,ub=vec2(dot(p,a2),dot(p,vec2(-a2.y,a2.x)))/6.3+.4;
+     float nr=1.-smoothstep(30.,130.,D);vec4 A=texture2D(rpT,ua),B=texture2D(rpT,ub),C=texture2D(rpT,qa/53.+.2);
+     vec2 sa=A.xy*2.-1.,sb=B.xy*2.-1.,sc=C.xy*2.-1.;sa=sa.x*a1+sa.y*vec2(-a1.y,a1.x);sb=sb.x*a2+sb.y*vec2(-a2.y,a2.x);sc=sc.x*a1+sc.y*vec2(-a1.y,a1.x);
+     sG=(sa*(1.-k)+sb*k)*.6*am*nr+sc*.22*am*(1.-smoothstep(150.,500.,D));float h=mix(A.b,B.b,k)-.5;
+     if(trC.z>.5&&D<60.){vec2 u=p/120.,dd=abs(p-trC.xy)/120.;float q=(1.-smoothstep(.34,.45,max(dd.x,dd.y)))*(1.-smoothstep(35.,60.,D))*(1.-vSalt);
+       if(q>0.){float e=1.5/2048.;vec2 t=texture2D(trT,u).rg;sR=t.r*q;vec2 s=vec2(trH(u+vec2(e,0.))-trH(u-vec2(e,0.)),trH(u+vec2(0.,e))-trH(u-vec2(0.,e)))*q;float f=max(sR,t.g*q*.8);sG=sG*(1.-.9*f)+s*.8;h*=1.-.9*f;}}
+     diffuseColor.rgb*=mix(vec3(1.),vec3(1.)+vec3(.26,.32,.36)*h,am*nr)*(1.+(1.-vSalt)*(w1-.5)*vec3(.16,.2,.2))*mix(vec3(1.),vec3(.8,.75,.72),sR);}`).replace('#include <normal_fragment_maps>','normal=normalize(normal-(viewMatrix*vec4(sG.x,0.,sG.y,0.)).xyz);').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n    totalEmissiveRadiance*=(1.-.75*vSalt);')};
 // the lava of the volcanic zone (rainy island): shared by the ground and the road
 const LVGL=`float lvH(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
     float lvN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(lvH(i),lvH(i+vec2(1,0)),f.x),mix(lvH(i+vec2(0,1)),lvH(i+vec2(1,1)),f.x),f.y);}
@@ -836,13 +848,13 @@ function snowTile(){const t=new THREE.WebGLRenderTarget(1024,1024,{depthBuffer:f
     void main(){float e=1./1024.,h=H(vU),x=(H(vU+vec2(e,0.))-H(vU-vec2(e,0.)))/(2.*e),y=(H(vU+vec2(0.,e))-H(vU-vec2(0.,e)))/(2.*e);
       gl_FragColor=vec4(clamp(vec2(x,y)/24.,-1.,1.)*.5+.5,clamp(h,0.,1.),ns(vU,vec2(173,181))*.5+ns(vU,vec2(331,347))*.5);}`}));m.frustumCulled=false;S.add(m);
   R.setRenderTarget(t);R.render(S,new THREE.Camera());R.setRenderTarget(null);m.material.dispose();m.geometry.dispose();return t.texture}
-const TRK=NEVE?(()=>{const W=120,N=2048,C=32,rt=new THREE.WebGLRenderTarget(N,N,{depthBuffer:false,stencilBuffer:false,wrapS:THREE.RepeatWrapping,wrapT:THREE.RepeatWrapping,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,generateMipmaps:false});
+const TRK=NEVE||!ISL?(()=>{const W=120,N=2048,C=32,rt=new THREE.WebGLRenderTarget(N,N,{depthBuffer:false,stencilBuffer:false,wrapS:THREE.RepeatWrapping,wrapT:THREE.RepeatWrapping,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,generateMipmaps:false});
   const MQ=24,pos=new Float32Array(MQ*18),u=new Float32Array(MQ*6),G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(pos,3));G.setAttribute('u',new THREE.BufferAttribute(u,1));
   const M=new THREE.Mesh(G,new THREE.ShaderMaterial({depthTest:false,depthWrite:false,transparent:true,side:THREE.DoubleSide,blending:THREE.CustomBlending,blendEquation:THREE.MaxEquation,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor,
     vertexShader:`attribute float u;varying float vu;void main(){vu=u;gl_Position=vec4(position.xz/${W}.*2.-1.,0.,1.);}`,
     fragmentShader:'varying float vu;void main(){float a=abs(vu);gl_FragColor=vec4(1.-smoothstep(.3,.62,a),smoothstep(.38,.68,a)*(1.-smoothstep(.72,1.,a)),0.,1.);}'}));M.frustumCulled=false;
   const S=new THREE.Scene();S.add(M);const cm=new THREE.Camera(),c0=new THREE.Color(),cz=[1e9,1e9],mod=(a,n)=>((a%n)+n)%n;
-  const hw={kart:.6,f500:.6,tank:1.35,tumbler:1.25,gmc:.95,santa:.6}[CAR]||.8,wd={tank:.62,tumbler:.6,kart:.24}[CAR]||.33;let pr=null,left=0,first=true;
+  const hw={kart:.6,f500:.6,tank:1.35,tumbler:1.25,gmc:.95,santa:.6}[CAR]||.8,wd=({tank:.62,tumbler:.6,kart:.24}[CAR]||.33)*(NEVE?1:1.2);let pr=null,left=0,first=true;
   const T={uT:{value:rt.texture},uC:{value:new THREE.Vector4(0,0,0,1)},
     step(x,z,h,on,v){T.uC.value.set(x,z,left>0?1:0,1-.65*Math.min(1,v/25));const cur=[];
       if(on)for(const lx of [-hw,hw])for(const lz of [1.35,-1.3])cur.push(x+lx*Math.cos(h)+lz*Math.sin(h),z-lx*Math.sin(h)+lz*Math.cos(h));
@@ -863,13 +875,27 @@ const TRK=NEVE?(()=>{const W=120,N=2048,C=32,rt=new THREE.WebGLRenderTarget(N,N,
         G.setDrawRange(0,n*6);G.attributes.position.needsUpdate=G.attributes.u.needsUpdate=true;R.setRenderTarget(rt);R.render(S,cm)}
       R.setRenderTarget(null);R.autoClear=ac;R.shadowMap.autoUpdate=au;R.setClearColor(c0,ca);pr=on?(draw||!pr||mv>=8?cur:pr):null}};
   return T})():null;
+// Desert ripples, a seamless square drawn once: slopes (red, green), height (blue), broad soft patches (alpha). The crests are where a sum of
+// nearly equal waves is in step, so they wander, fork and end like the real ones; gentle to windward, steep to leeward
+function rippleTile(){const t=new THREE.WebGLRenderTarget(1024,1024,{depthBuffer:false,stencilBuffer:false,wrapS:THREE.RepeatWrapping,wrapT:THREE.RepeatWrapping,minFilter:THREE.LinearMipmapLinearFilter,magFilter:THREE.LinearFilter,generateMipmaps:true});t.texture.anisotropy=4;
+  const wv=[[0,17,1],[1,17,.8],[-1,16,.8],[2,18,.6],[-2,17,.6],[1,15,.5],[-1,19,.45],[3,16,.4],[-3,18,.35]].map(([a,b,w],i)=>`c=6.2831853*(${a}.*u.x+${b}.*u.y)+${(hash(i*7.3+2)*6.28).toFixed(3)};s+=${w.toFixed(2)}*vec2(cos(c),sin(c));`).join('');
+  const S=new THREE.Scene(),m=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({depthTest:false,depthWrite:false,blending:THREE.NoBlending,vertexShader:'varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:`varying vec2 vU;
+    float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+    float ns(vec2 u,vec2 N){vec2 p=u*N,i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(h1(mod(i,N)+N),h1(mod(i+vec2(1,0),N)+N),f.x),mix(h1(mod(i+vec2(0,1),N)+N),h1(mod(i+vec2(1,1),N)+N),f.x),f.y);}
+    float H(vec2 u){u+=(vec2(ns(u,vec2(5)),ns(u+.4,vec2(6)))-.5)*vec2(.05,.035);vec2 s=vec2(0.);float c;${wv}
+      float p=fract(atan(s.y,s.x)/6.2831853+.5),h=p<.7?smoothstep(0.,1.,p/.7):smoothstep(0.,1.,(1.-p)/.3);
+      return .5+(h-.5)*smoothstep(.15,1.7,length(s))*(.75+.5*ns(u,vec2(7,9)))+.05*(ns(u,vec2(61,67))-.5);}
+    void main(){float e=1./1024.,h=H(vU),x=(H(vU+vec2(e,0.))-H(vU-vec2(e,0.)))/(2.*e),y=(H(vU+vec2(0.,e))-H(vU-vec2(0.,e)))/(2.*e);
+      gl_FragColor=vec4(clamp(vec2(x,y)/100.,-1.,1.)*.5+.5,clamp(h,0.,1.),ns(vU,vec2(4))*.62+ns(vU+.3,vec2(9))*.38);}`}));m.frustumCulled=false;S.add(m);
+  R.setRenderTarget(t);R.render(S,new THREE.Camera());R.setRenderTarget(null);m.material.dispose();m.geometry.dispose();return t.texture}
+let RIPT=null;
 // soft heaps of snow: round the foot of every fir and here and there in the open. They are pieces of the ground itself, laid over it, their edge under it
-function snowHeaps(L){const nr=4,ns=11,n=1+nr*ns,V=L.length*n,P=new Float32Array(V*3),K=new Float32Array(V*3),U=new Float32Array(V*2),Z=new Float32Array(V),I=[];let o=0;
+function snowHeaps(L){if(!ISL)L=L.filter(e=>DZ(e[0],e[1])[0]<.3);const nr=4,ns=11,n=1+nr*ns,V=L.length*n,P=new Float32Array(V*3),K=new Float32Array(V*3),U=new Float32Array(V*2),Z=new Float32Array(V),I=[];let o=0;
   for(const [x,z,R0,H,el,an] of L){const y=gy(x,z),e=R0*.7,gx=(gy(x+e,z)-gy(x-e,z))/(2*e),gz=(gy(x,z+e)-gy(x,z-e))/(2*e),b=o,ca=Math.cos(an),sa=Math.sin(an);gy(x,z);
-    for(let k=0;k<n;k++){const j=k?1+((k-1)/ns|0):0,a=k?((k-1)%ns)/ns*6.2832+j*.28:0,t=j/nr,w=1+.22*(hash(x*3.1+(k?(k-1)%ns:0)*7.7)-.5),d=R0*t*w,lx=Math.cos(a)*d*el,lz=Math.sin(a)*d,X=lx*ca+lz*sa,Q=-lx*sa+lz*ca,wx=x+X,wz=z+Q,yy=y+gx*X+gz*Q;
-      P[o*3]=wx;P[o*3+1]=yy+H*(1-t*t*(3-2*t))*(.9+.2*hash(z+k))-.34*Math.max(0,t-.7)/.3;P[o*3+2]=wz;islandCol(wx,wz,yy,K,o*3);U[o*2]=wx/6;U[o*2+1]=wz/6;o++}
+    for(let k=0;k<n;k++){const j=k?1+((k-1)/ns|0):0,a=k?((k-1)%ns)/ns*6.2832+j*.28:0,t=j/nr,w=1+.22*(hash(x*3.1+(k?(k-1)%ns:0)*7.7)-.5),d=R0*t*w,lx=Math.cos(a)*d*(ISL?el:Math.cos(a)>0?el:.8),lz=Math.sin(a)*d,X=lx*ca+lz*sa,Q=-lx*sa+lz*ca,wx=x+X,wz=z+Q,yy=y+gx*X+gz*Q;
+      P[o*3]=wx;P[o*3+1]=yy+H*(1-t*t*(3-2*t))*(.9+.2*hash(z+k))-.34*Math.max(0,t-.7)/.3;P[o*3+2]=wz;if(ISL)islandCol(wx,wz,yy,K,o*3);else Z[o]=DZ(wx,wz)[0];U[o*2]=wx/6;U[o*2+1]=wz/6;o++}
     for(let i=0;i<ns;i++){const i1=(i+1)%ns;I.push(b,b+1+i1,b+1+i);for(let j=0;j<nr-1;j++){const a=b+1+j*ns+i,c=b+1+j*ns+i1;I.push(a,c,a+ns,c,c+ns,a+ns)}}}
-  const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(P,3));G.setAttribute('color',new THREE.BufferAttribute(K,3));G.setAttribute('uv',new THREE.BufferAttribute(U,2));G.setAttribute('nz',new THREE.BufferAttribute(Z,1));G.setIndex(I);G.computeVertexNormals();
+  const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(P,3));G.setAttribute('color',new THREE.BufferAttribute(K,3));G.setAttribute('uv',new THREE.BufferAttribute(U,2));G.setAttribute(ISL?'nz':'salt',new THREE.BufferAttribute(Z,1));G.setIndex(I);G.computeVertexNormals();
   const m=new THREE.Mesh(G,sandMat);m.receiveShadow=true;return m}
 if(ISL)sandMat.onBeforeCompile=sh=>{
   sh.uniforms.uT=waterT;if(WET)sh.uniforms.ngl=NGLU;
@@ -1932,7 +1958,7 @@ function buildChunk(c){
         wires.push(ax+(bx-ax)*u0,sag(u0),az+(bz-az)*u0,ax+(bx-ax)*u1,sag(u1),az+(bz-az)*u1)}
     }
   }
-  if(poles.length)add(merge(poles),M.pole,true);
+  if(poles.length){add(merge(poles),M.pole,true);if(!ISL)grp.add(snowHeaps(poles.map(e=>{const E=e[1].elements,h=hash(E[12]+E[14]);return [E[12],E[14],1.05+.4*h,.15+.1*h,2.2+h,-.9+(h-.5)*.4]})))}
   if(wires.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(wires,3));grp.add(new THREE.LineSegments(g,M.wire))}
   if(WET)grp.traverse(o=>{if(o.geometry)lift(o.geometry)});
   scene.add(grp);chunks.set(c,{grp,obs});
@@ -2451,7 +2477,8 @@ function* tileJob(tx,tz,seg){const seg0=seg;
     // are kept, and none of them casts a shadow (the palms and trees still do)
     const LOWP=ISL&&!NEVE&&!CITY?[M.shrub,M.bush,M.tabaiba,M.aulaga,M.opuntia]:[];
     const add=(l,m,uv)=>{const lp=LOWP.includes(m),kp=keep*(lp&&!near?.35:1);if(kp<1)l=l.filter(e=>hash(e[1].elements[12]*.37+e[1].elements[14]*.71)<kp);if(l.length){const o=new THREE.Mesh(merge(l,uv),m);o.castShadow=near&&!lp;o.receiveShadow=true;grp.add(o)}};
-    yield;if(!ISL){grp.userData.cx=x0+TS/2;grp.userData.cz=z0+TS/2;cactusAdd(grp,cs,near);yield;bushAdd(grp,sh,near)}yield;const GRN=ISL&&!NEVE&&!CITY;if(GRN){const st=[...rk,...lv,...pb].map(e=>{const E=e[1].elements;return [E[12],E[14],Math.hypot(E[0],E[2])]}).filter(e=>e[2]>.6); // no bush grows through a stone
+    yield;if(!ISL){grp.userData.cx=x0+TS/2;grp.userData.cz=z0+TS/2;cactusAdd(grp,cs,near);yield;bushAdd(grp,sh,near);
+      if(near){const hl=[];for(const [L,R0,H] of [[cs,1.4,.26],[sh,1.25,.17],[rk,1.7,.24]])for(const e of L){const E=e[1].elements,s=Math.hypot(E[0],E[1],E[2]),h=hash(E[12]*.7+E[14]*1.3);hl.push([E[12],E[14],R0*Math.sqrt(s)*(.85+.4*h),H*Math.sqrt(s)*(.8+.5*h),2.1+.8*h,-.9+(h-.5)*.4])}if(hl.length)grp.add(snowHeaps(hl))}}yield;const GRN=ISL&&!NEVE&&!CITY;if(GRN){const st=[...rk,...lv,...pb].map(e=>{const E=e[1].elements;return [E[12],E[14],Math.hypot(E[0],E[2])]}).filter(e=>e[2]>.6); // no bush grows through a stone
       isleBush(grp,sh.concat(tp.filter(e=>BUSH.includes(e[0])),tb,tl).filter(e=>{const E=e[1].elements,w=Math.hypot(E[0],E[2]);return !st.some(q=>Math.hypot(q[0]-E[12],q[1]-E[14])<q[2]*1.3+w*.6)}),near,keep);yield}else if(NEVE)rk.push(...sh.filter(e=>hash(e[1].elements[12]*.83+e[1].elements[14]*.29)<.4));/* the dry shrubs looked like black spots on the snow: small stones instead */else if(ISL)add(sh,M.shrub);if(GRN){const R=(l,a,b,kp)=>l.filter(e=>hash(e[1].elements[12]*.37+e[1].elements[14]*.71)<kp).map(e=>{const h=hash(e[1].elements[12]*1.9+e[1].elements[14]);return [(h*6)|0,e[1],a+(b-a)*hash(h*77)]}),l=R(rk,.6,.95,keep).concat(R(lv,.45,.8,keep),R(pb,.9,1.5,near?.75:.5));if(l.length)grp.add(boulders(l,near));yield}else if(NEVE){if(rk.length)grp.add(boulders(rk.map(e=>{const E=e[1].elements;return [(hash(E[12]*1.9+E[14])*6)|0,e[1]]}),near))}else if(ISL)add(rk,M.rock);else if(rk.length)grp.add(boulders(rk,near));
     if(ISL){yield;add(pt,M.trunk);add(pf,M.frond);if(pp.length){const B=PPACK.mats.map(()=>[]);// coconut palms: detailed near by, coarse further off; the small sago palms are light enough as they are
         const cn=[],cf=[];for(const [v,m] of pp){if(v<3&&PPACK.F){if(seg>=50)cn.push([PPACK.F[v].n,m]);cf.push([PPACK.F[v].f,m])}else for(const e of PPACK.P[v])B[e.mi].push([e.g,m])}
@@ -3542,7 +3569,7 @@ function draw(dt){
     player.ws.forEach(w=>{w.p.rotation.z=(w.p.position.x<0?-1:1)*e*Math.PI/2});
     if(FLY.glow)FLY.glow.forEach((g,i)=>{g.material.opacity=e*(.55+.25*Math.sin(spin*.7+i))})}
   {const br=keys.b&&run&&!demo;if(br!==lastBr){lastBr=br;CM.tail.color.set(br?'#ff3a4c':'#e0142a')}const TB=!!LGT&&LGT[3]===0;for(const g of player.glows){g.visible=!PLANE&&!SLEIGH&&!POLICE&&!(TB&&g===player.glows[1]);g.material.opacity=br?.85:.32+.4*duskE;g.scale.set((br?1.5:.9)*(TB?1.7:1),(br?1:.6)*(TB?.55:1),1)}}
-  player.root.position.x=P.x;player.root.position.z=P.z;player.root.rotation.y=P.h+P.slip;player.root.position.y=P.y;player.root.rotation.x=P.pit;player.root.rotation.z=P.rol;if(TRK&&!paused)TRK.step(P.x,P.z,P.h+P.slip,run&&!P.air&&FLY.k<.03&&Math.abs(P.d)>HALF-.8&&gy(P.x,P.z)>SEA_Y,P.v);
+  player.root.position.x=P.x;player.root.position.z=P.z;player.root.rotation.y=P.h+P.slip;player.root.position.y=P.y;player.root.rotation.x=P.pit;player.root.rotation.z=P.rol;if(TRK&&!paused)TRK.step(P.x,P.z,P.h+P.slip,run&&!P.air&&FLY.k<.03&&Math.abs(P.d)>HALF-(NEVE?.8:0)&&(NEVE?gy(P.x,P.z)>SEA_Y:DZ(P.x,P.z)[0]<.9),P.v);
   player.body.position.y=0;
   for(const c of traffic){c.dist=(c.dist||0)+Math.abs(c.v)*dt;poseCar(c.m,c.s,c.d,c.on?Math.PI:0,0,0,c.dist)}
   // camera
