@@ -40,7 +40,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .35s}#ph img.on{opacity:1}
 /* the pictures were taken with a 60 degree lens: held sideways the game now looks through 56, tan 30 / tan 28 larger */
 @media (min-aspect-ratio:1/1){#ph img{transform:scale(1.0858)}}
-#go.ld{pointer-events:none;background:linear-gradient(90deg,#d3202a var(--p,0%),rgba(40,24,52,.6) var(--p,0%));border-color:rgba(255,255,255,.35)}
+#go.ld{pointer-events:none;position:relative;overflow:hidden;isolation:isolate;background:rgba(40,24,52,.6);border-color:rgba(255,255,255,.35)}
+#go.ld i{position:absolute;inset:0;z-index:-1;background:#d3202a;transform:translateX(-100%);will-change:transform}
 #start{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(rgba(40,20,60,.05),rgba(40,20,60,.5));text-align:center;padding:24px}
 #start h1{font-weight:700;font-size:clamp(40px,8vw,80px);line-height:1.05;letter-spacing:-.02em;margin:0;text-shadow:0 6px 30px rgba(60,20,60,.45)}
 #start p{font-size:17px;max-width:32em;margin:14px auto 22px;line-height:1.4;text-shadow:0 2px 10px rgba(40,10,40,.6)}
@@ -161,15 +162,23 @@ const MENU=(()=>{
     const d=M.car==='delorean',on=get(DMCK)!=='pae';$('dmcMode').style.display=d?'':'none';$('dmcBox').style.display=d&&on?'':'none';if(d)$('dmcSel').value=on?'mia':'pae';photo();ahead()}
   function choose(k,v){if(M[k]===v||M.busy)return;M[k]=v;put('route-infinita-'+k,v);location.hash='#'+M.scn+','+M.car;if(M.built){for(const i of im)i.classList.remove('on');$('ph').classList.remove('off');setTimeout(()=>location.reload(),30)}else show()}
   $('scnSel').addEventListener('change',e=>choose('scn',e.target.value));$('carSel').addEventListener('change',e=>choose('car',e.target.value));
+  /* the bar on the button. Building the world leaves the page no time to redraw it, so it is an animation that the browser runs by itself: it goes on
+     at a steady pace, for as long as the last start took here, slows down if this one takes longer, and runs to the end when the world is ready */
+  M.bar=el=>{const K='route-infinita-attesa-'+M.scn,t0=performance.now(),T=Math.max(2500,Math.min(25000,+get(K)||8000)),X=v=>'translateX('+(v*100-100)+'%)';
+    if(!el.animate)return {async on(){await tick();await tick()},async end(){}};
+    const P=[[0,0],[1,.86],[2,.94],[5,.985]],a=el.animate(P.map(([t,v])=>({offset:t/5,transform:X(v)})),{duration:T*5,fill:'both'});
+    const at=()=>{const t=(a.currentTime||0)/T;for(let i=1;i<P.length;i++)if(t<=P[i][0]){const [u,v]=P[i-1],[w,z]=P[i];return v+(z-v)*(t-u)/(w-u)}return .985};
+    return {async on(){await Promise.race([a.ready,new Promise(f=>setTimeout(f,300))]);for(let i=0;i<6;i++)await tick()},
+      async end(){put(K,Math.round(performance.now()-t0));const v=at(),e=el.animate([{transform:X(v)},{transform:X(1)}],{duration:200+500*(1-v),easing:'ease-out',fill:'both'});await Promise.race([e.finished,new Promise(f=>setTimeout(f,900))])}}};
   /* Parti: build the world behind the picture, then lift it */
   const tick=()=>new Promise(f=>requestAnimationFrame(()=>setTimeout(f,0)));
   M.go=async()=>{if(M.busy)return;if(M.built){M.start();return}M.busy=true;clearTimeout(preT);const b=$('go'),t0=performance.now();
     try{M.AC=new (window.AudioContext||window.webkitAudioContext)();M.AC.resume().catch(()=>{})}catch(_){}
-    b.classList.add('ld');b.textContent='Preparo la strada…';$('scnSel').disabled=$('carSel').disabled=true;await tick();await tick();
+    b.classList.add('ld');b.innerHTML='<i></i>Preparo la strada…';const bar=M.bar(b.firstChild);$('scnSel').disabled=$('carSel').disabled=true;await bar.on();
     try{if(typeof GAME==='undefined')throw new Error('gioco mancante');if(M.scn==='isola'&&!M.isl)M.isl=await (await M.fetch('models/isola.json')).json();if(M.scn==='toscana'&&!M.tos)M.tos=await (await M.fetch('models/toscana.json')).json();M.built=true;GAME()}catch(e){console.error(e);b.textContent='Errore: ricarica la pagina';return}
-    const N=list().length-1;let p=0;M.quiet=0;
-    while(performance.now()-t0<45000){await tick();M.quiet++;p=Math.max(p,.1+.5*Math.min(1,M.done/N)+.4*M.tiles());b.style.setProperty('--p',Math.round(p*100)+'%');if(M.pend===0&&M.quiet>12&&M.tiles()===1)break}
-    M.busy=false;M.start();M.align();$('ph').classList.add('off');b.classList.remove('ld');b.textContent='Parti';$('scnSel').disabled=$('carSel').disabled=false};
+    M.quiet=0;
+    while(performance.now()-t0<45000){await tick();M.quiet++;if(M.pend===0&&M.quiet>12&&M.tiles()===1)break}
+    await bar.end();M.busy=false;M.start();M.align();$('ph').classList.add('off');b.classList.remove('ld');b.textContent='Parti';$('scnSel').disabled=$('carSel').disabled=false};
   /* DeLorean: the player's own song, chosen from their device and kept only there (IndexedDB), never uploaded */
 const MyTune={keep(){try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}},
   db(){return new Promise((res,rej)=>{const r=indexedDB.open('route-infinita',1);r.onupgradeneeded=()=>r.result.createObjectStore('mus');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})},
