@@ -795,10 +795,12 @@ const waterT={value:0};
 const hazeFar=m=>{const prev=m.onBeforeCompile,pk=m.customProgramCacheKey?m.customProgramCacheKey():'';m.customProgramCacheKey=()=>pk+'|haze';m.onBeforeCompile=(sh,r)=>{if(prev)prev.call(m,sh,r);sh.fragmentShader=sh.fragmentShader.replace('#include <fog_fragment>','#ifdef USE_FOG\n float fogFactor=1.0-exp(-fogDensity*fogDensity*2.2*fogDepth*fogDepth);\n gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,fogFactor);\n#endif')};return m};
 // firs: between FIRA and FIRB metres the detailed trees dissolve, tuft by tuft, into the coarse ones (attribute fk: 1 detailed, -1 coarse, 0 always drawn)
 const FIRA=WET?62:NEVE?58:130,FIRB=WET?92:NEVE?88:178;
-const firFade=m=>{hazeFar(m);const prev=m.onBeforeCompile,pk=m.customProgramCacheKey();m.customProgramCacheKey=()=>pk+'|fade';m.onBeforeCompile=(sh,r)=>{prev.call(m,sh,r);
+const FCAP=26; // snow: the most firs in a square of 100 m; the hidden ones, deep in the wood, are the first to go
+const FMIR={value:0}; // 1 while the wet road's reflection is drawn: there the light firs stand in for the detailed ones at every distance
+const firFade=m=>{hazeFar(m);const prev=m.onBeforeCompile,pk=m.customProgramCacheKey();m.customProgramCacheKey=()=>pk+'|fade';m.onBeforeCompile=(sh,r)=>{prev.call(m,sh,r);sh.uniforms.fmU=FMIR;
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float fk;varying float vFk;varying vec4 vFw;varying vec3 vFd;').replace('#include <project_vertex>','#include <project_vertex>\nvFk=fk;vFw=vec4((modelMatrix*vec4(transformed,1.)).xyz,length(mvPosition.xyz));vFd=mvPosition.xyz*mat3(viewMatrix);');
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vFk;varying vec4 vFw;varying vec3 vFd;').replace('#include <alphatest_fragment>',`#include <alphatest_fragment>
-    if(abs(vFk)>.5){float t=${NEVE?`vFk>0.&&vUv.y<.76?clamp((vFw.w-${(FIRA+FIRB)/2}.)/${(FIRB-FIRA)/2}.,0.,1.):clamp((vFw.w-${FIRA}.)/${(FIRB-FIRA)/2}.,0.,1.)`:`clamp((vFw.w-${FIRA}.)/${FIRB-FIRA}.,0.,1.)`};vec3 c=mod(floor(${NEVE?'normalize(vFd)*230.':'vFw.xyz*2.5'}),289.);float n=.002+.996*fract(sin(dot(c,vec3(12.9898,78.233,37.719)))*43758.5453);if(vFk>0.?n<t:n>=t)discard;}${NEVE?'if(vFk<.5)diffuseColor.a*=1.-smoothstep(600.,900.,vFw.w);':''}`)};return m};
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float fmU;varying float vFk;varying vec4 vFw;varying vec3 vFd;').replace('#include <alphatest_fragment>',`#include <alphatest_fragment>
+    if(abs(vFk)>.5){float t=${NEVE?`vFk>0.&&vUv.y<.76?clamp((vFw.w-${(FIRA+FIRB)/2}.)/${(FIRB-FIRA)/2}.,0.,1.):clamp((vFw.w-${FIRA}.)/${(FIRB-FIRA)/2}.,0.,1.)`:`clamp((vFw.w-${FIRA}.)/${FIRB-FIRA}.,0.,1.)`};t=max(t,fmU);vec3 c=mod(floor(${NEVE?'normalize(vFd)*230.':'vFw.xyz*2.5'}),289.);float n=.002+.996*fract(sin(dot(c,vec3(12.9898,78.233,37.719)))*43758.5453);if(vFk>0.?n<t:n>=t)discard;}${NEVE?'if(vFk<.5)diffuseColor.a*=1.-smoothstep(600.,900.,vFw.w);':''}`)};return m};
 const sandMat=ISL?new THREE.MeshStandardMaterial({map:SAND,normalMap:SANDN,normalScale:new THREE.Vector2(NEVE||CITY?.12:.55,NEVE||CITY?.12:.55),roughness:NEVE?.85:1,vertexColors:true,emissive:CITY?'#14141c':NEVE?'#283048':'#2c241c',emissiveIntensity:.55})
   :new THREE.MeshStandardMaterial({map:SAND,normalMap:SANDN,normalScale:new THREE.Vector2(.55,.55),roughness:1,emissive:'#5e2416',emissiveIntensity:.55});
 // desert: the salt flats are white, with a faint crust of polygonal cracks
@@ -2430,7 +2432,7 @@ function* tileJob(tx,tz,seg){const seg0=seg;
     if(NEVE){const rot=k=>hash(seed+k*3.9)*6.3,cx=x0+TS/2,cz=z0+TS/2,O=Z[0],F=Z[3];
       const at=(k,ax,az,rr,lim)=>{const x=ax+(hash(seed+k*1.31)-.5)*rr,z=az+(hash(seed+k*2.77)-.5)*rr;if(roadDist(x,z)<lim||santaD(x,z)<34)return null;
         for(const h of HS)if(Math.abs(x-h[0])<h[2]+h[3]+3&&Math.abs(z-h[1])<h[2]+h[3]+3)return null;const y=gy(x,z);if(y<SEA_Y+1.3)return null;return [x,y,z]};
-      const fir=(k,q)=>{const m=mat4(q[0],q[1]-.2,q[2],rot(k),0,.75+hash(seed+k*4.4)*.55);if(seg<50){const T=FIRL[k%4];if(T[0])tt.push([T[0],m]);fl.push([T[1],m]);return}const T=FIRS[k%4];if(T[0])tt.push([T[0],m]);fn.push([T[1],m]);if(T[2])fs.push([T[2],m]);ff.push([FIRL[k%4][1],m]);{const s=.75+hash(seed+k*4.4)*.55;hp.push([q[0],q[2],2.5*s+.9*hash(seed+k*6.1),.3*s+.22*hash(seed+k*8.3),1.25,-.6])}};
+      const fcn=[0,0,0,0],fir=(k,q)=>{const ci=(q[0]>cx?1:0)+(q[2]>cz?2:0);if(fcn[ci]>=(roadDist(q[0],q[2])<42?FCAP:FCAP*.7))return;fcn[ci]++;const m=mat4(q[0],q[1]-.2,q[2],rot(k),0,.75+hash(seed+k*4.4)*.55);if(seg<50){const T=FIRL[k%4];if(T[0])tt.push([T[0],m]);fl.push([T[1],m]);return}const T=FIRS[k%4];if(T[0])tt.push([T[0],m]);fn.push([T[1],m]);if(T[2])fs.push([T[2],m]);ff.push([FIRL[k%4][1],m]);{const s=.75+hash(seed+k*4.4)*.55;hp.push([q[0],q[2],2.5*s+.9*hash(seed+k*6.1),.3*s+.22*hash(seed+k*8.3),1.25,-.6])}};
       // dense fir forest, thinning near the road; in the open fields only small groups and lone trees
       for(let k=3000;k<3000+Math.round(120*F);k++){const q=at(k,cx,cz,TS,15);if(q)fir(k,q)}
       for(let c=0;c<6;c++){if(hash(seed+c*5.5)>.6)continue;const gx=x0+hash(seed+c*13.7)*TS,gz=z0+hash(seed+c*7.9)*TS;
@@ -2658,7 +2660,7 @@ function updTiles(x,z,budget,fx=0,fz=0){FIRT.value=performance.now()/1e3;if(NEVE
       if(!tJob)for(const w of tWant){const seg=tileSeg(w.cd),t=tiles.get(w.k);if(t&&t.seg===seg)continue;tJob={k:w.k,tx:w.tx,tz:w.tz,it:tileJob(w.tx,w.tz,seg)};break}
       if(!tJob){tIdle=true;break}}
     const st=tJob.it.next();
-    if(st.done){const t=tiles.get(tJob.k);if(NEVE)st.value.grp.traverse(o=>{if(o.isMesh&&(o.material===sandMat||o.geometry.attributes.fk&&o.material!==SHONLY))o.layers.enable(1)});if(NEVE&&TPACK){const bt=t?t.bt:tiles.size<tWant.length*.6?-9:performance.now()/1e3;st.value.bt=bt;if(bt>0)st.value.grp.traverse(o=>{const a=o.geometry&&o.geometry.attributes.fz;if(a)for(let i=2;i<a.array.length;i+=3)a.array[i]=bt})}if(t){scene.remove(t.grp);t.grp.traverse(o=>{if(o.geometry)o.geometry.dispose()})}
+    if(st.done){const t=tiles.get(tJob.k);if(NEVE)st.value.grp.traverse(o=>{if(o.isMesh&&(o.material===sandMat||o.geometry.attributes.fk&&o.material!==SHONLY&&!(TPACK&&o.geometry.attributes.fk.array[0]>.5)))o.layers.enable(1)});if(NEVE&&TPACK){const bt=t?t.bt:tiles.size<tWant.length*.6?-9:performance.now()/1e3;st.value.bt=bt;if(bt>0)st.value.grp.traverse(o=>{const a=o.geometry&&o.geometry.attributes.fz;if(a)for(let i=2;i<a.array.length;i+=3)a.array[i]=bt})}if(t){scene.remove(t.grp);t.grp.traverse(o=>{if(o.geometry)o.geometry.dispose()})}
       st.value.tx=tJob.tx;st.value.tz=tJob.tz;scene.add(st.value.grp);tiles.set(tJob.k,st.value);tJob=null}
     if(performance.now()-t0>budget)break}
 }
@@ -3622,8 +3624,8 @@ function cityMirror(){const k=NEVE?1:NT_.value;REFL_.k.value=k*(1-.6*FLY.k);if(k
   cam.updateMatrixWorld();p.setFromMatrixPosition(cam.matrixWorld);cam.getWorldDirection(d);u.set(0,1,0).transformDirection(cam.matrixWorld);
   c.position.set(p.x,-p.y,p.z);c.up.set(u.x,-u.y,u.z);c.lookAt(p.x+d.x,-(p.y+d.y),p.z+d.z);c.near=cam.near;c.far=cam.far;c.projectionMatrix.copy(cam.projectionMatrix);c.projectionMatrixInverse.copy(cam.projectionMatrixInverse);c.updateMatrixWorld();c.matrixWorldInverse.copy(c.matrixWorld).invert();
   REFL_.m.value.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse).premultiply(MIRR.B);
-  if(!CITY){t.texture.encoding=THREE.GammaEncoding}REFL_.car.value.set(P.x+Math.sin(P.h)*3.6,P.z+Math.cos(P.h)*3.6,FLY.k>.05?0:1);
-  const g=CITY?CM_.gl:{size:1},gs=g.size,au=R.shadowMap.autoUpdate;g.size=gs*h/cv.height*1.3;R.shadowMap.autoUpdate=false;R.setRenderTarget(t);R.clear();R.render(scene,c);R.setRenderTarget(null);R.shadowMap.autoUpdate=au;g.size=gs}
+  if(!CITY){t.texture.encoding=THREE.GammaEncoding}FMIR.value=NEVE&&TPACK?1:0;REFL_.car.value.set(P.x+Math.sin(P.h)*3.6,P.z+Math.cos(P.h)*3.6,FLY.k>.05?0:1);
+  const g=CITY?CM_.gl:{size:1},gs=g.size,au=R.shadowMap.autoUpdate;g.size=gs*h/cv.height*1.3;R.shadowMap.autoUpdate=false;R.setRenderTarget(t);R.clear();R.render(scene,c);R.setRenderTarget(null);R.shadowMap.autoUpdate=au;g.size=gs;FMIR.value=0}
 
 const wv=new THREE.Vector3();
 /* ---------- colours: authored in sRGB, rendered in linear space ---------- */
