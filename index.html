@@ -2659,9 +2659,10 @@ function updButtes(cx,cz){const Q=14;
   for(let a=-Q;a<=Q;a++)for(let c=-Q;c<=Q;c++){const tx=cx+a,tz=cz+c,kk=tx+','+tz;let e=BTM.get(kk);
     if(!e)BTM.set(kk,e={tx,tz,D:DZ(tx*TS+TS/2,tz*TS+TS/2)[2],L:[],ok:false});
     if(e.ok||e.D<=.2)continue;const x0=tx*TS,z0=tz*TS,seed=tx*7919+tz*104729;
-    // the road may not reach here yet: then the tile is looked at again later
+    // the road may not reach here yet, or only just: then the tile is looked at again later, or it would run on into the rock.
+    // Their foot, up to 100 m wide, stays clear of the asphalt
     if(!BUT)butteKinds();e.ok=true;
-    for(let k=700;k<700+Math.round(3*e.D);k++){const x=x0+hash(seed+k*1.31)*TS,z=z0+hash(seed+k*2.77)*TS,rr=roadDist(x,z);if(rr>1e5){e.ok=false;continue}if(rr<90||rr>600||stopD(x,z)<200||DZ(x,z)[0]>.2||siteFlat(x,z)>0||e.L.some(b=>b.userData.k===k))continue;
+    for(let k=700;k<700+Math.round(3*e.D);k++){const x=x0+hash(seed+k*1.31)*TS,z=z0+hash(seed+k*2.77)*TS,GR=BUT.g[(hash(seed+k*5.1)*6)|0].userData.r,[rr,,rj]=roadNear(x,z);if(rj>RX.length-250){e.ok=false;continue}if(hash(seed+k*6.7)>.2||rr<Math.max(90,GR+28)||rr>GR+80||stopD(x,z)<200||DZ(x,z)[0]>.2||siteFlat(x,z)>0||e.L.some(b=>b.userData.k===k))continue;
       const G=BUT.g[(hash(seed+k*5.1)*6)|0],b=new THREE.Mesh(G,G.userData.m||BUT.m);let y=gy(x,z);for(let q=0;q<10;q++){const a=q/10*6.283,rq=G.userData.r*(q%2?.55:.8);y=Math.min(y,gy(x+Math.cos(a)*rq,z+Math.sin(a)*rq))}
       b.position.set(x,y-2,z);b.rotation.y=hash(seed+k*3.9)*6.3;b.receiveShadow=true;b.userData.k=k;scene.add(b);e.L.push(b)}}
   for(const e of BTM.values())for(const b of e.L)b.castShadow=Math.max(Math.abs(e.tx-cx),Math.abs(e.tz-cz))<=1}
