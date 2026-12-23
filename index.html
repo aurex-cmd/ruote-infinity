@@ -1236,7 +1236,7 @@ function islandYb(x,z){
     const ic=Math.max(70,IC+150*(noise2(x/420+3,z/420+8)-.5)+60*(noise2(x/120+11,z/120)-.5)+18*(noise2(x/35,z/35+5)-.5));if(r>ic)return CITY_G+(SEA_Y-4-CITY_G)*ss((r-ic)/10)}return CITY_G}
   if(WET){const c=r<115?HR(x,z,j):0;if(r<=14){HB=c;IC=1e4;IL=wetL(x,z);NZ=ZD+ZV;return c}const f=ss((r-14)/100);HB=f<1?c+(EL(x,z)-c)*f:EL(x,z)}
   else if(r<=14){IC=coastAt(j*STEP);return 0}
-  const fine=noise2(x/23+9,z/19)*.3;
+  const fine=noise2(x/23+9,z/19)*.3*ss((r-14)/16); // from nothing at the roadside: a step there would throw the cars into the air
   const S=ZD+ZV;NZ=S;
   {// snow and island: the road runs inland among the same hills on both sides; the lakes (snow) or the sea's bays and
     // inlets (island) are scattered in the landscape (now and then one comes close to the road, never nearer than about 30 m),
