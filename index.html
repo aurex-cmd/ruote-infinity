@@ -3870,7 +3870,7 @@ function audioTick(vn){
   if(PA){PA.pl.frequency.setTargetAtTime(9+vn*16+Math.random()*1.5,t,.05);PA.wl.frequency.setTargetAtTime(5+vn*11,t,.1);
     PA.nf.frequency.setTargetAtTime(260+vn*260,t,.1);PA.wh.gain.setTargetAtTime(on?.012*(.4+vn):0,t,.15)}
   wf.frequency.setTargetAtTime(500+vn*1500+(offroad?-200:0),t,.1);wg.gain.setTargetAtTime(on?(.01+vn*.07)*(offroad?1.5:1)*.4:0,t,.15);Radio.level(on?(NEVE?.85:CITY?1.1:.5):0);
-  if(sg)sg.gain.setTargetAtTime(on?P.dr*P.dr*.35:0,t,.08);
+  if(sg)sg.gain.setTargetAtTime(on?P.dr*P.dr*.35*(1-SOFT.k):0,t,.08);
   if(RG)RG.gain.setTargetAtTime(muted?0:.05,t,.3);if(VB)VB.gain.setTargetAtTime(on?1:0,t,.12);
   if(sirG)sirG.gain.setTargetAtTime(on&&POL.on?.03:0,t,.05);
   if(cwG)cwG.gain.setTargetAtTime(on?cin*.5:0,t,.4);
@@ -3940,7 +3940,7 @@ const SHZ=(CITY?['#55555c','#55555c']:NEVE?['#c2c9d4','#c2c9d4']:TOS?['#75685a',
 const carY=CITY?()=>0:(x,z)=>{const y=gy(x,z);return ISL&&y<SEA_Y+.02?SEA_Y+.02:y};
 function update(dt){
   {const e=FLY.k*FLY.k*(3-2*FLY.k);VM=VMAX+(VFLY-VMAX)*e}
-  const vn=P.v/VM,k=kAt(P.s);
+  softGround(dt);const vn=P.v/VM,k=kAt(P.s);
   const rate=(1.0-.2*vn)*Math.min(1,P.v/8);
   let u=(keys.r?1:0)-(keys.l?1:0),B=keys.b;
   if(demo){
@@ -3950,10 +3950,11 @@ function update(dt){
   }
   {const sa=Math.abs(P.d)>HALF+.6&&!onTrail;P.steer+=(u-P.steer)*(1-Math.exp(-dt*(u===0?(sa?2.5:4):(sa?1.6:2.6))))
    // drift: brake + steer at speed on the asphalt makes the tail slide out
-   const want=(B&&u!==0&&P.v>22&&!sa&&!P.air&&!demo)?1:0;
-   P.dr+=(want-P.dr)*(1-Math.exp(-dt*(want?4:1.8)));if(P.dr<.002)P.dr=0;
-   P.slip+=(-P.steer*.3*P.dr-P.slip)*(1-Math.exp(-dt*5))}
-  if(B)P.v-=(24-12*P.dr)*dt;else P.v+=11*(CAR==='t1'?.55:1)*(1.06-vn)*(VM>VMAX?Math.min(2.7,1+VM/VMAX):1)*dt;
+   // on snow, sand and dirt it slides sooner, wider and longer, and a full lock at speed is enough to make it start
+   const sf=SOFT.k,fly=FLY.k>.03,want=demo||P.air||fly||u===0?0:B&&P.v>(sf>.5?10:22)&&(!sa||sf>.5)?1:sf>.5&&P.v>17&&Math.abs(P.steer)>.7?.5:0;
+   P.dr+=(want-P.dr)*(1-Math.exp(-dt*(want>P.dr?4:1.8-.7*sf)));if(P.dr<.002)P.dr=0;
+   P.slip+=(-P.steer*(.3+.27*sf)*P.dr-P.slip)*(1-Math.exp(-dt*(5-2.2*sf)))}
+  if(B)P.v-=(24-(12+5*SOFT.k)*P.dr)*dt;else P.v+=11*(CAR==='t1'?.55:1)*(1.06-vn)*(VM>VMAX?Math.min(2.7,1+VM/VMAX):1)*dt;
   offroad=Math.abs(P.d)>HALF+.6&&!onTrail;
   // frozen lake: smooth ice drives like the road
   const onIce=NEVE&&offroad&&!P.air&&gy(P.x,P.z)<SEA_Y+.05;
@@ -3963,7 +3964,7 @@ function update(dt){
   if(P.v>VM)P.v-=Math.min(40,(P.v-VM)*1.5)*dt;
   P.v=Math.max(0,Math.min(demo?VMAX*.6:Math.max(VM,P.v),P.v));
   // the car goes where it points: steering turns it, the road does not
-  P.h-=P.steer*rate*(FLY.k>.15?1:P.air?.25:offroad&&!onIce?.7:1)*(1+.35*P.dr)*dt;
+  P.h-=P.steer*rate*(FLY.k>.15?1:P.air?.25:offroad&&!onIce?.7:1)*(1+(.35+.4*SOFT.k)*P.dr)*dt;
   P.x-=Math.sin(P.h)*P.v*dt;P.z-=Math.cos(P.h)*P.v*dt;
   project();trailsUpdate();
   if(CITY&&FLY.k<.15&&Math.abs(P.d)>HALF+.15){const sg=Math.sign(P.d),o=place(P.s,sg*(HALF+.15),{});P.x=o.x;P.z=o.z;P.d=sg*(HALF+.15);glance(-sg*Math.cos(o.t),sg*Math.sin(o.t))}
@@ -3996,7 +3997,7 @@ function update(dt){
      if((offroad||!WET)&&P.v>14&&P.v*P.v*curv<-24&&nvy>-2){P.air=true;P.vy=nvy;P.y=yc+nvy*dt}
      else{P.vy=nvy;P.y=yc;P.pit+=(pit-P.pit)*k2;P.rol+=(rol-P.rol)*k2;P.v-=9.8*Math.sin(P.pit)*dt*.8;if(P.v<0)P.v=0}}
    else{P.vy-=18*dt;P.y+=P.vy*dt;P.pit+=(-.12-P.pit)*dt*.8;P.rol*=1-dt*2;
-     if(P.y<=yc){if(P.vy<-8){P.bv=Math.max(-3,P.vy*.12);if(!demo)boom()}P.y=yc;P.air=false;P.vy=0}}
+     if(P.y<=yc){if(P.vy<-8){P.bv=Math.max(-3,P.vy*.12);if(!demo)boom()}SOFT.hit=Math.max(SOFT.hit,Math.min(1,-P.vy/14));P.y=yc;P.air=false;P.vy=0}}
   }
   ensure(Math.floor((P.s+4000)/STEP));
   const rt=road(P.s,cp).t;let y=P.h-rt;y=Math.atan2(Math.sin(y),Math.cos(y));P.yaw=y;
@@ -4025,6 +4026,61 @@ const cp={x:0,z:0,t:0},v3=new THREE.Vector3(),look=new THREE.Vector3();
 // the views, in the order 1, 0, 2: 0 the plain one, 1 as in a film: low and close, it swings out in the bends to show the car's side, looks where the car is going, falls back as it speeds up and closes in as it brakes, 2 on board, from the nose of the car. None of them ever leans sideways
 const VWN=['Vista classica','Vista cinematografica','Vista a bordo'];let VW=1,camP=0,NOSE=null;const CN={h:0,v:0,t:0,vw:0,c:null,k:null,y:{x:0,v:0},a:{x:0,v:0},l:{x:0,v:0},d:{x:0,v:0},p:{x:0,v:0},py:0,vy:0,w:0};
 // a critically damped spring: reaches x without overshooting, the same whatever the frame rate
+// ---- soft ground under the wheels ----
+// SOFT.k how soft it is (0 asphalt, 1 snow, sand or dirt), hit how hard a fresh landing was
+const SANDY=!ISL,SOFT={k:0,hit:0};
+function softGround(dt){
+  const a=Math.abs(P.d),road_=WET&&!TOS&&-IW.DI[((Math.round(P.s/STEP)%IW.N)+IW.N)%IW.N]>25;
+  const t=CITY||FLY.k>.03?0:NEVE?(a>HALF-.2?(gy(P.x,P.z)<SEA_Y+.05?.7:1):0):a>HALF+.4||road_?(ISL&&gy(P.x,P.z)<SEA_Y+.12?0:1):0;
+  SOFT.k+=(t-SOFT.k)*(1-Math.exp(-dt*6))}
+// ---- the spray: snow, sand or dirt thrown up by the wheels ----
+// one instanced draw of a few hundred sprites that live entirely on the graphics card: the page only writes where each one is born.
+// Two kinds: spatter (a picture of many grains, heavy, falls back) and powder (soft, slows down at once and hangs in the air)
+const SPRAY=CITY?null:(()=>{const N=480,T0=256,c=document.createElement('canvas');c.width=T0*2;c.height=T0;const x=c.getContext('2d'),im=x.createImageData(T0*2,T0),D=im.data;
+  for(let j=0;j<T0;j++)for(let i=0;i<T0;i++){const u=i/T0*2-1,v=j/T0*2-1,rr=Math.hypot(u,v);let n=0,a=.5,f=3.2;for(let o=0;o<4;o++){n+=a*noise2(i/T0*f*2+o*17.3+40,j/T0*f*2+o*9.1+40);a*=.5;f*=2.1}
+      const w=Math.max(0,Math.min(1,(1-rr)*1.5+(n-.5)*1.5)),k=(j*T0*2+i)*4;D[k]=255*w*w*(3-2*w)*Math.max(0,Math.min(1,(1-rr)*4));D[k+1]=255*Math.min(1,.45+.55*n+.25*(.5-v*.5));D[k+3]=255}
+  for(let k=0;k<D.length;k+=4)D[k+3]=255;x.putImageData(im,0,0);
+  let sd=5;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;x.globalCompositeOperation='lighter';
+  for(let i=0;i<300;i++){const a=rnd()*6.283,q=Math.pow(rnd(),.75)*112,z=i<18?2.6+rnd()*2.4:.6+rnd()*1.3,px=T0*1.5+Math.cos(a)*q,py=T0/2+Math.sin(a)*q,l=.35+.65*rnd();x.fillStyle='rgba('+(255*l*(1-.5*q/112)|0)+','+(120+120*rnd()|0)+',0,1)';x.beginPath();x.ellipse(px,py,z*1.25,z,a,0,6.283);x.fill()}
+  const tx=new THREE.CanvasTexture(c);tx.generateMipmaps=true;tx.minFilter=THREE.LinearMipmapLinearFilter;
+  const G=new THREE.InstancedBufferGeometry();G.setIndex([0,1,2,0,2,3]);G.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,-1,0,1,-1,0,1,1,0,-1,1,0]),3));
+  const A=['a0','a1','a2'].map(n=>{const t=new THREE.InstancedBufferAttribute(new Float32Array(N*4),4);t.setUsage(THREE.DynamicDrawUsage);if(n==='a0')t.array.fill(-99);G.setAttribute(n,t);return t});G.instanceCount=N;
+  const U={tm:{value:0},tx:{value:tx},lit:{value:new THREE.Color()},bk:{value:new THREE.Color()},sun:{value:SUNDIR},wd:{value:new THREE.Vector3(.8,0,.3)}};
+  const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:U,
+    vertexShader:`attribute vec4 a0,a1,a2;uniform float tm;uniform vec3 wd,sun;varying vec2 vU;varying float vA,vH,vB,vK;
+      void main(){float t=tm-a0.w,L=a1.w,u=t/L,K=step(1.,a2.w),sd=fract(a2.w);if(t<0.||u>=1.){gl_Position=vec4(2.,2.,2.,1.);return;}
+        float k=mix(1.5,.7,K);vec3 v=a1.xyz*exp(-k*t),p=a0.xyz+a1.xyz*(1.-exp(-k*t))/k;p.y+=mix(.12*t-.1*t*t,-4.6*t*t,K);p+=wd*t*t*(1.-K)*.6;v.y+=mix(0.,-9.2*t,K);
+        vec4 mv=viewMatrix*vec4(p,1.);float s=mix(a2.x,a2.y,1.-pow(1.-u,2.));
+        // the spatter is drawn out along its flight, the powder just turns
+        vec2 d=(viewMatrix*vec4(v,0.)).xy;float l=length(d);vec2 ax=mix(vec2(cos(sd*6.28+t*.5),sin(sd*6.28+t*.5)),l>.01?d/l:vec2(1.,0.),K);
+        vec2 q=vec2(position.x*(1.+K*min(.9,l*.12)),position.y);q=ax*q.x+vec2(-ax.y,ax.x)*q.y;mv.xy+=q*s;
+        vU=vec2((position.x*.5+.5+K)*.5,position.y*.5+.5);if(K<.5&&sd>.5)vU.x=.5-vU.x;vK=K;
+        vH=(p.y+q.y*s-a0.y+.12)/.4;vA=a2.z*smoothstep(0.,.07,u)*pow(1.-u,mix(1.35,.8,K))*smoothstep(1.4,3.6,-mv.z);
+        vB=pow(max(0.,dot(normalize(p-cameraPosition),sun)),5.);gl_Position=projectionMatrix*mv;}`,
+    fragmentShader:`uniform sampler2D tx;uniform vec3 lit,bk;varying vec2 vU;varying float vA,vH,vB,vK;
+      void main(){vec4 t=texture2D(tx,vU);float a=t.r*vA*mix(clamp(vH,0.,1.),1.,vK);if(a<.004)discard;
+        gl_FragColor=vec4(mix(lit,vec3(dot(lit,vec3(.33)))*vec3(1.08,.98,.9),(1.-vK)*${NEVE?'0.':'.3'})*(.42+.75*t.g)+bk*vB*(1.-.55*t.r),a);
+        #include <tonemapping_fragment>
+        #include <encodings_fragment>
+      }`});
+  const M=new THREE.Mesh(G,m);M.frustumCulled=false;M.renderOrder=2;M.visible=false;scene.add(M);
+  // the colour of the ground, as it is in the light
+  const AL=NEVE?[.8,.84,.92]:SANDY?[.66,.34,.19]:TOS?[.4,.29,.18]:[.17,.135,.11],WH=[-1,1].map(s=>s*({kart:.6,f500:.62,tank:1.35,tumbler:1.2,gmc:.95,santa:.6}[CAR]||.8)),RZ={kart:.7,tank:2.4,tumbler:2.2,gmc:1.8,camel:1,baron:1}[CAR]||1.4;
+  const A0=AL.slice(),SALT=[.78,.72,.68];let i=0,tm=0,last=-9,acc=0,dirty=false;const R_=Math.random;
+  const put=(x,y,z,vx,vy,vz,life,s0,s1,al,kind)=>{const o=i*4;A[0].array.set([x,y,z,tm-R_()*.012],o);A[1].array.set([vx,vy,vz,life],o);A[2].array.set([s0,s1,al,kind+R_()*.98],o);i=(i+1)%N;last=tm;dirty=true};
+  return {M,step(dt){tm+=dt;if(tm>900&&tm-last>4){tm=0;last=-9;A[0].array.fill(-99);A[0].needsUpdate=true}
+    const sl=P.slip,sa=Math.min(1,Math.abs(sl)/.4),k=SOFT.k,go=run&&!demo&&k>.25&&!P.air&&FLY.k<.03&&P.v>4,hit=SOFT.hit;SOFT.hit=0;
+    if(go||hit>.25){const sv=Math.min(1,P.v/30),am=go?k*(sv*.3+sa*Math.min(1,P.v/14)*1.5+(keys.b?.35*sv:0)):0;
+      const h=P.h+sl,c=Math.cos(h),s=Math.sin(h),fx=-Math.sin(P.h),fz=-Math.cos(P.h),wet=WET&&!TOS?.45:1,sd=Math.sign(sl);
+      acc+=am*dt*230;let n=Math.min(14,Math.floor(acc));acc-=Math.floor(acc);const burst=hit>.25&&k>.25?Math.round(34*hit):0;
+      for(let j=0;j<n+burst;j++){const b=j>=n,wx=WH[j&1]*(.8+.35*R_()),wz=(b&&R_()<.5?-1:1)*RZ+(R_()-.5)*.3,e=R_(),px=P.x+wx*c+wz*s-fx*P.v*dt*e,pz=P.z-wx*s+wz*c-fz*P.v*dt*e,y0=gy(px,pz);
+        const side=b?Math.sign(wx)*(1.5+3*R_()):Math.sign(wx)*(.4+R_()*.9)*(.4+sv)+sd*sa*(1.5+R_()*5)*Math.min(1.2,P.v/18),up=b?(.8+2.3*R_())*hit:(.5+1.3*R_())*(.35+.75*sv)+sa*(.8+(NEVE?4:3)*R_()),
+          f=P.v*(b?.6+.25*R_():.8+.17*R_()),pw=R_()<(wet<1?.35:.5+.08*(1-sa)),q=b?hit:Math.min(1,.35+sa*.8);
+        if(pw)put(px,y0+.05,pz,fx*f+c*side*.8,up*.75,fz*f-s*side*.8,(.65+.75*R_())*(NEVE?1.15:1),.2+.15*R_(),(.8+1.1*R_())*(.5+.75*q),(NEVE?.75:SANDY?.6:.5)*q*wet+.05,0);
+        else put(px,y0+.08,pz,fx*f*1.03+c*side*1.25,up*1.45,fz*f*1.03-s*side*1.25,.45+.4*R_(),.18+.12*R_(),(.6+.7*R_())*(.55+.6*q),.65+.35*q,1)}}
+    M.visible=tm-last<2.4;if(dirty){dirty=false;for(const a of A)a.needsUpdate=true}
+    if(M.visible){U.tm.value=tm;if(SANDY){const w=DZ(P.x,P.z)[0];for(let c=0;c<3;c++)AL[c]=A0[c]+(SALT[c]-A0[c])*w}const H=hemiL.color,S=sunL.color,h=hemiL.intensity*.62,q=sunL.intensity*(NEVE?.2:.26);U.lit.value.setRGB(AL[0]*(H.r*h+S.r*q),AL[1]*(H.g*h+S.g*q),AL[2]*(H.b*h+S.b*q));
+      const b=sunL.intensity*(NEVE?.4:.2)*NGLU.value;U.bk.value.setRGB(Math.sqrt(AL[0])*S.r*b,Math.sqrt(AL[1])*S.g*b,Math.sqrt(AL[2])*S.b*b)}}}})();
 function spring(s,x,w,dt){const e=Math.exp(-w*dt),d=s.x-x,q=(s.v+w*d)*dt;s.v=(s.v-w*q)*e;s.x=x+(d+q)*e}
 function setView(v){VW=v;say(VWN[v],1.6)}
 // where the nose of the car is: measured on the model itself, again whenever a part of it arrives
@@ -4097,21 +4153,31 @@ const DFX={tw:[],dd:[],mir:null,t:0};
 function desertFx(dt){
   DFX.t+=dt;const day=1-ss((duskE-.35)/.4);
   // tumbleweeds: tangled balls of dry brush rolling across the road in the wind, bouncing; the car goes straight through
-  if(!DFX.tw.length){const mat=new THREE.MeshStandardMaterial({color:'#a8804e',roughness:1});linMat(mat);
-    for(let i=0;i<5;i++){const parts=[];for(let k=0;k<9;k++){const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(hash(i*31+k)*6.3,hash(i*17+k*3)*6.3,hash(i*7+k*5)*6.3));
-        parts.push([ni(new THREE.TorusGeometry(.42+.12*hash(i+k*9),.022,4,14)),new THREE.Matrix4().compose(new THREE.Vector3((hash(k*3+i)-.5)*.12,(hash(k*5+i)-.5)*.12,(hash(k*7+i)-.5)*.12),q,new THREE.Vector3(1,1,1))])}
-      const m=new THREE.Mesh(merge(parts),mat);m.castShadow=true;m.visible=false;scene.add(m);DFX.tw.push({m,on:false,s:0,d:0,v:0,ph:0,sc:1})}}
+  if(!DFX.tw.length){const mat=new THREE.MeshStandardMaterial({color:'#a8804e',roughness:1});linMat(mat);const parts=[];
+    for(let k=0;k<9;k++){const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(hash(k)*6.3,hash(k*3)*6.3,hash(k*5)*6.3));
+      parts.push([ni(new THREE.TorusGeometry(.42+.12*hash(k*9),.022,3,12)),new THREE.Matrix4().compose(new THREE.Vector3((hash(k*3)-.5)*.12,(hash(k*5)-.5)*.12,(hash(k*7)-.5)*.12),q,new THREE.Vector3(1,1,1))])}
+    const I=DFX.ti=new THREE.InstancedMesh(merge(parts),mat,5);I.castShadow=true;I.frustumCulled=false;I.count=0;scene.add(I);
+    for(let i=0;i<5;i++)DFX.tw.push({m:new THREE.Object3D(),on:false,s:0,d:0,v:0,ph:0,sc:1})}
   for(const w of DFX.tw){
-    if(!w.on){if(run&&Math.random()<dt*.12){const side=Math.random()<.5?-1:1;w.on=true;w.s=P.s+90+Math.random()*220;w.d=-side*(30+Math.random()*20);w.v=side*(4.5+Math.random()*4);w.ph=Math.random()*6;w.sc=.8+Math.random()*.6;w.m.scale.setScalar(w.sc);w.m.visible=true}continue}
+    if(!w.on){if(run&&Math.random()<dt*.12){const side=Math.random()<.5?-1:1;w.on=true;w.s=P.s+90+Math.random()*220;w.d=-side*(30+Math.random()*20);w.v=side*(4.5+Math.random()*4);w.ph=Math.random()*6;w.sc=.8+Math.random()*.6;w.m.scale.setScalar(w.sc)}continue}
     w.d+=w.v*dt;w.s+=(Math.random()-.4)*dt*2;w.ph+=dt*(3+Math.abs(w.v)*.5);
-    if(Math.abs(w.d)>60||w.s<P.s-30){w.on=false;w.m.visible=false;continue}
+    if(Math.abs(w.d)>60||w.s<P.s-30){w.on=false;continue}
     const o=place(w.s,w.d,tmp),r=.45*w.sc,b=Math.abs(Math.sin(w.ph))*.7*w.sc;w.m.position.set(o.x,gy(o.x,o.z)+r+b,o.z);w.m.rotation.set(w.ph*.3,o.t,-w.v*DFX.t*.9/w.sc)}
+  {let n=0;for(const w of DFX.tw)if(w.on){w.m.updateMatrix();DFX.ti.setMatrixAt(n++,w.m.matrix)}DFX.ti.count=n;DFX.ti.instanceMatrix.needsUpdate=true}
   // dust devils: twisting columns of dust out on the sand, drifting slowly (only in daylight)
-  if(!DFX.dd.length){const tx=glowTex();for(let i=0;i<3;i++){const g=new THREE.Group(),sp=[];for(let k=0;k<26;k++){const m=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,color:'#c98a5a',transparent:true,opacity:.0,depthWrite:false}));g.add(m);sp.push(m)}
-      scene.add(g);DFX.dd.push({g,sp,s:0,d:0,t:99,life:1,h:14})}}
+  if(!DFX.dd.length){const G=new THREE.InstancedBufferGeometry();G.setIndex([0,1,2,0,2,3]);G.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-.5,-.5,0,.5,-.5,0,.5,.5,0,-.5,.5,0]),3));
+    const at=n=>{const a=new THREE.InstancedBufferAttribute(new Float32Array(78*4),4);a.setUsage(THREE.DynamicDrawUsage);G.setAttribute(n,a);return a};DFX.dp=at('ip');DFX.dq=at('iq');
+    const mt=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{tx:{value:glowTex()},fc:{value:FOGC}},
+      vertexShader:'attribute vec4 ip,iq;varying vec2 vU;varying float vO,vF;void main(){vU=position.xy+.5;vO=iq.x;vec4 p=viewMatrix*vec4(ip.xyz,1.);p.xy+=position.xy*ip.w;vF=-p.z;gl_Position=projectionMatrix*p;}',
+      fragmentShader:`uniform sampler2D tx;uniform vec3 fc;varying vec2 vU;varying float vO,vF;void main(){vec4 t=texture2D(tx,vU);gl_FragColor=vec4(t.rgb*vec3(.788,.541,.353),t.a*vO);
+        #include <tonemapping_fragment>
+        #include <encodings_fragment>
+        gl_FragColor.rgb=mix(gl_FragColor.rgb,fc,1.-exp(-1.44e-6*vF*vF));}`});
+    const M=DFX.dm=new THREE.Mesh(G,mt);M.frustumCulled=false;scene.add(M);for(let i=0;i<3;i++)DFX.dd.push({s:0,d:0,t:99,life:1,h:14})}
+  let dn=0;
   for(const q of DFX.dd){q.t+=dt;if(q.t>q.life){q.t=0;q.life=16+Math.random()*14;q.s=P.s+150+Math.random()*450;q.d=(Math.random()<.5?-1:1)*(70+Math.random()*250);q.h=10+Math.random()*14;q.vd=(Math.random()-.5)*4}
-    q.d+=q.vd*dt;const o=place(q.s,q.d,tmp),y0=gy(o.x,o.z),f=ss(q.t/3)*(1-ss((q.t-q.life+4)/4))*day*(DZ(o.x,o.z)[0]>.5?.4:1);q.g.position.set(o.x,y0,o.z);
-    q.sp.forEach((m,k)=>{const u=k/q.sp.length,a=DFX.t*5+u*14,r=.6+u*u*4.5;m.position.set(Math.cos(a)*r,u*q.h,Math.sin(a)*r);const sz=1.6+u*4;m.scale.set(sz,sz,1);m.material.opacity=f*(.32-.18*u)})}
+    q.d+=q.vd*dt;const o=place(q.s,q.d,tmp),y0=gy(o.x,o.z),f=ss(q.t/3)*(1-ss((q.t-q.life+4)/4))*day*(DZ(o.x,o.z)[0]>.5?.4:1);if(f>.01)for(let k=0;k<26;k++){const u=k/26,a=DFX.t*5+u*14,r=.6+u*u*4.5;DFX.dp.setXYZW(dn,o.x+Math.cos(a)*r,y0+u*q.h,o.z+Math.sin(a)*r,1.6+u*4);DFX.dq.setX(dn++,f*(.32-.18*u))}}
+  DFX.dm.visible=dn>0;if(dn){DFX.dm.geometry.instanceCount=dn;DFX.dp.needsUpdate=DFX.dq.needsUpdate=true}
 }
 function draw(dt){
   const vn=Math.min(1.3,P.v/VMAX);
@@ -4140,6 +4206,7 @@ function draw(dt){
   player.root.position.x=P.x;player.root.position.z=P.z;player.root.rotation.y=P.h+P.slip;player.root.position.y=P.y;player.root.rotation.x=P.pit;player.root.rotation.z=P.rol;if(TRK&&!paused)TRK.step(P.x,P.z,P.h+P.slip,run&&!P.air&&FLY.k<.03&&P.y-carY(P.x,P.z)<.05&&Math.abs(P.d)>HALF-(NEVE?.8:WET?-1.4:0)&&(NEVE||WET?gy(P.x,P.z)>SEA_Y+(WET?.12:0):DZ(P.x,P.z)[0]<.9),P.v);
   player.body.position.y=0;
   for(const c of traffic){c.dist=(c.dist||0)+Math.abs(c.v)*dt;poseCar(c.m,c.s,c.d,c.on?Math.PI:0,0,0,c.dist)}
+  if(SPRAY&&!paused)SPRAY.step(dt);
   // camera
   const carX=P.x,carZ=P.z,ht=P.h;
   if(!camInit){camT=ht;camInit=true}
