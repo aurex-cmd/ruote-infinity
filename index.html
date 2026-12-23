@@ -343,16 +343,6 @@ const LDIR=new THREE.Vector3(SUNDIR.x,.32,SUNDIR.z).normalize(),SUN0=SUNDIR.clon
         // rainy island: the layers are pressed down towards the horizon, so the deep blue fills the view and only a pale band lies low
         if(bl>0.){vec3 cb=mix(hor,mid,smoothstep(0.,.1,t));cb=mix(cb,zen,smoothstep(.07,.42,t));c=mix(c,cb,bl);}
         c+=(mix(mix(vec3(1.,.45,.18),vec3(.9,.85,.75),cl*(1.-dusk)),vec3(1.,.14,.05),red)*pow(s,5.)*.6*(1.-t*.7)*(1.-dusk*.35)*(1.+red)+mix(vec3(1.,.7,.4),vec3(1.,.18,.06),red)*pow(s,60.)*(1.5-.8*red)+mix(mix(vec3(1.,.92,.75),vec3(1.,.82,.3),yel),vec3(1.,.1,.02),red)*smoothstep(.9992,.99975,s)*(6.-4.6*red))*glow;
-        // clouds (the rainy island): a layer of cumulus seen in perspective, puffy and lit from the sun's side,
-        // grey and heavy underneath, a silver edge where the sun is behind them; they drift slowly with the wind
-        if(cl>0.&&h>0.){vec2 p=d.xz/(h+.1)*.9+vec2(tm*.006,tm*.0025);
-          float n=fbm(p),den=smoothstep(.53,.78,n);
-          if(den>0.){vec2 sd=normalize(sun.xz+1e-4)*.09;float n2=fbm(p+sd),lt=clamp(1.-(n2-n)*4.5,0.,1.);
-            vec3 sh=mix(vec3(.4,.45,.56),vec3(.24,.22,.32),dusk),li=mix(vec3(1.12,1.1,1.07),vec3(1.,.66,.52),dusk);
-            vec3 cc=mix(sh,li,lt)*(1.-.32*smoothstep(.62,.92,n));
-            cc+=li*pow(s,6.)*(1.-den)*1.2;
-            cc=mix(cc,hor,smoothstep(.12,0.,h)*.6);
-            c=mix(c,cc,den*smoothstep(0.,.05,h)*(.55+.45*smoothstep(.02,.3,h))*cl);}}
         // desert: thin cirrus drawn out by the high wind, in long fibres; golden near the sun, rose further off, fading away as night falls
         if(ci>0.&&h>0.){vec2 q=d.xz/(h+.16);vec2 w=normalize(vec2(sun.x*.55-sun.z,sun.z*.55+sun.x));q=vec2(dot(q,w),dot(q,vec2(-w.y,w.x)))+vec2(tm*.0016,0.);
           q.y+=.5*(vn(q*.45+7.)-.5)+.14*(vn(q*1.3+2.)-.5);
@@ -370,6 +360,45 @@ const LDIR=new THREE.Vector3(SUNDIR.x,.32,SUNDIR.z).normalize(),SUN0=SUNDIR.clon
       }`});
   var sky=new THREE.Mesh(g,mat),skyMat=mat;sky.renderOrder=-3;scene.add(sky);
 }
+// A seamless square of noise drawn once and then only looked up, much lighter than working it out for every point of the picture
+const HNS=`float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+    float ns(vec2 u,vec2 N){vec2 p=u*N,i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(h1(mod(i,N)+N),h1(mod(i+vec2(1,0),N)+N),f.x),mix(h1(mod(i+vec2(0,1),N)+N),h1(mod(i+vec2(1,1),N)+N),f.x),f.y);}
+    float wo(vec2 u,vec2 N){vec2 p=u*N,i=floor(p),f=fract(p);float d=9.;for(int a=-1;a<=1;a++)for(int b=-1;b<=1;b++){vec2 o=vec2(a,b),c=mod(i+o,N)+N,q=o+vec2(h1(c),h1(c+37.))-f;d=min(d,dot(q,q));}return 1.-min(sqrt(d),1.);}`;
+function bakeTile(S,body,an){const t=new THREE.WebGLRenderTarget(S,S,{depthBuffer:false,stencilBuffer:false,wrapS:THREE.RepeatWrapping,wrapT:THREE.RepeatWrapping,minFilter:THREE.LinearMipmapLinearFilter,magFilter:THREE.LinearFilter,generateMipmaps:true});t.texture.anisotropy=an||1;
+  const s=new THREE.Scene(),m=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({depthTest:false,depthWrite:false,blending:THREE.NoBlending,vertexShader:'varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'varying vec2 vU;\n'+HNS+body}));m.frustumCulled=false;s.add(m);
+  R.setRenderTarget(t);R.render(s,new THREE.Camera());R.setRenderTarget(null);m.material.dispose();m.geometry.dispose();return t.texture}
+// rainy island: tropical cumulus. A thin slab of six layers is crossed from below: flat grey bases, heads that narrow and whiten upwards;
+// they lie over the stars and are lit by the sun, by the sunset and, at night, by the moon
+const CLOUD=WET?(()=>{const tx=bakeTile(1024,`
+    void main(){vec2 u=vU,w=(vec2(ns(u,vec2(7)),ns(u+.37,vec2(7)))-.5)*.05;
+      float a=ns(u+w,vec2(5))*.5+ns(u+w,vec2(11))*.28+ns(u+w,vec2(23))*.14+ns(u,vec2(47))*.08,b=wo(u+w,vec2(9))*.55+wo(u+w*.6,vec2(21))*.3+wo(u,vec2(43))*.15;
+      float d=wo(u+w*.3,vec2(16))*.5+wo(u,vec2(37))*.3+ns(u,vec2(83))*.2;
+      gl_FragColor=vec4(a*.62+b*.38,d,ns(u,vec2(3))*.65+ns(u+.2,vec2(6))*.35,1.);}`),
+  m=new THREE.ShaderMaterial({side:THREE.BackSide,transparent:true,depthWrite:false,fog:false,uniforms:{tx:{value:tx},sun:{value:SUNDIR},md:{value:new THREE.Vector3(.3,.21,-.93).normalize()},dusk:{value:0},ngl:{value:1},tm:{value:0},hor:{value:new THREE.Vector3()}},
+    vertexShader:'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:`uniform sampler2D tx;uniform vec3 sun,md,hor;uniform float dusk,ngl,tm;varying vec3 vD;
+      void main(){vec3 d=normalize(vD);float h=d.y;if(h<.012)discard;
+        vec2 p=(d.xz/(h+.085)*.9+vec2(tm*.0045,tm*.002))/8.;float lod=log2(1.+.16/(h+.05));
+        float cov=texture2D(tx,p*.31+.13).b,th=.515-.2*(cov-.5)+.05*(1.-ngl);
+        vec3 L=normalize(mix(md,sun,step(.5,ngl)));vec2 sd=normalize(L.xz)*.012;
+        float s=max(dot(d,L),0.),lt=clamp(.55+(textureLod(tx,p,lod).r-textureLod(tx,p+sd,lod).r)*5.,0.,1.);
+        vec3 sh=mix(mix(vec3(.36,.42,.53),vec3(.26,.19,.31),dusk),vec3(.011,.015,.036),1.-ngl),
+             li=mix(mix(vec3(1.2,1.18,1.15),vec3(1.25,.62,.4),dusk),vec3(.075,.095,.175),1.-ngl);
+        vec4 a=vec4(0.);float dt=texture2D(tx,p*7.3+vec2(tm*.0006,0.)).g;
+        for(int k=0;k<6;k++){float z=float(k)/5.;float n=textureLod(tx,p*(1.+.17*z),lod).r;
+          float den=n-th-.17*z*z-(dt-.45)*(.1+.1*z);if(den<=0.)continue;
+          float al=smoothstep(0.,.07,den)*mix(.5,.72,z);
+          // the heart of the base is dark and heavy, the rims and the heads catch the light
+          vec3 c=mix(sh,li,clamp(z*.75+lt*.55-smoothstep(.02,.16,n-th)*.42*(1.-z)+.12,0.,1.));
+          a+=vec4(c*al,al)*(1.-a.a);if(a.a>.97)break;}
+        if(a.a<.004)discard;vec3 c=a.rgb/a.a;
+        c+=li*(pow(s,7.)*(1.-a.a)*1.1+pow(s,40.)*.35)*mix(1.,2.4,1.-ngl);
+        c=mix(c,hor,smoothstep(.2,.02,h)*mix(.55,.3,1.-ngl));
+        gl_FragColor=vec4(c,a.a*smoothstep(.012,.07,h));
+        #include <tonemapping_fragment>
+        #include <encodings_fragment>
+      }`});
+  const o=new THREE.Mesh(new THREE.SphereGeometry(2500,48,14,0,6.2832,0,1.5708),m);o.scale.setScalar(3.3);o.renderOrder=-.9;o.frustumCulled=false;scene.add(o);return {o,U:m.uniforms}})():null;
 // sun
 function glowTex(){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),g=x.createRadialGradient(128,128,0,128,128,128);
   g.addColorStop(0,'rgba(255,236,180,.95)');g.addColorStop(.3,'rgba(255,190,110,.4)');g.addColorStop(1,'rgba(255,150,90,0)');x.fillStyle=g;x.fillRect(0,0,256,256);return new THREE.CanvasTexture(c)}
@@ -850,7 +879,7 @@ function snowTile(){const t=new THREE.WebGLRenderTarget(1024,1024,{depthBuffer:f
     void main(){float e=1./1024.,h=H(vU),x=(H(vU+vec2(e,0.))-H(vU-vec2(e,0.)))/(2.*e),y=(H(vU+vec2(0.,e))-H(vU-vec2(0.,e)))/(2.*e);
       gl_FragColor=vec4(clamp(vec2(x,y)/24.,-1.,1.)*.5+.5,clamp(h,0.,1.),ns(vU,vec2(173,181))*.5+ns(vU,vec2(331,347))*.5);}`}));m.frustumCulled=false;S.add(m);
   R.setRenderTarget(t);R.render(S,new THREE.Camera());R.setRenderTarget(null);m.material.dispose();m.geometry.dispose();return t.texture}
-const TRK=NEVE||!ISL?(()=>{const W=120,N=2048,C=32,rt=new THREE.WebGLRenderTarget(N,N,{depthBuffer:false,stencilBuffer:false,wrapS:THREE.RepeatWrapping,wrapT:THREE.RepeatWrapping,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,generateMipmaps:false});
+const TRK=NEVE||WET||!ISL?(()=>{const W=120,N=2048,C=32,rt=new THREE.WebGLRenderTarget(N,N,{depthBuffer:false,stencilBuffer:false,wrapS:THREE.RepeatWrapping,wrapT:THREE.RepeatWrapping,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,generateMipmaps:false});
   const MQ=24,pos=new Float32Array(MQ*18),u=new Float32Array(MQ*6),G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(pos,3));G.setAttribute('u',new THREE.BufferAttribute(u,1));
   const M=new THREE.Mesh(G,new THREE.ShaderMaterial({depthTest:false,depthWrite:false,transparent:true,side:THREE.DoubleSide,blending:THREE.CustomBlending,blendEquation:THREE.MaxEquation,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor,
     vertexShader:`attribute float u;varying float vu;void main(){vu=u;gl_Position=vec4(position.xz/${W}.*2.-1.,0.,1.);}`,
@@ -891,6 +920,14 @@ function rippleTile(){const t=new THREE.WebGLRenderTarget(1024,1024,{depthBuffer
       gl_FragColor=vec4(clamp(vec2(x,y)/100.,-1.,1.)*.5+.5,clamp(h,0.,1.),ns(vU,vec2(4))*.62+ns(vU+.3,vec2(9))*.38);}`}));m.frustumCulled=false;S.add(m);
   R.setRenderTarget(t);R.render(S,new THREE.Camera());R.setRenderTarget(null);m.material.dispose();m.geometry.dispose();return t.texture}
 let RIPT=null;
+// the height that the waves reach on the beach: a quick run up, a slow draw back; its phase wanders along the shore. The sea's surf uses the same phase
+const SWASH=`float swP(vec2 p,float t){return t*.95+1.7*sin(p.x*.021+p.y*.017)+.8*sin(p.x*.071-p.y*.053)+.35*sin(p.x*.19+p.y*.23);}
+    float swL(vec2 p,float t){float f=fract(swP(p,t)/6.2831853);return .05+.36*(.75+.25*sin(p.x*.043+p.y*.031+t*.11))*(f<.28?sin(f/.28*1.5708):pow(cos((f-.28)/.72*1.5708),1.3))+.03*sin(p.x*.9+p.y*1.1);}`;
+let GRTx=null;const GRT=()=>GRTx||(GRTx=grassTile());
+function grassTile(){return bakeTile(1024,`
+    float H(vec2 u){vec2 w=(vec2(ns(u,vec2(9)),ns(u+.3,vec2(9)))-.5)*.03;return wo(u+w,vec2(26))*.42+wo(u,vec2(57))*.28+ns(u+w,vec2(12))*.16+ns(u,vec2(211,97))*.1+ns(u,vec2(97,223))*.1-.06;}
+    void main(){float e=1./1024.,h=H(vU),x=(H(vU+vec2(e,0.))-H(vU-vec2(e,0.)))/(2.*e),y=(H(vU+vec2(0.,e))-H(vU-vec2(0.,e)))/(2.*e);
+      gl_FragColor=vec4(clamp(vec2(x,y)/60.,-1.,1.)*.5+.5,clamp(h,0.,1.),ns(vU,vec2(5))*.6+ns(vU+.4,vec2(13))*.4);}`,4)}
 // soft heaps of snow: round the foot of every fir and here and there in the open. They are pieces of the ground itself, laid over it, their edge under it
 function snowHeaps(L){const nr=4,ns=11,n=1+nr*ns,V=L.length*n,P=new Float32Array(V*3),K=new Float32Array(V*3),U=new Float32Array(V*2),Z=new Float32Array(V),I=[];let o=0;
   for(const [x,z,R0,H,el,an] of L){const y=gy(x,z),e=R0*.7,gx=(gy(x+e,z)-gy(x-e,z))/(2*e),gz=(gy(x,z+e)-gy(x,z-e))/(2*e),b=o,ca=Math.cos(an),sa=Math.sin(an);gy(x,z);
@@ -907,7 +944,7 @@ if(ISL)sandMat.onBeforeCompile=sh=>{
   if(WET)sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
     varying float vLv;uniform float ngl;float LGv=0.;vec4 GC=vec4(1.,0.,1.,0.);${LVGL}`)
     // the slabs are domed and bevelled at their edges, standing proud of the molten rock between them
-    .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+    .replace('#include <clearcoat_normal_fragment_begin>',`
     if(vLv>.01){vec2 gq=mod(vWp.xz,4096.);GC=lvS(gq*.38+vec2(lvN(gq*.12),lvN(gq*.12+4.))*.6);
       vec2 tl=-normalize(GC.zw+1e-5)*(.1+1.4*(1.-smoothstep(.0,.2,GC.x)))*vLv;normal=normalize(normal+(viewMatrix*vec4(tl.x,0.,tl.y,0.)).xyz);}`)
     .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
@@ -928,12 +965,44 @@ if(ISL)sandMat.onBeforeCompile=sh=>{
     float mxc=max(vColor.r,max(vColor.g,vColor.b)),mnc=min(vColor.r,min(vColor.g,vColor.b));float bk=(1.-smoothstep(.03,.09,mxc))*(1.-smoothstep(.2,.45,(mxc-mnc)/max(mxc,.001)));
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.59,.11)))*vec3(.8,.92,1.2),bk);
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.94,.95),clamp(fo,0.,1.)*.85);`).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n    totalEmissiveRadiance*=min(vColor.rgb*1.8,vec3(1.));');
-  // the strength of the ripples (the chunk is opened up here: at this point the shader still only names it)
-  if(WET)sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_maps>',THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;','mapN.xy *= normalScale*max(vNz,.12)*mix(.45+1.1*lvN(mod(vWp.xz,4096.)*.11),1.,bk)*(1.-.6*smoothstep(.12,.45,max(fwidth(vUv.x),fwidth(vUv.y))*14.));'));
-  // the sand of the rainy island: warm crests and darker troughs along the ripples, broad patches of damp and dry sand
-  if(WET)sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>',`{vec2 sq=mod(vWp.xz,4096.);vec2 wu=mat2(.94,.34,-.34,.94)*vUv*.21+lvN(sq*.03)*.25;float rp=texture2D(normalMap,vUv).y*2.-1.,rl=texture2D(normalMap,wu).y*2.-1.,pa=lvN(sq*.045)*.6+lvN(sq*.17+7.)*.4,sn=vNz*(1.-bk)*(1.-vLv);
-      diffuseColor.rgb*=mix(vec3(1.),vec3(.98,.8,.58)*(1.+.34*rp*(.3+lvN(sq*.11))+.3*rl)*(.55+.62*pa),sn);}
-    #include <emissivemap_fragment>`);
+  // rainy island. Ripple tile (rpT): slopes, height, soft patches; grass tile (grT): slopes, tufts, wear. The broad patches are worked out at the
+  // corners of the land, not at every point. wv: how high the sea is on the beach just now (the same wave that the water itself draws)
+  if(WET){sh.uniforms.rpT={value:RIPT||(RIPT=rippleTile())};sh.uniforms.grT={value:GRT()};sh.uniforms.trT=TRK.uT;sh.uniforms.trC=TRK.uC;sh.uniforms.hor=seaMat.uniforms.hor;
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vSa;uniform sampler2D rpT;').replace('#include <begin_vertex>',`#include <begin_vertex>
+      {vec2 p=vWp.xz;vSa=vec3(textureLod(rpT,p/113.,3.).a,textureLod(rpT,p.yx/47.+.31,3.).a,textureLod(rpT,p/271.+.7,3.).a);}`);
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+    varying vec3 vSa;uniform sampler2D rpT,grT,trT;uniform vec4 trC;uniform vec3 hor;vec2 sG=vec2(0.);float sR=0.,wS=0.,wF=0.;float trH(vec2 u){vec2 t=texture2D(trT,u).rg;return t.g*.5-t.r;}
+    ${SWASH}`)
+    .replace('float fo=','float fo=0.*')
+    .replace('diffuseColor.rgb*=mix(.6,1.,smoothstep(sw-.1,sw+1.1,w));','')
+    .replace('#include <normal_fragment_maps>',`{vec2 p=vWp.xz;float D=length(vWp-cameraPosition),nr=1.-smoothstep(25.,110.,D),lv=1.-vLv,ab=1.-bk;
+      // green ground or bare sand, from the colour laid on the land
+      float gr=smoothstep(.0,.16,(vColor.g-vColor.r)/max(vColor.g,.01)+.05*(vSa.y-.5))*ab*lv,sn=(1.-gr)*ab*lv;
+      vec2 q=vec2(dot(p,vec2(.93,.37)),dot(p,vec2(-.37,.93)));
+      float wl=w<.7&&w>-1.6?swL(p,uT):-9.;wS=sn*(1.-smoothstep(.45,1.2+.5*(vSa.y-.5),w));
+      if(sn>.01){vec4 A=texture2D(rpT,q/3.1),B=texture2D(rpT,q/43.+.2);
+        // fine pale sand: faint small ripples in places only, gone where the sea has been, long soft hollows
+        float am=smoothstep(.46,.66,vSa.x)*nr*(1.-wS)*sn;vec2 sa=A.xy*2.-1.,sb=B.xy*2.-1.;sG=(sa*.17*am+sb*.13*sn*(1.-.6*wS));sG=sG.x*vec2(.93,.37)+sG.y*vec2(-.37,.93);
+        diffuseColor.rgb*=mix(vec3(1.),vec3(1.)+(A.b-.5)*am*vec3(.1,.13,.16)+(B.b-.5)*.1+(vSa.y-.5)*vec3(.14,.17,.2),sn);
+        diffuseColor.rgb*=mix(vec3(1.),vec3(.4,.35,.3),wS);}
+      if(gr>.01){vec4 G1=texture2D(grT,q/4.3),G2=texture2D(grT,q.yx/23.+.4);float tf=mix(.5,G1.b,nr)*.55+G2.b*.45,wr=smoothstep(.56,.8,G2.a*.55+vSa.x*.45+.12*(G1.b-.5)*nr);
+        vec2 s=(G1.xy*2.-1.)*.5*nr+(G2.xy*2.-1.)*.3;sG+=(s.x*vec2(.93,.37)+s.y*vec2(-.37,.93))*gr*(1.-.6*wr);
+        // tufts: dark between, straw-tipped above; here and there worn down to the earth
+        vec3 gc=diffuseColor.rgb*mix(vec3(.5,.56,.5),vec3(1.42,1.3,1.2),smoothstep(.2,.8,tf))*(1.+(vSa.z-.5)*vec3(.5,.2,-.1));
+        gc=mix(gc,vec3(.2,.125,.06)*(.75+.5*tf),wr*.7);diffuseColor.rgb=mix(diffuseColor.rgb,gc,gr);}
+      if(trC.z>.5&&D<60.){vec2 u=p/120.,dd=abs(p-trC.xy)/120.;float k=(1.-smoothstep(.34,.45,max(dd.x,dd.y)))*(1.-smoothstep(35.,60.,D))*(sn+gr*.45)*step(wl,w);
+        if(k>0.){float e=1.5/2048.;vec2 t=texture2D(trT,u).rg;sR=t.r*k;vec2 s=vec2(trH(u+vec2(e,0.))-trH(u-vec2(e,0.)),trH(u+vec2(0.,e))-trH(u-vec2(0.,e)))*k;float f=max(sR,t.g*k*.8);sG=sG*(1.-.8*f)+s*(.55+.25*wS);diffuseColor.rgb*=mix(vec3(1.),vec3(.72,.68,.64),sR);}}
+      // the wave on the sand: a thin sheet of water with a lace of foam that thickens at its lip
+      if(sn>.01&&w<wl+.05&&w>-1.6){float dl=wl-w,la=texture2D(grT,p*.21+vec2(uT*.01,0.)).b*.6+texture2D(grT,p*.57-vec2(0.,uT*.013)).b*.4;
+        float fl=smoothstep(.0,.02,dl),lip=fl*(1.-smoothstep(.02,.1,dl)),lace=fl*smoothstep(.5,.62,la)*(1.-smoothstep(.1,.42,dl));
+        wF=clamp(lip*(.55+la*.7)+lace*.7,0.,1.)*sn;sG*=1.-.85*fl;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.75,.95,.95),fl*sn);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.9,.92,.92),wF);wS=max(wS,fl*sn);}
+      normal=normalize(normal-(viewMatrix*vec4(sG.x,0.,sG.y,0.)).xyz);
+      roughnessFactor=mix(roughnessFactor,.46,wS*(1.-wF));
+      // wet sand gives back a little of the sky
+      vec3 V=normalize(cameraPosition-vWp);float fr=pow(1.-max(dot(normal,normalize(vViewPosition)),0.),4.);skW=hor*fr*wS*(1.-wF)*.55*(.25+.75*ngl);}
+    `).replace('float sR=0.,wS=0.,wF=0.;','float sR=0.,wS=0.,wF=0.;vec3 skW=vec3(0.);').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n    totalEmissiveRadiance+=skW;');
+    // (the lava's own relief comes after this one)
+    }
   if(NEVE){sh.uniforms.snT={value:snowTile()};sh.uniforms.trT=TRK.uT;sh.uniforms.trC=TRK.uC;sh.uniforms.snS=seaMat.uniforms.sun;sh.uniforms.snC=seaMat.uniforms.sc;
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
     uniform sampler2D snT,trT;uniform vec4 trC;uniform vec3 snS,snC;vec2 sG=vec2(0.);float sH=.5,sR=0.,sGl=0.;
@@ -960,7 +1029,7 @@ const rTex=asphaltTex();
 // the frozen lake (snow): two scrolling normal maps, sky reflection with Fresnel, a glitter path under the sun.
 // the island's sea (SEA2): long swells computed in the shader + fine ripples from the normal map, colour by the
 // water's depth (a small map of the sea floor around the car), see-through and turquoise in the shallows, foam on the shore
-const SEAD={S:256,M:8,tex:null,cx:1e9,cz:1e9,job:null};
+const SEAD={S:256,M:5,tex:null,cx:1e9,cz:1e9,job:null};
 function SEA2(){
   const S=SEAD.S;SEAD.data=new Uint8Array(S*S*4).fill(255);SEAD.tex=new THREE.DataTexture(SEAD.data,S,S,THREE.RGBAFormat);SEAD.tex.magFilter=SEAD.tex.minFilter=THREE.LinearFilter;SEAD.tex.needsUpdate=true;
   return new THREE.ShaderMaterial({fog:true,transparent:true,depthWrite:false,
@@ -971,7 +1040,8 @@ function SEA2(){
     void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vec4 mvPosition=viewMatrix*w;gl_Position=projectionMatrix*mvPosition;
     #include <fog_vertex>
     }`,
-  fragmentShader:`uniform float t,glint;uniform sampler2D nm,dm;uniform vec3 sun,hor,zen,deep,sc,au,shal,dc;varying vec3 vW;
+  fragmentShader:`uniform float t,glint;uniform sampler2D nm,dm;uniform vec3 sun,hor,zen,deep,sc,au,shal,dc;uniform sampler2D grT;varying vec3 vW;
+    ${SWASH}
     #include <fog_pars_fragment>
     // one swell: returns (d height/dx, d height/dz, height)
     // smooth, slightly peaked crests and wide troughs: h = A*exp(q*(sin-1))
@@ -983,26 +1053,29 @@ function SEA2(){
       vec2 dd=(p-dc.xy)*dc.z+.5;float eg=min(min(dd.x,1.-dd.x),min(dd.y,1.-dd.y));float dep=eg>0.?mix(8.,texture2D(dm,clamp(dd,0.,1.)).r*8.,smoothstep(0.,.15,eg)):8.;
       float calm=smoothstep(0.,2.5,dep)*.7+.3;
       // swells from the open sea, a little crossed; they flatten in the shallows
-      vec3 g=sw(p,normalize(vec2(.8,.6)),37.,.30,3.7)+sw(p,normalize(vec2(.55,.83)),21.,.16,2.8)+sw(p,normalize(vec2(.97,-.25)),13.,.08,2.2)+sw(p,normalize(vec2(.2,.98)),7.7,.045,1.7)+sw(p,normalize(vec2(.9,.45)),4.6,.022,1.3);
-      g*=calm;
+      vec3 g=(sw(p,vec2(.8,.6),37.,.30,3.7)+sw(p,vec2(.552,.834),21.,.16,2.8)+sw(p,vec2(.968,-.25),12.,.09,2.2))*calm;
       vec3 a=texture2D(nm,p*.045+vec2(t*.02,t*.012)).xyz*2.-1.,b=texture2D(nm,p*.11-vec2(t*.018,-t*.03)).xyz*2.-1.,e=texture2D(nm,p*.31+vec2(t*.07,-t*.05)).xyz*2.-1.;
-      vec2 rp=(a.xy*.55+b.xy*.4)*fa+e.xy*.35*fb;
+      vec2 rp=(a.xy*.55+b.xy*.45)*mix(.45,1.,fa)+e.xy*.45*fb;
       vec3 n=normalize(vec3(-g.x*fa*.8+rp.x*.16,1.,-g.y*fa*.8+rp.y*.16));
-      float cs=max(dot(n,v),0.);float F=.02+.98*pow(1.-cs,5.);
-      vec3 r=reflect(-v,n);r.y=abs(r.y);
-      vec3 sky=mix(hor,zen,pow(r.y,.55))+au*smoothstep(.06,.25,r.y)*(1.-smoothstep(.45,.75,r.y));
+      // far away the eye sees the faces of the waves, not a flat mirror: less reflection, and of a higher, bluer part of the sky
+      float fr=smoothstep(40.,900.,dist),cs=max(dot(n,v),0.);cs=max(cs,.16*fr);float F=.02+.98*pow(1.-cs,5.);
+      vec3 r=reflect(-v,n);r.y=abs(r.y)+.13*fr;
+      vec3 sky=mix(hor,zen,pow(min(r.y,1.),.55))+au*smoothstep(.06,.25,r.y)*(1.-smoothstep(.45,.75,r.y));
       float sd=max(dot(r,sun),0.);
+      float fn=texture2D(nm,p*.09+vec2(t*.03,0.)).x*.5+texture2D(nm,p*.23-vec2(0.,t*.04)).y*.5;
       // water body: dark blue-green in the deep, turquoise over sand; light through the wave crests
-      float ab=1.-exp(-dep*.45);
-      vec3 body=mix(shal,deep,ab);
+      float ab=1.-exp(-dep*.42);
+      vec3 body=mix(shal,deep,ab)*(1.+.1*(fn-.5));
       body+=shal*.35*max(g.z,0.)*fa*(.4+.6*max(dot(-v.xz,normalize(sun.xz)),0.))*(1.-ab*.5);
       vec3 col=mix(body,sky,F)+sc*(pow(sd,900.)*40.+pow(sd,60.)*.45)*glint;
       // foam: a broken white band where the water meets the beach, and a few whitecaps on the swell crests
-      float fn=texture2D(nm,p*.09+vec2(t*.03,0.)).x*.5+texture2D(nm,p*.23-vec2(0.,t*.04)).y*.5;
-      float shore=smoothstep(.55,.03,dep)*smoothstep(.3,.6,fn+.25*sin(dep*9.-t*1.6));
-      float caps=smoothstep(.3,.42,g.z)*smoothstep(.55,.75,fn)*fa*.6;
-      col=mix(col,vec3(.92,.93,.95)*(sc*.35+hor*.75),clamp(shore+caps,0.,1.)*.85);
-      float al=clamp(max(1.-exp(-dep*1.3),F)+shore,0.,1.);al=max(al,smoothstep(200.,600.,dist));
+      // surf: lines of foam that travel to the shore, sharp in front and lacy behind, in step with the wave that then runs up the sand
+      float shore=0.;if(dep<2.4){float f=fract((swP(p,t)+dep*5.2)/6.2831853),la=texture2D(grT,p*.21+vec2(t*.01,0.)).b*.6+texture2D(grT,p*.57-vec2(0.,t*.013)).b*.4;
+        float near=1.-smoothstep(.3,2.1+.6*fn,dep),front=smoothstep(0.,.035,f)*exp(-f*mix(3.2,9.,smoothstep(.2,1.6,dep)));
+        shore=near*(min(front*1.35,1.)*smoothstep(.6-.32*front,.68-.2*front,la)+.5*(1.-smoothstep(0.,.35,dep))*smoothstep(.52,.64,la));body+=shal*.25*near*front;col=mix(body,sky,F)+sc*(pow(sd,900.)*40.+pow(sd,60.)*.45)*glint;}
+      float caps=smoothstep(.27,.4,g.z)*smoothstep(.55,.75,fn)*fa*.5;
+      col=mix(col,vec3(.92,.93,.95)*(sc*.35+hor*.75),clamp(shore+caps,0.,1.)*.88);
+      float al=clamp(max(1.-exp(-dep*.95),F*smoothstep(0.,.25,dep))+shore,0.,1.);al=max(al,smoothstep(200.,600.,dist));
       gl_FragColor=vec4(col,al);
       #include <tonemapping_fragment>
       #include <encodings_fragment>
@@ -1013,7 +1086,7 @@ function seaDepthTick(x,z){
   const S=SEAD.S,M=SEAD.M,H=S*M/2;
   if(!SEAD.job){if(Math.hypot(x-SEAD.cx,z-SEAD.cz)<H*.4)return;
     const cx=Math.round(x/M)*M,cz=Math.round(z/M)*M;SEAD.job={cx,cz,row:0,buf:new Uint8Array(S*S*4)}}
-  const J=SEAD.job,first=SEAD.cx>1e8,rows=first?S:4;
+  const J=SEAD.job,first=SEAD.cx>1e8,rows=first?S:3;
   for(let k=0;k<rows&&J.row<S;k++,J.row++){const zz=J.cz-H+(J.row+.5)*M;
     for(let i=0;i<S;i++){const d=SEA_Y-gy(J.cx-H+(i+.5)*M,zz),o=(J.row*S+i)*4,v=Math.max(0,Math.min(255,d/8*255));J.buf[o]=J.buf[o+1]=J.buf[o+2]=v;J.buf[o+3]=255}}
   if(J.row>=S){SEAD.data.set(J.buf);SEAD.tex.needsUpdate=true;SEAD.cx=J.cx;SEAD.cz=J.cz;seaMat.uniforms.dc.value.set(J.cx,J.cz,1/(S*M));SEAD.job=null}
@@ -1074,7 +1147,7 @@ const seaMat=NEVE?new THREE.ShaderMaterial({fog:true,
       #include <fog_fragment>
     }`}):ISL?SEA2():null;
 let sea=null;
-if(ISL){seaMat.uniforms.nm={value:waveNormal()};if(!NEVE)seaMat.uniforms.dm={value:SEAD.tex};sea=new THREE.Mesh(new THREE.PlaneGeometry(9000,9000).rotateX(-Math.PI/2),seaMat);sea.position.y=SEA_Y;sea.renderOrder=NEVE?1:-.5;/* the ice after the land, so that nothing is spent on what the snow covers */scene.add(sea)}
+if(ISL){seaMat.uniforms.nm={value:waveNormal()};if(!NEVE)seaMat.uniforms.dm={value:SEAD.tex};if(!NEVE)seaMat.uniforms.grT={value:GRT()};sea=new THREE.Mesh(new THREE.PlaneGeometry(9000,9000).rotateX(-Math.PI/2),seaMat);sea.position.y=SEA_Y;sea.renderOrder=NEVE?1:-.5;/* the ice after the land, so that nothing is spent on what the snow covers */scene.add(sea)}
 
 // dunes: flat by the road, rising away from it
 
@@ -1158,7 +1231,7 @@ function islandYb(x,z){
 }
 // ground colour on the island: golden beach, ochre scrubland, brown hills with darker gullies and a few green patches
 // palettes per zone (the last entry is green scrub, or rust-red oxide in the volcanic zone)
-const PALZ=CITY?[0,1,2,3].map(()=>['#4a4a50','#2e2e34','#34343a','#222228','#2a3628'].map(h=>new THREE.Color(h))):NEVE?[0,1,2,3].map(()=>['#d4dbe6','#e2e7ef','#d8dfea','#8a909c','#c8d2e0'].map(h=>new THREE.Color(h))):[['#dba660','#b57a42','#7a7444','#4e4430','#4f8a26'],['#efd6a4','#ebcf98','#e6c88e','#dab97e','#ebcf98'],['#222123','#1c1b1d','#1c1b1d','#171618','#1c1b1d'],['#d6b88c','#6c7c38','#7d7c40','#6a4a32','#4c7428']].map(a=>a.map(h=>new THREE.Color(h)));
+const PALZ=CITY?[0,1,2,3].map(()=>['#4a4a50','#2e2e34','#34343a','#222228','#2a3628'].map(h=>new THREE.Color(h))):NEVE?[0,1,2,3].map(()=>['#d4dbe6','#e2e7ef','#d8dfea','#8a909c','#c8d2e0'].map(h=>new THREE.Color(h))):[['#d9ba84','#a88454','#75754a','#4e4a34','#587c2c'],['#e0c48f','#dcbd87','#d5b57d','#c8a870','#dcbd87'],['#222123','#1c1b1d','#1c1b1d','#171618','#1c1b1d'],['#d9bc88','#6f7a40','#7c7a48','#66503a','#4f722c']].map(a=>a.map(h=>new THREE.Color(h)));
 const IC_={beach:new THREE.Color(),land:new THREE.Color(),hill:new THREE.Color(),dark:new THREE.Color(),green:new THREE.Color(),c:new THREE.Color()};
 const ICK=['beach','land','hill','dark','green'];
 function islandCol(x,z,y,out,o){
@@ -3570,7 +3643,7 @@ function draw(dt){
     player.ws.forEach(w=>{w.p.rotation.z=(w.p.position.x<0?-1:1)*e*Math.PI/2});
     if(FLY.glow)FLY.glow.forEach((g,i)=>{g.material.opacity=e*(.55+.25*Math.sin(spin*.7+i))})}
   {const br=keys.b&&run&&!demo;if(br!==lastBr){lastBr=br;CM.tail.color.set(br?'#ff3a4c':'#e0142a')}const TB=!!LGT&&LGT[3]===0;for(const g of player.glows){g.visible=!PLANE&&!SLEIGH&&!POLICE&&!(TB&&g===player.glows[1]);g.material.opacity=br?.85:.32+.4*duskE;g.scale.set((br?1.5:.9)*(TB?1.7:1),(br?1:.6)*(TB?.55:1),1)}}
-  player.root.position.x=P.x;player.root.position.z=P.z;player.root.rotation.y=P.h+P.slip;player.root.position.y=P.y;player.root.rotation.x=P.pit;player.root.rotation.z=P.rol;if(TRK&&!paused)TRK.step(P.x,P.z,P.h+P.slip,run&&!P.air&&FLY.k<.03&&Math.abs(P.d)>HALF-(NEVE?.8:0)&&(NEVE?gy(P.x,P.z)>SEA_Y:DZ(P.x,P.z)[0]<.9),P.v);
+  player.root.position.x=P.x;player.root.position.z=P.z;player.root.rotation.y=P.h+P.slip;player.root.position.y=P.y;player.root.rotation.x=P.pit;player.root.rotation.z=P.rol;if(TRK&&!paused)TRK.step(P.x,P.z,P.h+P.slip,run&&!P.air&&FLY.k<.03&&Math.abs(P.d)>HALF-(NEVE?.8:WET?-1.4:0)&&(NEVE||WET?gy(P.x,P.z)>SEA_Y+(WET?.12:0):DZ(P.x,P.z)[0]<.9),P.v);
   player.body.position.y=0;
   for(const c of traffic){c.dist=(c.dist||0)+Math.abs(c.v)*dt;poseCar(c.m,c.s,c.d,c.on?Math.PI:0,0,0,c.dist)}
   // camera
@@ -3586,7 +3659,7 @@ function draw(dt){
   look.set(carX-Math.sin(camT)*12,(BIG?2:TALL?1.35:1.1)+camY-FLY.k*(BIG?4.3:3.5),carZ-Math.cos(camT)*12);cam.lookAt(look);
   const fov=baseFov+vn*3,nr=1+FLY.k*3;if(Math.abs(cam.fov-fov)>.01||Math.abs(cam.near-nr)>.01){cam.fov=fov;cam.near=nr;cam.updateProjectionMatrix()}
   // world followers
-  sky.position.copy(cam.position);if(!ISL||CITY)skyMat.uniforms.tm.value=performance.now()/1000;if(RAIN){const T=performance.now()/1000,U=RAIN.m.uniforms,dt2=Math.min(.1,Math.max(1e-3,T-(RAIN.t||T-.016)));RAIN.t=T;skyMat.uniforms.tm.value=T;U.tm.value=T%1000;PTM.value=T%1000;
+  sky.position.copy(cam.position);if(!ISL||CITY)skyMat.uniforms.tm.value=performance.now()/1000;if(RAIN){const T=performance.now()/1000,U=RAIN.m.uniforms,dt2=Math.min(.1,Math.max(1e-3,T-(RAIN.t||T-.016)));RAIN.t=T;skyMat.uniforms.tm.value=T;if(CLOUD){CLOUD.o.position.copy(cam.position);CLOUD.U.tm.value=T%20000}U.tm.value=T%1000;PTM.value=T%1000;
     // the car's velocity (from the camera's motion), the wind blowing from ahead towards the car, the drops' fall
     const pv=RAIN.pv||(RAIN.pv=cam.position.clone()),cv=RAIN.cv||(RAIN.cv=new THREE.Vector3()),f=RAIN.f||(RAIN.f=new THREE.Vector3());
     cv.lerp(f.copy(cam.position).sub(pv).divideScalar(dt2),.15);pv.copy(cam.position);
@@ -3862,7 +3935,7 @@ function setDusk(u){
   // rainy island: towards night the clouds thin out and clear (so the stars show) and the rain is only caught faintly
   if(NEVE||DNT)NGLU.value=NGL;
   if(!ISL)skyMat.uniforms.ci.value=NGL;if(CITY)skyMat.uniforms.ci.value=.62+.38*NGL;
-  if(WET){NGLU.value=NGL;skyMat.uniforms.cl.value=NGL;VOLK.value=.4*(.12+.88*NGL);M.road.envMapIntensity=1.1*(.1+.9*NGL*(1-.4*e));M.line.envMapIntensity=.1+.9*NGL;if(RAIN)RAIN.m.uniforms.op.value=.55*(.3+.7*NGL)}
+  if(WET){NGLU.value=NGL;skyMat.uniforms.cl.value=NGL;CLOUD.U.dusk.value=e;CLOUD.U.ngl.value=NGL;CLOUD.U.hor.value.copy(SKC.H0).lerp(SKC.H1,e);VOLK.value=.4*(.12+.88*NGL);M.road.envMapIntensity=1.1*(.1+.9*NGL*(1-.4*e));M.line.envMapIntensity=.1+.9*NGL;if(RAIN)RAIN.m.uniforms.op.value=.55*(.3+.7*NGL)}
   FOGC.copy(DK.fog0).lerp(DK.fog1,e);scene.fog.color.copy(FOGC);
   sunL.color.copy(DK.sun0).lerp(DK.sun1,e);sunL.intensity=2.6-2.25*e;
   hemiL.color.copy(DK.hs0).lerp(DK.hs1,e);hemiL.groundColor.copy(DK.hg0).lerp(DK.hg1,e);hemiL.intensity=1.45-.85*e;
