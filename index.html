@@ -1815,6 +1815,8 @@ function* cityBlocks(tx,tz,grp){const CT=[];const C=cityMats(),x0=tx*TS,z0=tz*TS
       if(kind==='lot')for(let r=-3;r<=3;r++)open.lines.push([UB,new THREE.Matrix4().compose(new THREE.Vector3(cx+r*5.5,CITY_G+.14,cz),new THREE.Quaternion(),new THREE.Vector3(.15,.02,S*.8))]);
       const nT=kind==='park'?9+hash(sd+3)*6|0:kind==='square'?4:0;
       for(let t=0;t<nT;t++){const a=hash(sd+t*7.7),b=hash(sd+t*3.1),px=kind==='square'?cx+((t&1)?15:-15):cx+(a-.5)*36,pz=kind==='square'?cz+((t&2)?15:-15):cz+(b-.5)*36,th=2.2+hash(sd+t*5.3)*1.6,cr=2.2+hash(sd+t*9.1)*1.6;
+        // the crowns reach higher than the motorway's deck: none under it, or the tips would come out of the asphalt
+        if(roadDist(px,pz)<HALF+2.5+(th+cr*1.9)*.56)continue;
         CT.push(new THREE.Matrix4().compose(new THREE.Vector3(px,CITY_G,pz),new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),a*6.3),new THREE.Vector3((th+cr*1.9)*(.92+.2*b),th+cr*2.1,(th+cr*1.9)*(.92+.2*b))))}
       continue}
     yield;for(let l=0;l<split;l++){if(l)yield;let w=34,d=34,ox=0,oz=0;if(split===2){if(hash(sd+2)<.5){w=16;ox=l?9:-9}else{d=16;oz=l?9:-9}}else if(split===4){w=d=16;ox=(l&1)?9:-9;oz=(l&2)?9:-9}
