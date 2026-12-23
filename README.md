@@ -3,10 +3,12 @@
 Gioco di guida infinito al tramonto, in 3D (Three.js r128).
 Nessun traffico, nessun limite: si guida quanto si vuole, anche fuori strada.
 
-Cinque scenari, da scegliere all'avvio:
+Sei scenari, da scegliere all'avvio:
 - **Deserto**: strada americana con cactus, pali della luce, mesas e canyon.
 - **Isola**: un'isola con il vulcano al centro, tra boschi, prati e il mare; foschia, pioggia, tratti di strada sterrata
   e un tramonto che arriva presto e accende la nebbia.
+- **Vulcano**: una strada tra mare e lingue di sabbia, a tratti sommersa dall'acqua, poi rocce nere e colate di lava
+  da attraversare; in fondo il vulcano in eruzione, con il fumo che cresce fino a coprire il sole.
 - **Toscana**: colline d'autunno con vigne, campi arati, uliveti, cipressi, casali e boschi dorati attraversati da strade bianche.
 - **Neve**: strada tra campi innevati e foreste di abeti, un lago ghiacciato, montagne bianche,
   baite con le finestre accese e neve che cade; col buio compaiono le stelle e l'aurora boreale.
@@ -23,6 +25,7 @@ ad esempio `python3 -m http.server` nella cartella). Su telefono si usano i tast
 su computer le frecce.
 
 ## Crediti
+- Mondo Vulcano: "Mount Fuji" di arizonaguide (Sketchfab), licenza CC BY 4.0; sabbia, rocce e lava di Poly Haven e ambientCG (CC0).
 - Musica alla radio: "Bama Country" (deserto), "Island Meet and Greet" (isola) e "Neon Laser Horizon" (città) di Kevin MacLeod (incompetech.com),
   licenza Creative Commons Attribution 4.0 — https://creativecommons.org/licenses/by/4.0/
   (il file è stato equalizzato per suonare come una radio).
