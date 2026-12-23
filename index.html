@@ -4020,7 +4020,7 @@ function update(dt){
 /* ---------- draw ---------- */
 const cp={x:0,z:0,t:0},v3=new THREE.Vector3(),look=new THREE.Vector3();
 // the views, in the order 1, 0, 2: 0 the plain one, 1 as in a film: low and close, it swings out in the bends to show the car's side, looks where the car is going, falls back as it speeds up and closes in as it brakes, 2 on board, from the nose of the car. None of them ever leans sideways
-const VWN=['Vista classica','Vista cinematografica','Vista a bordo'];let VW=1,camP=0,NOSE=null;const CN={h:0,v:0,t:0,vw:0,c:null,k:null,y:{x:0,v:0},a:{x:0,v:0}};
+const VWN=['Vista classica','Vista cinematografica','Vista a bordo'];let VW=1,camP=0,NOSE=null;const CN={h:0,v:0,t:0,vw:0,c:null,k:null,y:{x:0,v:0},a:{x:0,v:0},l:{x:0,v:0},z:{x:0,v:0},d:{x:0,v:0}};
 // a critically damped spring: reaches x without overshooting, the same whatever the frame rate
 function spring(s,x,w,dt){const e=Math.exp(-w*dt),d=s.x-x,q=(s.v+w*d)*dt;s.v=(s.v-w*q)*e;s.x=x+(d+q)*e}
 function setView(v){VW=v;say(VWN[v],1.6)}
@@ -4144,10 +4144,11 @@ function draw(dt){
   const vw=run&&!demo?VW:0;
   // the immersive views turn with the car, and a little into the bend; they also rise and dip with the road
   if(vw===2)camT+=(ht+P.slip*.4-P.steer*.05*Math.min(1,P.v/8)-camT)*(1-Math.exp(-dt*14));
-  else if(vw){if(CN.vw!==vw||Math.abs(ht-CN.h)>.5||Math.abs(P.y-CN.y.x)>6){CN.c={x:ht,v:0};CN.k={x:ht,v:0};CN.y={x:P.y,v:0};CN.a={x:0,v:0};CN.v=P.v}
+  else if(vw){if(CN.vw!==vw||Math.abs(ht-CN.h)>.5||Math.abs(P.y-CN.y.x)>25){CN.c={x:ht,v:0};CN.k={x:ht,v:0};CN.y={x:P.y,v:0};CN.l={x:0,v:0};CN.z={x:P.y,v:0};CN.d={x:0,v:0};CN.a={x:0,v:0};CN.v=P.v}
     // everything rides on springs that neither start nor stop abruptly: the arm that holds the camera is the slowest, and by lagging it shows the
     // side of the car in the bends; the gaze is quicker; the height and the distance are the last to notice bumps, throttle and brakes
-    CN.t+=dt;CN.h=ht;spring(CN.c,ht+P.slip*.35*Math.min(1,P.v/12),2.7,dt);spring(CN.k,ht,4.5,dt);spring(CN.y,P.y,11,dt);
+    CN.t+=dt;CN.h=ht;spring(CN.c,ht+P.slip*.35*Math.min(1,P.v/12),2.7,dt);spring(CN.k,ht,4.5,dt);// in a big jump the spring of the height tightens the further the car gets away, and the gaze follows the car itself: it never leaves the frame
+    spring(CN.y,P.y,11+19*Math.min(1,Math.abs(P.y-CN.y.x)/1.4),dt);spring(CN.z,P.y,11+34*Math.min(1,Math.abs(P.y-CN.z.x)/.9),dt);spring(CN.d,Math.hypot(P.y-CN.y.x,.6)-.6,6,dt);
     const q=Math.max(dt,1e-3);spring(CN.a,Math.max(-12,Math.min(8,(P.v-CN.v)/q)),1.5,dt);CN.v=P.v;
     camT=ht+.4*Math.tanh((CN.c.x-ht)/.4)+Math.sin(CN.t*.19)*.035+Math.sin(CN.t*.11+1)*.03}
   CN.vw=vw;
@@ -4160,12 +4161,14 @@ function draw(dt){
   cam.position.set(carX+Math.sin(camT)*back,hgt+camY+(RM?0:P.bo),carZ+Math.cos(camT)*back);
   look.set(carX-Math.sin(camT)*12,(BIG?2:TALL?1.35:1.1)+camY-FLY.k*(BIG?4.3:3.5),carZ-Math.cos(camT)*12);
   if(vw){const N=vw===2?nose():null,sx=Math.sin(camT),cz=Math.cos(camT),k=FLY.k;
-    const b=vw===1?(SLEIGH?9.5:BIG?8.6:TALL?5.8:5.1)+Math.min(1,vn)*1.1*(1-.6*k)+Math.max(-.7,Math.min(.9,CN.a.x*.12)):SLEIGH?.35:-(N.f+.15),
+    const b=vw===1?(SLEIGH?9.5:BIG?8.6:TALL?5.8:5.1)+Math.min(1,vn)*1.1*(1-.6*k)+Math.max(-.7,Math.min(.9,CN.a.x*.12))+1.5*CN.d.x:SLEIGH?.35:-(N.f+.15),
       h=vw===1?(SLEIGH?3.7:BIG?2.8:TALL?1.95:1.55)+Math.sin(CN.t*.17)*.12+k*(BIG?1.2:.8):SLEIGH?3.15:Math.max(.85,Math.min(2.1,N.h*.78)),
-      x=carX+sx*b,z=carZ+cz*b,Y0=vw===1?CN.y.x:camY,y=Math.max(h+Y0+(RM?0:P.bo*(vw===2?.6:.25))-Math.tan(camP)*b*(vw===1?.7:1),k>.05?-1e9:gy(x,z)+.7);
+      x=carX+sx*b,z=carZ+cz*b,Y0=vw===1?CN.y.x:camY,y1=h+Y0+(RM?0:P.bo*(vw===2?.6:.25))-Math.tan(camP)*b*(vw===1?.7:1);let y=y1;
+    // over a crest the camera begins to rise before the sand reaches it, instead of being pushed up all at once
+    if(k<=.05){const G=gy(x,z);if(vw===1){let u=G;for(const q of [2.5,5])u=Math.max(u,gy(x-sx*q,z-cz*q)-q*.12);spring(CN.l,Math.max(0,u+.8-y1),12,dt);y=Math.max(y1+CN.l.x,G+.4)}else y=Math.max(y1,G+.7)}else CN.l.x=CN.l.v=0;
     cam.position.set(x,y,z);
     // the film view looks at a point ahead of the car along its own course, so that the frame opens into the bend
-    if(vw===1){const f=5.5+vn*3,a=ht+.3*Math.tanh((CN.k.x-ht)/.3),sh=Math.sin(a),ch=Math.cos(a);look.set(carX-sh*f,(BIG?1.9:TALL?1.25:1)+Y0+Math.tan(camP)*f*.8-k*(BIG?2.6:2),carZ-ch*f)}
+    if(vw===1){const f=5.5+vn*3,a=ht+.3*Math.tanh((CN.k.x-ht)/.3),sh=Math.sin(a),ch=Math.cos(a);look.set(carX-sh*f,(BIG?1.9:TALL?1.25:1)+CN.z.x+Math.tan(camP)*f*.8-k*(BIG?2.6:2),carZ-ch*f)}
     else look.set(x-sx*20,y+Math.tan(camP)*20-(SLEIGH?3.2+k:.9+k*4),z-cz*20)}
   cam.lookAt(look);
   const fov=baseFov+(vw===2?4+vn*7:vw===1?vn*8:vn*3),nr=1+(vw===2?0:FLY.k*3);if(Math.abs(cam.fov-fov)>.01||Math.abs(cam.near-nr)>.01){cam.fov=fov;cam.near=nr;cam.updateProjectionMatrix()}
