@@ -890,12 +890,12 @@ function rippleTile(){const t=new THREE.WebGLRenderTarget(1024,1024,{depthBuffer
   R.setRenderTarget(t);R.render(S,new THREE.Camera());R.setRenderTarget(null);m.material.dispose();m.geometry.dispose();return t.texture}
 let RIPT=null;
 // soft heaps of snow: round the foot of every fir and here and there in the open. They are pieces of the ground itself, laid over it, their edge under it
-function snowHeaps(L){if(!ISL)L=L.filter(e=>DZ(e[0],e[1])[0]<.3);const nr=4,ns=11,n=1+nr*ns,V=L.length*n,P=new Float32Array(V*3),K=new Float32Array(V*3),U=new Float32Array(V*2),Z=new Float32Array(V),I=[];let o=0;
+function snowHeaps(L){const nr=4,ns=11,n=1+nr*ns,V=L.length*n,P=new Float32Array(V*3),K=new Float32Array(V*3),U=new Float32Array(V*2),Z=new Float32Array(V),I=[];let o=0;
   for(const [x,z,R0,H,el,an] of L){const y=gy(x,z),e=R0*.7,gx=(gy(x+e,z)-gy(x-e,z))/(2*e),gz=(gy(x,z+e)-gy(x,z-e))/(2*e),b=o,ca=Math.cos(an),sa=Math.sin(an);gy(x,z);
-    for(let k=0;k<n;k++){const j=k?1+((k-1)/ns|0):0,a=k?((k-1)%ns)/ns*6.2832+j*.28:0,t=j/nr,w=1+.22*(hash(x*3.1+(k?(k-1)%ns:0)*7.7)-.5),d=R0*t*w,lx=Math.cos(a)*d*(ISL?el:Math.cos(a)>0?el:.8),lz=Math.sin(a)*d,X=lx*ca+lz*sa,Q=-lx*sa+lz*ca,wx=x+X,wz=z+Q,yy=y+gx*X+gz*Q;
-      P[o*3]=wx;P[o*3+1]=yy+H*(1-t*t*(3-2*t))*(.9+.2*hash(z+k))-.34*Math.max(0,t-.7)/.3;P[o*3+2]=wz;if(ISL)islandCol(wx,wz,yy,K,o*3);else Z[o]=DZ(wx,wz)[0];U[o*2]=wx/6;U[o*2+1]=wz/6;o++}
+    for(let k=0;k<n;k++){const j=k?1+((k-1)/ns|0):0,a=k?((k-1)%ns)/ns*6.2832+j*.28:0,t=j/nr,w=1+.22*(hash(x*3.1+(k?(k-1)%ns:0)*7.7)-.5),d=R0*t*w,lx=Math.cos(a)*d*el,lz=Math.sin(a)*d,X=lx*ca+lz*sa,Q=-lx*sa+lz*ca,wx=x+X,wz=z+Q,yy=y+gx*X+gz*Q;
+      P[o*3]=wx;P[o*3+1]=yy+H*(1-t*t*(3-2*t))*(.9+.2*hash(z+k))-.34*Math.max(0,t-.7)/.3;P[o*3+2]=wz;islandCol(wx,wz,yy,K,o*3);U[o*2]=wx/6;U[o*2+1]=wz/6;o++}
     for(let i=0;i<ns;i++){const i1=(i+1)%ns;I.push(b,b+1+i1,b+1+i);for(let j=0;j<nr-1;j++){const a=b+1+j*ns+i,c=b+1+j*ns+i1;I.push(a,c,a+ns,c,c+ns,a+ns)}}}
-  const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(P,3));G.setAttribute('color',new THREE.BufferAttribute(K,3));G.setAttribute('uv',new THREE.BufferAttribute(U,2));G.setAttribute(ISL?'nz':'salt',new THREE.BufferAttribute(Z,1));G.setIndex(I);G.computeVertexNormals();
+  const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(P,3));G.setAttribute('color',new THREE.BufferAttribute(K,3));G.setAttribute('uv',new THREE.BufferAttribute(U,2));G.setAttribute('nz',new THREE.BufferAttribute(Z,1));G.setIndex(I);G.computeVertexNormals();
   const m=new THREE.Mesh(G,sandMat);m.receiveShadow=true;return m}
 if(ISL)sandMat.onBeforeCompile=sh=>{
   sh.uniforms.uT=waterT;if(WET)sh.uniforms.ngl=NGLU;
@@ -1958,7 +1958,7 @@ function buildChunk(c){
         wires.push(ax+(bx-ax)*u0,sag(u0),az+(bz-az)*u0,ax+(bx-ax)*u1,sag(u1),az+(bz-az)*u1)}
     }
   }
-  if(poles.length){add(merge(poles),M.pole,true);if(!ISL)grp.add(snowHeaps(poles.map(e=>{const E=e[1].elements,h=hash(E[12]+E[14]);return [E[12],E[14],1.05+.4*h,.15+.1*h,2.2+h,-.9+(h-.5)*.4]})))}
+  if(poles.length)add(merge(poles),M.pole,true);
   if(wires.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(wires,3));grp.add(new THREE.LineSegments(g,M.wire))}
   if(WET)grp.traverse(o=>{if(o.geometry)lift(o.geometry)});
   scene.add(grp);chunks.set(c,{grp,obs});
@@ -2477,8 +2477,7 @@ function* tileJob(tx,tz,seg){const seg0=seg;
     // are kept, and none of them casts a shadow (the palms and trees still do)
     const LOWP=ISL&&!NEVE&&!CITY?[M.shrub,M.bush,M.tabaiba,M.aulaga,M.opuntia]:[];
     const add=(l,m,uv)=>{const lp=LOWP.includes(m),kp=keep*(lp&&!near?.35:1);if(kp<1)l=l.filter(e=>hash(e[1].elements[12]*.37+e[1].elements[14]*.71)<kp);if(l.length){const o=new THREE.Mesh(merge(l,uv),m);o.castShadow=near&&!lp;o.receiveShadow=true;grp.add(o)}};
-    yield;if(!ISL){grp.userData.cx=x0+TS/2;grp.userData.cz=z0+TS/2;cactusAdd(grp,cs,near);yield;bushAdd(grp,sh,near);
-      if(near){const hl=[];for(const [L,R0,H] of [[cs,1.4,.26],[sh,1.25,.17],[rk,1.7,.24]])for(const e of L){const E=e[1].elements,s=Math.hypot(E[0],E[1],E[2]),h=hash(E[12]*.7+E[14]*1.3);hl.push([E[12],E[14],R0*Math.sqrt(s)*(.85+.4*h),H*Math.sqrt(s)*(.8+.5*h),2.1+.8*h,-.9+(h-.5)*.4])}if(hl.length)grp.add(snowHeaps(hl))}}yield;const GRN=ISL&&!NEVE&&!CITY;if(GRN){const st=[...rk,...lv,...pb].map(e=>{const E=e[1].elements;return [E[12],E[14],Math.hypot(E[0],E[2])]}).filter(e=>e[2]>.6); // no bush grows through a stone
+    yield;if(!ISL){grp.userData.cx=x0+TS/2;grp.userData.cz=z0+TS/2;cactusAdd(grp,cs,near);yield;bushAdd(grp,sh,near);}yield;const GRN=ISL&&!NEVE&&!CITY;if(GRN){const st=[...rk,...lv,...pb].map(e=>{const E=e[1].elements;return [E[12],E[14],Math.hypot(E[0],E[2])]}).filter(e=>e[2]>.6); // no bush grows through a stone
       isleBush(grp,sh.concat(tp.filter(e=>BUSH.includes(e[0])),tb,tl).filter(e=>{const E=e[1].elements,w=Math.hypot(E[0],E[2]);return !st.some(q=>Math.hypot(q[0]-E[12],q[1]-E[14])<q[2]*1.3+w*.6)}),near,keep);yield}else if(NEVE)rk.push(...sh.filter(e=>hash(e[1].elements[12]*.83+e[1].elements[14]*.29)<.4));/* the dry shrubs looked like black spots on the snow: small stones instead */else if(ISL)add(sh,M.shrub);if(GRN){const R=(l,a,b,kp)=>l.filter(e=>hash(e[1].elements[12]*.37+e[1].elements[14]*.71)<kp).map(e=>{const h=hash(e[1].elements[12]*1.9+e[1].elements[14]);return [(h*6)|0,e[1],a+(b-a)*hash(h*77)]}),l=R(rk,.6,.95,keep).concat(R(lv,.45,.8,keep),R(pb,.9,1.5,near?.75:.5));if(l.length)grp.add(boulders(l,near));yield}else if(NEVE){if(rk.length)grp.add(boulders(rk.map(e=>{const E=e[1].elements;return [(hash(E[12]*1.9+E[14])*6)|0,e[1]]}),near))}else if(ISL)add(rk,M.rock);else if(rk.length)grp.add(boulders(rk,near));
     if(ISL){yield;add(pt,M.trunk);add(pf,M.frond);if(pp.length){const B=PPACK.mats.map(()=>[]);// coconut palms: detailed near by, coarse further off; the small sago palms are light enough as they are
         const cn=[],cf=[];for(const [v,m] of pp){if(v<3&&PPACK.F){if(seg>=50)cn.push([PPACK.F[v].n,m]);cf.push([PPACK.F[v].f,m])}else for(const e of PPACK.P[v])B[e.mi].push([e.g,m])}
