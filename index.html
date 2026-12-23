@@ -3856,7 +3856,7 @@ let carPaint=null;
       for(const m of [].concat(o.material)){linDone.add(m);m.envMap=envMap;m.envMapIntensity=1;
         if(m.name==='Material_2.002'||m.name==='Material_2.002_0'){/* the model's own charcoal grey, without its road grime */m.map=null;m.color.setScalar(.0343985);m.metalness=0;m.roughness=.38;m.envMapIntensity=.7;m.clearcoat=1;m.clearcoatRoughness=.07;if(m.name==='Material_2.002')carPaint=m}
         if(m.name==='Material_73.002_1')m.color.setScalar(.5);
-        if(m.name==='Material_31.002'||m.name==='Material_31.002_0'){m.color.set('#202428').convertSRGBToLinear();m.opacity=.72;m.transparent=true;m.roughness=.05;m.metalness=.3;m.envMapIntensity=1.5;m.depthWrite=false}
+        if(m.name==='Material_31.002'||m.name==='Material_31.002_0'){/* see-through glass did not show at all: dark, reflecting panes, like the other cars */m.map=null;m.color.setRGB(.035,.045,.06);m.opacity=1;m.transparent=false;m.depthWrite=true;m.metalness=.4;m.roughness=.04;m.envMapIntensity=2.2}
         m.needsUpdate=true}});
     for(const c of player.body.children.filter(c=>!player.glows.includes(c)))player.body.remove(c);
     for(const w of player.ws)player.root.remove(w.p);
@@ -3988,18 +3988,6 @@ let carPaint=null;
     for(const w of player.ws)player.root.remove(w.p);
     player.body.scale.set(1,1,1);player.body.rotation.set(0,0,0);player.body.position.set(0,0,0);
     player.body.add(holder);
-    // VW T1: the model has no rear window, only an opening into the cabin; a pane of the same tinted glass with rounded corners fills the window between the two rear pillars
-    if(CAR==='t1'){let gm=null;model.traverse(o=>{if(o.isMesh&&o.material&&o.material.name==='glass')gm=o.material});
-      if(gm){const W=.63,H=.26,r=.11,sh=new THREE.Shape();sh.moveTo(-W+r,-H);sh.lineTo(W-r,-H);sh.quadraticCurveTo(W,-H,W,-H+r);sh.lineTo(W,H-r);sh.quadraticCurveTo(W,H,W-r,H);sh.lineTo(-W+r,H);sh.quadraticCurveTo(-W,H,-W,H-r);sh.lineTo(-W,-H+r);sh.quadraticCurveTo(-W,-H,-W+r,-H);
-        const pane=new THREE.Mesh(new THREE.ShapeGeometry(sh,8),gm);pane.position.set(0,1.97,2.39);pane.rotation.x=-.254;player.body.add(pane);
-        // the wrap-around rear corner windows are only partly glazed: a curved band of the same glass follows each one,
-        // from the rear pillar round to the side (bottom and top edges measured on the model, in cm, then scaled)
-        const bot=[[65,-239],[80,-236.5],[88,-232.5],[93,-225],[95.5,-210]],top=[[65,-227.5],[72,-222.5],[78,-219],[82,-215],[84,-210]];
-        for(const sd of [-1,1]){const pos=[],idx=[];
-          for(let i=0;i<5;i++){pos.push(-sd*bot[i][0]*.0099,1.84*.01*100-.137+.005,-bot[i][1]*.0099,-sd*top[i][0]*.0099,2.33-.137,-top[i][1]*.0099)}
-          for(let i=0;i<4;i++){const b=i*2;idx.push(b,b+2,b+1,b+1,b+2,b+3)}
-          const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
-          player.body.add(new THREE.Mesh(g,gm))}}}
     const rp=player.root.position.clone(),rq=player.root.quaternion.clone();player.root.position.set(0,0,0);player.root.quaternion.identity();
     player.root.updateMatrixWorld(true);
     const v=new THREE.Vector3(),ws=[],bb=new THREE.Box3();
