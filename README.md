@@ -26,6 +26,7 @@ su computer le frecce.
 - Musica alla radio: "Bama Country" (deserto), "Island Meet and Greet" (isola) e "Neon Laser Horizon" (città) di Kevin MacLeod (incompetech.com),
   licenza Creative Commons Attribution 4.0 — https://creativecommons.org/licenses/by/4.0/
   (il file è stato equalizzato per suonare come una radio).
+- Musica alla radio in Toscana: "Porch Swing Days" di Kevin MacLeod (incompetech.com), licenza Creative Commons Attribution 4.0.
 - Musica alla radio sulla neve: "Valhalla" di Alexander Nakarada (CreatorChords), licenza Creative Commons Attribution 4.0 —
   https://alexandernakarada.bandcamp.com
 - Auto: "Chevrolet Corvette Stingray" di JUST GAME (https://sketchfab.com/JUSTGAME), da Sketchfab,
