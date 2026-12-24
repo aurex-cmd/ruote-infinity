@@ -1168,7 +1168,7 @@ const rTex=asphaltTex();
 // the frozen lake (snow): two scrolling normal maps, sky reflection with Fresnel, a glitter path under the sun.
 // the island's sea (SEA2): long swells computed in the shader + fine ripples from the normal map, colour by the
 // water's depth (a small map of the sea floor around the car), see-through and turquoise in the shallows, foam on the shore
-const SEAD={S:256,M:5,tex:null,cx:1e9,cz:1e9,job:null};
+const SEAD={S:ATO?512:256,M:5,tex:null,cx:1e9,cz:1e9,job:null};
 const REFL_={tx:{value:null},m:{value:new THREE.Matrix4()},k:{value:0},car:{value:new THREE.Vector3()}};
 const RIV={value:0},CARU={value:new THREE.Vector4()};
 // Vulcano: real waves. The same sum is worked out at the corners of the mesh (which rise and fall) and at every point (its slope), so light and shape agree.
@@ -1201,26 +1201,26 @@ const SEAC=`{if(eg>0.&&dep<2.6)shore*=mix(.06,1.,smoothstep(.008,.045,length(gd)
         float sm=mix(.012,.002,lag);vec3 m=vec3(0.);for(int i=-1;i<=1;i++){vec3 x=texture2D(rTx,clamp(u+vec2(0.,float(i)*sm),.002,.998)).rgb;m+=x*x;}S=mix(S,m/3.,iq);}
       vec3 B=toneMapping(body),sp=toneMapping(sc*(pow(sd,900.)*26.+pow(sd,90.)*.28)*glint*mix(1.,.35,smoothstep(150.,1100.,dist)))*e0*(1.-.4*lag);float fo=clamp(shore*(1.-lag)+caps*(1.-lag),0.,1.)*.9;
       vec3 C=B*a0*(1.-Fe)+S*Fe+sp;float A=1.-(1.-a0)*(1.-Fe);A=max(A,max(sp.r,sp.g));C=mix(C,toneMapping(vec3(.92,.93,.95)*(sc*.35+hor*.75)),fo);A=mix(A,1.,fo);
-      float ff=smoothstep(300.,900.,dist);C=mix(C,B*(1.-Fe)+S*Fe+sp,ff*(1.-fo));A=mix(A,1.,ff);if(A<.004)discard;
+      float ff=mix(smoothstep(300.,900.,dist),smoothstep(650.,1000.,dist),lag);C=mix(C,B*(1.-Fe)+S*Fe+sp,ff*(1.-fo));A=mix(A,1.,ff);if(A<.004)discard;
       gl_FragColor=linearToOutputTexel(vec4(C/max(A,.004),A));
       #include <fog_fragment>
       return;}`;
 function SEA2(){
-  const S=SEAD.S;SEAD.data=new Uint8Array(S*S*4).fill(255);SEAD.tex=new THREE.DataTexture(SEAD.data,S,S,THREE.RGBAFormat);SEAD.tex.magFilter=SEAD.tex.minFilter=THREE.LinearFilter;SEAD.tex.needsUpdate=true;
+  const S=SEAD.S;SEAD.data=new Uint8Array(S*S*4).fill(255);SEAD.tex=new THREE.DataTexture(SEAD.data,S,S,THREE.RGBAFormat);SEAD.tex.magFilter=SEAD.tex.minFilter=THREE.LinearFilter;SEAD.tex.needsUpdate=true;if(ATO)SEAD.tex.wrapS=SEAD.tex.wrapT=THREE.RepeatWrapping;
   return new THREE.ShaderMaterial({fog:true,transparent:true,depthWrite:false,
   uniforms:THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{t:{value:0},sun:{value:new THREE.Vector3()},hor:{value:new THREE.Vector3()},zen:{value:new THREE.Vector3()},deep:{value:new THREE.Color()},sc:{value:new THREE.Color()},au:{value:new THREE.Color(0,0,0)},glint:{value:1},
-    dc:{value:new THREE.Vector3(1e9,1e9,1/640)},shal:{value:new THREE.Color()}}]),
+    dc:{value:new THREE.Vector3(1e9,1e9,1/640)},shal:{value:new THREE.Color()},wb:{value:new THREE.Vector4(1,1,-1,-1)}}]),
   vertexShader:`varying vec3 vW;
     #include <fog_pars_vertex>
-    ${ATO?'uniform float t;uniform sampler2D dm;uniform vec3 dc;varying float vD;'+SWASH+WAVG:''}
+    ${ATO?'uniform float t;uniform sampler2D dm;uniform vec3 dc;uniform vec4 wb;varying float vD;'+SWASH+WAVG:''}
     void main(){vec4 w=modelMatrix*vec4(position,1.);
-    ${ATO?`{vec2 p=w.xz,dd=(p-dc.xy)*dc.z+.5;float D=length(p-cameraPosition.xz),eg=min(min(dd.x,1.-dd.x),min(dd.y,1.-dd.y)),dep=8.,lag=0.;
+    ${ATO?`{vec2 p=w.xz,dd=(p-dc.xy)*dc.z+.5;float D=length(p-cameraPosition.xz),eg=min(min(p.x-wb.x,wb.z-p.x),min(p.y-wb.y,wb.w-p.y))/900.,dep=8.,lag=0.;
       if(eg>0.){dep=mix(8.,dq(dd),smoothstep(0.,.15,eg));lag=texture2D(dm,dd).g*smoothstep(0.,.1,eg);}
       if(D<800.){float c=smoothstep(.02,3.6,dep)*(1.-lag);w.y+=c*swl(p,D).z+(D<130.&&dep<2.3?brk(p,dep).x*(1.-lag)*(1.-smoothstep(60.,130.,D)):0.);}vD=dep;}`:''}
     vW=w.xyz;vec4 mvPosition=viewMatrix*w;gl_Position=projectionMatrix*mvPosition;
     #include <fog_vertex>
     }`,
-  fragmentShader:`${ATO?'#define NORIM\n':''}uniform float t,glint;uniform sampler2D nm,dm;uniform vec3 sun,hor,zen,deep,sc,au,shal,dc;uniform sampler2D grT;varying vec3 vW;
+  fragmentShader:`${ATO?'#define NORIM\n':''}uniform float t,glint;${ATO?'uniform vec4 wb;':''}uniform sampler2D nm,dm;uniform vec3 sun,hor,zen,deep,sc,au,shal,dc;uniform sampler2D grT;varying vec3 vW;
     ${SWASH}
     #include <fog_pars_fragment>
     ${ATO?SEAX+WAVG:''}
@@ -1231,10 +1231,10 @@ function SEA2(){
     void main(){vec2 p=vW.xz;
       vec3 v=normalize(cameraPosition-vW);float dist=length(cameraPosition-vW);
       float fa=1.-smoothstep(60.,700.,dist),fb=1.-smoothstep(15.,160.,dist);
-      vec2 dd=(p-dc.xy)*dc.z+.5;float eg=min(min(dd.x,1.-dd.x),min(dd.y,1.-dd.y));float dep=eg>0.?mix(8.,${ATO?'dq(clamp(dd,0.,1.))':'texture2D(dm,clamp(dd,0.,1.)).r*8.'},smoothstep(0.,.15,eg)):8.;
+      vec2 dd=(p-dc.xy)*dc.z+.5;float eg=${ATO?'min(min(min(p.x-wb.x,wb.z-p.x),min(p.y-wb.y,wb.w-p.y))/900.,(1200.-dist)/3000.)':'min(min(dd.x,1.-dd.x),min(dd.y,1.-dd.y))'};float dep=eg>0.?mix(8.,${ATO?'dq(dd)':'texture2D(dm,clamp(dd,0.,1.)).r*8.'},smoothstep(0.,.15,eg)):8.;
       float calm=smoothstep(0.,2.5,dep)*.7+.3;
       // swells from the open sea, a little crossed; they flatten in the shallows
-      ${ATO?`float lag=eg>0.?texture2D(dm,clamp(dd,0.,1.)).g*smoothstep(0.,.1,eg):0.;calm=smoothstep(.02,3.6,dep)*(1.-lag);vec3 g=swl(p,dist)*calm,bw=vec3(0.);vec2 gd=vec2(0.);float bf=0.;
+      ${ATO?`float lag=eg>0.?texture2D(dm,dd).g*smoothstep(0.,.1,eg):0.;calm=smoothstep(.02,3.6,dep)*(1.-lag);vec3 g=swl(p,dist)*calm,bw=vec3(0.);vec2 gd=vec2(0.);float bf=0.;
       if(eg>0.&&dep<2.6){float h4=4.*dc.z;gd=vec2(dq(dd+vec2(h4,0.))-dq(dd-vec2(h4,0.)),dq(dd+vec2(0.,h4))-dq(dd-vec2(0.,h4)))/8.;bf=(1.-lag)*smoothstep(.006,.03,length(gd))*(1.-smoothstep(60.,130.,dist));bw=brk(p,dep);g+=vec3(gd*bw.y*.8276,bw.x)*bf;}`:`vec3 g=(sw(p,vec2(.8,.6),37.,.30,3.7)+sw(p,vec2(.552,.834),21.,.16,2.8)+sw(p,vec2(.968,-.25),12.,.09,2.2))*calm;`}
       vec3 a=texture2D(nm,p*.045+vec2(t*.02,t*.012)).xyz*2.-1.,b=texture2D(nm,p*.11-vec2(t*.018,-t*.03)).xyz*2.-1.,e=texture2D(nm,p*.31+vec2(t*.07,-t*.05)).xyz*2.-1.;
       vec2 rp=(a.xy*.55+b.xy*.45)*mix(.45,1.,fa)+e.xy*.45*fb;
@@ -1272,7 +1272,34 @@ function SEA2(){
       #include <fog_fragment>
     }`})}
 // the sea-floor map around the car: 128 x 128 points 5 m apart, refilled a few rows per frame when the car has moved on
+// Vulcano: the map rolls along with the car. It holds the cells x0..x1, z0..z1 (5 m each), every one at its place modulo 512, and grows by strips on the side where
+// most is missing, up to 1400 m ahead, dropping what is left behind: in fast flight too, sandbanks and lagoons are known long before they come out of the haze.
+// wb: the part of it that is shown, which follows without jumps
+const SEAR={x0:0,x1:0,z0:0,z1:0,st:[],B:null};
+function seaRoll(x,z){
+  const D=SEAD,S=D.S,M=D.M,W=SEAR,wb=seaMat.uniforms.wb.value,cell=(i,j)=>{const d=SEA_Y-gy((i+.5)*M,(j+.5)*M),o=((j&S-1)*S+(i&S-1))*4,v=Math.max(0,Math.min(255,50+Math.sign(d)*Math.sqrt(Math.min(1,Math.abs(d)/8))*205));D.data[o]=D.data[o+2]=v;D.data[o+1]=ATZ[1]*255};
+  ensure(Math.ceil((P.s+2600)/STEP));const cx=Math.floor(x/M),cz=Math.floor(z/M);
+  if(D.cx>1e8||cx<W.x0||cx>=W.x1||cz<W.z0||cz>=W.z1){const h=64;Object.assign(W,{x0:cx-h,x1:cx+h,z0:cz-h,z1:cz+h});for(let j=W.z0;j<W.z1;j++)for(let i=W.x0;i<W.x1;i++)cell(i,j);D.tex.needsUpdate=true;D.cx=D.cz=S*M/2;seaMat.uniforms.dc.value.set(D.cx,D.cz,1/(S*M));wb.set(W.x0*M,W.z0*M,W.x1*M,W.z1*M);W.j=null;return}
+  // what is wanted: more ahead than behind
+  const fx=-Math.sin(P.h),fz=-Math.cos(P.h),bx=Math.round(cx+fx*36),bz=Math.round(cz+fz*36),H=S/2-4,N=4;
+  let left=MENU.busy?6000:700;
+  while(left>0){
+    if(!W.j){const m=[W.x0-(bx-H),(bx+H)-W.x1,W.z0-(bz-H),(bz+H)-W.z1];let k=0;for(let q=1;q<4;q++)if(m[q]>m[k])k=q;if(m[k]<N)break;
+      // the side opposite gives way first, so that nothing shown is overwritten
+      if(k===0&&W.x1-W.x0>S-N)W.x1=W.x0+S-N;if(k===1&&W.x1-W.x0>S-N)W.x0=W.x1-S+N;if(k===2&&W.z1-W.z0>S-N)W.z1=W.z0+S-N;if(k===3&&W.z1-W.z0>S-N)W.z0=W.z1-S+N;
+      wb.set(Math.max(wb.x,W.x0*M),Math.max(wb.y,W.z0*M),Math.min(wb.z,W.x1*M),Math.min(wb.w,W.z1*M));
+      W.j=k<2?{k,i0:k?W.x1:W.x0-N,i1:k?W.x1+N:W.x0,j0:W.z0,j1:W.z1}:{k,i0:W.x0,i1:W.x1,j0:k===3?W.z1:W.z0-N,j1:k===3?W.z1+N:W.z0};W.j.n=0}
+    const J=W.j,w=J.i1-J.i0,T=w*(J.j1-J.j0);for(;J.n<T&&left>0;J.n++,left--)cell(J.i0+J.n%w,J.j0+(J.n/w|0));
+    if(J.n>=T){if(J.k===0)W.x0-=N;else if(J.k===1)W.x1+=N;else if(J.k===2)W.z0-=N;else W.z1+=N;W.st.push(J);W.j=null}}
+  // to the card go only the strips that are new (all of it, if there are many)
+  if(W.st.length){if(W.st.length>5||!D.tex.image||!R.properties.get(D.tex).__webglTexture)D.tex.needsUpdate=true;else for(const J of W.st)up(J);W.st.length=0}
+  const go=(a,b)=>Math.abs(b-a)<.01?b:a+(b-a)*.06;wb.set(Math.max(go(wb.x,W.x0*M),W.x0*M),Math.max(go(wb.y,W.z0*M),W.z0*M),Math.min(go(wb.z,W.x1*M),W.x1*M),Math.min(go(wb.w,W.z1*M),W.z1*M));
+  function up(J){const a=[],sp=(p,q)=>{const u=p&S-1,l=Math.min(q-p,S-u);return l<q-p?[[u,l],[0,q-p-l]]:[[u,l]]};
+    for(const [u,w] of sp(J.i0,J.i1))for(const [v,h] of sp(J.j0,J.j1)){const d=new Uint8Array(w*h*4);for(let y=0;y<h;y++)d.set(D.data.subarray(((v+y)*S+u)*4,((v+y)*S+u+w)*4),y*w*4);
+      const t=new THREE.DataTexture(d,w,h,THREE.RGBAFormat);R.copyTextureToTexture(new THREE.Vector2(u,v),t,D.tex)}}
+}
 function seaDepthTick(x,z){
+  if(ATO)return seaRoll(x,z);
   const S=SEAD.S,M=SEAD.M,H=S*M/2;
   if(!SEAD.job){if(Math.hypot(x-SEAD.cx,z-SEAD.cz)<H*.4)return;
     const cx=Math.round(x/M)*M,cz=Math.round(z/M)*M;SEAD.job={cx,cz,row:0,buf:new Uint8Array(S*S*4)}}
@@ -2692,7 +2719,7 @@ function siteCollide(){
 
 /* ---------- endless desert tiles ---------- */
 const TS=200,TR=WET&&!TOS&&!ATO?4:5,tiles=new Map();let tJob=null;
-function tileSeg(cd){return CITY?32:ATO&&cd>3?14:cd<=1?50:cd<=3?25:cd<=4?14:8}
+function tileSeg(cd){return CITY?32:ATO&&cd>1?25:cd<=1?50:cd<=3?25:cd<=4?14:8}
 // white Canarian houses in small villages in the green valley: cubic, whitewashed (a few ochre), flat roofs with a parapet
 // or low terracotta hip roofs, small dark windows, wooden doors. Returns [x,z,halfW,halfD,rot] boxes for collisions
 const HM={};
@@ -3622,7 +3649,7 @@ function atoRoad(r){r.polygonOffset=false;r.customProgramCacheKey=()=>'atoroad';
       float film=smoothstep(.52,.85,vnW(vec2(dot(q,vec2(.93,.37))*.16,dot(q,vec2(-.37,.93))*1.1))*.7+vnW(q*2.3)*.3)*smoothstep(3.4,7.2,abs(vLat))*.55*(1.-.7*rnW);
       pp*=1.-sE;diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.333))),diffuseColor.rgb,.35)*vec3(1.03,1.,.97);diffuseColor.rgb*=(1.-.42*pd)*(1.-.45*pp);
       float n2=texture2D(grT,p/61.).a,n3=texture2D(grT,p.yx/173.+.3).a;vec2 g1,g2;vec3 c=SD(p,n2,D,g1),k=RCK(p,n2,n3,D,g2);float v=smoothstep(.36,.64,vLv+(n2-.5)*.9);
-      k=mix(k,vec3(.026,.024,.026)*(.75+.5*n2),.8);c=mix(c,k,v);{float wS=sW=(1.-smoothstep(.17,.6,hw))*(1.-.7*v);if(sE>.9&&abs(vLat)>${HALF.toFixed(2)}+1.3*vnW(q*1.7)*vnW(q*.6+5.)*1.6)discard;c*=mix(vec3(1.),vec3(.40,.36,.33),wS)*(1.-.28*rnW*(1.-wS));}sG=mix(g1,g2*.3,v)*.6*sE;
+      k=mix(k,vec3(.026,.024,.026)*(.75+.5*n2),.8);c=mix(c,k,v);{float wS=sW=(1.-smoothstep(.11,.46,hw))*(1.-.7*v);if(sE>.9&&abs(vLat)>${HALF.toFixed(2)}+1.3*vnW(q*1.7)*vnW(q*.6+5.)*1.6)discard;c*=mix(vec3(1.),vec3(.40,.36,.33),wS)*(1.-.28*rnW*(1.-wS));}sG=mix(g1,g2*.3,v)*.6*sE;
       diffuseColor.rgb=mix(diffuseColor.rgb,c,max(sE,film));pd*=1.-.75*sE*(1.-wl);}`)
   .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=mix(roughnessFactor,.17,pd);roughnessFactor=mix(roughnessFactor,.02,pp);roughnessFactor=mix(roughnessFactor,mix(1.,.36,sW),sE);')
   .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n {vec2 rg=-sG;if(pp>.01&&rnA>.02)rg+=ripW(mod(vWp.xz,4096.))*.16*pp*rnA;normal=normalize(normal+(viewMatrix*vec4(rg.x,0.,rg.y,0.)).xyz);}')
@@ -4225,7 +4252,7 @@ function surfInit(){const R0=AC.sampleRate,n=R0*6|0,q=R0*.5|0,b=AC.createBuffer(
   const W=[[1,0],[.86,2.7]].map(([rt,at])=>{const lp=F('lowpass',500),g=G(0),h=G(0),p=P2(),k=src(rt,at);ch(k,F('highpass',90),lp,g,p,out);ch(k,F('highpass',2600),h,p);return {lp,g,h,p}});
   SURF={out,bed,W,lv:0}}
 function surfTick(t,on){const S=SEAD.S,M=SEAD.M,D=SEAD.data,x0=P.x,z0=P.z,rx=Math.cos(P.h),rz=-Math.sin(P.h);let dn=1e9,bx=0,bz=0,sd=0,op=0;
-  if(SEAD.cx<1e8)for(let i=0;i<16;i++){const a=i*.3927,cx=Math.cos(a),cz=Math.sin(a);for(let d=0;d<240;d+=5){const u=Math.floor((x0+cx*d-SEAD.cx)/M+S/2),v=Math.floor((z0+cz*d-SEAD.cz)/M+S/2);if(u<0||v<0||u>=S||v>=S)break;
+  if(SEAD.cx<1e8)for(let i=0;i<16;i++){const a=i*.3927,cx=Math.cos(a),cz=Math.sin(a);for(let d=0;d<240;d+=5){let u=Math.floor((x0+cx*d-SEAD.cx)/M+S/2),v=Math.floor((z0+cz*d-SEAD.cz)/M+S/2);if(ATO){if(u<SEAR.x0||v<SEAR.z0||u>=SEAR.x1||v>=SEAR.z1)break;u&=S-1;v&=S-1}else if(u<0||v<0||u>=S||v>=S)break;
     const o=(v*S+u)*4;if(D[o]>90&&D[o+1]<128){const w=Math.exp(-d/70);op+=w;sd+=w*(cx*rx+cz*rz);if(d<dn){dn=d;bx=cx;bz=cz}break}}}
   // full on the shore, about half of it on the road, gone some two hundred metres inland; a little less from up in the air
   const near=dn>1e8?0:Math.exp(-dn/48)*(1-ss((dn-150)/85)),lv=near*(.72+.28*Math.min(1,op/6))/(1+Math.max(0,P.y-SEA_Y-4)/40),pan=op?Math.max(-.75,Math.min(.75,sd/op))*Math.min(1,dn/12):0;SURF.lv=lv;
