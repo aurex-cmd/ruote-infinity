@@ -120,7 +120,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     <h1>Endless Road</h1>
     <p id="sub">Una strada senza fine nel deserto, al tramonto.<br>Guida quanto vuoi.</p>
     <div id="pick">
-      <label class="dd"><span>Paesaggio</span><select id="scnSel"><option value="deserto">Deserto</option><option value="neve">Neve</option><option value="citta">Città</option><option value="isola">Isola</option><option value="vulcano">Vulcano</option><option value="faro">Faro</option></select></label>
+      <label class="dd"><span>Paesaggio</span><select id="scnSel"><option value="deserto">Deserto</option><option value="neve">Neve</option><option value="citta">Città</option><option value="vulcano">Vulcano</option><option value="faro">Faro</option><option value="isola">Isola</option></select></label>
       <label class="dd"><span>Auto</span><select id="carSel"><option value="corvette">Corvette</option><option value="jeep">Jeep</option><option value="stelvio">Stelvio</option><option value="giulia">Giulia</option><option value="kart">Mario Kart</option><option value="lee">General Lee</option><option value="f500">Fiat 500</option><option value="f10">Ferrari F10</option><option value="t1">Volkswagen T1</option><option value="lambo">Lambo nera</option><option value="lambog">Lambo gialla</option><option value="panda">Panda</option><option value="delorean">DeLorean</option><option value="tank">Carro armato</option><option value="camel">Biplano</option><option value="baron">Barone Rosso</option><option value="santa">Slitta di Babbo Natale</option><option value="police">Polizia '80</option><option value="tumbler">Batmobile Tumbler</option><option value="gmc">Camper GMC</option></select></label>
       <label class="dd" id="dmcMode" style="display:none"><span>Musica</span><select id="dmcSel"><option value="mia">DeLorean</option><option value="pae">Del paesaggio</option></select></label>
       <div class="dd" id="dmcBox" style="display:none"><span>Musica DeLorean</span><label class="dmcb" id="dmcBtn"><span id="dmcTxt">Scegli brano…</span><input type="file" id="dmcFile" style="position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;overflow:hidden"></label></div>
@@ -135,7 +135,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 // The start screen. It is only a picture (menu/<landscape>-<car>.webp, a real shot of the game) with the choices on top, so that changing landscape or
 // car is instant; the 3D world is built once, when "Parti" is pressed. Meanwhile the files of the current choice are fetched in the background
 const MENU=(()=>{
-  const $=id=>document.getElementById(id),SC=['deserto','neve','citta','isola','vulcano','faro'],CARS=['corvette','jeep','stelvio','giulia','kart','lee','f500','f10','t1','lambo','lambog','panda','delorean','tank','camel','baron','santa','police','tumbler','gmc'];
+  const $=id=>document.getElementById(id),SC=['deserto','neve','citta','vulcano','faro','isola'],CARS=['corvette','jeep','stelvio','giulia','kart','lee','f500','f10','t1','lambo','lambog','panda','delorean','tank','camel','baron','santa','police','tumbler','gmc'];
   const HT=location.hash.slice(1).split(','),get=k=>{try{return localStorage.getItem(k)}catch(_){return null}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch(_){}};
   // the choices also travel in the address (#isola,jeep): inside Claude's viewer the page may not be allowed to keep localStorage
   const pick=(L,k,d)=>HT.find(h=>L.includes(h))||(L.includes(get(k))?get(k):d);

@@ -5,15 +5,15 @@ Nessun traffico, nessun limite: si guida quanto si vuole, anche fuori strada.
 
 Sei scenari, da scegliere all'avvio:
 - **Deserto**: strada americana con cactus, pali della luce, mesas e canyon.
-- **Isola**: un'isola con il vulcano al centro, tra boschi, prati e il mare; foschia, pioggia, tratti di strada sterrata
-  e un tramonto che arriva presto e accende la nebbia.
+- **Neve**: strada tra campi innevati e foreste di abeti, un lago ghiacciato, montagne bianche,
+  baite con le finestre accese e neve che cade; col buio compaiono le stelle e l'aurora boreale.
+- **Città**: strada tra i grattacieli, le insegne e i riflessi della sera.
 - **Vulcano**: una strada tra mare e lingue di sabbia, a tratti sommersa dall'acqua, dune con lagune da esplorare, poi
   rocce nere e colate di lava da attraversare, e dopo dune scure che schiariscono fino a una lunga spiaggia; in fondo il vulcano in eruzione, con il fumo che cresce fino a coprire il sole.
 - **Faro**: una scogliera in tempesta al tramonto, con un faro in fondo: tratti di foschia che riflettono il sole, onde e
   faraglioni, cascate, gallerie nella roccia, poi una spiaggia chiara con un relitto e la casa di un pescatore. Qui non fa mai notte.
-- **Neve**: strada tra campi innevati e foreste di abeti, un lago ghiacciato, montagne bianche,
-  baite con le finestre accese e neve che cade; col buio compaiono le stelle e l'aurora boreale.
-- **Città**: strada tra i grattacieli, le insegne e i riflessi della sera.
+- **Isola**: un'isola con il vulcano al centro, tra boschi, prati e il mare; foschia, pioggia, tratti di strada sterrata
+  e un tramonto che arriva presto e accende la nebbia.
 
 Le auto si scelgono all'avvio: Corvette rossa con strisce bianche, Jeep Renegade nera,
 Alfa Romeo Stelvio Quadrifoglio nera, Alfa Romeo Giulia Quadrifoglio rossa, Mario Kart (150 mph), General Lee, Fiat 500, Ferrari F10 (210 mph), Volkswagen T1 rosso e crema, Lamborghini Aventador nera o gialla, Fiat Panda 4x4 bordeaux.
