@@ -7,8 +7,8 @@ Cinque scenari, da scegliere all'avvio:
 - **Deserto**: strada americana con cactus, pali della luce, mesas e canyon.
 - **Isola**: un'isola con il vulcano al centro, tra boschi, prati e il mare; foschia, pioggia, tratti di strada sterrata
   e un tramonto che arriva presto e accende la nebbia.
-- **Vulcano**: una strada tra mare e lingue di sabbia, a tratti sommersa dall'acqua, poi rocce nere e colate di lava
-  da attraversare; in fondo il vulcano in eruzione, con il fumo che cresce fino a coprire il sole.
+- **Vulcano**: una strada tra mare e lingue di sabbia, a tratti sommersa dall'acqua, dune con lagune da esplorare, poi
+  rocce nere e colate di lava da attraversare, e dopo dune scure che schiariscono fino a una lunga spiaggia; in fondo il vulcano in eruzione, con il fumo che cresce fino a coprire il sole.
 - **Neve**: strada tra campi innevati e foreste di abeti, un lago ghiacciato, montagne bianche,
   baite con le finestre accese e neve che cade; col buio compaiono le stelle e l'aurora boreale.
 - **Città**: strada tra i grattacieli, le insegne e i riflessi della sera.
