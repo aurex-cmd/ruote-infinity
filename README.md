@@ -26,7 +26,7 @@ ad esempio `python3 -m http.server` nella cartella). Su telefono si usano i tast
 su computer le frecce.
 
 ## Crediti
-- Musica alla radio nel Faro: "Windswept" di Kevin MacLeod (incompetech.com), licenza Creative Commons Attribution 4.0 — volume uniformato.
+- Musica alla radio nel Faro: "Helios" di Scott Buckley (scottbuckley.com.au), licenza Creative Commons Attribution 4.0 — accorciato, inizio un po' più forte.
 - Mondo Vulcano: "Mount Fuji" di arizonaguide (Sketchfab), licenza CC BY 4.0; sabbia, rocce e lava (anche nel Faro) di Poly Haven e ambientCG (CC0).
 - Musica alla radio: "Bama Country" (deserto), "Island Meet and Greet" (isola) e "Neon Laser Horizon" (città) di Kevin MacLeod (incompetech.com),
   licenza Creative Commons Attribution 4.0 — https://creativecommons.org/licenses/by/4.0/
