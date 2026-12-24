@@ -4180,7 +4180,7 @@ function resetTraffic(n){for(const c of traffic)scene.remove(c.m.root);traffic.l
 resetTraffic(0);
 
 /* ---------- audio ---------- */
-let RG=null,sirG=null,AC=null,eng,filt,gain,PA=null,BX=null,HV=null,wind,wf,wg,sg=null,cwG=null,muted=false,unlockEl=null;
+let SFX=null,RG=null,sirG=null,AC=null,eng,filt,gain,PA=null,BX=null,HV=null,wind,wf,wg,sg=null,cwG=null,muted=false,unlockEl=null;
 function silentWav(){ // 2 minutes of silence: keeps iPhone audio in "playback" mode (silent switch) without restarting every half second
   const rate=4000,n=rate*120,b=new ArrayBuffer(44+n),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
   w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
@@ -4196,11 +4196,11 @@ function audioUnlock(){
 function audioInit(){
   audioUnlock();
   if(AC)return;
-  try{AC=MENU.AC||new (window.AudioContext||window.webkitAudioContext)();
+  try{AC=MENU.AC||new (window.AudioContext||window.webkitAudioContext)();SFX=AC.createGain();SFX.gain.value=0;SFX.connect(AC.destination);
     // the rain's hiss: two seconds of noise on a loop, its lows and highs cut off
     if(WET&&!TOS){const n=AC.sampleRate*2,b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);let l=0;for(let i=0;i<n;i++){l=.6*l+.4*(Math.random()*2-1);d[i]=l+(Math.random()<.0008?(Math.random()-.5)*3:0)}
       const sr=AC.createBufferSource();sr.buffer=b;sr.loop=true;const hp=AC.createBiquadFilter();hp.type='highpass';hp.frequency.value=500;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=5000;
-      RG=AC.createGain();RG.gain.value=0;sr.connect(hp);hp.connect(lp);lp.connect(RG);RG.connect(AC.destination);sr.start();volcReady()}
+      RG=AC.createGain();RG.gain.value=0;sr.connect(hp);hp.connect(lp);lp.connect(RG);RG.connect(SFX);sr.start();volcReady()}
     const o1=AC.createOscillator(),o2=AC.createOscillator(),o3=AC.createOscillator();o1.type='sawtooth';o2.type='square';o3.type='sawtooth';
     filt=AC.createBiquadFilter();filt.type='lowpass';filt.frequency.value=800;filt.Q.value=2;gain=AC.createGain();gain.gain.value=0;
     o1.connect(filt);o2.connect(filt);o3.connect(filt);o1.start();o2.start();o3.start();eng=[o1,o2,o3];
@@ -4210,7 +4210,7 @@ function audioInit(){
       pl.connect(pd);pd.connect(pg.gain);filt.connect(pg);pg.connect(gain);pl.start();
       const nl=AC.sampleRate,nb2=AC.createBuffer(1,nl,AC.sampleRate),d2=nb2.getChannelData(0);for(let i=0;i<nl;i++)d2[i]=Math.random()*2-1;
       const ns=AC.createBufferSource();ns.buffer=nb2;ns.loop=true;const nf=AC.createBiquadFilter();nf.type='bandpass';nf.frequency.value=1800;nf.Q.value=3;
-      const rg=AC.createGain();rg.gain.value=0;ns.connect(nf);nf.connect(rg);rg.connect(AC.destination);ns.start();BX={pl,nf,rg}}
+      const rg=AC.createGain();rg.gain.value=0;ns.connect(nf);nf.connect(rg);rg.connect(SFX);ns.start();BX={pl,nf,rg}}
     else if(!PLANE)filt.connect(gain);
     else{// biplane: a rotary engine. The low tone goes through a gate opened and shut by a fast pulse (the cylinders
       // firing: a rough "brrr"), and a breathy whoosh rises and falls with the propeller blades
@@ -4219,8 +4219,8 @@ function audioInit(){
       const nl=AC.sampleRate*2,nb2=AC.createBuffer(1,nl,AC.sampleRate),d2=nb2.getChannelData(0);for(let i=0;i<nl;i++)d2[i]=Math.random()*2-1;
       const ns=AC.createBufferSource();ns.buffer=nb2;ns.loop=true;const nf=AC.createBiquadFilter();nf.type='bandpass';nf.frequency.value=320;nf.Q.value=1.2;
       const wh=AC.createGain();wh.gain.value=0;const wm=AC.createGain();wm.gain.value=.5;const wl=AC.createOscillator();wl.type='sine';const wd=AC.createGain();wd.gain.value=.5;
-      wl.connect(wd);wd.connect(wm.gain);ns.connect(nf);nf.connect(wm);wm.connect(wh);wh.connect(AC.destination);ns.start();wl.start();PA={pl,wl,wh,nf}}
-    gain.connect(AC.destination);
+      wl.connect(wd);wd.connect(wm.gain);ns.connect(nf);nf.connect(wm);wm.connect(wh);wh.connect(SFX);ns.start();wl.start();PA={pl,wl,wh,nf}}
+    gain.connect(SFX);
     if(CAR==='delorean'){// flying DeLorean: no pistons. A deep, smooth anti-gravity hum that throbs gently, a thin turbine whine
       // that climbs with speed, and a soft rush of air; it fades in as the wheels fold and the car engine fades out
       const hg=AC.createGain();hg.gain.value=.7;const tr=AC.createOscillator(),td=AC.createGain();tr.type='sine';tr.frequency.value=6;td.gain.value=.3;tr.connect(td);td.connect(hg.gain);
@@ -4230,22 +4230,22 @@ function audioInit(){
       const wgn=AC.createGain();wgn.gain.value=.12;w.connect(wgn);
       const nl=AC.sampleRate*2,nb3=AC.createBuffer(1,nl,AC.sampleRate),d3=nb3.getChannelData(0);for(let i=0;i<nl;i++)d3[i]=Math.random()*2-1;
       const ns=AC.createBufferSource();ns.buffer=nb3;ns.loop=true;const af=AC.createBiquadFilter();af.type='lowpass';af.frequency.value=900;const ag=AC.createGain();ag.gain.value=.35;ns.connect(af);af.connect(ag);
-      const out=AC.createGain();out.gain.value=0;hg.connect(out);wgn.connect(out);ag.connect(out);out.connect(AC.destination);
+      const out=AC.createGain();out.gain.value=0;hg.connect(out);wgn.connect(out);ag.connect(out);out.connect(SFX);
       for(const o of [tr,h1,h2,h3,w,wv,ns])o.start();HV={out,tr,h1,h2,h3,w,af}}
     // siren: a wailing tone that sweeps up and down every few seconds (two detuned oscillators, a little rough, through a horn-like band)
     if(POLICE){const s1=AC.createOscillator(),s2=AC.createOscillator();s1.type='sawtooth';s2.type='square';s1.frequency.value=s2.frequency.value=1000;s2.detune.value=8;
       const lf=AC.createOscillator(),ld=AC.createGain();lf.type='triangle';lf.frequency.value=.24;ld.gain.value=420;lf.connect(ld);ld.connect(s1.frequency);ld.connect(s2.frequency);
       const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=1300;bp.Q.value=.9;const mx=AC.createGain();mx.gain.value=.5;s1.connect(bp);s2.connect(mx);mx.connect(bp);
-      sirG=AC.createGain();sirG.gain.value=0;bp.connect(sirG);sirG.connect(AC.destination);s1.start();s2.start();lf.start()}
+      sirG=AC.createGain();sirG.gain.value=0;bp.connect(sirG);sirG.connect(SFX);s1.start();s2.start();lf.start()}
     // wind / tyre noise that grows with speed: audible even on small phone speakers
     const len=AC.sampleRate*2,nb=AC.createBuffer(1,len,AC.sampleRate),d=nb.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
     wind=AC.createBufferSource();wind.buffer=nb;wind.loop=true;wf=AC.createBiquadFilter();wf.type='bandpass';wf.frequency.value=600;wf.Q.value=.7;
-    wg=AC.createGain();wg.gain.value=0;wind.connect(wf);wf.connect(wg);wg.connect(AC.destination);wind.start();
+    wg=AC.createGain();wg.gain.value=0;wind.connect(wf);wf.connect(wg);wg.connect(SFX);wind.start();
     // tyre squeal while drifting
-    {const sq=AC.createBufferSource();sq.buffer=nb;sq.loop=true;sq.playbackRate.value=.9;const f1=AC.createBiquadFilter();f1.type='bandpass';f1.frequency.value=1900;f1.Q.value=6;const f2=AC.createBiquadFilter();f2.type='bandpass';f2.frequency.value=2600;f2.Q.value=5;sg=AC.createGain();sg.gain.value=0;sq.connect(f1);f1.connect(f2);f2.connect(sg);sg.connect(AC.destination);sq.start()}
+    {const sq=AC.createBufferSource();sq.buffer=nb;sq.loop=true;sq.playbackRate.value=.9;const f1=AC.createBiquadFilter();f1.type='bandpass';f1.frequency.value=1900;f1.Q.value=6;const f2=AC.createBiquadFilter();f2.type='bandpass';f2.frequency.value=2600;f2.Q.value=5;sg=AC.createGain();sg.gain.value=0;sq.connect(f1);f1.connect(f2);f2.connect(sg);sg.connect(SFX);sq.start()}
     // canyon wind: noise through two narrow, slowly sweeping resonances -> a hollow howl, with slow gusts
     {const src=AC.createBufferSource();src.buffer=nb;src.loop=true;src.playbackRate.value=.97;
-     const gust=AC.createGain();gust.gain.value=1;cwG=AC.createGain();cwG.gain.value=0;gust.connect(cwG);cwG.connect(AC.destination);
+     const gust=AC.createGain();gust.gain.value=1;cwG=AC.createGain();cwG.gain.value=0;gust.connect(cwG);cwG.connect(SFX);
      for(const [f,q,lf,dep] of [[480,9,.13,110],[760,12,.21,150],[1150,14,.17,180]]){const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=f;bp.Q.value=q;
        const l=AC.createOscillator(),lg=AC.createGain();l.frequency.value=lf;lg.gain.value=dep;l.connect(lg);lg.connect(bp.frequency);l.start();src.connect(bp);bp.connect(gust)}
      const gl=AC.createOscillator(),gg=AC.createGain();gl.frequency.value=.09;gg.gain.value=.45;gl.connect(gg);gg.connect(gust.gain);gl.start();src.start()}
@@ -4295,7 +4295,7 @@ function surfInit(){const R0=AC.sampleRate,n=R0*6|0,q=R0*.5|0,b=AC.createBuffer(
   for(let c=0;c<2;c++){const x=new Float32Array(n+q),o=b.getChannelData(c);let a0=0,a1=0,a2=0;for(let i=0;i<n+q;i++){const w=Math.random()*2-1;a0=.99765*a0+w*.099046;a1=.963*a1+w*.2965164;a2=.57*a2+w*1.0526913;x[i]=(a0+a1+a2+w*.1848)*.16}
     for(let i=0;i<n;i++)o[i]=x[i];for(let i=0;i<q;i++){const k=i/q;o[i]=x[i]*Math.sqrt(k)+x[n+i]*Math.sqrt(1-k)}}
   const G=v=>{const g=AC.createGain();g.gain.value=v;return g},F=(t,f,Q)=>{const k=AC.createBiquadFilter();k.type=t;k.frequency.value=f;k.Q.value=Q||.5;return k},P2=()=>AC.createStereoPanner?AC.createStereoPanner():G(1),
-    src=(rate,at)=>{const k=AC.createBufferSource();k.buffer=b;k.loop=true;k.playbackRate.value=rate;k.start(0,at);return k},ch=(...L)=>{for(let i=1;i<L.length;i++)L[i-1].connect(L[i]);return L},out=G(0);out.connect(AC.destination);
+    src=(rate,at)=>{const k=AC.createBufferSource();k.buffer=b;k.loop=true;k.playbackRate.value=rate;k.start(0,at);return k},ch=(...L)=>{for(let i=1;i<L.length;i++)L[i-1].connect(L[i]);return L},out=G(0);out.connect(SFX);
   const bed=G(.3);ch(src(.7,1),F('lowpass',420),bed,out);
   const W=[[1,0],[.86,2.7]].map(([rt,at])=>{const lp=F('lowpass',500),g=G(0),h=G(0),p=P2(),k=src(rt,at);ch(k,F('highpass',90),lp,g,p,out);ch(k,F('highpass',2600),h,p);return {lp,g,h,p}});
   SURF={out,bed,W,lv:0}}
@@ -4324,8 +4324,9 @@ function audioTick(vn){
   // biplane: the firing pulse and the blade whoosh speed up with the engine; a little irregular, like an old rotary
   if(PA){PA.pl.frequency.setTargetAtTime(9+vn*16+Math.random()*1.5,t,.05);PA.wl.frequency.setTargetAtTime(5+vn*11,t,.1);
     PA.nf.frequency.setTargetAtTime(260+vn*260,t,.1);PA.wh.gain.setTargetAtTime(on?.012*(.4+vn):0,t,.15)}
-  wf.frequency.setTargetAtTime(500+vn*1500+(offroad?-200:0),t,.1);wg.gain.setTargetAtTime(on?(.01+vn*.07)*(offroad?1.5:1)*.4+(FAR?(.05+.025*Math.sin(t*.7)+.02*Math.sin(t*1.9))*(1-.75*STM.c.value)*(1-.8*STM.t.value)*(1-.7*STM.m.value):0):0,t,.15);Radio.level(on?(NEVE?.85:CITY?1.1:.5):0);
+  wf.frequency.setTargetAtTime(500+vn*1500+(offroad?-200:0),t,.1);wg.gain.setTargetAtTime(on?(.01+vn*.07)*(offroad?1.5:1)*.4+(FAR?(.05+.025*Math.sin(t*.7)+.02*Math.sin(t*1.9))*(1-.75*STM.c.value)*(1-.8*STM.t.value)*(1-.7*STM.m.value):0):0,t,.15);Radio.level(on?(NEVE?.85:CITY?1.1:FAR?.9:.5):0);
   if(sg)sg.gain.setTargetAtTime(on?P.dr*P.dr*.35*(1-SOFT.k):0,t,.08);
+  SFX.gain.setTargetAtTime(on?(FAR?.62:1):0,t,.08);
   if(RG)RG.gain.setTargetAtTime(muted?0:ATO?.05*ATR.value+(FAR?(.075-.065*STM.c.value)*(1-STM.t.value)-.05*ATR.value*STM.t.value*.9:0)+.16*SPLK.k:.05,t,ATO?.08:.3);if(VB)VB.gain.setTargetAtTime(on?1:0,t,.12);
   if(sirG)sirG.gain.setTargetAtTime(on&&POL.on?.03:0,t,.05);
   if(cwG)cwG.gain.setTargetAtTime(on?cin*.5:0,t,.4);
@@ -4339,7 +4340,7 @@ function pop(){
   try{const len=AC.sampleRate*.12|0,b=AC.createBuffer(1,len,AC.sampleRate),d=b.getChannelData(0);
     for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/(len*.18));
     const s=AC.createBufferSource(),g=AC.createGain(),bp=AC.createBiquadFilter();bp.type='lowpass';bp.frequency.value=650+Math.random()*350;g.gain.value=(NEVE?.35:.6)*(.7+Math.random()*.3);
-    s.buffer=b;s.connect(bp);bp.connect(g);g.connect(AC.destination);s.start()}catch(e){}
+    s.buffer=b;s.connect(bp);bp.connect(g);g.connect(SFX);s.start()}catch(e){}
 }
 // the volcano's far-off explosion: a dull thump, a long uneven rumble and its echoes off the hills. Worked out once, then played a little
 // higher or lower each time; it follows the flash after a moment, as the mountain is a long way away
@@ -4352,7 +4353,7 @@ function volcSound(rate){
   for(const [dl,g] of [[.83,.34],[1.61,.24],[2.7,.15]]){const k=dl*rate|0;for(let i=n-1;i>=k;i--)d[i]+=d[i-k]*g}
   const q=Math.min(n,rate*1.5|0);for(let i=0;i<q;i++)d[n-1-i]*=i/q;
   for(let i=0;i<n;i++)pk=Math.max(pk,Math.abs(d[i]));for(let i=0;i<n;i++)d[i]=Math.tanh(d[i]/pk*2.2)/.976;return d}
-function volcReady(){if(VBUF)return;const d=volcSound(AC.sampleRate);VBUF=AC.createBuffer(1,d.length,AC.sampleRate);VBUF.getChannelData(0).set(d);VB=AC.createGain();VB.connect(AC.destination)}
+function volcReady(){if(VBUF)return;const d=volcSound(AC.sampleRate);VBUF=AC.createBuffer(1,d.length,AC.sampleRate);VBUF.getChannelData(0).set(d);VB=AC.createGain();VB.connect(SFX)}
 function volcBoom(force){
   if(!AC||muted||!run||demo)return;
   try{volcReady();
@@ -4364,7 +4365,7 @@ function boom(){
   try{const len=AC.sampleRate*.45|0,b=AC.createBuffer(1,len,AC.sampleRate),d=b.getChannelData(0);
     for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len)**2;
     const s=AC.createBufferSource(),g=AC.createGain(),lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=900;g.gain.value=.5;
-    s.buffer=b;s.connect(lp);lp.connect(g);g.connect(AC.destination);s.start()}catch(e){}
+    s.buffer=b;s.connect(lp);lp.connect(g);g.connect(SFX);s.start()}catch(e){}
 }
 
 /* ---------- game state ---------- */
@@ -4604,7 +4605,7 @@ const STORM=FAR?(()=>{
     if(STM.m.value>.5){HORN-=dt;if(HORN<0){HORN=17;horn()}}else HORN=Math.min(HORN,4)}
   function horn(){if(!AC||muted||!run||demo)return;try{const t=AC.currentTime+.05,g=AC.createGain(),lp=AC.createBiquadFilter(),dl=AC.createDelay(2),fb=AC.createGain();lp.type='lowpass';lp.frequency.value=330;dl.delayTime.value=.62;fb.gain.value=.34;
       g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.085,t+.35);g.gain.setValueAtTime(.085,t+2.3);g.gain.linearRampToValueAtTime(0,t+3.1);const os=[92.5,93.1,185.3].map((f,i)=>{const o=AC.createOscillator(),v=AC.createGain();o.type=i<2?'sawtooth':'triangle';o.frequency.setValueAtTime(f*.97,t);o.frequency.linearRampToValueAtTime(f,t+.4);o.frequency.setValueAtTime(f,t+2.4);o.frequency.linearRampToValueAtTime(f*.94,t+3.1);v.gain.value=i<2?1:.5;o.connect(v);v.connect(lp);o.start(t);o.stop(t+3.2);return o});
-      lp.connect(g);g.connect(AC.destination);g.connect(dl);dl.connect(fb);fb.connect(dl);fb.connect(AC.destination);setTimeout(()=>{for(const n of [g,dl,fb,lp])n.disconnect()},8000)}catch(e){}}
+      lp.connect(g);g.connect(SFX);g.connect(dl);dl.connect(fb);fb.connect(dl);fb.connect(SFX);setTimeout(()=>{for(const n of [g,dl,fb,lp])n.disconnect()},8000)}catch(e){}}
   /* the cottage: lime plaster streaked by the rain, slates laid in rows, granite at the foot, shutters, porch, chimney that smokes, and by it what a fisherman leaves about. Two meshes */
   let CS=null;
   function cotMat(){if(CS)return;CS=new G3.MeshStandardMaterial({color:'#ffffff',vertexColors:true,roughness:.9,side:G3.DoubleSide});linDone.add(CS);CS.customProgramCacheKey=()=>'cottage';
