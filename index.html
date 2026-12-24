@@ -4163,6 +4163,7 @@ function audioInit(){
      for(const [f,q,lf,dep] of [[480,9,.13,110],[760,12,.21,150],[1150,14,.17,180]]){const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=f;bp.Q.value=q;
        const l=AC.createOscillator(),lg=AC.createGain();l.frequency.value=lf;lg.gain.value=dep;l.connect(lg);lg.connect(bp.frequency);l.start();src.connect(bp);bp.connect(gust)}
      const gl=AC.createOscillator(),gg=AC.createGain();gl.frequency.value=.09;gg.gain.value=.45;gl.connect(gg);gg.connect(gust.gain);gl.start();src.start()}
+    if(ATO)surfInit();
     AC.resume().catch(()=>{});
     Radio.init(AC);
   }catch(e){AC=null}
@@ -4201,6 +4202,29 @@ const Radio=(()=>{
   function level(v){if(!out)return;const target=on&&src?v:0;if(Math.abs(target-lvl)>.001){if(target>0&&lvl===0)card();lvl=target;out.gain.setTargetAtTime(target,ctx.currentTime,.25)}}
   return {init,level,interf,reload(){if(!ctx)return;if(src){try{src.stop()}catch(_){}src.disconnect();src=null}lvl=0;load()},toggle(){on=!on;if(on&&src)card();return on},get on(){return on}};
 })();
+// Vulcano: the sound of the sea. A low bed, and two breakers that swell, crash and hiss back in step with the waves one sees: their moment comes from the
+// same sum as the picture's. Where the sea lies and how far it is are read off the map of its depths (the still water on the sand makes no sound)
+let SURF=null;
+function surfInit(){const R0=AC.sampleRate,n=R0*6|0,q=R0*.5|0,b=AC.createBuffer(2,n,R0);
+  for(let c=0;c<2;c++){const x=new Float32Array(n+q),o=b.getChannelData(c);let a0=0,a1=0,a2=0;for(let i=0;i<n+q;i++){const w=Math.random()*2-1;a0=.99765*a0+w*.099046;a1=.963*a1+w*.2965164;a2=.57*a2+w*1.0526913;x[i]=(a0+a1+a2+w*.1848)*.16}
+    for(let i=0;i<n;i++)o[i]=x[i];for(let i=0;i<q;i++){const k=i/q;o[i]=x[i]*Math.sqrt(k)+x[n+i]*Math.sqrt(1-k)}}
+  const G=v=>{const g=AC.createGain();g.gain.value=v;return g},F=(t,f,Q)=>{const k=AC.createBiquadFilter();k.type=t;k.frequency.value=f;k.Q.value=Q||.5;return k},P2=()=>AC.createStereoPanner?AC.createStereoPanner():G(1),
+    src=(rate,at)=>{const k=AC.createBufferSource();k.buffer=b;k.loop=true;k.playbackRate.value=rate;k.start(0,at);return k},ch=(...L)=>{for(let i=1;i<L.length;i++)L[i-1].connect(L[i]);return L},out=G(0);out.connect(AC.destination);
+  const bed=G(.3);ch(src(.7,1),F('lowpass',420),bed,out);
+  const W=[[1,0],[.86,2.7]].map(([rt,at])=>{const lp=F('lowpass',500),g=G(0),h=G(0),p=P2(),k=src(rt,at);ch(k,F('highpass',90),lp,g,p,out);ch(k,F('highpass',2600),h,p);return {lp,g,h,p}});
+  SURF={out,bed,W,lv:0}}
+function surfTick(t,on){const S=SEAD.S,M=SEAD.M,D=SEAD.data,x0=P.x,z0=P.z,rx=Math.cos(P.h),rz=-Math.sin(P.h);let dn=1e9,bx=0,bz=0,sd=0,op=0;
+  if(SEAD.cx<1e8)for(let i=0;i<16;i++){const a=i*.3927,cx=Math.cos(a),cz=Math.sin(a);for(let d=0;d<240;d+=5){const u=Math.floor((x0+cx*d-SEAD.cx)/M+S/2),v=Math.floor((z0+cz*d-SEAD.cz)/M+S/2);if(u<0||v<0||u>=S||v>=S)break;
+    const o=(v*S+u)*4;if(D[o]>90&&D[o+1]<128){const w=Math.exp(-d/70);op+=w;sd+=w*(cx*rx+cz*rz);if(d<dn){dn=d;bx=cx;bz=cz}break}}}
+  // full on the shore, about half of it on the road, gone some two hundred metres inland; a little less from up in the air
+  const near=dn>1e8?0:Math.exp(-dn/48)*(1-ss((dn-150)/85)),lv=near*(.72+.28*Math.min(1,op/6))/(1+Math.max(0,P.y-SEA_Y-4)/40),pan=op?Math.max(-.75,Math.min(.75,sd/op))*Math.min(1,dn/12):0;SURF.lv=lv;
+  SURF.out.gain.setTargetAtTime(on?.8*lv:0,t,on?.5:.12);if(lv<.002)return;
+  const swP=(x,z)=>waterT.value*.95+1.7*Math.sin(x*.021+z*.017)+.8*Math.sin(x*.071-z*.053)+.35*Math.sin(x*.19+z*.23);
+  SURF.W.forEach((w,i)=>{const e=dn+6,x=x0+bx*e+(i?-bz*75:0),z=z0+bz*e+(i?bx*75:0),q=(swP(x,z)+4.7+i*2.9)/6.2831853,f=q-Math.floor(q),
+      // f: 0 when the crest breaks; before it a growing roar, after it the crash that fails and the hiss of the water drawing back
+      r=f>.8?(f-.8)/.2:0,c=f<.05?1:Math.exp(-(f-.05)*4.6),env=.10+.9*Math.max(c*(f<.8?1:0),r*r),sz=(.8+.2*Math.sin(Math.floor(q)*2.4+i))*(i?.6:1);
+    w.g.gain.setTargetAtTime(env*sz*.95,t,.09);w.lp.frequency.setTargetAtTime(380+3400*env*env,t,.09);w.h.gain.setTargetAtTime((.03+.30*(f<.8?ss(f/.14)*Math.exp(-f*3.1):.08))*sz,t,.12);
+    if(w.p.pan)w.p.pan.setTargetAtTime(Math.max(-.9,Math.min(.9,pan+(i?.25:0)*(pan>0?-1:1))),t,.3)})}
 let aTick=0;
 function audioTick(vn){
   if(!AC||(aTick++&3))return;
@@ -4219,6 +4243,7 @@ function audioTick(vn){
   if(RG)RG.gain.setTargetAtTime(muted?0:ATO?.05*ATR.value+.16*SPLK.k:.05,t,ATO?.08:.3);if(VB)VB.gain.setTargetAtTime(on?1:0,t,.12);
   if(sirG)sirG.gain.setTargetAtTime(on&&POL.on?.03:0,t,.05);
   if(cwG)cwG.gain.setTargetAtTime(on?cin*.5:0,t,.4);
+  if(SURF)surfTick(t,on);
   Radio.interf(cin,on);
 }
 // VW T1 backfire: a short dull "pop" (a burst of noise through a low band, quick decay)
