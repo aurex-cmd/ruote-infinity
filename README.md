@@ -3,7 +3,7 @@
 Gioco di guida infinito al tramonto, in 3D (Three.js r128).
 Nessun traffico, nessun limite: si guida quanto si vuole, anche fuori strada.
 
-Sette scenari, da scegliere all'avvio:
+Sei scenari, da scegliere all'avvio:
 - **Deserto**: strada americana con cactus, pali della luce, mesas e canyon.
 - **Neve**: strada tra campi innevati e foreste di abeti, un lago ghiacciato, montagne bianche,
   baite con le finestre accese e neve che cade; col buio compaiono le stelle e l'aurora boreale.
@@ -14,7 +14,7 @@ Sette scenari, da scegliere all'avvio:
   faraglioni, cascate, gallerie nella roccia, poi una spiaggia chiara con un relitto e la casa di un pescatore. Qui non fa mai notte.
 - **Isola**: un'isola con il vulcano al centro, tra boschi, prati e il mare; foschia, pioggia, tratti di strada sterrata
   e un tramonto che arriva presto e accende la nebbia.
-- **Colli**: un bosco autunnale con i rami che si chiudono sopra la strada, tra colli e campi, in una nebbia fitta e calda;
+- **Colli** (in prova, non ancora selezionabile): un bosco autunnale con i rami che si chiudono sopra la strada, tra colli e campi, in una nebbia fitta e calda;
   fasci di luce tra le chiome, foglie che volano dietro l'auto e catarifrangenti che disegnano le curve.
 
 Le auto si scelgono all'avvio: Corvette rossa con strisce bianche, Jeep Renegade nera,
