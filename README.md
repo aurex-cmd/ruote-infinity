@@ -3,13 +3,12 @@
 Gioco di guida infinito al tramonto, in 3D (Three.js r128).
 Nessun traffico, nessun limite: si guida quanto si vuole, anche fuori strada.
 
-Sei scenari, da scegliere all'avvio:
+Cinque scenari, da scegliere all'avvio:
 - **Deserto**: strada americana con cactus, pali della luce, mesas e canyon.
 - **Isola**: un'isola con il vulcano al centro, tra boschi, prati e il mare; foschia, pioggia, tratti di strada sterrata
   e un tramonto che arriva presto e accende la nebbia.
 - **Vulcano**: una strada tra mare e lingue di sabbia, a tratti sommersa dall'acqua, poi rocce nere e colate di lava
   da attraversare; in fondo il vulcano in eruzione, con il fumo che cresce fino a coprire il sole.
-- **Toscana**: colline d'autunno con vigne, campi arati, uliveti, cipressi, casali e boschi dorati attraversati da strade bianche.
 - **Neve**: strada tra campi innevati e foreste di abeti, un lago ghiacciato, montagne bianche,
   baite con le finestre accese e neve che cade; col buio compaiono le stelle e l'aurora boreale.
 - **Città**: strada tra i grattacieli, le insegne e i riflessi della sera.
@@ -29,7 +28,6 @@ su computer le frecce.
 - Musica alla radio: "Bama Country" (deserto), "Island Meet and Greet" (isola) e "Neon Laser Horizon" (città) di Kevin MacLeod (incompetech.com),
   licenza Creative Commons Attribution 4.0 — https://creativecommons.org/licenses/by/4.0/
   (il file è stato equalizzato per suonare come una radio).
-- Musica alla radio in Toscana: "Porch Swing Days" di Kevin MacLeod (incompetech.com), licenza Creative Commons Attribution 4.0.
 - Musica alla radio sulla neve: "Valhalla" di Alexander Nakarada (CreatorChords), licenza Creative Commons Attribution 4.0 —
   https://alexandernakarada.bandcamp.com
 - Auto: "Chevrolet Corvette Stingray" di JUST GAME (https://sketchfab.com/JUSTGAME), da Sketchfab,
@@ -91,5 +89,5 @@ su computer le frecce.
 - "VW T1 style Bus Free" di Libau Media (https://sketchfab.com/robinmikart), da Sketchfab, licenza Creative Commons
   Attribution 4.0 — convertito in glTF (`models/t1.json`).
   Originale: https://sketchfab.com/3d-models/vw-t1-style-bus-free-c6dc0d2275524bb1a43ddc398d2be3bc
-- Isola e Toscana: alberi, arbusti e terreni di Poly Haven (https://polyhaven.com), licenza CC0.
+- Isola: alberi, arbusti e terreni di Poly Haven (https://polyhaven.com), licenza CC0.
 - Three.js (licenza MIT), caricato da cdnjs.
