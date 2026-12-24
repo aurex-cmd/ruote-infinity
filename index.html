@@ -2986,8 +2986,8 @@ function agaveG(sd,nL,NU,NV,stalk){const P=[],C=[],I=[],h=q=>hash(sd*13.1+q),c=n
       r+=Math.cos(el)*L/NV;y+=Math.sin(el)*L/NV;el-=bend/NV*(.4+1.3*t)}
     tri(o)}
   if(stalk){const H=4.2+1.9*h(7),n=7,o=P.length/3,R=12;
-    // stalk: [lean, sag, twist], metres at the top. Hardly any grows straight: the wind and its own weight pull it over, and it winds a little on the way up
-    const [ln,sg,tw]=stalk,ax=t=>ln*t+sg*t*t*t+tw*.5*Math.sin(t*4.4),az_=t=>tw*Math.sin(t*5.6+1)*t,ay=t=>t*H-.5*(ln*ln+sg*sg*t*t)/H*t+.2;for(let j=0;j<=R;j++){const t=j/R,r=.075*(1-.72*t);for(let i=0;i<=n;i++){const a=i/n*6.2832;P.push(Math.cos(a)*r+ax(t),ay(t),Math.sin(a)*r+az_(t));c.set('#7d8a5a').lerp(new THREE.Color('#8a6a48'),t*.7).convertSRGBToLinear();C.push(c.r,c.g,c.b)}}
+    // stalk: how far it leans, in degrees; always straight
+    const an=(stalk-1)*Math.PI/180,ax=t=>t*H*Math.sin(an),az_=t=>0,ay=t=>t*H*Math.cos(an)+.2;for(let j=0;j<=R;j++){const t=j/R,r=.075*(1-.72*t);for(let i=0;i<=n;i++){const a=i/n*6.2832;P.push(Math.cos(a)*r+ax(t),ay(t),Math.sin(a)*r+az_(t));c.set('#7d8a5a').lerp(new THREE.Color('#8a6a48'),t*.7).convertSRGBToLinear();C.push(c.r,c.g,c.b)}}
     for(let j=0;j<R;j++)for(let i=0;i<n;i++){const a=o+j*(n+1)+i;I.push(a,a+n+1,a+1,a+1,a+n+1,a+n+2)}
     // the candelabrum: short arms, each with its tray of yellow flowers
     for(let k=0;k<17;k++){const t=.56+.44*k/16,az=k*2.39996,l=(.75-.62*(t-.56)/.44)*(.85+.3*h(k+20)),y0=ay(t),bx=ax(t),bz=az_(t),ca=Math.cos(az),sa=Math.sin(az),e=P.length/3,rs=.012;
@@ -3001,8 +3001,8 @@ function tuftG(sd,nB,col,col2){const P=[],C=[],N=[],I=[],h=q=>hash(sd*9.7+q),a0=
     for(let j=0;j<=3;j++){const t=j/3,x=L*t*t*ln*.62,y=L*t*(1-.3*t*ln),ww=w*(1-t*.9);for(const q of [-1,1]){P.push(x0+ca*x-sa*q*ww,y-.03,z0+sa*x+ca*q*ww);N.push(ca*.3,.95,sa*.3);c.copy(a0).lerp(b0,t*.8+.2*h(k+3)).multiplyScalar(.5+.5*t);c.convertSRGBToLinear();C.push(c.r,c.g,c.b)}
       if(j<3){const a=o+j*2;I.push(a,a+1,a+2,a+1,a+3,a+2)}}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setIndex(I);return g}
-// two without a flower, five with: one nearly straight, the others leaning or bent, more or less
-const AGS=[[1,0],[2,0],[3,[.25,.2,.07]],[4,[.8,.6,.2]],[5,[-.2,1.9,.14]],[6,[1.5,-.65,.26]],[7,[.5,1.15,-.32]]];
+// two without a flower, six with: upright, or leaning by the degrees given (1 is added, so that the upright one counts as a stalk too)
+const AGS=[[1,0],[2,0],[3,1],[4,11],[5,21],[6,31],[7,41],[8,3]];
 let PL=null;const plants=()=>PL||(PL={m:PLM(),ag:AGS.map(([k,b])=>ni_(agaveG(k,44,5,9,b))),af:AGS.map(([k,b])=>ni_(agaveG(k,16,3,3,b))),tu:ni_(tuftG(1,46,'#6d6a3c','#c9b878')),tv:ni_(tuftG(2,30,'#4c5636','#8d9558'))});const ni_=g=>g;
 const inst=(g,m,L,cast)=>{const o=new THREE.InstancedMesh(g,m,L.length);L.forEach((e,i)=>o.setMatrixAt(i,e));o.frustumCulled=false;o.castShadow=!!cast;o.receiveShadow=!!cast;o.userData.keep=true;return o};
 const SEGS=s=>s>=50?50:s>=25?25:s;
@@ -3024,7 +3024,7 @@ function* isleTile(tx,tz,seg){const grp=new THREE.Group(),x0=tx*TS,z0=tz*TS,n=se
     let s=.22+h(4)**3.2*2.7;if(r<17)s=Math.min(s,.8);if(s<.5&&(!near||r>80))continue;if(!mid&&s<1.1)continue;(near&&r<34?rk:rf).push([(h(5)*6)|0,mat4(x,y+.05*s,z,h(6)*6.3,(h(8)-.5)*.5,s),.42+.25*h(7)])}
   // agaves: few, in loose groups of two or three, never on the road's edge; the odd one beside the sea road too
   if(sa&&mid)for(let g=0;g<9;g++){const h0=q=>hash(seed*.41+g*11.3+q*7.7),cx=x0+h0(1)*TS,cz=z0+h0(2)*TS;for(let i=0;i<1+(h0(3)*3|0);i++){const h=q=>hash(seed*.59+g*31+i*5.3+q*3.9),x=cx+(h(1)-.5)*13,z=cz+(h(2)-.5)*13,y=gy(x,z);
-    const w=AW(ROADJ*STEP),r=IR;if(ATZ[0]>.4||w[1]<.5&&h0(5)>.25||r<12.6||r>(g<4?190:62)||y<SEA_Y+.75)continue;const k=h(3)<.42?0:h(3)<.86?1:2+(h(7)*5|0);ag[k].push(mat4(x,y-.12,z,h(4)*6.28,(h(8)-.5)*.14,(k>1?1.05:.75)+.6*h(5)))}}
+    const w=AW(ROADJ*STEP),r=IR;if(ATZ[0]>.4||w[1]<.5&&h0(5)>.25||r<12.6||r>(g<4?190:62)||y<SEA_Y+.75)continue;const k=h(3)<.42?0:h(3)<.86?1:2+(h(7)*6|0);ag[k].push(mat4(x,y-.12,z,h(4)*6.28,(h(8)-.5)*.14,(k>1?1.05:.75)+.6*h(5)))}}
   if(near&&sa){yield;for(let i=0;i<70;i++){const h=q=>hash(seed*.23+i*6.1+q*4.7),x=x0+h(1)*TS,z=z0+h(2)*TS;if(noise2(x/19+5,z/17)<.56)continue;const y=gy(x,z);if(ATZ[0]>.35||IR<10.6||IR>95||y<SEA_Y+.62)continue;tu.push(mat4(x,y-.06,z,h(3)*6.28,0,.7+.75*h(4)))}}
   if(near&&vo){yield;for(let i=0;i<9;i++){const h=q=>hash(seed*.29+i*8.3+q*4.1),x=x0+h(1)*TS,z=z0+h(2)*TS,y=gy(x,z);if(ATZ[0]<.6||ATZ[2]<30||IR<11||IR>70||y<SEA_Y+1.5)continue;tv.push(mat4(x,y-.1,z,h(3)*6.28,0,.6+.6*h(4)))}}
   yield;
