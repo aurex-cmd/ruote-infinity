@@ -3,7 +3,7 @@
 Gioco di guida infinito al tramonto, in 3D (Three.js r128).
 Nessun traffico, nessun limite: si guida quanto si vuole, anche fuori strada.
 
-Sei scenari, da scegliere all'avvio:
+Sette scenari, da scegliere all'avvio:
 - **Deserto**: strada americana con cactus, pali della luce, mesas e canyon.
 - **Neve**: strada tra campi innevati e foreste di abeti, un lago ghiacciato, montagne bianche,
   baite con le finestre accese e neve che cade; col buio compaiono le stelle e l'aurora boreale.
@@ -14,6 +14,8 @@ Sei scenari, da scegliere all'avvio:
   faraglioni, cascate, gallerie nella roccia, poi una spiaggia chiara con un relitto e la casa di un pescatore. Qui non fa mai notte.
 - **Isola**: un'isola con il vulcano al centro, tra boschi, prati e il mare; foschia, pioggia, tratti di strada sterrata
   e un tramonto che arriva presto e accende la nebbia.
+- **Colli**: un bosco autunnale con i rami che si chiudono sopra la strada, tra colli e campi, in una nebbia fitta e calda;
+  fasci di luce tra le chiome, foglie che volano dietro l'auto e catarifrangenti che disegnano le curve.
 
 Le auto si scelgono all'avvio: Corvette rossa con strisce bianche, Jeep Renegade nera,
 Alfa Romeo Stelvio Quadrifoglio nera, Alfa Romeo Giulia Quadrifoglio rossa, Mario Kart (150 mph), General Lee, Fiat 500, Ferrari F10 (210 mph), Volkswagen T1 rosso e crema, Lamborghini Aventador nera o gialla, Fiat Panda 4x4 bordeaux.
@@ -26,6 +28,7 @@ ad esempio `python3 -m http.server` nella cartella). Su telefono si usano i tast
 su computer le frecce.
 
 ## Crediti
+- Musica alla radio nei Colli: "Autumn Day" di Kevin MacLeod (incompetech.com), licenza Creative Commons Attribution 4.0.
 - Musica alla radio nel Faro: "Helios" di Scott Buckley (scottbuckley.com.au), licenza Creative Commons Attribution 4.0 — accorciato, inizio un po' più forte.
 - Mondo Vulcano: "Mount Fuji" di arizonaguide (Sketchfab), licenza CC BY 4.0; sabbia, rocce e lava (anche nel Faro) di Poly Haven e ambientCG (CC0).
 - Musica alla radio: "Bama Country" (deserto), "Island Meet and Greet" (isola) e "Neon Laser Horizon" (città) di Kevin MacLeod (incompetech.com),
