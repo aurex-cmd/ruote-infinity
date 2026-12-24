@@ -300,7 +300,7 @@ function atoY(x,z){const [r,sd,j]=roadNear(x,z);IR=r;ISD=sd;ROADJ=j;
   if(w[0]>.001){let h;
     if(R_){const ed=430+190*noise2(x/210+3,z/210),bar=ss((noise2((x+z*.4)/92+9,(z-x*.4)/27)-.6)/.12),bed=SEA_Y-.1-.2*noise2(x/55,z/47)+bar*.36+.05*noise2(x/7,z/6);
       h=c+(bed-c)*ss((r-11)/(10+16*n1));h+=(deep-h)*ss((r-ed)/70)}
-    else{const sp=11+34*n1*n1;h=c+(SEA_Y-.45-c)*ss((r-11)/sp);h+=(deep-h)*ss((r-11-sp)/75);h=Math.max(h,SEA_Y-3+(3.55+.5*noise2(x/13,z/12))*tg)}
+    else{const sp=11+34*n1*n1;h=c+(SEA_Y-.45-c)*ss((r-11)/sp);h+=(deep-h)*ss((r-11-sp)/75);h=Math.max(h,SEA_Y-3+(3.55+.5*noise2(x/13,z/12))*tg*(tg>0&&r<48?1-.34*ASUB(s)*(1-ss((r-13)/(16+18*n1))):1))} // where the road is awash a spit begins with a gentle beach, not with a step
     y+=w[0]*h}
   if(w[1]>.001){const b=c+(SEA_Y+2.9-c)*ss((r-30)/110),D=(noise2(x/47+9,z/39)**2*4.6+noise2(x/16+4,z/15)*.8+noise2(x/5.2,z/4.7)*.16)*A*ss((r-11)/26);let h;
     if(R_)h=b+D*(1+Math.min(1.2,r/210)),h+=(deep-h)*ss((r-430-150*n1)/110);
@@ -1199,7 +1199,7 @@ const SEAC=`{if(eg>0.&&dep<2.6)shore*=mix(.06,1.,smoothstep(.008,.045,length(gd)
       float e0=smoothstep(-.01,.05,dep),a0=(1.-exp(-max(dep,0.)*.9))*e0,Fe=F*e0;vec3 S=toneMapping(sky);
       if(rK>.001){vec3 rr=reflect(-v,n);rr.y=abs(rr.y)+.03*fr*(1.-lag);vec4 u4=rM*vec4(vec3(cameraPosition.x,-cameraPosition.y,cameraPosition.z)+rr*3000.,1.);vec2 u=u4.xy/u4.w;float iq=smoothstep(0.,.06,u.x)*smoothstep(1.,.94,u.x)*smoothstep(0.,.04,u.y)*smoothstep(1.,.94,u.y)*rK;
         float sm=mix(.012,.002,lag);vec3 m=vec3(0.);for(int i=-1;i<=1;i++){vec3 x=texture2D(rTx,clamp(u+vec2(0.,float(i)*sm),.002,.998)).rgb;m+=x*x;}S=mix(S,m/3.,iq);}
-      vec3 B=toneMapping(body),sp=toneMapping(sc*(pow(sd,900.)*26.+pow(sd,90.)*.28)*glint)*e0*(1.-.4*lag);float fo=clamp(shore*(1.-lag)+caps*(1.-lag),0.,1.)*.9;
+      vec3 B=toneMapping(body),sp=toneMapping(sc*(pow(sd,900.)*26.+pow(sd,90.)*.28)*glint*mix(1.,.35,smoothstep(150.,1100.,dist)))*e0*(1.-.4*lag);float fo=clamp(shore*(1.-lag)+caps*(1.-lag),0.,1.)*.9;
       vec3 C=B*a0*(1.-Fe)+S*Fe+sp;float A=1.-(1.-a0)*(1.-Fe);A=max(A,max(sp.r,sp.g));C=mix(C,toneMapping(vec3(.92,.93,.95)*(sc*.35+hor*.75)),fo);A=mix(A,1.,fo);
       float ff=smoothstep(300.,900.,dist);C=mix(C,B*(1.-Fe)+S*Fe+sp,ff*(1.-fo));A=mix(A,1.,ff);if(A<.004)discard;
       gl_FragColor=linearToOutputTexel(vec4(C/max(A,.004),A));
@@ -1244,7 +1244,7 @@ function SEA2(){
       float fr=smoothstep(40.,900.,dist),cs=max(dot(n,v),0.);cs=max(cs,.16*fr);float F=.02+.98*pow(1.-cs,5.);
       vec3 r=reflect(-v,n);r.y=abs(r.y)+.13*fr;
       vec3 sky=mix(hor,zen,pow(min(r.y,1.),.55))+au*smoothstep(.06,.25,r.y)*(1.-smoothstep(.45,.75,r.y));
-      float sd=max(dot(r,sun),0.);
+      float sd=max(dot(${ATO?'normalize(r)':'r'},sun),0.);
       float fn=texture2D(nm,p*.09+vec2(t*.03,0.)).x*.5+texture2D(nm,p*.23-vec2(0.,t*.04)).y*.5;
       // water body: dark blue-green in the deep, turquoise over sand; light through the wave crests
       float ab=1.-exp(-dep*.42);
@@ -2985,13 +2985,15 @@ function agaveG(sd,nL,NU,NV,stalk){const P=[],C=[],I=[],h=q=>hash(sd*13.1+q),c=n
         c.copy(A).lerp(B,.55*(1-t)*(1-t)+.25*h(n+210)).lerp(K,Math.abs(q)>.99?.55:0);const bd=.9+.14*Math.sin(t*17+n*2.1+q*q*2.6);c.multiplyScalar(bd*(.62+.38*Math.min(1,t*2.4+u*.3)));if(old)c.lerp(Y,.65);if(t>.955)c.copy(W);c.convertSRGBToLinear();C.push(c.r,c.g,c.b)}
       r+=Math.cos(el)*L/NV;y+=Math.sin(el)*L/NV;el-=bend/NV*(.4+1.3*t)}
     tri(o)}
-  if(stalk){const H=4.6+1.5*h(7),n=7,o=P.length/3,R=9;for(let j=0;j<=R;j++){const t=j/R,r=.075*(1-.72*t);for(let i=0;i<=n;i++){const a=i/n*6.2832;P.push(Math.cos(a)*r+.12*t*t,t*H+.2,Math.sin(a)*r);c.set('#7d8a5a').lerp(new THREE.Color('#8a6a48'),t*.7).convertSRGBToLinear();C.push(c.r,c.g,c.b)}}
+  if(stalk){const H=4.2+1.9*h(7),n=7,o=P.length/3,R=12;
+    // stalk: [lean, sag, twist], metres at the top. Hardly any grows straight: the wind and its own weight pull it over, and it winds a little on the way up
+    const [ln,sg,tw]=stalk,ax=t=>ln*t+sg*t*t*t+tw*.5*Math.sin(t*4.4),az_=t=>tw*Math.sin(t*5.6+1)*t,ay=t=>t*H-.5*(ln*ln+sg*sg*t*t)/H*t+.2;for(let j=0;j<=R;j++){const t=j/R,r=.075*(1-.72*t);for(let i=0;i<=n;i++){const a=i/n*6.2832;P.push(Math.cos(a)*r+ax(t),ay(t),Math.sin(a)*r+az_(t));c.set('#7d8a5a').lerp(new THREE.Color('#8a6a48'),t*.7).convertSRGBToLinear();C.push(c.r,c.g,c.b)}}
     for(let j=0;j<R;j++)for(let i=0;i<n;i++){const a=o+j*(n+1)+i;I.push(a,a+n+1,a+1,a+1,a+n+1,a+n+2)}
     // the candelabrum: short arms, each with its tray of yellow flowers
-    for(let k=0;k<17;k++){const t=.56+.44*k/16,az=k*2.39996,l=(.75-.62*(t-.56)/.44)*(.85+.3*h(k+20)),y0=t*H+.2,bx=.12*t*t,ca=Math.cos(az),sa=Math.sin(az),e=P.length/3,rs=.012;
-      for(const [d,y1] of [[0,0],[l,.26*l+.05]])for(const q of [-1,1])for(const m of [0,1]){P.push(bx+ca*d-sa*q*rs*(1-m),y0+y1+q*rs*m,sa*d+ca*q*rs*(1-m));c.set('#8c8a55').convertSRGBToLinear();C.push(c.r,c.g,c.b)}
+    for(let k=0;k<17;k++){const t=.56+.44*k/16,az=k*2.39996,l=(.75-.62*(t-.56)/.44)*(.85+.3*h(k+20)),y0=ay(t),bx=ax(t),bz=az_(t),ca=Math.cos(az),sa=Math.sin(az),e=P.length/3,rs=.012;
+      for(const [d,y1] of [[0,0],[l,.26*l+.05]])for(const q of [-1,1])for(const m of [0,1]){P.push(bx+ca*d-sa*q*rs*(1-m),y0+y1+q*rs*m,bz+sa*d+ca*q*rs*(1-m));c.set('#8c8a55').convertSRGBToLinear();C.push(c.r,c.g,c.b)}
       I.push(e,e+4,e+2,e+2,e+4,e+6,e+1,e+5,e+3,e+3,e+5,e+7);
-      for(let f=0;f<26;f++){const g=P.length/3,a=h(k*31+f)*6.28,q=Math.sqrt(h(k*17+f*3))*.2*(1.1-.5*(t-.56)/.44),x=bx+ca*l+Math.cos(a)*q,z=sa*l+Math.sin(a)*q,yy=y0+.26*l+.05+.05*(1-q/.2),fh=.09+.06*h(f+k);const b=h(f*7+k)*6.28,dx=Math.cos(b)*.014,dz=Math.sin(b)*.014;P.push(x-dx,yy,z-dz,x+dx,yy,z+dz,x+dx*2.2,yy+fh,z+dz*2.2,x-dx*2.2,yy+fh,z-dz*2.2);
+      for(let f=0;f<26;f++){const g=P.length/3,a=h(k*31+f)*6.28,q=Math.sqrt(h(k*17+f*3))*.2*(1.1-.5*(t-.56)/.44),x=bx+ca*l+Math.cos(a)*q,z=bz+sa*l+Math.sin(a)*q,yy=y0+.26*l+.05+.05*(1-q/.2),fh=.09+.06*h(f+k);const b=h(f*7+k)*6.28,dx=Math.cos(b)*.014,dz=Math.sin(b)*.014;P.push(x-dx,yy,z-dz,x+dx,yy,z+dz,x+dx*2.2,yy+fh,z+dz*2.2,x-dx*2.2,yy+fh,z-dz*2.2);
         const cc=new THREE.Color(h(f+k*5)<.3?'#a8a05a':'#d8b942').convertSRGBToLinear();for(let v=0;v<4;v++)C.push(cc.r*(v<2?.5:1),cc.g*(v<2?.55:1),cc.b*(v<2?.6:1));I.push(g,g+1,g+2,g,g+2,g+3)}}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setIndex(I);g.computeVertexNormals();return g}
 function tuftG(sd,nB,col,col2){const P=[],C=[],N=[],I=[],h=q=>hash(sd*9.7+q),a0=new THREE.Color(col),b0=new THREE.Color(col2),c=new THREE.Color();
@@ -2999,7 +3001,9 @@ function tuftG(sd,nB,col,col2){const P=[],C=[],N=[],I=[],h=q=>hash(sd*9.7+q),a0=
     for(let j=0;j<=3;j++){const t=j/3,x=L*t*t*ln*.62,y=L*t*(1-.3*t*ln),ww=w*(1-t*.9);for(const q of [-1,1]){P.push(x0+ca*x-sa*q*ww,y-.03,z0+sa*x+ca*q*ww);N.push(ca*.3,.95,sa*.3);c.copy(a0).lerp(b0,t*.8+.2*h(k+3)).multiplyScalar(.5+.5*t);c.convertSRGBToLinear();C.push(c.r,c.g,c.b)}
       if(j<3){const a=o+j*2;I.push(a,a+1,a+2,a+1,a+3,a+2)}}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setIndex(I);return g}
-let PL=null;const plants=()=>PL||(PL={m:PLM(),ag:[1,2,3].map(k=>ni_(agaveG(k,44,5,9,k===3))),af:[1,2,3].map(k=>ni_(agaveG(k,16,3,3,k===3))),tu:ni_(tuftG(1,46,'#6d6a3c','#c9b878')),tv:ni_(tuftG(2,30,'#4c5636','#8d9558'))});const ni_=g=>g;
+// two without a flower, five with: one nearly straight, the others leaning or bent, more or less
+const AGS=[[1,0],[2,0],[3,[.25,.2,.07]],[4,[.8,.6,.2]],[5,[-.2,1.9,.14]],[6,[1.5,-.65,.26]],[7,[.5,1.15,-.32]]];
+let PL=null;const plants=()=>PL||(PL={m:PLM(),ag:AGS.map(([k,b])=>ni_(agaveG(k,44,5,9,b))),af:AGS.map(([k,b])=>ni_(agaveG(k,16,3,3,b))),tu:ni_(tuftG(1,46,'#6d6a3c','#c9b878')),tv:ni_(tuftG(2,30,'#4c5636','#8d9558'))});const ni_=g=>g;
 const inst=(g,m,L,cast)=>{const o=new THREE.InstancedMesh(g,m,L.length);L.forEach((e,i)=>o.setMatrixAt(i,e));o.frustumCulled=false;o.castShadow=!!cast;o.receiveShadow=!!cast;o.userData.keep=true;return o};
 const SEGS=s=>s>=50?50:s>=25?25:s;
 function* isleTile(tx,tz,seg){const grp=new THREE.Group(),x0=tx*TS,z0=tz*TS,n=seg+1,st=TS/seg,m=n+2,seed=tx*7919+tz*104729;
@@ -3014,17 +3018,17 @@ function* isleTile(tx,tz,seg){const grp=new THREE.Group(),x0=tx*TS,z0=tz*TS,n=se
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setAttribute('zo',new THREE.BufferAttribute(ZO,4));g.setIndex(I);
     const o=new THREE.Mesh(g,ISM);o.renderOrder=-1.5;o.receiveShadow=true;o.matrixAutoUpdate=false;grp.add(o)}yield;
   if(!vo&&!sa)return {grp,seg};
-  const near=seg>=50,mid=seg>=25,PQ=plants(),rk=[],rf=[],ag=[[],[],[]],tu=[],tv=[];
+  const near=seg>=50,mid=seg>=25,PQ=plants(),rk=[],rf=[],ag=AGS.map(()=>[]),tu=[],tv=[];
   // rocks: many on the black ground, in all sizes, some at the water's edge
   if(vo)for(let i=0;i<(mid?230:60);i++){if(i%60===59)yield;const h=q=>hash(seed*.83+i*3.17+q*9.31),x=x0+h(1)*TS,z=z0+h(2)*TS,y=gy(x,z),r=IR,v=ATZ[0],dl=ATZ[2];if(v<.6||r<11.2||y<SEA_Y-.8||dl<1.6)continue;
     let s=.22+h(4)**3.2*2.7;if(r<17)s=Math.min(s,.8);if(s<.5&&(!near||r>80))continue;if(!mid&&s<1.1)continue;(near&&r<34?rk:rf).push([(h(5)*6)|0,mat4(x,y+.05*s,z,h(6)*6.3,(h(8)-.5)*.5,s),.42+.25*h(7)])}
   // agaves: few, in loose groups of two or three, never on the road's edge; the odd one beside the sea road too
   if(sa&&mid)for(let g=0;g<9;g++){const h0=q=>hash(seed*.41+g*11.3+q*7.7),cx=x0+h0(1)*TS,cz=z0+h0(2)*TS;for(let i=0;i<1+(h0(3)*3|0);i++){const h=q=>hash(seed*.59+g*31+i*5.3+q*3.9),x=cx+(h(1)-.5)*13,z=cz+(h(2)-.5)*13,y=gy(x,z);
-    const w=AW(ROADJ*STEP),r=IR;if(ATZ[0]>.4||w[1]<.5&&h0(5)>.25||r<12.6||r>(g<4?190:62)||y<SEA_Y+.75)continue;const k=h(3)<.42?0:h(3)<.86?1:2;ag[k].push(mat4(x,y-.12,z,h(4)*6.28,0,(k===2?1.05:.75)+.6*h(5)))}}
+    const w=AW(ROADJ*STEP),r=IR;if(ATZ[0]>.4||w[1]<.5&&h0(5)>.25||r<12.6||r>(g<4?190:62)||y<SEA_Y+.75)continue;const k=h(3)<.42?0:h(3)<.86?1:2+(h(7)*5|0);ag[k].push(mat4(x,y-.12,z,h(4)*6.28,(h(8)-.5)*.14,(k>1?1.05:.75)+.6*h(5)))}}
   if(near&&sa){yield;for(let i=0;i<70;i++){const h=q=>hash(seed*.23+i*6.1+q*4.7),x=x0+h(1)*TS,z=z0+h(2)*TS;if(noise2(x/19+5,z/17)<.56)continue;const y=gy(x,z);if(ATZ[0]>.35||IR<10.6||IR>95||y<SEA_Y+.62)continue;tu.push(mat4(x,y-.06,z,h(3)*6.28,0,.7+.75*h(4)))}}
   if(near&&vo){yield;for(let i=0;i<9;i++){const h=q=>hash(seed*.29+i*8.3+q*4.1),x=x0+h(1)*TS,z=z0+h(2)*TS,y=gy(x,z);if(ATZ[0]<.6||ATZ[2]<30||IR<11||IR>70||y<SEA_Y+1.5)continue;tv.push(mat4(x,y-.1,z,h(3)*6.28,0,.6+.6*h(4)))}}
   yield;
-  for(let k=0;k<3;k++)if(ag[k].length)grp.add(inst(near?PQ.ag[k]:PQ.af[k],PQ.m,ag[k],near));
+  for(let k=0;k<ag.length;k++)if(ag[k].length)grp.add(inst(near?PQ.ag[k]:PQ.af[k],PQ.m,ag[k],near));
   if(tu.length)grp.add(inst(PQ.tu,PQ.m,tu,false));if(tv.length)grp.add(inst(PQ.tv,PQ.m,tv,false));
   if(rk.length){grp.add(boulders(rk,true));yield}
   if(rf.length){grp.add(boulders(rf,false,near?1:0));yield}
@@ -3598,14 +3602,17 @@ const ATEDGE=`float atHs(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+
   float vnW(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(atHs(i),atHs(i+vec2(1,0)),f.x),mix(atHs(i+vec2(0,1)),atHs(i+vec2(1,1)),f.x),f.y);}
   // how much the ground covers the road at the point q, al metres from its middle
   float atE(vec2 q,float al){float e=7.15-2.3*smoothstep(.56,.86,vnW(q*.045+3.))*(.4+vnW(q*.21))-(vnW(q*.33+8.)-.5)*1.1;return smoothstep(e-.32,e+.38,al+(vnW(q*4.7)-.5)*.6+(vnW(q*13.)-.5)*.25);}`;
-function atoRoad(r){r.customProgramCacheKey=()=>'atoroad';r.onBeforeCompile=sh=>{Object.assign(sh.uniforms,LAND.ATU(),{ptm:PTM,rnA:ATR,rnW:ATW,ngl:NGLU});
+// Road and lines lie in front of the ground by a fixed share of the distance. The card's own polygon offset grows with the slant of each triangle: far off it
+// lifted the flooded stretches out of the water, and they sank back piece by piece as the car came near
+const NEARER=(m,sh,k)=>{m.polygonOffset=false;sh.vertexShader=sh.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>\ngl_Position.z+=projectionMatrix[3][2]*${k};`)};
+function atoRoad(r){r.polygonOffset=false;r.customProgramCacheKey=()=>'atoroad';r.onBeforeCompile=sh=>{NEARER(r,sh,'.0008');Object.assign(sh.uniforms,LAND.ATU(),{ptm:PTM,rnA:ATR,rnW:ATW,ngl:NGLU});
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWp;attribute float lv,lat;varying float vLv,vLat;').replace('#include <uv_vertex>',`#include <uv_vertex>\nvUv.x=clamp(lat/${(HALF*2).toFixed(1)}+.5,0.,1.);`).replace('#include <begin_vertex>','#include <begin_vertex>\nvWp=(modelMatrix*vec4(position,1.)).xyz;vLv=lv;vLat=lat;');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
     varying vec3 vWp;varying float vLv,vLat;uniform float ptm,rnA,rnW,ngl;${LAND.ATG}
     ${ATEDGE}
     vec2 ripW(vec2 p){vec2 g=vec2(0.),q=p*1.8,i=floor(q),f=fract(q)-.5;for(int a=-1;a<=1;a++)for(int b=-1;b<=1;b++){vec2 o=vec2(a,b),h=vec2(atHs(i+o),atHs(i+o+19.1)),dv=f-o-(h-.5)*.7;
       float ph=fract(ptm*(.9+.5*h.x)+h.y),r=length(dv),e=r-ph*.55,w=sin(e*48.)*exp(-e*e*260.)*(1.-ph)*(1.-ph);g+=dv/max(r,1e-3)*w;}return g;}
-    float pd=0.,pp=0.,sE=0.;vec2 sG=vec2(0.);`)
+    float pd=0.,pp=0.,sE=0.,sW=0.;vec2 sG=vec2(0.);`)
   .replace('#include <map_fragment>',`#include <map_fragment>
     {vec2 p=vWp.xz,q=mod(p,4096.);float D=length(vWp-cameraPosition),hw=vWp.y-(${SEA_Y.toFixed(2)}),wl=1.-smoothstep(.05,.5,hw+.25*(vnW(q*.4)-.5));
       float pz=vnW(q*.16)*.6+vnW(q*.55)*.28+vnW(q*2.1)*.12;pd=max(wl,rnW*(.45+.55*smoothstep(.45,.62,pz)));
@@ -3615,12 +3622,12 @@ function atoRoad(r){r.customProgramCacheKey=()=>'atoroad';r.onBeforeCompile=sh=>
       float film=smoothstep(.52,.85,vnW(vec2(dot(q,vec2(.93,.37))*.16,dot(q,vec2(-.37,.93))*1.1))*.7+vnW(q*2.3)*.3)*smoothstep(3.4,7.2,abs(vLat))*.55*(1.-.7*rnW);
       pp*=1.-sE;diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.333))),diffuseColor.rgb,.35)*vec3(1.03,1.,.97);diffuseColor.rgb*=(1.-.42*pd)*(1.-.45*pp);
       float n2=texture2D(grT,p/61.).a,n3=texture2D(grT,p.yx/173.+.3).a;vec2 g1,g2;vec3 c=SD(p,n2,D,g1),k=RCK(p,n2,n3,D,g2);float v=smoothstep(.36,.64,vLv+(n2-.5)*.9);
-      k=mix(k,vec3(.026,.024,.026)*(.75+.5*n2),.8);c=mix(c,k,v);c*=mix(1.,.40,wl)*(1.-.28*rnW);sG=mix(g1,g2*.3,v)*.6*sE;
+      k=mix(k,vec3(.026,.024,.026)*(.75+.5*n2),.8);c=mix(c,k,v);{float wS=sW=(1.-smoothstep(.17,.6,hw))*(1.-.7*v);if(sE>.9&&abs(vLat)>${HALF.toFixed(2)}+1.3*vnW(q*1.7)*vnW(q*.6+5.)*1.6)discard;c*=mix(vec3(1.),vec3(.40,.36,.33),wS)*(1.-.28*rnW*(1.-wS));}sG=mix(g1,g2*.3,v)*.6*sE;
       diffuseColor.rgb=mix(diffuseColor.rgb,c,max(sE,film));pd*=1.-.75*sE*(1.-wl);}`)
-  .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=mix(roughnessFactor,.17,pd);roughnessFactor=mix(roughnessFactor,.02,pp);roughnessFactor=mix(roughnessFactor,1.,sE*(1.-pd));')
+  .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=mix(roughnessFactor,.17,pd);roughnessFactor=mix(roughnessFactor,.02,pp);roughnessFactor=mix(roughnessFactor,mix(1.,.36,sW),sE);')
   .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n {vec2 rg=-sG;if(pp>.01&&rnA>.02)rg+=ripW(mod(vWp.xz,4096.))*.16*pp*rnA;normal=normalize(normal+(viewMatrix*vec4(rg.x,0.,rg.y,0.)).xyz);}')
-  .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n reflectedLight.indirectSpecular=mix(vec3(dot(reflectedLight.indirectSpecular,vec3(.3,.59,.11))),reflectedLight.indirectSpecular,.45+.4*pp)*mix(vec3(1.),vec3(1.55,.62,.80),smoothstep(.0,.4,fogColor.r-fogColor.b));reflectedLight.indirectSpecular*=(.12+.88*pd)*(1.+.4*pp)*(1.-.8*sE*(1.-pd));reflectedLight.directSpecular*=mix(.12,.5,pd)*(1.-.9*sE*(1.-pd));')}}
-function atoLine(m){m.customProgramCacheKey=()=>'atoline';m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float lat;varying float vLat;varying vec2 vWq;').replace('#include <begin_vertex>','#include <begin_vertex>\nvLat=lat;vWq=mod((modelMatrix*vec4(position,1.)).xz,4096.);');
+  .replace('#include <lights_fragment_end>','// the sand on it is lit like the sand beside it: no light from the mirrored sky\n iblIrradiance*=1.-sE;radiance*=1.-sE;\n#include <lights_fragment_end>\n reflectedLight.indirectSpecular=mix(vec3(dot(reflectedLight.indirectSpecular,vec3(.3,.59,.11))),reflectedLight.indirectSpecular,.45+.4*pp)*mix(vec3(1.),vec3(1.55,.62,.80),smoothstep(.0,.4,fogColor.r-fogColor.b));reflectedLight.indirectSpecular*=(.12+.88*pd)*(1.+.4*pp)*(1.-.8*sE*(1.-pd));reflectedLight.directSpecular*=mix(mix(.12,.5,pd),sW,sE);')}}
+function atoLine(m){m.polygonOffset=false;m.customProgramCacheKey=()=>'atoline';m.onBeforeCompile=sh=>{NEARER(m,sh,'.0018');sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float lat;varying float vLat;varying vec2 vWq;').replace('#include <begin_vertex>','#include <begin_vertex>\nvLat=lat;vWq=mod((modelMatrix*vec4(position,1.)).xz,4096.);');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vLat;varying vec2 vWq;'+ATEDGE).replace('#include <map_fragment>','#include <map_fragment>\n if(atE(vWq,abs(vLat))>.12||vnW(vWq*5.)*.6+vnW(vWq*17.)*.4>.80)discard;')}}
 let RAIN=null;
 if(WET){
