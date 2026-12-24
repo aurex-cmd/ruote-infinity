@@ -382,7 +382,13 @@ function topTint(){if(++TT.n%30)return;const gl=R.getContext(),w=gl.drawingBuffe
   const c='#'+[0,1,2].map(i=>TT.px[i].toString(16).padStart(2,'0')).join('');if(c===TT.last)return;TT.last=c;
   document.documentElement.style.background=document.body.style.background=c;if(TT.meta)TT.meta.content=c}
 const PXM=Math.min(devicePixelRatio||1,FAR?1.5:1.75);R.setPixelRatio(PXM);
-const PXA={k:1,t:0,n:0,w:0};function pxTick(ms){/* if for two seconds the frames come late the picture gets a little coarser; it never goes back and forth */if(!FAR||ms>200)return;PXA.t+=ms;PXA.n++;if(PXA.t<2000)return;const m=PXA.t/PXA.n;PXA.t=PXA.n=0;PXA.w=m>19.5?PXA.w+1:0;if(PXA.w>1&&PXA.k>.62&&PXM*PXA.k>.95){PXA.w=-1;PXA.k*=.86;R.setPixelRatio(PXM*PXA.k)}}
+/* the picture stays as sharp as it can: only if most frames come late for several seconds is it made a little coarser, never by much, and only if that
+   really helps (if not, it goes straight back and stays there); once things run smoothly it returns to full sharpness by itself */
+const PXA={k:1,T:[],t:0,w:0,ok:0,wait:12,m0:0,off:false,age:0};const pxSet=k=>{PXA.k=k;PXA.w=0;PXA.ok=0;PXA.skip=1;R.setPixelRatio(PXM*k)};
+function pxTick(ms){if(!FAR||ms>200||PXA.off)return;PXA.age+=ms;if(PXA.age<8000)return;PXA.T.push(ms);PXA.t+=ms;if(PXA.t<2000)return;const L=PXA.T.sort((a,b)=>a-b),m=L[L.length>>1];PXA.T=[];PXA.t=0;if(PXA.skip){PXA.skip=0;return}
+  if(PXA.m0){const g=m<PXA.m0*.90;PXA.m0=0;if(!g){PXA.off=true;pxSet(1);return}}
+  const late=m>20.5;PXA.w=late?PXA.w+1:0;PXA.ok=late?0:PXA.ok+2;
+  if(PXA.w>2&&PXA.k>.8){PXA.m0=m;pxSet(PXA.k>.95?.90:.80)}else if(PXA.k<1&&PXA.ok>=PXA.wait){PXA.wait=Math.min(240,PXA.wait*2);pxSet(PXA.k<.85?.90:1)}}
 R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
 R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.1;
 // colour grade after the filmic curve: in full daylight ACES washes the strong colours out (the bright sand and snow go pale),
