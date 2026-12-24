@@ -775,8 +775,10 @@ if(ISL&&!TOS&&!NEVE&&!CITY){
   // Its axis leaves the crater upright and is bent over by the wind; everything is measured in radii of the column (q across, W along),
   // so the billows grow as it widens
   const PW=ATO?1280:1024,PH=ATO?720:532,NS=ATO?34:19,PX0=ATO?-2900:-1950,PX1=ATO?700:450,PY0=ATO?-530:-70,PY1=ATO?1500:1180,NA_=24,axA=[],axT=[];
-  // SMK.k: how far the eruption has grown (0 at the start, 1 after five minutes): the column gets wider, longer and darker, and leans over the sun
-  const axis=K=>{axA.length=axT.length=0;/* full grown: a column that shoots straight up and swells, then a great cloud that the wind carries off to the left while its ash sinks */const mx=(a,b)=>a+(b-a)*K,X=t=>mx(-1700*Math.pow(t,1.7),-3700*Math.pow(t,2.3)),Y=t=>mx(-60+900*(1-Math.pow(1-t,2)),-60+(t<.4?640*(1-Math.pow(1-t/.4,2)):640-470*ss((t-.4)/.6))),RR=t=>mx(30+275*Math.pow(t,.72),44+190*Math.pow(t/.4,.9)+390*ss((t-.28)/.5));let w=0;
+  // SMK.k: how far the eruption has grown (0 at the start, 1 after five minutes): the column gets wider, longer and darker, and in the end hides the sun
+  // SNK: how far the great cloud has sunk (0 until the sunset is full, then down over the sun)
+  let SNK=0,SK0=0;
+  const axis=K=>{SK0=SNK;axA.length=axT.length=0;/* full grown: a column that shoots straight up and swells, then a great cloud that the wind carries off to the left while its ash sinks */const mx=(a,b)=>a+(b-a)*K,X=t=>mx(-1700*Math.pow(t,1.7),-3700*Math.pow(t,2.3)),Y=t=>mx(-60+900*(1-Math.pow(1-t,2)),-60+(t<.4?640*(1-Math.pow(1-t/.4,2)):640-470*ss((t-.4)/.6)))-SNK*350*ss((t-.25)/.35)*(1-.4*ss((t-.66)/.3)),RR=t=>mx(30+275*Math.pow(t,.72),44+190*Math.pow(t/.4,.9)+390*ss((t-.28)/.5));let w=0;
     for(let i=0;i<NA_;i++){const t=i/(NA_-1),e=.004,x=X(t),y=Y(t);if(i){const p=axA[i-1];w+=Math.hypot(x-p.x,y-p.y)/(.5*(RR(t)+p.z))}
       axA.push(new THREE.Vector4(x,y,RR(t),w));const a=Math.max(0,t-e),b=Math.min(1,t+e),tx=X(b)-X(a),ty=Y(b)-Y(a),l=Math.hypot(tx,ty);axT.push(new THREE.Vector2(tx/l,ty/l))}};axis(0);
   const pRT=[0,1,2].map(()=>new THREE.WebGLRenderTarget(PW,PH,{depthBuffer:false,stencilBuffer:false}));
@@ -835,7 +837,7 @@ if(ISL&&!TOS&&!NEVE&&!CITY){
     if(ps<0||ps>=NS){if(ps<0){pU.gk.value=SMK.k;axis(SMK.k)}if(ps<0)for(let k=0;k<2;k++){light();pTime();strip(k,0,1);pT+=NS/60}
       pi=ps<0?1:(pi+1)%3;
       // now pi is the newest finished picture, and the one before it is a
-      pShow.uniforms.a.value=pRT[(pi+2)%3].texture;pShow.uniforms.b.value=pRT[pi].texture;plume.visible=true;ps=0;if(Math.abs(SMK.k-pU.gk.value)>.0008){pU.gk.value=SMK.k;axis(SMK.k)}light();pTime()}
+      pShow.uniforms.a.value=pRT[(pi+2)%3].texture;pShow.uniforms.b.value=pRT[pi].texture;plume.visible=true;ps=0;if(Math.abs(SMK.k-pU.gk.value)>.0008||Math.abs(SNK-SK0)>.002){pU.gk.value=SMK.k;axis(SMK.k)}light();pTime()}
     strip((pi+1)%3,ps,NS);ps++;pShow.uniforms.f.value=ps/NS;
     pShow.uniforms.hz.value.copy(FOGC).convertSRGBToLinear();pShow.uniforms.hk.value=lerp(.3,.16)*(1-.62*SMK.k);
     function light(){pU.sc.value.set(lerp(1.15,.05),lerp(1.06,.055),lerp(.95,.08));pU.am.value.set(lerp(.3,.045),lerp(.33,.042),lerp(.4,.07));pU.ag.value.set(lerp(.085,.014),lerp(.078,.011),lerp(.08,.018));pU.hot.value.set(1.2,.3,.05).multiplyScalar(lerp(.5,1.9)*fl)}}
@@ -901,7 +903,9 @@ if(ISL&&!TOS&&!NEVE&&!CITY){
     cGlow.material.opacity=(.35+.6*dusk)*fl;cGlow.scale.set(640+360*pw,430+290*pw,1);lavaMat.opacity=.55+.4*dusk;
     plumeUpdate(dt,dusk,fl);
     // how much of the sun stands behind the smoke
-    if(ATO){SMK.k=ss((duskT-35)/265);const a=Math.atan2(-SUNDIR.x,-SUNDIR.z)-vh,D=VD/VSC,x=-Math.tan(a)*D,y=SUNDIR.y/Math.hypot(SUNDIR.x,SUNDIR.z)*D/Math.cos(a)-Hv;let q=9;for(const A of axA)q=Math.min(q,Math.hypot(x-A.x,y-A.y)/A.z);const c=ss((.98-q)/.3)*(.35+.65*SMK.k);SMK.c+=(c-SMK.c)*Math.min(1,dt*.7)}
+    if(ATO){{// the cloud grows but keeps above the sun, which goes down before it; only when the sunset is full (after some five minutes) does it come down and hide it
+      const L=[[120,0],[180,.03],[220,.16],[255,.27],[290,.32],[355,1]];let k=duskT<120?0:1;for(let i=1;i<L.length;i++)if(duskT>=L[i-1][0]&&duskT<L[i][0]){k=L[i-1][1]+(L[i][1]-L[i-1][1])*(duskT-L[i-1][0])/(L[i][0]-L[i-1][0]);break}SMK.k=k;SNK=ss((duskT-295)/90)}
+      const a=Math.atan2(-SUNDIR.x,-SUNDIR.z)-vh,D=VD/VSC,x=-Math.tan(a)*D,y=SUNDIR.y/Math.hypot(SUNDIR.x,SUNDIR.z)*D/Math.cos(a)-Hv;let q=9;for(const A of axA)q=Math.min(q,Math.hypot(x-A.x,y-A.y)/A.z);const c=ss((.98-q)/.3)*(.35+.65*SMK.k);SMK.c+=(c-SMK.c)*Math.min(1,dt*.7)}
     }};
 }
 
@@ -4285,6 +4289,88 @@ let run=false,demo=true,paused=false,shk=0,flash=0,msgT=0,lastTen=0,offroad=fals
 const keys={l:false,r:false,b:false};
 let best=0;try{best=+localStorage.getItem('route-infinita-best')||0}catch(e){}
 function say(t,dur){const m=$('msg');m.textContent=t;m.style.opacity=1;msgT=dur}
+// Vulcano: gulls, made here from nothing. A small body of rings, two wings bent at shoulder and elbow on the graphics card, legs that show only on the ground.
+// Three little flocks go with the sea and the sand: some glide in circles over the breakers, some stand on the beach and take off when the car comes near
+const GULL=ATO?(()=>{
+  const pos=[],col=[],wg=[],idx=[];let vn=0;
+  // wg: x 0 body, 1 wing, 2 leg
+  const V=(x,y,z,c,k)=>{pos.push(x,y,z);col.push(c[0],c[1],c[2]);wg.push(k);return vn++};
+  const WH=[.86,.87,.88],GR=[.15,.18,.22],BK=[.018,.018,.02],YE=[.85,.42,.03],OR=[.75,.30,.06];
+  const rings=(L,n,ce)=>{let p0=-1;for(const [z,y,rx,ry,c] of L){const b=vn;for(let i=0;i<n;i++){const a=i/n*6.28318,sy=Math.sin(a);V(Math.cos(a)*rx,y+sy*ry,z,ce&&sy>.35?ce(z,c):c,0)}
+    if(p0>=0)for(let i=0;i<n;i++){const j=(i+1)%n;idx.push(p0+i,b+i,p0+j,p0+j,b+i,b+j)}p0=b}};
+  // body and head in one run from the beak to the tail; the back is grey
+  rings([[-.415,.040,.002,.003,OR],[-.40,.046,.009,.011,YE],[-.352,.055,.017,.019,YE],[-.350,.057,.030,.032,WH],[-.325,.064,.047,.047,WH],[-.290,.064,.052,.052,WH],[-.250,.050,.050,.051,WH],[-.205,.030,.062,.062,WH],[-.13,.010,.086,.083,WH],[-.03,.0,.095,.090,WH],[.07,.004,.082,.074,WH],[.17,.014,.055,.046,WH],[.26,.024,.024,.018,WH]],10,(z,c)=>z>-.15&&z<.2?GR:c);
+  for(const s of [-1,1]){const a=V(s*.044,.078,-.334,BK,0),b=V(s*.049,.078,-.318,BK,0),c=V(s*.044,.092,-.326,BK,0);idx.push(a,b,c)}
+  // the tail: a fan
+  {const a=V(0,.026,.19,WH,0),L=[];for(let i=0;i<=4;i++){const q=(i/4-.5)*2;L.push(V(q*.095,.022-.012*q*q,.415-.03*Math.abs(q),WH,0))}for(let i=0;i<4;i++)idx.push(a,L[i],L[i+1])}
+  // a wing: chord and sweep along the span; the tips are black with a white fleck
+  const SP=[[.05,-.115,.125],[.14,-.135,.115],[.24,-.155,.09],[.33,-.165,.075],[.42,-.150,.075],[.51,-.115,.085],[.59,-.065,.10],[.655,-.005,.108],[.70,.06,.112]];
+  for(const s of [-1,1]){let p=null;for(let j=0;j<SP.length;j++){const [x,z0,z1]=SP[j],r=[];for(let i=0;i<4;i++){const q=i/3,z=z0+(z1-z0)*q,c=x>.58?(x<.67&&i===2?WH:BK):i===3?WH:GR;r.push(V(s*x,.052+.022*Math.sin(Math.PI*Math.min(1,q*1.25))*(1-x*.9),z,c,1))}
+    if(p)for(let i=0;i<3;i++)s>0?idx.push(p[i],p[i+1],r[i],r[i],p[i+1],r[i+1]):idx.push(p[i],r[i],p[i+1],r[i],r[i+1],p[i+1]);p=r}}
+  for(const s of [-1,1]){const x=s*.032,w=.006,a=V(x-w,-.06,.0,OR,2),b=V(x+w,-.06,.0,OR,2),c=V(x-w,-.20,.01,OR,2),d=V(x+w,-.20,.01,OR,2),e=V(x-.028,-.20,-.055,OR,2),f=V(x+.028,-.20,-.055,OR,2);idx.push(a,c,b,b,c,d,c,e,d,d,e,f)}
+  const g=new THREE.BufferGeometry(),N=18;g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setAttribute('wg',new THREE.Float32BufferAttribute(wg,1));g.setIndex(idx);g.computeVertexNormals();
+  const wa=new THREE.InstancedBufferAttribute(new Float32Array(N*3),3);wa.setUsage(THREE.DynamicDrawUsage);g.setAttribute('wa',wa);
+  const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85,side:THREE.DoubleSide});m.customProgramCacheKey=()=>'gull';
+  // wa: angle at the shoulder, angle at the elbow, how far the wings are folded (1 on the ground)
+  m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>',`#include <common>
+      attribute float wg;attribute vec3 wa;varying float vWg;
+      vec3 gwP(vec3 p){if(wg>1.5){p.y=mix(-.05,p.y,wa.z);p.x*=wa.z;return p;}if(wg<.5)return p;float s=sign(p.x),u=abs(p.x),d1=min(u,.33)-.05,d2=max(u-.33,0.),b=wa.x+wa.y;
+        vec3 f=vec3(s*(.05+cos(wa.x)*d1+cos(b)*d2),p.y+sin(wa.x)*d1+sin(b)*d2,p.z),r=vec3(s*(.078+.012*u-.055*max(u-.45,0.)*2.),.045+p.y*.4-.10*p.z-.03*u,p.z*.42+.02+u*.46);return mix(f,r,wa.z);}`)
+      .replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>
+      vWg=wg;if(wg>.5&&wg<1.5){float s=sign(position.x),a=wa.x+(abs(position.x)>.33?wa.y:0.);objectNormal=normalize(mix(vec3(-s*sin(a),cos(a),0.)*(objectNormal.y<0.?-1.:1.),vec3(s*.9,.45,0.),wa.z));}`)
+      .replace('#include <begin_vertex>','vec3 transformed=gwP(position);');
+    // from below the wings are pale, with the light coming through
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vWg;').replace('#include <color_fragment>',`#include <color_fragment>
+      if(vWg>.5&&vWg<1.5&&!gl_FrontFacing)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.80,.82,.85),smoothstep(.05,.14,diffuseColor.g));`)
+      .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*.10*fogColor;')};
+  const M=new THREE.InstancedMesh(g,m,N);M.instanceMatrix.setUsage(THREE.DynamicDrawUsage);M.frustumCulled=false;scene.add(M);
+  const SC=2.05,o=new THREE.Object3D();o.rotation.order='YXZ';
+  const B=[];for(let i=0;i<N;i++)B.push({g:i/6|0,x:0,y:-99,z:0,vx:0,vy:0,vz:0,h:0,rl:0,ph:hash(i*3.7)*6.28,am:0,fo:0,k:0,on:false,r:[1,2,3,4,5].map(q=>hash(i*7.3+q*2.1))});
+  const G=[{s:-1e9,sit:true},{s:-1e9,sit:false},{s:-1e9,sit:false}];let T=0,turn=0,first=true;
+  const okZ=s=>{const w=AW(s);return w[0]+w[1]*.8>.55};
+  // a flock takes its place somewhere ahead
+  function settle(G0,gi,s){G0.s=s;G0.up=false;G0.n=(G0.n||0)+1;if(gi===0)G0.sit=true;else if(gi===1)G0.sit=G0.n%3===0;
+    const side=gi===2&&G0.n%2?1:-1,q=place(s,side*(gi===2?38:27),{});G0.x=q.x;G0.z=q.z;G0.side=side;G0.on=true;
+    for(const b of B)if(b.g===gi){const r=b.r,j=B.indexOf(b)%6;b.k=0;b.on=true;b.or=9+20*r[0];b.oh=4.5+8*r[1]+j*.7;b.dir=r[2]<.5?-1:1;b.a=r[3]*6.28;b.sp=8.5+3*r[4];b.am=0;
+      if(G0.sit){let p=null,y=-9;for(let t=0;t<6;t++){const e=place(s+(r[1]-.5)*24+t*3,(G0.n%4===2?1:-1)*(9.4+r[2]*6+t*.5),{});y=gy(e.x,e.z);p=e;if(y>SEA_Y+.28)break}
+        if(y<=SEA_Y+.2){b.on=false;continue}b.x=p.x;b.z=p.z;b.y=y+.195*SC;b.vx=b.vy=b.vz=0;b.h=r[3]*6.28;b.fo=1;b.st=1;b.dl=r[4]*.9}
+      else{b.st=0;b.fo=0;b.x=G0.x+Math.cos(b.a)*b.or;b.z=G0.z+Math.sin(b.a)*b.or;b.y=SEA_Y+b.oh;b.vx=-Math.sin(b.a)*b.dir*b.sp;b.vz=Math.cos(b.a)*b.dir*b.sp;b.vy=0;b.h=Math.atan2(-b.vx,-b.vz)}}}
+  function tick(dt){if(dt>.1)dt=.1;T+=dt;
+    if((turn-=dt)<0){turn=.5;for(let i=0;i<3;i++){const a=G[i],past=P.s-a.s;if(past>(i?110:75)||past<-900){const s=P.s+(first?[55,130,230][i]:230+i*70+Math.random()*190);if(okZ(s))settle(a,i,s);else if(a.on){a.on=false;for(const b of B)if(b.g===i)b.on=false}}}first=false}
+    for(let i=0;i<N;i++){const b=B[i],a=G[b.g];
+      if(!b.on){if(b.k<=0){o.position.set(0,-999,0);o.scale.setScalar(.001);o.updateMatrix();M.setMatrixAt(i,o.matrix);continue}b.k=Math.max(0,b.k-dt*1.5)}else b.k=Math.min(1,b.k+dt*1.2);
+      if(b.st===1){const d=Math.hypot(b.x-P.x,b.z-P.z);
+        // the first to see the car wakes the others
+        if(d<26+Math.min(30,Math.abs(P.v)*.75)&&run&&!a.up){a.up=true;a.t=T;cry(b,1)}
+        if(a.up&&T-a.t>b.dl){b.st=2;b.t=0;const l=Math.hypot(b.x-P.x,b.z-P.z)||1;b.vx=(b.x-P.x)/l*2.5;b.vz=(b.z-P.z)/l*2.5;b.vy=3.2}
+        else b.h+=Math.sin(T*.6+b.ph*3)*Math.max(0,Math.sin(T*.23+b.ph)-.8)*dt*4}
+      if(b.st!==1){
+        // after a point that goes round and round, a little up and down on the wind
+        b.a+=b.dir*b.sp/b.or*dt;const e=.35,A=b.a+b.dir*e,tx=a.x+Math.cos(A)*b.or+6*Math.sin(T*.13+b.ph),tz=a.z+Math.sin(A)*b.or+6*Math.cos(T*.11+b.ph),ty=Math.max(SEA_Y+b.oh+2.2*Math.sin(T*.31+b.ph*2),(b.gr||SEA_Y)+3);
+        // now and then a look at the ground ahead, so as to clear the dunes
+        if((b.gt=(b.gt||0)-dt)<0){b.gt=.25;b.gr=Math.max(gy(b.x,b.z),gy(b.x+b.vx*.9,b.z+b.vz*.9))}
+        let dx=tx-b.x,dy=ty-b.y,dz=tz-b.z;const L=Math.hypot(dx,dz)||1,sp=b.sp*(L>14?1.25:1),k=Math.min(1,dt*1.5),ox=b.vx,oz=b.vz;
+        b.vx+=(dx/L*sp-b.vx)*k;b.vz+=(dz/L*sp-b.vz)*k;b.vy+=(Math.max(-2.2,Math.min(3.4,dy*.7))-b.vy)*Math.min(1,dt*1.8);b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;
+        const h=Math.atan2(-b.vx,-b.vz);let q=h-b.h;q=Math.atan2(Math.sin(q),Math.cos(q));const w=q/Math.max(dt,.001);b.h+=q*Math.min(1,dt*7);b.rl+=(Math.max(-.75,Math.min(.75,w*.55))-b.rl)*Math.min(1,dt*2.5);
+        if(b.st===2){b.t+=dt;if(b.t>3.5)b.st=0}b.fo=Math.max(0,b.fo-dt*3.2);
+        const want=b.st===2?1.25:b.vy>.9?.95:Math.sin(T*.42+b.ph*5)>.25?.62:0;b.am+=(want-b.am)*Math.min(1,dt*2.6);b.ph+=dt*(b.st===2?22:15)*(b.am>.03?1:0)}
+      const am=b.st===1?0:b.am;wa.array[i*3]=.13+am*.62*Math.sin(b.ph);wa.array[i*3+1]=-.24+am*.55*Math.sin(b.ph-1.15);wa.array[i*3+2]=b.fo;
+      const v=Math.hypot(b.vx,b.vz)||1;o.position.set(b.x,b.y+(b.st===1?0:-am*.07*Math.sin(b.ph)),b.z);o.rotation.set(b.st===1?.10:Math.max(-.4,Math.min(.6,b.vy/v))*.8,b.h,b.st===1?0:b.rl);o.scale.setScalar(SC*(.92+.16*b.r[0])*Math.max(.001,b.k));o.updateMatrix();M.setMatrixAt(i,o.matrix)}
+    M.instanceMatrix.needsUpdate=true;wa.needsUpdate=true;
+    if((next-=dt)<0){next=2.6+Math.random()*5.5;let c=null,d=150;for(const b of B)if(b.on&&b.st!==1){const q=Math.hypot(b.x-P.x,b.z-P.z)+30*Math.random();if(q<d){d=q;c=b}}if(c)cry(c,0)}}
+  // the call: a throaty note that leaps up and falls away, long and wailing or in a quick laughing run. Worked out once
+  let next=3,CB=null;
+  function make(){const R0=AC.sampleRate,one=(dur,f0,f1,f2)=>{const n=dur*R0|0,b=AC.createBuffer(1,n,R0),d=b.getChannelData(0);let ph=0,pk=0,nz=0;
+      for(let i=0;i<n;i++){const t=i/n,f=(t<.22?f0+(f1-f0)*ss(t/.22):f1+(f2-f1)*Math.pow((t-.22)/.78,1.3))*(1+.012*Math.sin(i/R0*6.283*31));ph+=6.28318*f/R0;let v=0;for(let h=1;h<8;h++){const q=(f*h-2500)/1250;v+=Math.sin(ph*h+h*h*.7)*(.22/h+.9*Math.exp(-q*q))}
+        nz+=((Math.random()*2-1)-nz)*.5;v=v*(1+.28*Math.sin(ph*.5))+nz*.35;d[i]=v*Math.min(1,t/.07)*Math.pow(Math.max(0,1-t),.7);pk=Math.max(pk,Math.abs(d[i]))}for(let i=0;i<n;i++)d[i]/=pk;return b};
+    CB=[one(.62,700,1230,760),one(.27,760,1080,720),one(.42,820,1380,900)]}
+  function cry(b,al){if(!AC||muted||!run||paused||demo)return;try{if(!CB)make();const dx=b.x-P.x,dz=b.z-P.z,d=Math.hypot(dx,dz),t0=AC.currentTime+.02,out=AC.createGain(),lp=AC.createBiquadFilter(),pn=AC.createStereoPanner?AC.createStereoPanner():AC.createGain();
+      lp.type='lowpass';lp.frequency.value=1800+5200*Math.exp(-d/70);out.gain.value=.17*Math.exp(-d/75);if(pn.pan)pn.pan.value=Math.max(-.85,Math.min(.85,(dx*Math.cos(P.h)-dz*Math.sin(P.h))/Math.max(d,8)));out.connect(lp);lp.connect(pn);pn.connect(AC.destination);
+      const laugh=al||Math.random()<.5,n=laugh?4+(Math.random()*4|0):1+(Math.random()*2.4|0),r0=.92+.16*Math.random();let t=t0,last;
+      if(laugh&&!al){const s=AC.createBufferSource();s.buffer=CB[0];s.playbackRate.value=r0;s.connect(out);s.start(t);t+=.68}
+      for(let i=0;i<n;i++){const s=last=AC.createBufferSource(),e=AC.createGain();s.buffer=CB[laugh?1:i?2:0];s.playbackRate.value=r0*(1-.018*i)*(.98+.04*Math.random());e.gain.value=1-.07*i;s.connect(e);e.connect(out);s.start(t);t+=laugh?.23+.02*i:.75+.3*Math.random()}
+      last.onended=()=>{out.disconnect();pn.disconnect()}}catch(e){}}
+  return {tick,M,B,G,cry,make:()=>{make();return CB}}})():null;
 function bump(){shk=Math.max(shk,.5);if(!demo)boom()}
 function hit(){shk=1;if(!demo){boom();say('Ahi!',.8)}}
 function crash(){P.v*=.12;shk=1.2;flash=1;if(!demo){boom();say('Crash!',1)}}
@@ -4653,7 +4739,7 @@ function draw(dt){
   sunGlow.position.copy(cam.position).addScaledVector(SUNDIR,2250*BGK);
   for(const b of BEAMS)b.rotation.y=Math.atan2(cam.position.x-b.position.x,cam.position.z-b.position.z);
   ground.position.x=Math.round(carX/40)*40;ground.position.z=Math.round(carZ/40)*40;
-  if(sea){if(ATO){sea.position.x=carX;sea.position.z=carZ}else{const q=50;sea.position.x=Math.round(carX/q)*q;sea.position.z=Math.round(carZ/q)*q}if(!NEVE&&!TOS){waterT.value+=dt;seaDepthTick(carX,carZ)}seaMat.uniforms.t.value=waterT.value}
+  if(sea){if(ATO){sea.position.x=carX;sea.position.z=carZ}else{const q=50;sea.position.x=Math.round(carX/q)*q;sea.position.z=Math.round(carZ/q)*q}if(!NEVE&&!TOS){waterT.value+=dt;seaDepthTick(carX,carZ)}seaMat.uniforms.t.value=waterT.value;if(GULL&&!paused)GULL.tick(dt)}
   {// the shadows' box lies ahead of the car and moves by whole texels, so that edges do not shimmer
    const y=WET?P.y:0;shC.set(carX-Math.sin(camT)*SHA,y,carZ-Math.cos(camT)*SHA);shR.set(LDIR.z,0,-LDIR.x).normalize();shU.crossVectors(LDIR,shR);
    const a=shC.dot(shR),b=shC.dot(shU),ta=2*SHW/SHM,tb=2*SHH/2048;shC.addScaledVector(shR,Math.round(a/ta)*ta-a).addScaledVector(shU,Math.round(b/tb)*tb-b);
