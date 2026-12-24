@@ -333,8 +333,8 @@ function faroY(x,z){const [r,sd,j]=roadNear(x,z);IR=r;ISD=sd;ROADJ=j;ATZ[2]=99;A
   ATZ[0]=k;ATZ[1]=R_?w[0]:0;if(r<=(k>.25&&!R_?9.2:11)){if(!R_)ATZ[1]=w[0]*Math.max(.5,ASUB(s));return c}if(!R_&&w[0]>.01)ATZ[1]=w[0]*ASUB(s)*(1-ss((r-13)/16));
   let y=0;const n1=noise2(x/85+61,z/85+4),deep=SEA_Y-5;
   if(w[0]>.001){let h;
-    if(R_){const ed=430+190*noise2(x/210+3,z/210),bar=ss((noise2((x+z*.4)/92+9,(z-x*.4)/27)-.52)/.14),bed=SEA_Y-.1-.2*noise2(x/55,z/47)+bar*.75+.05*noise2(x/7,z/6);h=c+(bed-c)*ss((r-11)/(10+16*n1));h+=(deep-h)*ss((r-ed)/70)}
-    else{const sp=11+34*n1*n1,tg=ss((noise2((x*.8+z*.6)/170+7,(z*.8-x*.6)/44+3)-.56)/.13)*(1-ss((r-230)/160));h=c+(SEA_Y-.45-c)*ss((r-11)/sp);h+=(deep-h)*ss((r-11-sp)/75);h=Math.max(h,SEA_Y-3+(3.7+.6*noise2(x/13,z/12))*tg*(tg>0&&r<48?1-.34*ASUB(s)*(1-ss((r-13)/(16+18*n1))):1))}
+    if(R_){const ed=430+190*noise2(x/210+3,z/210),bar=ss((noise2((x+z*.4)/300+9,(z-x*.4)/170)-.32)/.4),bed=SEA_Y-.16+bar*.42;/* the sand is level: one can leave the road at any speed and nothing throws the car about */h=c+(bed-c)*ss((r-11)/75);h+=(deep-h)*ss((r-ed)/70)}
+    else{const sp=62,tg=ss((noise2((x*.8+z*.6)/330+7,(z*.8-x*.6)/150+3)-.40)/.30)*(1-ss((r-230)/160));h=c+(SEA_Y-.38-c)*ss((r-11)/sp);h+=(deep-h)*ss((r-11-sp)/80);const t=SEA_Y-3+3.3*tg,e=.5,q=Math.max(0,Math.min(1,.5+.5*(t-h)/e));h=h+(t-h)*q+e*q*(1-q)}
     y+=w[0]*h}
   if(k>.001){let h;if(R_){const W=WHT(s),e1=ss((r-430-120*n1)/120);h=c+(W+1)*ss((r-20)/9)+ss((r-30)/180)*(9+17*noise2(x/150+5,z/140))*ss(W/14)+(noise2(x/17,z/16)-.5)*1.6*ss((r-26)/12);h+=(deep-h)*e1}
     else h=c+(deep-c)*ss((r-9.2)/3.5);y+=k*h}
@@ -463,7 +463,9 @@ if(COL){const C=THREE.ShaderChunk;
  float gy=fh/52.,gd=clamp(vFw.y/52.,-4.,14.),gq=abs(gd)<.001?1.:(1.-exp(-gd))/gd,fy=fh/110.,fd=clamp(vFw.y/110.,-2.2,9.),fq=abs(fd)<.001?1.:(1.-exp(-fd))/fd;
  vec2 fp=vFe.xz+fv.xz*min(fL,130.);float fk=1.+.38*sin(fp.x*.031+1.3*sin(fp.y*.023))*sin(fp.y*.037+1.1*sin(fp.x*.027));
  float om=max(fL-7.5,0.)*exp(-gy*.6)*gq*fk*fM*.150*FGR,od=fL*(exp(-fy)*fq*.75+.25)/mix(3800.,1400.,smoothstep(.10,.40,fM));
- gl_FragColor.rgb=mix(gl_FragColor.rgb,mistC(fv,fogColor),1.-exp(-pow(om,1.12)-pow(od,1.2)));}
+ // out of the wood the big shapes never vanish: hills, towers and rows of trees stay as silhouettes, a little darker and cooler than the sky behind them
+ float fo=1.-smoothstep(.085,.20,fM),fS=fo*smoothstep(50.,190.,fL)*(1.-.45*smoothstep(250.,1500.,fL))*(1.-smoothstep(1500.,3700.,fL));
+ gl_FragColor.rgb=mix(gl_FragColor.rgb,mistC(fv,fogColor)*mix(vec3(1.),vec3(.66,.63,.70),fS),min(1.-exp(-pow(om,1.12)-pow(od,1.2)),1.-.17*fS));}
 #endif`}
 else if(TOS){const C=THREE.ShaderChunk;
   C.fog_pars_vertex='#ifdef USE_FOG\n varying float fogDepth;varying vec3 vFw,vFe;\n#endif';
@@ -2347,7 +2349,7 @@ function buildChunk(c){
   // poles + wires
   const poles=[],wires=[];
   if(CITY)cityDeck(i0,i1,add,grp);
-  else if(ISL){const pp=[],rr=[];for(let q=COL?4:12,i=Math.ceil(i0/q)*q;i<i1;i+=q)for(const d of COL?[-8.7,8.7]:[-9.4,9.4]){place(i*STEP,d,tmp);if(OLW&&IW.DI[i%IW.N]>.3||ATO&&AW(i*STEP)[3]>.01||FAR&&AW(i*STEP)[2]>.2)continue;pp.push([NEVE?SPOLE:POST,mat4(tmp.x,0,tmp.z,tmp.t)]);rr.push([REFL,mat4(tmp.x,0,tmp.z,tmp.t+(d<0?0:Math.PI))])}
+  else if(ISL){const pp=[],rr=[];for(let q=COL?4:12,i=Math.ceil(i0/q)*q;i<i1;i+=q)for(const d of COL?[-8.7,8.7]:[-9.4,9.4]){place(i*STEP,d,tmp);if(COL&&i%12&&CFZ(i*STEP)<=.05||OLW&&IW.DI[i%IW.N]>.3||ATO&&AW(i*STEP)[3]>.01||FAR&&AW(i*STEP)[2]>.2)continue;pp.push([NEVE?SPOLE:POST,mat4(tmp.x,0,tmp.z,tmp.t)]);rr.push([REFL,mat4(tmp.x,0,tmp.z,tmp.t+(d<0?0:Math.PI))])}
     if(pp.length){{const o=add(merge(pp),NEVE?M.spole:M.post,true);if(NEVE)o.layers.enable(1)}add(merge(rr),M.refl)}
     // dry-stone walls (stacked lava stones) along the right of the road through the green valley, with gaps
     const wl=[];if(!WET)for(let i=Math.ceil(i0/3)*3;i<i1;i+=3){place(i*STEP+6,12.6,tmp);if(NEVE||(WET?IW.DI[i%IW.N]>.02||zoneW(tmp.x,tmp.z)[0]<.6||tmp.y<2||noise(i/70+4)<.5||noise(i/9)<.2:zoneW(tmp.x,tmp.z)[3]<.6)||hash(i*.71)<.12)continue;WALLS.add(i/3);
@@ -3112,11 +3114,11 @@ const GLS=`uniform sampler2D lfT,lfN,gsT,gsN,soT,grT;vec3 li(vec3 c){return pow(
     if(w<1.){vec2 q=vec2(p.x*.94+p.y*.342+14.*sin(p.y*.0071),-p.x*.342+p.y*.94+14.*sin(p.x*.0083)),i=floor(q/vec2(170.,110.)),u=q-i*vec2(170.,110.);float h=pm(pm(i.x)+i.y)/289.;
       vec3 a=li(texture2D(gsT,p/4.3).rgb)/vec3(.324,.239,.104),b=li(texture2D(gsT,p.yx/17.+.4).rgb)/vec3(.324,.239,.104);vec3 gc=mix(vec3(1.),mix(a,b,.4),.85*nr+.15);g=(texture2D(gsN,p/4.3).xy*2.-1.)*.75*nr;
       // meadows, still green in the hollows, straw above
-      c=mix(mix(vec3(.078,.118,.022),vec3(.165,.155,.040),smoothstep(.3,.7,n3*.6+n2*.4)),vec3(.25,.19,.06),.4*smoothstep(.5,.75,n4))*gc;
+      c=mix(mix(vec3(.088,.092,.030),vec3(.165,.140,.050),smoothstep(.3,.7,n3*.6+n2*.4)),vec3(.25,.19,.06),.4*smoothstep(.5,.75,n4))*gc;
       // ploughed: brown furrows; stubble: pale gold, combed in rows. The rims of the fields stay grass
       vec2 e=min(u,vec2(170.,110.)-u);float in_=smoothstep(2.5,5.,min(e.x,e.y)+(n4-.5)*4.);float fw=length(fwidth(q));
       if(h>.40&&in_>0.){float fu=u.y/(h>.68?.78:1.15),s=mix(sin(fu*6.2832+2.2*sin(p.x*.9+sin(p.y*.7)*1.6)*sin(p.y*.53)),0.,smoothstep(.06,.30,fw))*.62;
-        vec3 so=li(texture2D(soT,p/3.7).rgb)/vec3(.239,.126,.049);so=mix(vec3(1.),so,.8*nr);vec3 k=h>.68?mix(vec3(.36,.25,.085),vec3(.27,.175,.06),.5-.5*s)*mix(vec3(1.),gc,.55):vec3(.115,.066,.036)*so*(1.+.42*s)*(.8+.4*n2);
+        vec3 so=li(texture2D(soT,p/3.7).rgb)/vec3(.239,.126,.049);so=mix(vec3(1.),so,.8*nr);vec3 k=h>.68?mix(vec3(.27,.185,.075),vec3(.205,.135,.055),.5-.5*s)*mix(vec3(1.),gc,.55):vec3(.115,.066,.036)*so*(1.+.42*s)*(.8+.4*n2);
         c=mix(c,k,in_);if(h<.68)g=mix(g,vec2(-.342,.94)*cos(fu*6.2832)*.55*nr,in_);}
       c*=1.-w;g*=1.-w;}
     if(w>0.){vec2 g2;vec3 l=LIT(p,n2,n3,nr,g2);c+=l*w*mix(1.,.8,n4);g+=g2*w;}
@@ -4741,7 +4743,7 @@ for(const m of [M.road,M.line,M.shoulder]){m.defines=Object.assign(m.defines||{}
 const CN=24,cg=new THREE.InstancedBufferGeometry();cg.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));cg.setIndex([0,1,2,0,2,3]);cg.instanceCount=CN;const cA=new THREE.InstancedBufferAttribute(new Float32Array(CN*4),4).setUsage(THREE.DynamicDrawUsage);cg.setAttribute('iA',cA);
 const cK={value:0},cm=new THREE.Mesh(cg,new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,uniforms:{k:cK},vertexShader:`attribute vec4 iA;uniform float k;varying vec2 v;varying vec2 w;void main(){v=position.xy;vec4 m=viewMatrix*vec4(iA.xyz,1.);float d=-m.z;w=vec2(iA.w,k*smoothstep(12.,26.,d)*(1.-smoothstep(120.,190.,d)));m.xy+=position.xy*(.34+d*.0165);m.xyz*=1.-.6/max(d,1.);gl_Position=projectionMatrix*m;}`,
   fragmentShader:`varying vec2 v;varying vec2 w;void main(){float r=length(v);if(r>1.)discard;float c=1.-smoothstep(.13,.24,r),h=(1.-r)*(1.-r)*.42;vec3 q=mix(vec3(1.,.97,.86),vec3(1.,.20,.045),w.x),b=mix(vec3(1.),vec3(1.,.42,.16),w.x);gl_FragColor=vec4((b*c+q*h*(1.-c))*w.y,(c+h*(1.-c)*mix(.35,.9,w.x))*w.y);}`}));cm.frustumCulled=false;cm.renderOrder=4.5;scene.add(cm);let cI=-1;
-function marks(){const q=4*STEP,i0=Math.floor(P.s/q);if(i0!==cI){cI=i0;const o={};for(let j=0;j<CN;j++){const sg=j&1?1:-1,s=(i0+1+(j>>1))*q;place(s,sg*8.6,o);cA.array.set([o.x,gy(o.x,o.z)+.86,o.z,sg>0?1:0],j*4)}cA.needsUpdate=true}
+function marks(){const q=4*STEP,i0=Math.floor(P.s/q);if(i0!==cI){cI=i0;const o={};for(let j=0;j<CN;j++){const sg=j&1?1:-1,s=(i0+1+(j>>1))*q;place(s,sg*8.6,o);const on=CFZ(s)>.05||((i0+1+(j>>1))%3===0);cA.array.set([o.x,on?gy(o.x,o.z)+.86:-900,o.z,sg>0?1:0],j*4)}cA.needsUpdate=true}
   cK.value=(.30+.70*ss((mk_-.15)/.4))*(1-.8*ss(FLY.k*2));cm.visible=P.v>-1}
 /* the light that comes towards the car and into the camera: a fan of soft beams from high up on the left, spreading over the whole picture. The beams
    belong to the gaps between the crowns, so they move, swell and go out as one drives; no disc of the sun, only its light in the mist */
@@ -4766,9 +4768,9 @@ let sS=-1,sT=0;
 function birds(dt){const w=ss((duskE-.34)/.16)*NGL;if(w<.01){sm.visible=false;return}if(sS<0||P.s-sS>150||Math.abs(P.s-sS)>1500){let s=P.s+900;for(let i=0;i<40&&CFZ(s)+CFZ(s-300)>.1;i++)s+=100;const o={},d=(hash(Math.floor(s))<.5?-1:1)*230;place(s,d,o);sS=s;sC.value.set(o.x,CEL(o.x,o.z)+105,o.z)}
   const D=sC.value.distanceTo(cam.position);sF.value=w*(1-.95*ss((mk_-.25)/.3))*(1-ss((D-900)/350));sm.visible=sF.value>.01}
 let wf=0,mk_=.9,mS=0;
-// how thick the mist is: thick all the way, so that the land is only guessed at; twice in every lap, where the view is wide, it opens for half a kilometre
-const mist=()=>{const u=P.s%CQ,w=.62+.35*CFZ(P.s+25)-.55*ABX(u,4350,4850,230)-.55*ABX(u,8800,9230,200);
-  {const k=.45+.55*CFZ(P.s+10)-.40*(ABX(u,4350,4850,230)+ABX(u,8800,9230,200));COLK.v+=(k-COLK.v)*(Math.abs(P.s-mS)>60?1:.02)}mk_+=(Math.min(.97,w)-mk_)*(Math.abs(P.s-mS)>60?1:.02);mS=P.s;STM.m.value=mk_;return mk_};
+// how thick the mist is: in the wood nearly nothing is seen; outside there is only the haze of the evening, and one always sees where one is
+const mist=()=>{const u=P.s%CQ,w=.070+.900*CFZ(P.s+30);
+  {const k=.46+.54*CFZ(P.s+10);COLK.v+=(k-COLK.v)*(Math.abs(P.s-mS)>60?1:.02)}mk_+=(Math.min(.97,w)-mk_)*(Math.abs(P.s-mS)>60?1:.02);mS=P.s;STM.m.value=mk_;return mk_};
 return {mist,tick(dt){T.uT.value=(T.uT.value+dt)%3600;const f=CFZ(P.s);wf+=(f-wf)*(1-Math.exp(-dt*1.5));FA.value=.10+.9*wf;ut-=dt;
     if(ut<0||Math.hypot(cam.position.x-ux,cam.position.z-uz)>5){ut=.25;gather();rays()}LAND.farTick();whirl(dt,f);birds(dt);beams(dt);marks();
     LG.value.copy(hemiL.color).multiplyScalar(hemiL.intensity*.8);LS.value.copy(sunL.color).multiplyScalar(sunL.intensity*.55);rC.value.copy(sunL.color).lerp(LG.value,.1);raV.value.set(gH.x,.40,gH.z).normalize();rK.value=.26*(.4+mk_)*(1-.4*duskE)*NGL},
@@ -4789,7 +4791,7 @@ const STORM=FAR?(()=>{
   // a rock: a ball beaten out of shape, in ledges; r half its width, h its height above the water, flat: a level top
   const BALL={},ball=n=>{if(BALL[n])return BALL[n];const a=new G3.IcosahedronGeometry(1,n).attributes.position,M=new Map(),p=[],I=[];for(let i=0;i<a.count;i++){const x=a.getX(i),y=a.getY(i),z=a.getZ(i),k=Math.round(x*2e3)+','+Math.round(y*2e3)+','+Math.round(z*2e3);let e=M.get(k);if(e===undefined){e=p.length/3;M.set(k,e);p.push(x,y,z)}I.push(e)}return BALL[n]={p,I}};
   function rock(...a){const it=rockG(...a);for(;;){const q=it.next();if(q.done)return q.value}}
-  function* rockG(x,z,r,h,sd,flat){const {p,I}=ball(flat?16:LQ?6:r>7?11:7),P=[],q=V(),D=5,H=h+D;
+  function* rockG(x,z,r,h,sd,flat){const {p,I}=ball(flat?16:LQ?11:r>7?11:7),P=[],q=V(),D=5,H=h+D;
     for(let i=0;i<p.length;i+=3){if(i%450===447)yield;q.set(p[i],p[i+1],p[i+2]);{const f=1.7/Math.max(1,r/9),X=q.x*r/6+sd*3.1,Y=q.y*H/9+sd,Z=q.z*r/6-sd*1.7;
         const w=.62+.40*rid(X*.7,Y*.7,Z*.7)+.26*rid(X*1.9,Y*1.9,Z*1.9)+.10*nz(X*5,Y*5,Z*5)*f,ho=Math.hypot(q.x,q.z)||1e-6;let y=Math.max(0,q.y*.5+.5),wd=Math.min(1,ho*1.25)*(1.12-(flat?.55:.62)*Math.pow(y,flat?1.6:1.1));
         let hy=y*H*(flat?.92+.16*w:.30+1.05*Math.pow(rid(q.x*1.25+sd*2.3,.4,q.z*1.25+sd*.7),1.5)+.25*w);const st=flat?1.7:Math.max(.7,H/9),l=hy/st,fl=Math.floor(l),fr=l-fl;hy=(fl+Math.pow(fr,2.6)*.75+fr*.25)*st;
@@ -5099,7 +5101,7 @@ const STORM=FAR?(()=>{
   // the lighthouse itself
   const LD=830,LV=.11;let LH=null;
   function light(){mats();const g=new G3.Group(),c=LS_,rk=rock(0,0,27,11.5,3.7,true),p=rk.attributes.position;for(let i=0;i<p.count;i++)p.setXYZ(i,p.getX(i)*c,SEA_Y+(p.getY(i)-SEA_Y)*c,p.getZ(i)*c);rk.computeVertexNormals();g.add(new G3.Mesh(flag(rk,1),RL));
-    LQ=1;for(let i=0;i<7;i++){const a=i*.9+.4,q=(36+16*hash(i+5)),e=rock(Math.cos(a)*q,Math.sin(a)*q,5+6*hash(i+2),4+7*hash(i+8),i*2.3+1),u=e.attributes.position;for(let j=0;j<u.count;j++)u.setXYZ(j,u.getX(j)*c,SEA_Y+(u.getY(j)-SEA_Y)*c,u.getZ(j)*c);g.add(new G3.Mesh(flag(e,1),RL))}
+    LQ=1;for(const [a,q,w,h,sd] of [[3.0,47,5.8,14,5.6],[.22,48,4.7,8,10.2],[3.32,66,4.9,8.6,14.8],[1.0,44,2.5,3.9,3.3],[2.25,47,2.2,3.3,7.9],[-.42,58,2.6,4.2,12.5]]){const e=rock(Math.cos(a)*q,Math.sin(a)*q,w,h,sd),u=e.attributes.position;for(let j=0;j<u.count;j++)u.setXYZ(j,u.getX(j)*c,SEA_Y+(u.getY(j)-SEA_Y)*c,u.getZ(j)*c);g.add(new G3.Mesh(flag(e,1),RL))}
     LQ=0;const T=new G3.Mesh(tower(),LM);T.position.y=SEA_Y+11.6*c;T.scale.setScalar(c);T.rotation.y=-1.2;g.add(T);const y=T.position.y+30.1*c;
     const gl=new G3.Mesh(new G3.CylinderGeometry(.9*c,.9*c,1.7*c,20),new G3.MeshBasicMaterial({color:'#fff0c8',fog:false,toneMapped:false}));gl.position.y=y;g.add(gl);
     const b=new G3.BufferGeometry(),q=[],ix=[];for(const h of [0,1])for(let i=0;i<=12;i++){q.push(-1,i/12,h,0,i/12,h,1,i/12,h);if(i<12){const e=h*39+i*3;ix.push(e,e+1,e+3,e+1,e+4,e+3,e+1,e+2,e+4,e+2,e+5,e+4)}}
@@ -5107,7 +5109,22 @@ const STORM=FAR?(()=>{
     const s=new G3.Sprite(new G3.SpriteMaterial({map:sunGlow.material.map,color:'#ffeed0',blending:G3.AdditiveBlending,transparent:true,depthWrite:false,fog:false}));s.position.y=y;s.renderOrder=6;g.add(s);
     // the sea breaks on it, higher than on anything else
     const A=[],B=[];for(let i=0;i<9;i++){const a=(i/8-.5)*2.7,ca=Math.cos(a),sa=Math.sin(a),dx=-(WD[0]*ca-WD[1]*sa),dz=-(WD[0]*sa+WD[1]*ca);for(let j=0;j<70;j++){A.push(dx*25,SEA_Y+.6,dz*25,7);B.push(1.12-.28*Math.abs(a),dx,dz,hash(i*71+j*1.37)*400)}}g.add(spray(A,B,SL));
-    g.traverse(o=>{o.frustumCulled=false});scene.add(g);LH={g,s,y}}
+    g.add(gulls(y));g.traverse(o=>{o.frustumCulled=false});scene.add(g);LH={g,s,y}}
+  function gulls(y0){const b=new G3.InstancedBufferGeometry(),v=[],ix=[],T=(...p)=>{const k=v.length/3;v.push(...p);ix.push(k,k+1,k+2)};
+    // x along the wings, z along the flight (ahead is negative)
+    for(const e of [-1,1]){T(e*.05,0,-.13,e*.05,0,.12,e*.46,0,-.17);T(e*.05,0,.12,e*.46,0,.05,e*.46,0,-.17);T(e*.46,0,-.17,e*.46,0,.05,e,0,.10);T(0,.05,-.10,e*.07,0,-.12,0,0,-.40);T(0,.05,-.10,0,.02,.30,e*.07,0,-.12);T(0,-.06,-.05,0,0,-.38,e*.07,0,-.12);T(0,-.06,-.05,e*.07,0,-.12,0,.02,.30);T(0,.01,.22,e*.09,.01,.42,0,.01,.40)}
+    b.setAttribute('position',new G3.Float32BufferAttribute(v,3));b.setIndex(ix);const n=20,A=[],B=[];
+    for(let i=0;i<n;i++){const h=q=>hash(i*7.3+q*3.1+2),R=24+74*Math.pow(h(1),1.2);A.push(R,y0-22+62*h(2),h(3)*6.283,(h(4)<.72?1:-1)*(12+7*h(5))/R);B.push(5.8+2.6*h(6),h(7)*6.283,h(8),.75+.5*h(9))}
+    b.setAttribute('a',new G3.InstancedBufferAttribute(new Float32Array(A),4));b.setAttribute('b',new G3.InstancedBufferAttribute(new Float32Array(B),4));b.instanceCount=n;
+    return new G3.Mesh(b,new G3.ShaderMaterial({side:G3.DoubleSide,uniforms:{t:waterT,vhz:{value:FOGC},hzK:HZ},
+      vertexShader:`attribute vec4 a,b;uniform float t;varying float vS,vX;
+      void main(){float th=a.z+a.w*t+.35*sin(t*.21+b.y),R=a.x*(1.+.22*sin(t*.17+b.y*2.)),d=sign(a.w),gl=smoothstep(-.25,.35,sin(t*(.32+.2*b.z)+b.y*3.));
+        float f=sin(t*(6.2+2.*b.z)+b.y*5.)*.62*(1.-gl)+.16,x=abs(position.x),i=min(x,.46),o=max(x-.46,0.),f2=f*.9-.30-.35*cos(t*(6.2+2.*b.z)+b.y*5.)*(1.-gl);
+        vec3 p=vec3(sign(position.x)*(i*cos(f)+o*cos(f2)),position.y+i*sin(f)+o*sin(f2),position.z)*b.x;
+        float k=d*-.55*(.6+.4*gl);p.xy=mat2(cos(k),sin(k),-sin(k),cos(k))*p.xy;
+        vec3 F=vec3(-sin(th),0.,cos(th))*d,S=normalize(cross(F,vec3(0.,1.,0.)));vec3 c=vec3(cos(th)*R*b.w,a.y+5.*sin(t*.27+b.y*4.)+2.*sin(t*.61+b.y),sin(th)*R/b.w);
+        c+=S*p.x+vec3(0.,1.,0.)*p.y-F*p.z;vX=x;vS=clamp(.45+.9*(f2-.1)*1.2+position.y*4.,0.,1.);gl_Position=projectionMatrix*modelViewMatrix*vec4(c,1.);}`,
+      fragmentShader:`uniform vec3 vhz;uniform float hzK;varying float vS,vX;void main(){vec3 c=mix(vec3(.13,.13,.16),vec3(.52,.50,.52),vS);c=mix(c,vec3(.06),smoothstep(.80,.92,vX));gl_FragColor=vec4(mix(c,vhz,clamp(hzK*.62,0.,.68)),1.);}`}))}
   // the lightning that is seen: a crooked thread from the cloud to the sea, near the lighthouse or off to one side
   const BT=new G3.Mesh(new G3.BufferGeometry(),new G3.MeshBasicMaterial({color:'#dfe6ff',fog:false,transparent:true,blending:G3.AdditiveBlending,depthWrite:false,side:G3.DoubleSide,toneMapped:false}));BT.frustumCulled=false;BT.visible=false;BT.renderOrder=-.5;scene.add(BT);
   function bolt(){const P=[],I=[],go=(x,y,w,n,dx)=>{for(let i=0;i<=n;i++){const b=P.length/3,q=w*(1-.6*i/n);P.push(x-q,y,0,x+q,y,0);if(i<n)I.push(b,b+1,b+2,b+1,b+3,b+2);if(w>2&&i>2&&Math.random()<.16)go(x,y,w*.45,5+Math.random()*7|0,(Math.random()<.5?-1:1)*22);x+=(Math.random()-.5)*46+dx;y-=26+Math.random()*12}};
@@ -5852,7 +5869,7 @@ function setDusk(u){
   if(NEVE||DNT)NGLU.value=NGL;
   if(!ISL)skyMat.uniforms.ci.value=NGL;if(CITY)skyMat.uniforms.ci.value=.62+.38*NGL;
   if(WET){NGLU.value=NGL;skyMat.uniforms.cl.value=NGL;CLOUD.U.dusk.value=e;CLOUD.U.ngl.value=NGL;CLOUD.U.hor.value.copy(SKC.H0).lerp(SKC.H1,e);if(FAR){STM.c.value=Math.max(ss((e-.47)/.13),.95*ss((P.s+AOF-FBE[0][1]+60)/260))*(1-.85*STM.g);STM.k.value=1-.35*STM.c.value;CLOUD.U.hor.value.copy(STH(e))}VOLK.value=.4*(.12+.88*NGL);if(ATO){SKC.Z0.set(.016,.105,.44).lerp(AZ_a,.5+.5*Math.sin(duskT/19));SKC.M0.set(.105,.36,.86).lerp(AZ_b,.5+.5*Math.sin(duskT/19))}M.road.envMapIntensity=(TOS?.16:.85)*(.1+.9*NGL*(1-.4*e));M.line.envMapIntensity=.1+.9*NGL;if(RAIN){RAIN.m.uniforms.op.value=.55*(.3+.7*NGL)*(ATO?ATR.value*(FAR?1.25*(1-STM.t.value):1):1);if(ATO)RAIN.L.visible=ATR.value>.02;if(FAR)RAIN.L.geometry.setDrawRange(0,2*Math.round(8000*Math.min(1,.4+.7*ATR.value)))}}
-  FOGC.copy(DK.fog0).lerp(DK.fog1,e);if(COL){const k=1.04-.22*COLK.v;FOGC.r*=1.10*k;FOGC.g*=.90*k;FOGC.b*=.74*k}if(FAR){const w=FWM(e)*NGL;FOGC.copy(STFC.setRGB(.50-.14*e+.17*w,.545-.18*e+.045*w,.58-.17*e-.02*w));const q=1-ss((e-.30)/.25);FOGC.r+=.05*q;FOGC.b-=.045*q};scene.fog.color.copy(FOGC);
+  FOGC.copy(DK.fog0).lerp(DK.fog1,e);if(COL){const k=1.04-.22*COLK.v;FOGC.r*=(1.03+.07*COLK.v)*k;FOGC.g*=(.99-.09*COLK.v)*k;FOGC.b*=(.92-.18*COLK.v)*k}if(FAR){const w=FWM(e)*NGL;FOGC.copy(STFC.setRGB(.50-.14*e+.17*w,.545-.18*e+.045*w,.58-.17*e-.02*w));const q=1-ss((e-.30)/.25);FOGC.r+=.05*q;FOGC.b-=.045*q};scene.fog.color.copy(FOGC);
   sunL.color.copy(DK.sun0).lerp(DK.sun1,e);sunL.intensity=COL?(2.7-1.7*e)*(1-.50*STM.m.value)*(1-.42*COLK.v):TOS?3.1-2.1*e:ATO?(2.9-1.7*e)*(1-.45*ATR.value)*(1-.68*SMK.c)*(FAR?.20:1):WET?1.2-.6*e:2.6-2.25*e;
   hemiL.color.copy(DK.hs0).lerp(DK.hs1,e);hemiL.groundColor.copy(DK.hg0).lerp(DK.hg1,e);hemiL.intensity=COL?(1.40-.5*e)*(1+.22*STM.m.value)*(1-.64*COLK.v):TOS?1.35-.6*e:ATO?1.25-.45*e:WET?1.75-.8*e:1.45-.85*e;
   // snow: the white ground bounces a lot of light into the shadows, so they are much softer than on sand
