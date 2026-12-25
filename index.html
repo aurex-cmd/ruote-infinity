@@ -218,7 +218,8 @@ const CITY=SCN==='citta',NEVE=SCN==='neve',COL=SCN==='colli',TOS=SCN==='toscana'
 // the island under the rain: a blue sky with real-looking clouds, rain always falling, the road wet and shining
 // where the sky goes round (CYW): the first evening and night as ever (DUSK_T seconds), some minutes of night, the dawn, the clear sky, and then the evening again.
 // CY.d: how far the colours are those of dawn, c: how clear the sky is, s: 1 once the crater has stopped feeding the great cloud, q: how quiet the volcano is (at night), n: rounds done
-const CYW=SCN==='vulcano',CY={d:0,c:0,s:0,q:0,n:0,N:170,T:19*2*Math.PI*13};
+// U0: where the evening begins (timeU at the start), r: how hard it rains on the island (it stops in the night and comes back in the evening)
+const CYW=SCN==='vulcano'||SCN==='deserto'||SCN==='isola',CY={d:0,c:0,s:0,q:0,r:1,n:0,N:170,U0:SCN==='deserto'?0:SCN==='isola'?.3:.1,T:SCN==='deserto'?1545:SCN==='isola'?1065:19*2*Math.PI*13};
 const FAR=SCN==='faro',ATO=SCN==='vulcano'||FAR,WET=SCN==='isola'||ATO||TOS,OLW=WET&&!ATO&&!COL,DNT=SCN==='deserto'||WET; // DNT: the desert's kind of night (deep blue sky, moon, stars, Milky Way)
 // rainy island by night: the eye hardly sees colour in the dark, so the greens of the land turn deeper, greyer and a little colder, except where
 // the headlights fall. It is night when the haze is dark; the car itself, close to the camera, is left alone
@@ -538,7 +539,7 @@ const LDIR=new THREE.Vector3(SUNDIR.x,.32,SUNDIR.z).normalize(),SUN0=SUNDIR.clon
   const g=new THREE.SphereGeometry(2600,48,24);
   const mat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{sun:{value:SUNDIR},dusk:{value:0},cl:{value:WET?1:0},ci:{value:0},cy:{value:CITY?1:0},bl:{value:WET?1:0},tm:{value:0},glow:{value:1},red:{value:0},yel:{value:CITY?.35:0},H0:{value:SKC.H0},H1:{value:SKC.H1},M0:{value:SKC.M0},M1:{value:SKC.M1},Z0:{value:SKC.Z0},Z1:{value:SKC.Z1},G0:{value:SKC.G0},G1:{value:SKC.G1}},
     vertexShader:'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader:`uniform vec3 sun,H0,H1,M0,M1,Z0,Z1,G0,G1;uniform float dusk,glow,red,yel,cl,ci,cy,bl,tm,alb;varying vec3 vD;
+    fragmentShader:`uniform vec3 sun,H0,H1,M0,M1,Z0,Z1,G0,G1;uniform float dusk,glow,red,yel,cl,ci,cy,bl,tm,alb,cle;varying vec3 vD;
       float hs(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
       float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}
       float fbm(vec2 p){float v=0.,a=.5;mat2 m=mat2(1.6,1.2,-1.2,1.6);for(int i=0;i<6;i++){v+=a*vn(p);p=m*p+vec2(3.1,1.7);a*=.5;}return v;}
@@ -549,14 +550,14 @@ const LDIR=new THREE.Vector3(SUNDIR.x,.32,SUNDIR.z).normalize(),SUN0=SUNDIR.clon
         vec3 c=mix(hor,mid,smoothstep(0.,.14,t));c=mix(c,zen,smoothstep(.1,.7,t));
         // rainy island: the layers are pressed down towards the horizon, so the deep blue fills the view and only a pale band lies low
         if(bl>0.){vec3 cb=mix(hor,mid,smoothstep(0.,.1,t));cb=mix(cb,zen,smoothstep(.07,.42,t));c=mix(c,cb,bl);}
-        c+=(mix(mix(mix(vec3(1.,.45,.18),vec3(1.,.62,.46),alb),vec3(.9,.85,.75),cl*(1.-dusk)),vec3(1.,.14,.05),red)*pow(s,5.)*${ATO?'mix(.16,.7,smoothstep(.1,.6,dusk))':'.6'}*(1.-t*.7)*(1.-dusk*.35)*(1.+red)+mix(vec3(1.,.7,.4),vec3(1.,.18,.06),red)*pow(s,60.)*(1.5-.8*red)+mix(mix(vec3(1.,.92,.75),vec3(1.,.82,.3),yel),vec3(1.,.1,.02),red)*smoothstep(.9992,.99975,s)*(6.-4.6*red))*glow;
+        c+=(mix(mix(mix(vec3(1.,.45,.18),${WET?'vec3(1.,.62,.46)':'vec3(1.,.15,.02)'},alb),vec3(.9,.85,.75),cl*(1.-dusk)),vec3(1.,.14,.05),red)*pow(s,5.)*${ATO?'mix(.16,.7,smoothstep(.1,.6,dusk))':'.6'}*(1.-t*.7)*(1.-dusk*.35)*(1.+red)+mix(${WET?'vec3(1.,.7,.4)':'mix(vec3(1.,.7,.4),vec3(1.,.20,.03),alb*smoothstep(.05,.45,dusk))'},vec3(1.,.18,.06),red)*pow(s,60.)*(1.5-.8*red)+mix(mix(vec3(1.,.92,.75),vec3(1.,.82,.3),yel),vec3(1.,.1,.02),red)*smoothstep(.9992,.99975,s)*(6.-4.6*red))*glow;
         // desert: thin cirrus drawn out by the high wind, in long fibres; peach near the sun, rose further off (yellow would read green on the lilac), fading away as night falls
         if(ci>0.&&h>0.){vec2 q=d.xz/(h+.16);vec2 w=normalize(vec2(sun.x*.55-sun.z,sun.z*.55+sun.x));q=vec2(dot(q,w),dot(q,vec2(-w.y,w.x)))+vec2(tm*.0016,0.);
           q.y+=.5*(vn(q*.45+7.)-.5)+.14*(vn(q*1.3+2.)-.5);
           float body=smoothstep(.5,.8,fbm(vec2(q.x*.34,q.y*1.15)+4.));
           if(body>0.){float fib=fbm(vec2(q.x*.9,q.y*7.5)+11.),fine=fbm(vec2(q.x*2.2,q.y*20.)+3.);
           float den=body*smoothstep(.36,.82,fib*.68+fine*.32+.16*body);
-          vec3 li=mix(vec3(1.2,.6,.62),vec3(1.28,.7,.54),smoothstep(.2,.95,s));li=mix(li,mix(vec3(.98,.3,.3),vec3(1.15,.46,.16),smoothstep(.3,.95,s)),smoothstep(.08,.6,dusk));
+          vec3 li=mix(mix(vec3(1.2,.6,.62),vec3(1.28,.7,.54),smoothstep(.2,.95,s)),vec3(1.02,.96,.88),cle);li=mix(li,mix(mix(vec3(.98,.3,.3),vec3(1.15,.46,.16),smoothstep(.3,.95,s)),mix(vec3(.95,.115,.065),vec3(1.30,.27,.06),smoothstep(.3,.95,s)),alb),smoothstep(.08,.6,dusk));
           // over the city: pearly by day, on fire at dawn, and by night lifted out of the dark by the glow of the streets
           if(cy>0.){li=mix(vec3(1.,.93,.9),vec3(1.12,.98,.84),smoothstep(.3,.95,s));li=mix(li,mix(vec3(.62,.1,.17),vec3(1.15,.4,.12),smoothstep(.25,.95,s)),red);li=mix(vec3(.3,.15,.36)+vec3(.25,.1,.06)*(1.-smoothstep(0.,.35,h)),li,glow);}
           den*=smoothstep(.02,.16,h)*(1.-.45*smoothstep(.55,.95,h))*.72*ci;c=mix(c,li,den);c+=li*den*pow(s,10.)*.35*glow;}}
@@ -565,7 +566,7 @@ const LDIR=new THREE.Vector3(SUNDIR.x,.32,SUNDIR.z).normalize(),SUN0=SUNDIR.clon
         #include <tonemapping_fragment>
         #include <encodings_fragment>
       }`});
-  mat.uniforms.alb={value:0};var sky=new THREE.Mesh(g,mat),skyMat=mat;sky.renderOrder=-3;scene.add(sky);if(WET){sky.renderOrder=7;mat.vertexShader=mat.vertexShader.replace('position,1.);}','position,1.);gl_Position.z=gl_Position.w*.999999;}')}
+  mat.uniforms.alb={value:0};mat.uniforms.cle={value:0};var sky=new THREE.Mesh(g,mat),skyMat=mat;sky.renderOrder=-3;scene.add(sky);if(WET){sky.renderOrder=7;mat.vertexShader=mat.vertexShader.replace('position,1.);}','position,1.);gl_Position.z=gl_Position.w*.999999;}')}
 }
 // A seamless square of noise drawn once and then only looked up, much lighter than working it out for every point of the picture
 const HNS=`float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
@@ -587,11 +588,11 @@ const CLOUD=WET?(()=>{const tx=bakeTile(1024,`
     fragmentShader:`uniform sampler2D tx;uniform vec3 sun,md,hor;uniform float dusk,ngl,tm,rn,alb,cle,stK,stF,stC;varying vec3 vD;
       void main(){vec3 d=normalize(vD);float h=d.y;if(h<.012)discard;
         vec2 p=(d.xz/(h+.085)*.9+vec2(tm*.0045,tm*.002))/8.;float lod=log2(1.+.16/(h+.05));
-        float cov=texture2D(tx,p*.31+.13).b,th=${TOS?'.55':ATO?'(.525-.085*rn-.03*dusk+.035*alb*dusk+.085*cle)':'.44'}-.2*(cov-.5)+${TOS?'.05':'.125'}*(1.-ngl);
+        float cov=texture2D(tx,p*.31+.13).b,th=${TOS?'.55':ATO?'(.525-.085*rn-.03*dusk+.035*alb*dusk+.085*cle)':'(.44+.13*cle+.03*alb*dusk)'}-.2*(cov-.5)+${TOS?'.05':'.125'}*(1.-ngl);
         vec3 L=normalize(mix(md,sun,step(.5,ngl)));vec2 sd=normalize(L.xz)*.012;
         float s=max(dot(d,L),0.),lt=clamp(.55+(textureLod(tx,p,lod).r-textureLod(tx,p+sd,lod).r)*5.,0.,1.);
-        vec3 sh=mix(${TOS?'mix(vec3(.5,.42,.48),vec3(.42,.19,.3),dusk)':ATO?'mix(mix(vec3(.50,.58,.70),vec3(.30,.35,.43),rn),mix(vec3(.17,.020,.15),vec3(.30,.22,.38),alb),dusk)':'mix(vec3(.33,.37,.41),vec3(.36,.18,.26),dusk)'},vec3(.011,.015,.036),1.-ngl),
-             li=mix(${TOS?'mix(vec3(1.3,1.,.76),vec3(1.6,.56,.26),dusk)':ATO?'mix(mix(vec3(1.35,1.36,1.38),vec3(.95,.98,1.02),rn),mix(vec3(1.25,.095,.085),vec3(1.48,.56,.44),alb),dusk)':'mix(vec3(.72,.74,.75),vec3(1.3,.5,.27),dusk)'},vec3(.075,.095,.175),1.-ngl);
+        vec3 sh=mix(${TOS?'mix(vec3(.5,.42,.48),vec3(.42,.19,.3),dusk)':ATO?'mix(mix(vec3(.50,.58,.70),vec3(.30,.35,.43),rn),mix(vec3(.17,.020,.15),vec3(.30,.22,.38),alb),dusk)':'mix(mix(vec3(.33,.37,.41),vec3(.52,.60,.71),cle),mix(vec3(.36,.18,.26),vec3(.36,.27,.42),alb),dusk)'},vec3(.011,.015,.036),1.-ngl),
+             li=mix(${TOS?'mix(vec3(1.3,1.,.76),vec3(1.6,.56,.26),dusk)':ATO?'mix(mix(vec3(1.35,1.36,1.38),vec3(.95,.98,1.02),rn),mix(vec3(1.25,.095,.085),vec3(1.48,.56,.44),alb),dusk)':'mix(mix(vec3(.72,.74,.75),vec3(1.32,1.33,1.35),cle),mix(vec3(1.3,.5,.27),vec3(1.42,.66,.50),alb),dusk)'},vec3(.075,.095,.175),1.-ngl);
         vec4 a=vec4(0.);float dt=texture2D(tx,p*7.3+vec2(tm*.0006,0.)).g;
         ${FAR?`// where the lid is whole nothing of the clouds above it is seen: they are not worked out
         float nS=textureLod(tx,p*.55+vec2(tm*.004,0.),lod).r*.6+textureLod(tx,p*1.7+vec2(tm*.007,0.),lod).r*.4,qS=smoothstep(.30,.72,nS*.75+cov*.25+(dt-.45)*.12),lS=1.-stC*(1.-smoothstep(.12,.62,qS))*smoothstep(.05,.24,h);`:''}
@@ -619,8 +620,8 @@ const CLOUD=WET?(()=>{const tx=bakeTile(1024,`
       }`});
   const o=new THREE.Mesh(new THREE.SphereGeometry(2500,48,14,0,6.2832,0,1.5708),m);o.scale.setScalar(3.3);o.renderOrder=-.9;o.frustumCulled=false;scene.add(o);
   // the same mist over the sky, sun, moon and stars
-  const fm=new THREE.ShaderMaterial({side:THREE.BackSide,transparent:true,depthWrite:false,fog:false,uniforms:{fc:{value:FOGC},fy:{value:0},mk:STM.m,mw:STM.mw,sun:{value:SUNDIR},tx:m.uniforms.tx,tm:m.uniforms.tm},vertexShader:'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader:`uniform vec3 fc,sun;uniform float fy,mk,mw,tm;uniform sampler2D tx;varying vec3 vD;${COL?MISTC:''}void main(){vec3 d=normalize(vD);${COL?`{float y=max(d.y,.004),n=texture2D(tx,d.xz/(y+.35)*.20+vec2(tm*.0016,tm*.0009)).r,o=mk*52.*exp(-fy/52.)*.150/y*(.55+.9*n)+mix(.010,.028,smoothstep(.1,.4,mk))/y;gl_FragColor=vec4(mistC(d,fc)+(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5)-.5)*.012,d.y<.004?1.:1.-exp(-pow(o,1.12)));return;}`:''}${FAR?`{float y=max(d.y,.002),a=1.-exp(-pow(.030/y,1.5));vec3 c=fc;if(mk>.002){float n=texture2D(tx,d.xz/(y+.45)*.22+vec2(tm*.0016,tm*.0009)).r;a=1.-(1.-a)*exp(-mk*(.25+1.7*n)/(y+.16));vec3 q=normalize(vec3(sun.x,.10,sun.z));c+=mk*mw*vec3(.34,.15,.02)*pow(max(dot(d,q),0.),7.)*smoothstep(.0,.16,d.y);}gl_FragColor=vec4(c,a);return;}`:''}${ATO?'{float o=.030/max(d.y,.002);gl_FragColor=vec4(fc,d.y<.002?1.:1.-exp(-pow(o,1.5)));return;}':''}float od=(115.*exp(-fy/115.)+55.)*mix(.2,1.,smoothstep(.1,.33,fc.g))/(250.*max(d.y,.012)),fs=pow(max(dot(normalize(d.xz),vec2(-.196,-.98)),0.),4.);
+  const fm=new THREE.ShaderMaterial({side:THREE.BackSide,transparent:true,depthWrite:false,fog:false,uniforms:{fc:{value:FOGC},fy:{value:0},cle:m.uniforms.cle,alb:m.uniforms.alb,mk:STM.m,mw:STM.mw,sun:{value:SUNDIR},tx:m.uniforms.tx,tm:m.uniforms.tm},vertexShader:'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:`uniform vec3 fc,sun;uniform float fy,mk,mw,tm,cle,alb;uniform sampler2D tx;varying vec3 vD;${COL?MISTC:''}void main(){vec3 d=normalize(vD);${COL?`{float y=max(d.y,.004),n=texture2D(tx,d.xz/(y+.35)*.20+vec2(tm*.0016,tm*.0009)).r,o=mk*52.*exp(-fy/52.)*.150/y*(.55+.9*n)+mix(.010,.028,smoothstep(.1,.4,mk))/y;gl_FragColor=vec4(mistC(d,fc)+(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5)-.5)*.012,d.y<.004?1.:1.-exp(-pow(o,1.12)));return;}`:''}${FAR?`{float y=max(d.y,.002),a=1.-exp(-pow(.030/y,1.5));vec3 c=fc;if(mk>.002){float n=texture2D(tx,d.xz/(y+.45)*.22+vec2(tm*.0016,tm*.0009)).r;a=1.-(1.-a)*exp(-mk*(.25+1.7*n)/(y+.16));vec3 q=normalize(vec3(sun.x,.10,sun.z));c+=mk*mw*vec3(.34,.15,.02)*pow(max(dot(d,q),0.),7.)*smoothstep(.0,.16,d.y);}gl_FragColor=vec4(c,a);return;}`:''}${ATO?'{float o=.030/max(d.y,.002);gl_FragColor=vec4(fc,d.y<.002?1.:1.-exp(-pow(o,1.5)));return;}':''}float od=(1.-.86*cle)*(1.-.86*alb)*(115.*exp(-fy/115.)+55.)*mix(.2,1.,smoothstep(.1,.33,fc.g))/(250.*max(d.y,.012)),fs=pow(max(dot(normalize(d.xz),vec2(-.196,-.98)),0.),4.);
       gl_FragColor=vec4(fc*(1.+(vec3(.13,.1,.05)+vec3(.75,.24,-.3)*smoothstep(0.,.2,fc.r-fc.b))*fs),d.y<.012?1.:1.-exp(-pow(od,1.35)));}`}),
    fo=new THREE.Mesh(new THREE.SphereGeometry(2500,48,32),fm);fo.scale.setScalar(3.4);fo.renderOrder=-.8;fo.frustumCulled=false;if(!TOS||COL)scene.add(fo);return {o,fo,U:m.uniforms,F:fm.uniforms}})():null;
 // sun
@@ -917,7 +918,7 @@ if(ISL&&!TOS&&!NEVE&&!CITY&&!FAR){
       vec3 c=mix(A.rgb*A.a,B.rgb*B.a,f)/al;c*=c;gl_FragColor=linearToOutputTexel(vec4(mix(c,hz,hk),al*op));}`});
   const plume=new THREE.Mesh(new THREE.PlaneGeometry(PX1-PX0,PY1-PY0).translate((PX0+PX1)/2,(PY0+PY1)/2-150,0),pShow);plume.position.y=Hv+150;plume.frustumCulled=false;plume.visible=false;g.add(plume);g.userData.volc=true;
   // the last picture of the great cloud is kept as it is: it comes away from the crater, drifts off to the left, stretches, frays and is gone before dawn
-  const GH=CYW?(()=>{const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,fog:false,uniforms:{a:{value:null},nz:pU.nz,f:{value:0},day:{value:1},w:{value:0},hz:{value:new THREE.Color()}},
+  const GH=CYW&&ATO?(()=>{const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,fog:false,uniforms:{a:{value:null},nz:pU.nz,f:{value:0},day:{value:1},w:{value:0},hz:{value:new THREE.Color()}},
     vertexShader:'varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader:`precision highp sampler3D;uniform sampler2D a;uniform sampler3D nz;uniform float f,w,day;uniform vec3 hz;varying vec2 vU;void main(){vec2 p=vec2(mix(${PX0}.,${PX1}.,vU.x),mix(${PY0}.,${PY1}.,vU.y));
       float n=texture(nz,vec3(p*.0007,.2+w*.35)).r*.65+texture(nz,vec3(p*.0021,.7+w*.6)).r*.35,m=texture(nz,vec3(p*.0011+.4,.5+w*.4)).r;
@@ -4043,7 +4044,7 @@ function atoRoad(r){r.polygonOffset=false;r.customProgramCacheKey=()=>'atoroad';
 function atoRoadW(sh){if(FAR)sh.fragmentShader=sh.fragmentShader.replace('#include <fog_fragment>','{float gz=1.-abs(normalize(cameraPosition-vWp).y);gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor*.94,wM*(1.-.8*sE)*(.10+.80*pow(gz,6.)));}\n#include <fog_fragment>')}
 function atoLine(m){m.polygonOffset=false;m.customProgramCacheKey=()=>'atoline';m.onBeforeCompile=sh=>{NEARER(m,sh,'.0018');sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float lat;varying float vLat;varying vec2 vWq;').replace('#include <begin_vertex>','#include <begin_vertex>\nvLat=lat;vWq=mod((modelMatrix*vec4(position,1.)).xz,4096.);');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vLat;varying vec2 vWq;'+ATEDGE).replace('#include <map_fragment>','#include <map_fragment>\n if(atE(vWq,abs(vLat))>.12||vnW(vWq*5.)*.6+vnW(vWq*17.)*.4>.80)discard;')}}
-let RAIN=null;
+let RAIN=null;const RNI={value:1};
 if(WET){
   const N=FAR?9000:4500,a=new Float32Array(N*2*4);
   for(let i=0;i<N;i++){const x=Math.random(),y=Math.random(),z=Math.random(),k=.7+.6*Math.random();for(let e=0;e<2;e++)a.set([x,y,z,e*k],(i*2+e)*4)}
@@ -4075,17 +4076,17 @@ if(WET){
         float cp=vLv*smoothstep(.80,1.,e+.35*(cn(p*3.)-.5));if(cp>0.){vec2 g;vec3 l=LIT(p,texture2D(grT,p/61.).a,texture2D(grT,p.yx/173.+.3).a,1.-smoothstep(45.,190.,D),g);diffuseColor.rgb=mix(diffuseColor.rgb,l,cp);}}`)
     .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n reflectedLight.directDiffuse*=1.-.62*vLv*smoothstep(36.,88.,length(vWp-cameraPosition));reflectedLight.indirectSpecular*=.5;reflectedLight.directSpecular*=1.-.8*vLv;')}};
   if(COL){colRoad(r,'4.6',0);colRoad(M.line,'4.6',1);colRoad(M.shoulder,'4.',2)}else if(ATO){r.color.setScalar(.7);atoRoad(r)}else
-  r.onBeforeCompile=sh=>{sh.uniforms.ptm=PTM;sh.uniforms.diT=ILT.di;sh.uniforms.diN=ILT.diN;sh.uniforms.flT=ILT.fl;sh.uniforms.ngl=NGLU;
+  r.onBeforeCompile=sh=>{sh.uniforms.ptm=PTM;sh.uniforms.rnI=RNI;sh.uniforms.diT=ILT.di;sh.uniforms.diN=ILT.diN;sh.uniforms.flT=ILT.fl;sh.uniforms.ngl=NGLU;
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vWp;attribute float lv,lat;varying float vLv,vLat;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWp=(modelMatrix*vec4(position,1.)).xz;vLv=lv;vLat=lat;');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
       varying float vLv,vLat;uniform sampler2D diT,diN,flT;uniform float ngl;float dE=0.,ed=0.;float lvE=0.,LGc=0.,OUT=0.;vec4 CSr=vec4(1.);${LVGL}
       varying vec2 vWp;float hsW(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
       float vnW(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hsW(i),hsW(i+vec2(1,0)),f.x),mix(hsW(i+vec2(0,1)),hsW(i+vec2(1,1)),f.x),f.y);}
-      uniform float ptm;
+      uniform float ptm,rnI;
       // raindrop rings on standing water: each 0.6 m cell holds one drop that lands at its own moment and spreads a ring
       vec2 ripW(vec2 p){vec2 g=vec2(0.);for(int k=0;k<1;k++){vec2 q=p*1.8,i=floor(q),f=fract(q)-.5;
         for(int a=-1;a<=1;a++)for(int b=-1;b<=1;b++){vec2 o=vec2(a,b),h=vec2(hsW(i+o),hsW(i+o+19.1)),dv=f-o-(h-.5)*.7;
-          float ph=fract(ptm*(.9+.5*h.x)+h.y),r=length(dv),e=r-ph*.55,w=sin(e*48.)*exp(-e*e*260.)*(1.-ph)*(1.-ph);g+=dv/max(r,1e-3)*w;}}return g;}`)
+          float ph=fract(ptm*(.9+.5*h.x)+h.y),r=length(dv),e=r-ph*.55,w=rnI*sin(e*48.)*exp(-e*e*260.)*(1.-ph)*(1.-ph);g+=dv/max(r,1e-3)*w;}}return g;}`)
       .replace('#include <map_fragment>',`#include <map_fragment>
       vec2 wq=mod(vWp,4096.);float pz=vnW(wq*.16)*.6+vnW(wq*.55)*.28+vnW(wq*2.1)*.12,pd=smoothstep(.56,.64,pz);
       ${TOS?'pd=0.;':''}diffuseColor.rgb*=1.-.35*pd;
@@ -5395,7 +5396,7 @@ if(FAR&&FLY.k<.15)for(const [x,z] of STORM.HUTS){const a=P.x-x,b=P.z-z,q=Math.hy
   shk=Math.max(0,shk-dt*1.8);flash=Math.max(0,flash-dt*2.5);
   if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').style.opacity=0}
   if(run&&!demo){P.odo+=P.v*dt;const mi=P.odo/1609;if(Math.floor(mi/10)>lastTen){lastTen=Math.floor(mi/10);say(lastTen*10+' miglia!',1.6)}if(mi>best)best=mi}
-  if(ISL){const [g,d,v,f]=zoneW(P.x,P.z);if(WET){const b=ATO?0:COL?croll(P.x,P.z):Math.max(0,isleH(P.x,P.z));FGB=FGB===null?b:FGB+(b-FGB)*.03;if(!TOS||COL)CLOUD.F.fy.value=Math.max(-20,cam.position.y-FGB);CLOUD.fo.position.copy(cam.position)}scene.fog.density=COL?Math.floor((Math.max(-35,FGB)+40)*8)+.9*COLT.mist():ATO?Math.floor(ATF.r)+100*(.00040+.0006*ATR.value+(FAR?.0006*(1-.9*STM.c.value)+.0100*STM.m.value*STM.m.value*(.45+.55*NGL):0))*(1-.3*duskE):(COL?0:WET?FGB*1e-6:0)+(CITY?.0012:NEVE?.0011+.0006*duskE:WET?ISFOG:.0022)*(WET?1:1-.5*v);M.shoulder.color.copy(SHZ[0]).lerp(SHZ[1],v);}
+  if(ISL){const [g,d,v,f]=zoneW(P.x,P.z);if(WET){const b=ATO?0:COL?croll(P.x,P.z):Math.max(0,isleH(P.x,P.z))-(OLW?135*Math.max(CY.c,.5*CY.d*NGL):0);FGB=FGB===null?b:FGB+(b-FGB)*.03;if(!TOS||COL)CLOUD.F.fy.value=Math.max(-20,cam.position.y-FGB);CLOUD.fo.position.copy(cam.position)}scene.fog.density=COL?Math.floor((Math.max(-35,FGB)+40)*8)+.9*COLT.mist():ATO?Math.floor(ATF.r)+100*(.00040+.0006*ATR.value+(FAR?.0006*(1-.9*STM.c.value)+.0100*STM.m.value*STM.m.value*(.45+.55*NGL):0))*(1-.3*duskE):(COL?0:WET?FGB*1e-6:0)+(CITY?.0012:NEVE?.0011+.0006*duskE:WET?ISFOG:.0022)*(WET?1:1-.5*v);M.shoulder.color.copy(SHZ[0]).lerp(SHZ[1],v);}
   if(ATO&&!FAR)LAND.lavaTick(P.s);updChunks(P.s);updSites(P.s,true);{road(Math.max(0,P.s+(RBACK?-300:300)),tmpF);const dx=tmpF.x-P.x,dz=tmpF.z-P.z,dl=Math.hypot(dx,dz)||1;updTiles(P.x,P.z,MENU.busy?(MENU.pend?8:60):tiles.size<tWant.length?5:2,dx/dl,dz/dl);if(ATO)rimTick(P.x,P.z,dt)}
 }
 
@@ -5843,10 +5844,10 @@ function snowUpdate(dt,cx,cy,cz){
 /* ---------- the sun goes down while you drive ---------- */
 const DUSK_T=ISL?(NEVE||CITY?600:COL?800:FAR?590:ATO?967:480):960; // seconds of driving from golden hour to dusk: the desert sunset lasts longer
 // the city runs the other way: it starts in the dead of night and, after a while, the sky lightens into dawn and sunrise
-function cyTick(){const t=duskT-DUSK_T,q=t-CY.N,L=CY.T-DUSK_T-CY.N;CY.d=ss(t/60)*(1-ss((q-265)/(L-275)));CY.c=ss((q-215)/90)*(1-ss((q-L+70)/70));CY.s=t>6?1:0;CY.q=ss((duskT-880)/90)*(1-ss((q-140)/140))}
-const dawnU=q=>q<75?1-.345*q/75:q<175?.655-.135*(q-75)/100:q<300?.52-.42*ss((q-175)/125):.10;
+function cyTick(){const t=duskT-DUSK_T,q=t-CY.N,L=CY.T-DUSK_T-CY.N;CY.d=ss(t/60)*(1-ss((q-265)/(L-275)));CY.c=ss((q-215)/90)*(1-ss((q-L+70)/70));if(ATO){CY.s=t>6?1:0;CY.q=ss((duskT-880)/90)*(1-ss((q-140)/140))}else CY.r=t>0?1-ss((t-80)/75):CY.n?ss((duskT-25)/60):1}
+const dawnU=q=>q<75?1-.345*q/75:q<175?.655-.135*(q-75)/100:q<300?.52+(CY.U0-.52)*ss((q-175)/125):CY.U0;
 const NIGHT_T=75;let duskT=0;const ADAY=967/630,dayT=()=>duskT/ADAY; // Vulcano: how much slower the sun goes down and the smoke builds up, now that the road is longer
-const timeU=()=>CYW&&duskT>=DUSK_T?dawnU(Math.max(0,duskT-DUSK_T-CY.N)):COL?(t=>t<160?.20+.16*t/160:t<620?.36+.25*(t-160)/460:Math.min(.655,.61+.045*(t-620)/160))(duskT):TOS?(t=>t<70?.33+.2*t/70:t<380?.53+.1*(t-70)/310:Math.min(1,.63+.37*(t-380)/100))(duskT):FAR?/* it begins at sunset, in full storm */(t=>t<240?.40+.20*t/240:t<480?.60+.055*(t-240)/240:/* no night here: the last light stays on the horizon */.655)(duskT):ATO?(t=>t<150?.10+.17*t/150:t<250?.27+.27*(t-150)/100:t<520?.54+.115*(t-250)/270:Math.min(1,.655+.345*(t-520)/110))(dayT()):WET?(t=>t<50?.3+.19*t/50:t<430?.49+.155*(t-50)/380:Math.min(1,.645+.355*(t-430)/110))(duskT):CITY?1-Math.max(0,duskT-NIGHT_T)/DUSK_T:duskT/DUSK_T;
+const timeU=()=>CYW&&duskT>=DUSK_T?(OLW&&duskT<DUSK_T+70?Math.min(1,.645+.355*(duskT-430)/110):dawnU(Math.max(0,duskT-DUSK_T-CY.N))):COL?(t=>t<160?.20+.16*t/160:t<620?.36+.25*(t-160)/460:Math.min(.655,.61+.045*(t-620)/160))(duskT):TOS?(t=>t<70?.33+.2*t/70:t<380?.53+.1*(t-70)/310:Math.min(1,.63+.37*(t-380)/100))(duskT):FAR?/* it begins at sunset, in full storm */(t=>t<240?.40+.20*t/240:t<480?.60+.055*(t-240)/240:/* no night here: the last light stays on the horizon */.655)(duskT):ATO?(t=>t<150?.10+.17*t/150:t<250?.27+.27*(t-150)/100:t<520?.54+.115*(t-250)/270:Math.min(1,.655+.345*(t-520)/110))(dayT()):WET?(t=>t<50?.3+.19*t/50:t<430?.49+.155*(t-50)/380:Math.min(1,.645+.355*(t-430)/110))(duskT):CITY?1-Math.max(0,duskT-NIGHT_T)/DUSK_T:duskT/DUSK_T;
 const lin=h=>new THREE.Color(h).convertSRGBToLinear();
 if(CITY){sunDisc.material.toneMapped=false;Object.assign(sunDisc.material,{blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor}); // its rim melts into the glow; still drawn before the towers, so they stand in front of it
   {const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),g=x.createRadialGradient(128,128,0,128,128,127);g.addColorStop(0,'#fff');g.addColorStop(.8,'rgba(255,255,255,1)');g.addColorStop(.88,'rgba(255,255,255,.45)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,256,256);sunDisc.material.map=new THREE.CanvasTexture(c);sunDisc.material.needsUpdate=true}
@@ -5917,26 +5918,33 @@ const SKL={s:new THREE.Color('#8f9ad8').convertSRGBToLinear(),g:new THREE.Color(
 // the storm's grey, by day and at dusk, darker at night
 const FWM=e=>.97+.03*ss((e-.12)/.43),STHV=new THREE.Vector3(),STH=e=>STHV.set(.22-.10*e,.255-.135*e,.285-.13*e).multiplyScalar(.36+.64*NGL+.9*STM.fl.value),STFC=new THREE.Color();
 // the dawn: paler and cooler than the sunset, peach on the horizon, then rose and lilac, a soft blue above; and the sun comes up on the other side of the volcano
-const ALB=CYW?(()=>{const C=(...a)=>new THREE.Color(...a);return {H1:[NH1.clone(),V3(1.26,.47,.25)],M1:[DM1.clone(),V3(.68,.27,.40)],Z1:[DZ1.clone(),V3(.10,.125,.37)],G1:[SKC.G1.clone(),V3(.34,.26,.34)],
+const ALB=CYW?(()=>{const C=(...a)=>new THREE.Color(...a);
+  if(!ATO){const D=!WET;return {H1:[NH1.clone(),D?V3(1.15,.115,.022):V3(1.18,.50,.40)],M1:[DM1.clone(),D?V3(.56,.038,.040):V3(.72,.34,.46)],Z1:[DZ1.clone(),D?V3(.125,.022,.075):V3(.12,.17,.38)],G1:[SKC.G1.clone(),D?V3(.42,.14,.10):V3(.30,.27,.32)],
+    fog1:[DK.fog1.clone(),D?C(.72,.17,.085):C(.84,.575,.62)],sun1:[DK.sun1.clone(),lin(D?'#ff6236':'#ffb094')],hs1:[DK.hs1.clone(),lin(D?'#a05c6c':'#c6b2cc')],hg1:[DK.hg1.clone(),lin(D?'#8a3c28':'#7a6454')],deep1:[DK.deep1.clone(),lin('#23425c')],shal1:[DK.shal1.clone(),lin('#8d98a8')],
+    // the clear sky of the morning, which these two worlds do not have in their evening
+    H0:[SKC.H0.clone(),D?V3(.80,.755,.68):V3(.52,.76,.95)],M0:[SKC.M0.clone(),D?V3(.27,.42,.58):V3(.12,.37,.84)],Z0:[SKC.Z0.clone(),D?V3(.055,.15,.33):V3(.02,.11,.45)],G0:[SKC.G0.clone(),D?V3(.60,.42,.28):V3(.42,.50,.52)],
+    fog0:[DK.fog0.clone(),D?C(.83,.72,.60):C(.70,.81,.89)],sun0:[DK.sun0.clone(),lin(D?'#ffe4c4':'#fff4e4')],hs0:[DK.hs0.clone(),lin(D?'#cdcfd8':'#dcebfa')],hg0:[DK.hg0.clone(),lin(D?'#a8764e':'#66664e')],deep0:[DK.deep0.clone(),lin('#04425e')],shal0:[DK.shal0.clone(),lin('#3cbcb4')]}}
+  return {H1:[NH1.clone(),V3(1.26,.47,.25)],M1:[DM1.clone(),V3(.68,.27,.40)],Z1:[DZ1.clone(),V3(.10,.125,.37)],G1:[SKC.G1.clone(),V3(.34,.26,.34)],
   fog1:[DK.fog1.clone(),C(.88,.47,.40)],sun1:[DK.sun1.clone(),lin('#ff9e74')],hs1:[DK.hs1.clone(),lin('#c2a4cc')],hg1:[DK.hg1.clone(),lin('#7c6468')],deep1:[DK.deep1.clone(),lin('#1d3a62')],shal1:[DK.shal1.clone(),lin('#8d8aa8')]}})():null;
-let ALd=-1;function albTick(){cyTick();if(CY.d===ALd)return;ALd=CY.d;const k=CY.d,A=ALB;NH1.copy(A.H1[0]).lerp(A.H1[1],k);DM1.copy(A.M1[0]).lerp(A.M1[1],k);DZ1.copy(A.Z1[0]).lerp(A.Z1[1],k);SKC.G1.copy(A.G1[0]).lerp(A.G1[1],k);
-  for(const n of ['fog1','sun1','hs1','hg1','deep1','shal1'])DK[n].copy(A[n][0]).lerp(A[n][1],k);SUN0.x=SUNX+.46*k;skyMat.uniforms.alb.value=CLOUD.U.alb.value=k}
-const SUNX=SUN0.x;
+let ALd=-1,ALc=0;function albTick(){cyTick();if(!ATO&&CY.c!==ALc){const k=ALc=CY.c,A=ALB;for(const n of ['H0','M0','Z0','G0'])SKC[n].copy(A[n][0]).lerp(A[n][1],k);for(const n of ['fog0','sun0','hs0','hg0','deep0','shal0'])DK[n].copy(A[n][0]).lerp(A[n][1],k)}
+  if(CY.d===ALd)return;ALd=CY.d;const k=CY.d,A=ALB;NH1.copy(A.H1[0]).lerp(A.H1[1],k);DM1.copy(A.M1[0]).lerp(A.M1[1],k);DZ1.copy(A.Z1[0]).lerp(A.Z1[1],k);SKC.G1.copy(A.G1[0]).lerp(A.G1[1],k);
+  for(const n of ['fog1','sun1','hs1','hg1','deep1','shal1'])DK[n].copy(A[n][0]).lerp(A[n][1],k);if(!OLW)SUN0.x=SUNX+.46*k;skyMat.uniforms.alb.value=k;if(CLOUD)CLOUD.U.alb.value=k}
+const SUNX=SUN0.x,SDR=new THREE.Color('#ff9a50');
 function setDusk(u){
-  if(CYW){albTick();CLOUD.U.cle.value=CY.c}
+  if(CYW){albTick();skyMat.uniforms.cle.value=CY.c;if(CLOUD)CLOUD.U.cle.value=CY.c}
   const e=u*u*(3-2*u);
   // snow: deep in the night the sunset glow fades out and only the aurora is left
   // city: the glow of dawn is already full when the sun's edge appears (e .75)
   // the desert goes on into the night: after dusk the glow fades and the stars come out
   if(NEVE||CITY||DNT){const q=Math.min(1,Math.max(0,CITY?(e-.76)/.17:DNT?(e-.72)/.26:(e-.6)/.35));NGL=1-q*q*(3-2*q);skyMat.uniforms.glow.value=NGL*(ATO?1-.6*SMK.c:1);sunGlow.material.opacity=NGL*(ATO?(.38+.62*ss((e-.1)/.4))*(1-.7*SMK.c):1);sunDisc.visible=NGL>.01;SKC.H1.copy(NH1).lerp(NH1N,1-NGL);if(DNT){SKC.M1.copy(DM1).lerp(DM1N,1-NGL);SKC.Z1.copy(DZ1).lerp(DZ1N,1-NGL)}}
   // city: the sun climbs well clear of the skyline, so the red disc is seen rising above the towers
-  SUNDIR.set(SUN0.x,CITY?.24-.32*e:SUN0.y+(-.035-SUN0.y)*e+.30*CY.c,SUN0.z).normalize();
+  SUNDIR.set(SUN0.x,CITY?.24-.32*e:SUN0.y+(-.035-SUN0.y)*e+(DES?.17:.30)*CY.c,SUN0.z).normalize();
   LDIR.set(WET&&!TOS?SUNDIR.x+(.3-SUNDIR.x)*(1-NGL):SUNDIR.x,COL?.62-.36*e:.32-.2*e+.22*CY.c,SUNDIR.z).normalize(); // on the island the light comes from the moon, once the sun is gone
   skyMat.uniforms.dusk.value=e;
   // rainy island: towards night the clouds thin out and clear (so the stars show) and the rain is only caught faintly
   if(NEVE||DNT)NGLU.value=NGL;
-  if(!ISL)skyMat.uniforms.ci.value=NGL;if(CITY)skyMat.uniforms.ci.value=.62+.38*NGL;
-  if(WET){NGLU.value=NGL;skyMat.uniforms.cl.value=NGL;CLOUD.U.dusk.value=e;CLOUD.U.ngl.value=NGL;CLOUD.U.hor.value.copy(SKC.H0).lerp(SKC.H1,e);if(FAR){STM.c.value=Math.max(ss((e-.47)/.13),.95*ss((P.s+AOF-FBE[0][1]+60)/260))*(1-.85*STM.g);STM.k.value=1-.35*STM.c.value;CLOUD.U.hor.value.copy(STH(e))}VOLK.value=.4*(.12+.88*NGL);if(ATO){SKC.Z0.set(.016,.105,.44).lerp(AZ_a,.5+.5*Math.sin(duskT/19));SKC.M0.set(.105,.36,.86).lerp(AZ_b,.5+.5*Math.sin(duskT/19))}M.road.envMapIntensity=(TOS?.16:.85)*(.1+.9*NGL*(1-.4*e));M.line.envMapIntensity=.1+.9*NGL;if(RAIN){RAIN.m.uniforms.op.value=.55*(.3+.7*NGL)*(ATO?ATR.value*(FAR?1.25*(1-STM.t.value):1):1);if(ATO)RAIN.L.visible=ATR.value>.02;if(FAR)RAIN.L.geometry.setDrawRange(0,2*Math.round(8000*Math.min(1,.4+.7*ATR.value)))}}
+  if(!ISL)skyMat.uniforms.ci.value=NGL*(1-.45*CY.c);if(CITY)skyMat.uniforms.ci.value=.62+.38*NGL;
+  if(WET){NGLU.value=NGL;skyMat.uniforms.cl.value=NGL;CLOUD.U.dusk.value=e;CLOUD.U.ngl.value=NGL;CLOUD.U.hor.value.copy(SKC.H0).lerp(SKC.H1,e);if(FAR){STM.c.value=Math.max(ss((e-.47)/.13),.95*ss((P.s+AOF-FBE[0][1]+60)/260))*(1-.85*STM.g);STM.k.value=1-.35*STM.c.value;CLOUD.U.hor.value.copy(STH(e))}VOLK.value=.4*(.12+.88*NGL);if(ATO){SKC.Z0.set(.016,.105,.44).lerp(AZ_a,.5+.5*Math.sin(duskT/19));SKC.M0.set(.105,.36,.86).lerp(AZ_b,.5+.5*Math.sin(duskT/19))}M.road.envMapIntensity=(TOS?.16:.85)*(.1+.9*NGL*(1-.4*e));M.line.envMapIntensity=.1+.9*NGL;if(RAIN){RAIN.m.uniforms.op.value=.55*(.3+.7*NGL)*(ATO?ATR.value*(FAR?1.25*(1-STM.t.value):1):CY.r);if(OLW){RAIN.L.visible=CY.r>.02;RNI.value=CY.r}if(ATO)RAIN.L.visible=ATR.value>.02;if(FAR)RAIN.L.geometry.setDrawRange(0,2*Math.round(8000*Math.min(1,.4+.7*ATR.value)))}}
   FOGC.copy(DK.fog0).lerp(DK.fog1,e);if(COL){const k=1.04-.22*COLK.v;FOGC.r*=(1.03+.07*COLK.v)*k;FOGC.g*=(.99-.09*COLK.v)*k;FOGC.b*=(.92-.18*COLK.v)*k}if(FAR){const w=FWM(e)*NGL;FOGC.copy(STFC.setRGB(.50-.14*e+.17*w,.545-.18*e+.045*w,.58-.17*e-.02*w));const q=1-ss((e-.30)/.25);FOGC.r+=.05*q;FOGC.b-=.045*q};scene.fog.color.copy(FOGC);
   sunL.color.copy(DK.sun0).lerp(DK.sun1,e);sunL.intensity=COL?(2.7-1.7*e)*(1-.50*STM.m.value)*(1-.42*COLK.v):TOS?3.1-2.1*e:ATO?(2.9-1.7*e)*(1-.45*ATR.value)*(1-.68*SMK.c)*(FAR?.20:1):WET?1.2-.6*e:2.6-2.25*e;
   hemiL.color.copy(DK.hs0).lerp(DK.hs1,e);hemiL.groundColor.copy(DK.hg0).lerp(DK.hg1,e);hemiL.intensity=COL?(1.40-.5*e)*(1+.22*STM.m.value)*(1-.64*COLK.v):TOS?1.35-.6*e:ATO?1.25-.45*e:WET?1.75-.8*e:1.45-.85*e;
@@ -5945,11 +5953,13 @@ function setDusk(u){
   sandMat.emissiveIntensity=DK.gm.emissiveIntensity=NEVE?.13+.19*(1-e):.55-.42*e;
   if(!ISL)MSU.value=ss((e-.08)/.35)*NGL;
   if(!ISL)M.road.color.setRGB(1-.2*(1-e),1-.08*(1-e),1+.1*(1-e)); // desert by day: the asphalt grey rather than brown
+  if(DES){const w=CY.d*ss((e-.05)/.4);sunGlow.material.color.setRGB(1,1-.58*w,1-.80*w);sunGlow.material.opacity*=1-.25*w;sunDisc.material.color.set('#fff0c4').lerp(SDR,w)}
+  if(DES&&CY.c>0)sandMat.emissiveIntensity=DK.gm.emissiveIntensity=sandMat.emissiveIntensity*(1-.45*CY.c);
   if(NEVE)ROSU.value=ss((e-.03)/.3)*(1-ss((e-.5)/.25));
   if(NEVE)M.road.color.setRGB(1-.38*(1-e),1-.31*(1-e),1-.25*(1-e));
   CM.paint.envMapIntensity=1.2-.8*e;if(carPaint)carPaint.envMapIntensity=CM.paint.envMapIntensity*(JEEP?.45:CAR==='lambo'||CAR==='stelvio'?.4:1);CM.glass.envMapIntensity=1.6-1.0*e;
   R.toneMappingExposure=1.1-.1*e;duskE=e;
-  if(CYW&&CY.d+CY.c>0){const w=CY.d*ss(e/.5);sunL.intensity*=1+.35*w+.10*CY.c;hemiL.intensity*=1+.30*w}
+  if(CYW&&CY.d+CY.c>0){const w=CY.d*ss(e/.5);sunL.intensity*=1+(DES?1.0:OLW?1.1:.35)*w+(OLW?1.0:DES?-.16:.10)*CY.c;hemiL.intensity*=1+(OLW?.45:.30)*w}
   if((NEVE||CITY||DNT)&&NGL<1)sunL.color.lerp(NMOON,1-NGL);
   if(DNT){let n=1-NGL;FOGC.lerp(DNF,n*(WET&&!TOS?.98:.85));scene.fog.color.copy(FOGC);hemiL.intensity*=1-.45*n;hemiL.color.lerp(DNH,n*.7);sandMat.emissiveIntensity=DK.gm.emissiveIntensity=(.55-.42*e)*(1-.7*n);
     if(CYW&&CY.d>0)n=n+(n*n*n-n)*CY.d;if(DSTAR){for(const m of DSTAR.userData.mats){if(m.uniforms)m.uniforms.op.value=n;else m.opacity=n}DSTAR.visible=n>.01}MOON.m.material.opacity=n;MOON.h.material.opacity=.5*n;MOON.m.visible=MOON.h.visible=n>.01;
