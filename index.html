@@ -216,6 +216,9 @@ const linDone=new WeakSet(); // materials whose colours are already linear
 // the neon city: an elevated motorway on piers above an endless city (ground at CITY_G), a river or a bay now and then
 const CITY=SCN==='citta',NEVE=SCN==='neve',COL=SCN==='colli',TOS=SCN==='toscana'||COL,ISL=SCN==='isola'||SCN==='vulcano'||SCN==='faro'||TOS||NEVE||CITY,SEA_Y=CITY?-13:-1.4,CITY_G=-9;
 // the island under the rain: a blue sky with real-looking clouds, rain always falling, the road wet and shining
+// where the sky goes round (CYW): the first evening and night as ever (DUSK_T seconds), some minutes of night, the dawn, the clear sky, and then the evening again.
+// CY.d: how far the colours are those of dawn, c: how clear the sky is, s: 1 once the crater has stopped feeding the great cloud, q: how quiet the volcano is (at night), n: rounds done
+const CYW=SCN==='vulcano',CY={d:0,c:0,s:0,q:0,n:0,N:170,T:19*2*Math.PI*13};
 const FAR=SCN==='faro',ATO=SCN==='vulcano'||FAR,WET=SCN==='isola'||ATO||TOS,OLW=WET&&!ATO&&!COL,DNT=SCN==='deserto'||WET; // DNT: the desert's kind of night (deep blue sky, moon, stars, Milky Way)
 // rainy island by night: the eye hardly sees colour in the dark, so the greens of the land turn deeper, greyer and a little colder, except where
 // the headlights fall. It is night when the haze is dark; the car itself, close to the camera, is left alone
@@ -535,7 +538,7 @@ const LDIR=new THREE.Vector3(SUNDIR.x,.32,SUNDIR.z).normalize(),SUN0=SUNDIR.clon
   const g=new THREE.SphereGeometry(2600,48,24);
   const mat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{sun:{value:SUNDIR},dusk:{value:0},cl:{value:WET?1:0},ci:{value:0},cy:{value:CITY?1:0},bl:{value:WET?1:0},tm:{value:0},glow:{value:1},red:{value:0},yel:{value:CITY?.35:0},H0:{value:SKC.H0},H1:{value:SKC.H1},M0:{value:SKC.M0},M1:{value:SKC.M1},Z0:{value:SKC.Z0},Z1:{value:SKC.Z1},G0:{value:SKC.G0},G1:{value:SKC.G1}},
     vertexShader:'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader:`uniform vec3 sun,H0,H1,M0,M1,Z0,Z1,G0,G1;uniform float dusk,glow,red,yel,cl,ci,cy,bl,tm;varying vec3 vD;
+    fragmentShader:`uniform vec3 sun,H0,H1,M0,M1,Z0,Z1,G0,G1;uniform float dusk,glow,red,yel,cl,ci,cy,bl,tm,alb;varying vec3 vD;
       float hs(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
       float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}
       float fbm(vec2 p){float v=0.,a=.5;mat2 m=mat2(1.6,1.2,-1.2,1.6);for(int i=0;i<6;i++){v+=a*vn(p);p=m*p+vec2(3.1,1.7);a*=.5;}return v;}
@@ -546,7 +549,7 @@ const LDIR=new THREE.Vector3(SUNDIR.x,.32,SUNDIR.z).normalize(),SUN0=SUNDIR.clon
         vec3 c=mix(hor,mid,smoothstep(0.,.14,t));c=mix(c,zen,smoothstep(.1,.7,t));
         // rainy island: the layers are pressed down towards the horizon, so the deep blue fills the view and only a pale band lies low
         if(bl>0.){vec3 cb=mix(hor,mid,smoothstep(0.,.1,t));cb=mix(cb,zen,smoothstep(.07,.42,t));c=mix(c,cb,bl);}
-        c+=(mix(mix(vec3(1.,.45,.18),vec3(.9,.85,.75),cl*(1.-dusk)),vec3(1.,.14,.05),red)*pow(s,5.)*${ATO?'mix(.16,.7,smoothstep(.1,.6,dusk))':'.6'}*(1.-t*.7)*(1.-dusk*.35)*(1.+red)+mix(vec3(1.,.7,.4),vec3(1.,.18,.06),red)*pow(s,60.)*(1.5-.8*red)+mix(mix(vec3(1.,.92,.75),vec3(1.,.82,.3),yel),vec3(1.,.1,.02),red)*smoothstep(.9992,.99975,s)*(6.-4.6*red))*glow;
+        c+=(mix(mix(mix(vec3(1.,.45,.18),vec3(1.,.62,.46),alb),vec3(.9,.85,.75),cl*(1.-dusk)),vec3(1.,.14,.05),red)*pow(s,5.)*${ATO?'mix(.16,.7,smoothstep(.1,.6,dusk))':'.6'}*(1.-t*.7)*(1.-dusk*.35)*(1.+red)+mix(vec3(1.,.7,.4),vec3(1.,.18,.06),red)*pow(s,60.)*(1.5-.8*red)+mix(mix(vec3(1.,.92,.75),vec3(1.,.82,.3),yel),vec3(1.,.1,.02),red)*smoothstep(.9992,.99975,s)*(6.-4.6*red))*glow;
         // desert: thin cirrus drawn out by the high wind, in long fibres; peach near the sun, rose further off (yellow would read green on the lilac), fading away as night falls
         if(ci>0.&&h>0.){vec2 q=d.xz/(h+.16);vec2 w=normalize(vec2(sun.x*.55-sun.z,sun.z*.55+sun.x));q=vec2(dot(q,w),dot(q,vec2(-w.y,w.x)))+vec2(tm*.0016,0.);
           q.y+=.5*(vn(q*.45+7.)-.5)+.14*(vn(q*1.3+2.)-.5);
@@ -562,7 +565,7 @@ const LDIR=new THREE.Vector3(SUNDIR.x,.32,SUNDIR.z).normalize(),SUN0=SUNDIR.clon
         #include <tonemapping_fragment>
         #include <encodings_fragment>
       }`});
-  var sky=new THREE.Mesh(g,mat),skyMat=mat;sky.renderOrder=-3;scene.add(sky);if(WET){sky.renderOrder=7;mat.vertexShader=mat.vertexShader.replace('position,1.);}','position,1.);gl_Position.z=gl_Position.w*.999999;}')}
+  mat.uniforms.alb={value:0};var sky=new THREE.Mesh(g,mat),skyMat=mat;sky.renderOrder=-3;scene.add(sky);if(WET){sky.renderOrder=7;mat.vertexShader=mat.vertexShader.replace('position,1.);}','position,1.);gl_Position.z=gl_Position.w*.999999;}')}
 }
 // A seamless square of noise drawn once and then only looked up, much lighter than working it out for every point of the picture
 const HNS=`float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
@@ -579,16 +582,16 @@ const CLOUD=WET?(()=>{const tx=bakeTile(1024,`
       float a=ns(u+w,vec2(5))*.5+ns(u+w,vec2(11))*.28+ns(u+w,vec2(23))*.14+ns(u,vec2(47))*.08,b=wo(u+w,vec2(9))*.55+wo(u+w*.6,vec2(21))*.3+wo(u,vec2(43))*.15;
       float d=wo(u+w*.3,vec2(16))*.5+wo(u,vec2(37))*.3+ns(u,vec2(83))*.2;
       gl_FragColor=vec4(a*.62+b*.38,d,ns(u,vec2(3))*.65+ns(u+.2,vec2(6))*.35,1.);}`),
-  m=new THREE.ShaderMaterial({side:THREE.BackSide,transparent:true,depthWrite:false,fog:false,uniforms:{tx:{value:tx},sun:{value:SUNDIR},md:{value:new THREE.Vector3(.3,.21,-.93).normalize()},dusk:{value:0},ngl:{value:1},tm:{value:0},hor:{value:new THREE.Vector3()},rn:ATR,stK:STM.k,stF:STM.fl,stC:STM.c},
+  m=new THREE.ShaderMaterial({side:THREE.BackSide,transparent:true,depthWrite:false,fog:false,uniforms:{tx:{value:tx},sun:{value:SUNDIR},md:{value:new THREE.Vector3(.3,.21,-.93).normalize()},dusk:{value:0},ngl:{value:1},tm:{value:0},hor:{value:new THREE.Vector3()},rn:ATR,alb:{value:0},cle:{value:0},stK:STM.k,stF:STM.fl,stC:STM.c},
     vertexShader:'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader:`uniform sampler2D tx;uniform vec3 sun,md,hor;uniform float dusk,ngl,tm,rn,stK,stF,stC;varying vec3 vD;
+    fragmentShader:`uniform sampler2D tx;uniform vec3 sun,md,hor;uniform float dusk,ngl,tm,rn,alb,cle,stK,stF,stC;varying vec3 vD;
       void main(){vec3 d=normalize(vD);float h=d.y;if(h<.012)discard;
         vec2 p=(d.xz/(h+.085)*.9+vec2(tm*.0045,tm*.002))/8.;float lod=log2(1.+.16/(h+.05));
-        float cov=texture2D(tx,p*.31+.13).b,th=${TOS?'.55':ATO?'(.525-.085*rn-.03*dusk)':'.44'}-.2*(cov-.5)+${TOS?'.05':'.125'}*(1.-ngl);
+        float cov=texture2D(tx,p*.31+.13).b,th=${TOS?'.55':ATO?'(.525-.085*rn-.03*dusk+.035*alb*dusk+.085*cle)':'.44'}-.2*(cov-.5)+${TOS?'.05':'.125'}*(1.-ngl);
         vec3 L=normalize(mix(md,sun,step(.5,ngl)));vec2 sd=normalize(L.xz)*.012;
         float s=max(dot(d,L),0.),lt=clamp(.55+(textureLod(tx,p,lod).r-textureLod(tx,p+sd,lod).r)*5.,0.,1.);
-        vec3 sh=mix(${TOS?'mix(vec3(.5,.42,.48),vec3(.42,.19,.3),dusk)':ATO?'mix(mix(vec3(.50,.58,.70),vec3(.30,.35,.43),rn),vec3(.17,.020,.15),dusk)':'mix(vec3(.33,.37,.41),vec3(.36,.18,.26),dusk)'},vec3(.011,.015,.036),1.-ngl),
-             li=mix(${TOS?'mix(vec3(1.3,1.,.76),vec3(1.6,.56,.26),dusk)':ATO?'mix(mix(vec3(1.35,1.36,1.38),vec3(.95,.98,1.02),rn),vec3(1.25,.095,.085),dusk)':'mix(vec3(.72,.74,.75),vec3(1.3,.5,.27),dusk)'},vec3(.075,.095,.175),1.-ngl);
+        vec3 sh=mix(${TOS?'mix(vec3(.5,.42,.48),vec3(.42,.19,.3),dusk)':ATO?'mix(mix(vec3(.50,.58,.70),vec3(.30,.35,.43),rn),mix(vec3(.17,.020,.15),vec3(.30,.22,.38),alb),dusk)':'mix(vec3(.33,.37,.41),vec3(.36,.18,.26),dusk)'},vec3(.011,.015,.036),1.-ngl),
+             li=mix(${TOS?'mix(vec3(1.3,1.,.76),vec3(1.6,.56,.26),dusk)':ATO?'mix(mix(vec3(1.35,1.36,1.38),vec3(.95,.98,1.02),rn),mix(vec3(1.25,.095,.085),vec3(1.48,.56,.44),alb),dusk)':'mix(vec3(.72,.74,.75),vec3(1.3,.5,.27),dusk)'},vec3(.075,.095,.175),1.-ngl);
         vec4 a=vec4(0.);float dt=texture2D(tx,p*7.3+vec2(tm*.0006,0.)).g;
         ${FAR?`// where the lid is whole nothing of the clouds above it is seen: they are not worked out
         float nS=textureLod(tx,p*.55+vec2(tm*.004,0.),lod).r*.6+textureLod(tx,p*1.7+vec2(tm*.007,0.),lod).r*.4,qS=smoothstep(.30,.72,nS*.75+cov*.25+(dt-.45)*.12),lS=1.-stC*(1.-smoothstep(.12,.62,qS))*smoothstep(.05,.24,h);`:''}
@@ -908,19 +911,31 @@ if(ISL&&!TOS&&!NEVE&&!CITY&&!FAR){
       D[(z*N+y)*N+x]=255*Math.max(0,1-q*1.35)}
     const t=new THREE.DataTexture3D(D,N,N,N);t.format=THREE.RedFormat;t.type=THREE.UnsignedByteType;t.minFilter=t.magFilter=THREE.LinearFilter;t.wrapS=t.wrapT=t.wrapR=THREE.RepeatWrapping;t.unpackAlignment=1;t.needsUpdate=true;pU.lb.value=t}
   const pSc=new THREE.Scene(),pCam=new THREE.Camera();{const m=new THREE.Mesh(new THREE.PlaneGeometry(2,2),pMat);m.frustumCulled=false;pSc.add(m)}
-  const pShow=new THREE.ShaderMaterial({transparent:true,depthWrite:false,fog:false,uniforms:{a:{value:null},b:{value:null},f:{value:0},hz:{value:new THREE.Color()},hk:{value:.1}},
+  const pShow=new THREE.ShaderMaterial({transparent:true,depthWrite:false,fog:false,uniforms:{a:{value:null},b:{value:null},f:{value:0},op:{value:1},hz:{value:new THREE.Color()},hk:{value:.1}},
     vertexShader:'varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader:`uniform sampler2D a,b;uniform float f,hk;uniform vec3 hz;varying vec2 vU;void main(){vec4 A=texture2D(a,vU),B=texture2D(b,vU);float al=mix(A.a,B.a,f);if(al<.004)discard;
-      vec3 c=mix(A.rgb*A.a,B.rgb*B.a,f)/al;c*=c;gl_FragColor=linearToOutputTexel(vec4(mix(c,hz,hk),al));}`});
+    fragmentShader:`uniform sampler2D a,b;uniform float f,hk,op;uniform vec3 hz;varying vec2 vU;void main(){vec4 A=texture2D(a,vU),B=texture2D(b,vU);float al=mix(A.a,B.a,f);if(al<.004)discard;
+      vec3 c=mix(A.rgb*A.a,B.rgb*B.a,f)/al;c*=c;gl_FragColor=linearToOutputTexel(vec4(mix(c,hz,hk),al*op));}`});
   const plume=new THREE.Mesh(new THREE.PlaneGeometry(PX1-PX0,PY1-PY0).translate((PX0+PX1)/2,(PY0+PY1)/2-150,0),pShow);plume.position.y=Hv+150;plume.frustumCulled=false;plume.visible=false;g.add(plume);g.userData.volc=true;
-  let pT=40,pi=0,ps=-1;
+  // the last picture of the great cloud is kept as it is: it comes away from the crater, drifts off to the left, stretches, frays and is gone before dawn
+  const GH=CYW?(()=>{const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,fog:false,uniforms:{a:{value:null},nz:pU.nz,f:{value:0},day:{value:1},w:{value:0},hz:{value:new THREE.Color()}},
+    vertexShader:'varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:`precision highp sampler3D;uniform sampler2D a;uniform sampler3D nz;uniform float f,w,day;uniform vec3 hz;varying vec2 vU;void main(){vec2 p=vec2(mix(${PX0}.,${PX1}.,vU.x),mix(${PY0}.,${PY1}.,vU.y));
+      float n=texture(nz,vec3(p*.0007,.2+w*.35)).r*.65+texture(nz,vec3(p*.0021,.7+w*.6)).r*.35,m=texture(nz,vec3(p*.0011+.4,.5+w*.4)).r;
+      vec4 A=texture2D(a,vU+vec2(n-.5,m-.5)*.10*w);float e=-420.+780.*smoothstep(0.,.085,w)+w*1500.,r=length(p-vec2(0.,-60.));
+      float al=A.a*f*day*smoothstep(e-120.,e+260.,r+(n-.5)*620.)*(1.-smoothstep(.5,1.,w*1.12+(n-.5)*1.0*smoothstep(.2,.6,w)));if(al<.004)discard;
+      vec3 c=A.rgb*A.rgb;c=mix(c,vec3(min(c.r,c.b*1.15),min(c.g,c.b*1.05),c.b),smoothstep(0.,.06,w));gl_FragColor=linearToOutputTexel(vec4(mix(c,hz,.06+.25*w),al));}`}),
+    o=new THREE.Mesh(new THREE.PlaneGeometry(PX1-PX0,PY1-PY0).translate((PX0+PX1)/2,(PY0+PY1)/2-150,0),m);o.position.set(0,Hv+150,4);o.frustumCulled=false;o.visible=false;o.renderOrder=.01;g.add(o);
+    return {o,U:m.uniforms,t:0,G:[0,0,0],x:new THREE.WebGLRenderTarget(PW,PH,{depthBuffer:false,stencilBuffer:false}),
+      take(i){this.U.a.value=pRT[i].texture;[pRT[i],this.x]=[this.x,pRT[i]];this.t=0;this.U.f.value=0;o.visible=true},
+      tick(dt){if(!o.visible)return;if(duskT<DUSK_T||duskT>DUSK_T+230||this.t>172){o.visible=false;return}this.t+=dt;const t=this.t,w=t/172;this.U.w.value=w;this.U.day.value=1-ss((duskT-DUSK_T-185)/40);o.position.x=-25*Math.max(0,t-7)*ss((t-7)/30);o.position.y=Hv+150+110*w;o.scale.x=1+.3*w;this.U.hz.value.copy(FOGC).convertSRGBToLinear()}}})():null;
+  let HK=0,pT=40,pi=0,ps=-1;
   const strip=(k,i,n)=>{const t=pRT[k],o=R.getRenderTarget(),ac=R.autoClear,h=PH/n;t.scissorTest=true;t.scissor.set(0,Math.round(i*h),PW,Math.ceil(h));R.autoClear=false;R.setRenderTarget(t);R.render(pSc,pCam);R.setRenderTarget(o);R.autoClear=ac};
   const pTime=()=>{const w=.12*pT,m=x=>x-Math.floor(x);pU.tw.value=pT%4e3;pU.o0.value=m(w*.055);pU.o1.value=m(w*.2);pU.o2.value=m(w*.47*1.12);pU.o3.value=m(w*1.15*1.3)};
   fetch('models/smoke.json').then(r=>r.json()).then(J=>{const s=atob(J.d),D=new Uint8Array(s.length);for(let i=0;i<D.length;i++)D[i]=s.charCodeAt(i);
     const t=new THREE.DataTexture3D(D,J.n,J.n,J.n);t.format=THREE.RedFormat;t.type=THREE.UnsignedByteType;t.minFilter=t.magFilter=THREE.LinearFilter;t.wrapS=t.wrapT=t.wrapR=THREE.RepeatWrapping;t.unpackAlignment=1;t.needsUpdate=true;pU.nz.value=t}).catch(e=>console.warn('smoke',e));
   // one strip of the next picture; when it is complete the cross-fade moves on to it
   function plumeUpdate(dt,dusk,fl){
-    if(!pU.nz.value)return;pT+=dt;
+    if(!pU.nz.value)return;pT+=dt;HK+=(SMK.k-HK)*Math.min(1,dt*.5);if(GH)GH.tick(dt);
     // nothing to draw while the volcano is behind the camera
     {const e=cam.matrixWorld.elements;if(ps>=0&&e[8]*Math.sin(vh)+e[10]*Math.cos(vh)<.1)return}
     const lerp=(a,b)=>a+(b-a)*dusk;
@@ -928,23 +943,23 @@ if(ISL&&!TOS&&!NEVE&&!CITY&&!FAR){
     if(ps<0||ps>=NS){if(ps<0){pU.gk.value=SMK.k;axis(SMK.k)}if(ps<0)for(let k=0;k<2;k++){light();pTime();strip(k,0,1);pT+=NS/60}
       pi=ps<0?1:(pi+1)%3;
       // now pi is the newest finished picture, and the one before it is a
-      pShow.uniforms.a.value=pRT[(pi+2)%3].texture;pShow.uniforms.b.value=pRT[pi].texture;plume.visible=true;ps=0;if(Math.abs(SMK.k-pU.gk.value)>.0008||Math.abs(SNK-SK0)>.002){pU.gk.value=SMK.k;axis(SMK.k)}light();pTime()}
-    strip((pi+1)%3,ps,NS);ps++;pShow.uniforms.f.value=ps/NS;
-    pShow.uniforms.hz.value.copy(FOGC).convertSRGBToLinear();pShow.uniforms.hk.value=lerp(.3,.16)*(1-.62*SMK.k);
-    function light(){pU.sc.value.set(lerp(1.15,.05),lerp(1.06,.055),lerp(.95,.08));pU.am.value.set(lerp(.3,.045),lerp(.33,.042),lerp(.4,.07));pU.ag.value.set(lerp(.085,.014),lerp(.078,.011),lerp(.08,.018));pU.hot.value.set(1.2,.3,.05).multiplyScalar(lerp(.5,1.9)*fl)}}
+      pShow.uniforms.a.value=pRT[(pi+2)%3].texture;pShow.uniforms.b.value=pRT[pi].texture;plume.visible=true;ps=0;if(Math.abs(SMK.k-pU.gk.value)>.0008||Math.abs(SNK-SK0)>.002){pU.gk.value=SMK.k;axis(SMK.k)}light();pTime();if(GH){const i=(pi+2)%3;if(CY.s&&duskT<DUSK_T+150&&GH.G[i]>.5&&GH.G[pi]<.5&&!GH.o.visible)GH.take(i);GH.G[(pi+1)%3]=pU.gk.value}}
+    strip((pi+1)%3,ps,NS);ps++;pShow.uniforms.f.value=ps/NS;if(GH&&GH.o.visible)GH.U.f.value=Math.max(GH.U.f.value,ps/NS);
+    pShow.uniforms.hz.value.copy(FOGC).convertSRGBToLinear();pShow.uniforms.hk.value=lerp(.3,.16)*(1-.62*HK);pShow.uniforms.op.value=1-.35*QT.value*(1-HK);
+    function light(){pU.sc.value.set(lerp(1.15,.05),lerp(1.06,.055),lerp(.95,.08));pU.am.value.set(lerp(.3,.045),lerp(.33,.042),lerp(.4,.07));pU.ag.value.set(lerp(.085,.014),lerp(.078,.011),lerp(.08,.018));if(CY.d>0){const w=CY.d*NGL*ss((dusk-.05)/.4);pU.sc.value.x+=.95*w;pU.sc.value.y+=.50*w;pU.sc.value.z+=.46*w;pU.am.value.x+=.13*w;pU.am.value.y+=.105*w;pU.am.value.z+=.17*w;pU.ag.value.x+=.12*w;pU.ag.value.y+=.06*w;pU.ag.value.z+=.06*w}pU.hot.value.set(1.2,.3,.05).multiplyScalar(lerp(.5,1.9)*fl)}}
   // the lava fountain: a pulsing incandescent jet, and hundreds of clots thrown up on arcs that stretch with their speed and cool as they
   // fly, from yellow to a dull red. All of it is worked out on the graphics card from the time alone: two draws
   const fT={value:10},fD={value:0},fire=new THREE.Group(),FSC=1.35;fire.scale.setScalar(FSC);fire.position.y=Hv*(1-FSC);g.add(fire);
   // the strength of the eruption at a given moment. It goes by single explosions, like Stromboli: every dozen seconds or so a burst, each of its own
   // length and force, violent at first and then failing; between them the fountain is out (0). The same sums on both sides, so all keeps time
-  const PLS=`float pls(float t){float c=floor(t/12.),d=4.3+1.4*sin(c*2.4),u=t-c*12.-1.4-1.2*sin(c*1.7+1.);if(u<0.||u>d)return 0.;
-      return smoothstep(0.,.35,u)*(1.-smoothstep(d*.5,d,u))*(.86+.24*sin(c*3.1+2.))*(1.-.3*u/d+.14*sin(u*5.+c));}`,
+  const QT={value:0},PLS=`uniform float qt;float pls(float t){float c=floor(t/12.),d=4.3+1.4*sin(c*2.4),u=t-c*12.-1.4-1.2*sin(c*1.7+1.);if(u<0.||u>d)return 0.;
+      return smoothstep(0.,.35,u)*(1.-smoothstep(d*.5,d,u))*(.86+.24*sin(c*3.1+2.))*(1.-.3*u/d+.14*sin(u*5.+c))*mix(1.,mod(c,3.)<.5?.55:0.,qt);}`,
     sst=(a,b,x)=>{const q=Math.max(0,Math.min(1,(x-a)/(b-a)));return q*q*(3-2*q)},
     pls=t=>{const c=Math.floor(t/12),d=4.3+1.4*Math.sin(c*2.4),u=t-c*12-1.4-1.2*Math.sin(c*1.7+1);if(u<0||u>d)return 0;
-      return sst(0,.35,u)*(1-sst(d*.5,d,u))*(.86+.24*Math.sin(c*3.1+2))*(1-.3*u/d+.14*Math.sin(u*5+c))},
+      return sst(0,.35,u)*(1-sst(d*.5,d,u))*(.86+.24*Math.sin(c*3.1+2))*(1-.3*u/d+.14*Math.sin(u*5+c))*(1-QT.value*(c%3<.5?.45:1))},
     HOTC='vec3 heat(float h){return mix(mix(vec3(.3,.012,.0),vec3(1.,.13,.008),smoothstep(0.,.42,h)),vec3(1.,.66,.2),smoothstep(.42,1.05,h));}',
     PRE={transparent:true,depthWrite:false,fog:false,blending:THREE.CustomBlending,blendEquation:THREE.AddEquation,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor};
-  {const JW=190,JH=330,jet=new THREE.Mesh(new THREE.PlaneGeometry(JW,JH).translate(0,JH/2-188,0),new THREE.ShaderMaterial({...PRE,uniforms:{nz:pU.nz,T:fT,dk:fD},
+  {const JW=190,JH=330,jet=new THREE.Mesh(new THREE.PlaneGeometry(JW,JH).translate(0,JH/2-188,0),new THREE.ShaderMaterial({...PRE,uniforms:{nz:pU.nz,T:fT,dk:fD,qt:QT},
       vertexShader:'varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fragmentShader:`precision highp sampler3D;uniform sampler3D nz;uniform float T,dk;varying vec2 vU;${PLS}${HOTC}
         void main(){float x=(vU.x-.5)*2.,y=vU.y,pw=pls(T-y*.7),H=.16+.6*pw;x+=.1*y*y;
@@ -955,7 +970,7 @@ if(ISL&&!TOS&&!NEVE&&!CITY&&!FAR){
     jet.position.set(0,Hv+150,22);jet.frustumCulled=false;jet.visible=false;fire.add(jet);fire.jet=jet;
     const NE=1300,q=new THREE.InstancedBufferGeometry(),h=new Float32Array(NE*4);q.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));q.setIndex([0,1,2,0,2,3]);
     for(let i=0;i<h.length;i++)h[i]=hash(i*1.37+11);q.setAttribute('h',new THREE.InstancedBufferAttribute(h,4));q.instanceCount=NE;
-    const em=new THREE.Mesh(q,new THREE.ShaderMaterial({...PRE,uniforms:{T:fT,dk:fD},
+    const em=new THREE.Mesh(q,new THREE.ShaderMaterial({...PRE,uniforms:{T:fT,dk:fD,qt:QT},
       vertexShader:`attribute vec4 h;uniform float T;varying vec2 vQ;varying float vH,vA,vL;${PLS}float hh(float a){return fract(sin(a*91.17+3.1)*43758.5453);}
         void main(){float life=4.2+3.4*h.x,c=T/life+h.y,k=floor(c),t=(c-k)*life,t0=T-t,b=pls(t0),r1=hh(h.z*7.+k),r2=hh(h.w*9.+k*1.7),r3=hh(h.x*5.+k*2.3+h.z);
           // thrown in jets that lean a little this way and that, a few clots much wider than the rest
@@ -977,10 +992,10 @@ if(ISL&&!TOS&&!NEVE&&!CITY&&!FAR){
   fetch('models/volcano.json').then(r=>r.text()).then(t=>{const cib=window.createImageBitmap;
     try{window.createImageBitmap=undefined;new THREE.GLTFLoader().parse(t,'models/',G=>{const m=G.scene;
       m.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.material.fog=false;linDone.add(o.material);o.material.color.setScalar(1);
-        o.material.onBeforeCompile=sh=>{sh.uniforms.volk=VOLK;sh.uniforms.vhz={value:FOGC};sh.uniforms.ngl=NGLU;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying float vHy;').replace('#include <begin_vertex>','#include <begin_vertex>\nvHy=(modelMatrix*vec4(position,1.)).y;');
-          sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float volk,ngl;uniform vec3 vhz;varying float vHy;float vhot=0.;').replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+        o.material.onBeforeCompile=sh=>{sh.uniforms.volk=VOLK;sh.uniforms.qt=QT;sh.uniforms.vhz={value:FOGC};sh.uniforms.ngl=NGLU;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying float vHy;').replace('#include <begin_vertex>','#include <begin_vertex>\nvHy=(modelMatrix*vec4(position,1.)).y;');
+          sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float volk,ngl,qt;uniform vec3 vhz;varying float vHy;float vhot=0.;').replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
           {vec3 c=diffuseColor.rgb;vhot=smoothstep(.10,.38,c.r-c.g*1.45-c.b*.3);float l=dot(c,vec3(.3,.59,.11));vec3 k=mix(vec3(l)*vec3(1.05,.95,.95),c,.28)*mix(.30,.20,smoothstep(150.,800.,vHy));
-          diffuseColor.rgb=mix(k,vec3(.02),vhot);totalEmissiveRadiance+=k*volk*1.2+vhot*vec3(1.5,.20,.02)*mix(1.6,1.,ngl);}`)
+          diffuseColor.rgb=mix(k,vec3(.02),vhot);totalEmissiveRadiance+=k*volk*1.2+vhot*vec3(1.5,.20,.02)*mix(1.6,1.,ngl)*(1.-.35*qt);}`)
           .replace('#include <encodings_fragment>','#include <encodings_fragment>\n gl_FragColor.rgb=mix(gl_FragColor.rgb,vhz,mix(.42,.10,smoothstep(0.,520.,vHy))*(1.-.7*vhot));')}}});
       m.updateMatrixWorld(true);const bx=new THREE.Box3().setFromObject(m),bc=bx.getCenter(new THREE.Vector3()),w=new THREE.Group();m.position.set(-bc.x,-bx.min.y,-bc.z);w.add(m);w.scale.setScalar(Hv/(bx.max.y-bx.min.y));w.position.y=-10;w.rotation.y=vh+.2;g.add(w);VOL.cone=w;VOL.sh=false},e=>console.warn('volcano',e))}finally{window.createImageBitmap=cib}})
     .catch(e=>console.warn('volcano',e));
@@ -990,12 +1005,12 @@ if(ISL&&!TOS&&!NEVE&&!CITY&&!FAR){
     update(dt,dusk,cx,cz,ct){
     // the smoke and the fire stand in the crater, turned to the eye
     if(ATO){g.position.x=cx-Math.sin(vh)*VD;g.position.z=cz-Math.cos(vh)*VD}else{vh=Math.atan2(cx,cz);plume.rotation.y=fire.rotation.y=vh}
-    fT.value+=dt;fD.value=dusk;fire.jet.visible=!!pU.nz.value;{const q=pls(fT.value);if(q>.04){if(!fire.on){fire.on=true;volcBoom(.86+.24*Math.sin(Math.floor(fT.value/12)*3.1+2))}}else if(q===0)fire.on=false;fire.pw=Math.max(q,(fire.pw||0)*Math.exp(-dt*.9))}const pw=fire.pw,fl=.5+.7*pw;
-    cGlow.material.opacity=(.35+.6*dusk)*fl;cGlow.scale.set(640+360*pw,430+290*pw,1);lavaMat.opacity=.55+.4*dusk;
+    fT.value+=dt;fD.value=dusk;QT.value=CY.q;fire.jet.visible=!!pU.nz.value;{const q=pls(fT.value);if(q>.04){if(!fire.on){fire.on=true;volcBoom((.86+.24*Math.sin(Math.floor(fT.value/12)*3.1+2))*(1-.45*QT.value))}}else if(q===0)fire.on=false;fire.pw=Math.max(q,(fire.pw||0)*Math.exp(-dt*.9))}const pw=fire.pw,fl=.5+.7*pw;
+    cGlow.material.opacity=(.35+.6*dusk)*fl*(1-.35*QT.value);cGlow.scale.set(640+360*pw,430+290*pw,1);lavaMat.opacity=.55+.4*dusk;
     plumeUpdate(dt,dusk,fl);
     // how much of the sun stands behind the smoke
     if(ATO){{// the cloud grows but keeps above the sun, which goes down before it; only when the sunset is full (after some five minutes) does it come down and hide it
-      const L=[[120,0],[180,.03],[220,.16],[255,.27],[290,.32],[355,1]];const T=dayT();let k=T<120?0:1;for(let i=1;i<L.length;i++)if(T>=L[i-1][0]&&T<L[i][0]){k=L[i-1][1]+(L[i][1]-L[i-1][1])*(T-L[i-1][0])/(L[i][0]-L[i-1][0]);break}SMK.k=k;SNK=ss((T-295)/90)}
+      const L=[[120,0],[180,.03],[220,.16],[255,.27],[290,.32],[355,1]];const T=dayT();let k=T<120?0:1;for(let i=1;i<L.length;i++)if(T>=L[i-1][0]&&T<L[i][0]){k=L[i-1][1]+(L[i][1]-L[i-1][1])*(T-L[i-1][0])/(L[i][0]-L[i-1][0]);break}SMK.k=k*(1-CY.s);SNK=ss((T-295)/90)*(1-CY.s)}
       const a=Math.atan2(-SUNDIR.x,-SUNDIR.z)-vh,D=VD/VSC,x=-Math.tan(a)*D,y=SUNDIR.y/Math.hypot(SUNDIR.x,SUNDIR.z)*D/Math.cos(a)-Hv;let q=9;for(const A of axA)q=Math.min(q,Math.hypot(x-A.x,y-A.y)/A.z);const c=ss((.98-q)/.3)*(.35+.65*SMK.k);SMK.c+=(c-SMK.c)*Math.min(1,dt*.7)}
     }};
 }
@@ -5224,7 +5239,7 @@ const GULL=ATO&&!FAR?(()=>{
   const SC=2.05,o=new THREE.Object3D();o.rotation.order='YXZ';
   const B=[];for(let i=0;i<N;i++)B.push({g:i/6|0,x:0,y:-99,z:0,vx:0,vy:0,vz:0,h:0,rl:0,ph:hash(i*3.7)*6.28,am:0,fo:0,k:0,on:false,r:[1,2,3,4,5].map(q=>hash(i*7.3+q*2.1))});
   const G=[{s:-1e9,sit:true},{s:-1e9,sit:false},{s:-1e9,sit:false}];let T=0,turn=0,first=true;
-  const okZ=s=>{const w=AW(s);return w[0]+w[1]*.8>.55};
+  const okZ=s=>{if(NGL<.6)return false;const w=AW(s);return w[0]+w[1]*.8>.55};
   // a flock takes its place somewhere ahead
   function settle(G0,gi,s){G0.s=s;G0.up=false;G0.n=(G0.n||0)+1;if(gi===0)G0.sit=true;else if(gi===1)G0.sit=G0.n%3===0;
     const side=gi===2&&G0.n%2?1:-1,q=place(s,side*(gi===2?38:27),{});G0.x=q.x;G0.z=q.z;G0.side=side;G0.on=true;
@@ -5232,7 +5247,7 @@ const GULL=ATO&&!FAR?(()=>{
       if(G0.sit){let p=null,y=-9;for(let t=0;t<6;t++){const e=place(s+(r[1]-.5)*24+t*3,(G0.n%4===2?1:-1)*(9.4+r[2]*6+t*.5),{});y=gy(e.x,e.z);p=e;if(y>SEA_Y+.28)break}
         if(y<=SEA_Y+.2){b.on=false;continue}b.x=p.x;b.z=p.z;b.y=y+.195*SC;b.vx=b.vy=b.vz=0;b.h=r[3]*6.28;b.fo=1;b.st=1;b.dl=r[4]*.9}
       else{b.st=0;b.fo=0;b.x=G0.x+Math.cos(b.a)*b.or;b.z=G0.z+Math.sin(b.a)*b.or;b.y=SEA_Y+b.oh;b.vx=-Math.sin(b.a)*b.dir*b.sp;b.vz=Math.cos(b.a)*b.dir*b.sp;b.vy=0;b.h=Math.atan2(-b.vx,-b.vz)}}}
-  function tick(dt){if(dt>.1)dt=.1;T+=dt;
+  function tick(dt){if(dt>.1)dt=.1;T+=dt;if(NGL<.3)for(const b of B)b.on=false;
     if((turn-=dt)<0){turn=.5;for(let i=0;i<3;i++){const a=G[i],past=P.s-a.s;if(past>(i?110:75)||past<-900){const s=P.s+(first?[55,130,230][i]:230+i*70+Math.random()*190);if(okZ(s))settle(a,i,s);else if(a.on){a.on=false;for(const b of B)if(b.g===i)b.on=false}}}first=false}
     for(let i=0;i<N;i++){const b=B[i],a=G[b.g];
       if(!b.on){if(b.k<=0){o.position.set(0,-999,0);o.scale.setScalar(.001);o.updateMatrix();M.setMatrixAt(i,o.matrix);continue}b.k=Math.max(0,b.k-dt*1.5)}else b.k=Math.min(1,b.k+dt*1.2);
@@ -5633,7 +5648,7 @@ function draw(dt){
   // world followers
   sky.position.copy(cam.position);if(!ISL||CITY)skyMat.uniforms.tm.value=performance.now()/1000;if(RAIN){const T=performance.now()/1000,U=RAIN.m.uniforms,dt2=Math.min(.1,Math.max(1e-3,T-(RAIN.t||T-.016)));RAIN.t=T;skyMat.uniforms.tm.value=T;if(CLOUD){CLOUD.o.position.copy(cam.position);CLOUD.U.tm.value=T%20000}U.tm.value=T%1000;PTM.value=T%1000;if(ATO){
     // showers that come and go: a minute of rain, a minute and more of blue sky; the ground dries slowly
-    const q=(duskT+28)%165,k=ss((q-8)/16)*(1-ss((q-74)/18));ATR.value+=((FAR?(1-.74*STM.c.value)*(1-.72*STM.m.value):k)-ATR.value)*Math.min(1,dt2*.8);ATW.value=Math.max(ATR.value,ATW.value*Math.exp(-dt2/38))}
+    const q=(duskT+28)%165,k=ss((q-8)/16)*(1-ss((q-74)/18))*(CYW&&(duskT>DUSK_T+40||CY.n&&duskT<130)?0:1);ATR.value+=((FAR?(1-.74*STM.c.value)*(1-.72*STM.m.value):k)-ATR.value)*Math.min(1,dt2*.8);ATW.value=Math.max(ATR.value,ATW.value*Math.exp(-dt2/38))}
     // the car's velocity (from the camera's motion), the wind blowing from ahead towards the car, the drops' fall
     const pv=RAIN.pv||(RAIN.pv=cam.position.clone()),cv=RAIN.cv||(RAIN.cv=new THREE.Vector3()),f=RAIN.f||(RAIN.f=new THREE.Vector3());
     cv.lerp(f.copy(cam.position).sub(pv).divideScalar(dt2),.15);pv.copy(cam.position);
@@ -5828,8 +5843,10 @@ function snowUpdate(dt,cx,cy,cz){
 /* ---------- the sun goes down while you drive ---------- */
 const DUSK_T=ISL?(NEVE||CITY?600:COL?800:FAR?590:ATO?967:480):960; // seconds of driving from golden hour to dusk: the desert sunset lasts longer
 // the city runs the other way: it starts in the dead of night and, after a while, the sky lightens into dawn and sunrise
+function cyTick(){const t=duskT-DUSK_T,q=t-CY.N,L=CY.T-DUSK_T-CY.N;CY.d=ss(t/60)*(1-ss((q-265)/(L-275)));CY.c=ss((q-215)/90)*(1-ss((q-L+70)/70));CY.s=t>6?1:0;CY.q=ss((duskT-880)/90)*(1-ss((q-140)/140))}
+const dawnU=q=>q<75?1-.345*q/75:q<175?.655-.135*(q-75)/100:q<300?.52-.42*ss((q-175)/125):.10;
 const NIGHT_T=75;let duskT=0;const ADAY=967/630,dayT=()=>duskT/ADAY; // Vulcano: how much slower the sun goes down and the smoke builds up, now that the road is longer
-const timeU=()=>COL?(t=>t<160?.20+.16*t/160:t<620?.36+.25*(t-160)/460:Math.min(.655,.61+.045*(t-620)/160))(duskT):TOS?(t=>t<70?.33+.2*t/70:t<380?.53+.1*(t-70)/310:Math.min(1,.63+.37*(t-380)/100))(duskT):FAR?/* it begins at sunset, in full storm */(t=>t<240?.40+.20*t/240:t<480?.60+.055*(t-240)/240:/* no night here: the last light stays on the horizon */.655)(duskT):ATO?(t=>t<150?.10+.17*t/150:t<250?.27+.27*(t-150)/100:t<520?.54+.115*(t-250)/270:Math.min(1,.655+.345*(t-520)/110))(dayT()):WET?(t=>t<50?.3+.19*t/50:t<430?.49+.155*(t-50)/380:Math.min(1,.645+.355*(t-430)/110))(duskT):CITY?1-Math.max(0,duskT-NIGHT_T)/DUSK_T:duskT/DUSK_T;
+const timeU=()=>CYW&&duskT>=DUSK_T?dawnU(Math.max(0,duskT-DUSK_T-CY.N)):COL?(t=>t<160?.20+.16*t/160:t<620?.36+.25*(t-160)/460:Math.min(.655,.61+.045*(t-620)/160))(duskT):TOS?(t=>t<70?.33+.2*t/70:t<380?.53+.1*(t-70)/310:Math.min(1,.63+.37*(t-380)/100))(duskT):FAR?/* it begins at sunset, in full storm */(t=>t<240?.40+.20*t/240:t<480?.60+.055*(t-240)/240:/* no night here: the last light stays on the horizon */.655)(duskT):ATO?(t=>t<150?.10+.17*t/150:t<250?.27+.27*(t-150)/100:t<520?.54+.115*(t-250)/270:Math.min(1,.655+.345*(t-520)/110))(dayT()):WET?(t=>t<50?.3+.19*t/50:t<430?.49+.155*(t-50)/380:Math.min(1,.645+.355*(t-430)/110))(duskT):CITY?1-Math.max(0,duskT-NIGHT_T)/DUSK_T:duskT/DUSK_T;
 const lin=h=>new THREE.Color(h).convertSRGBToLinear();
 if(CITY){sunDisc.material.toneMapped=false;Object.assign(sunDisc.material,{blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor}); // its rim melts into the glow; still drawn before the towers, so they stand in front of it
   {const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),g=x.createRadialGradient(128,128,0,128,128,127);g.addColorStop(0,'#fff');g.addColorStop(.8,'rgba(255,255,255,1)');g.addColorStop(.88,'rgba(255,255,255,.45)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,256,256);sunDisc.material.map=new THREE.CanvasTexture(c);sunDisc.material.needsUpdate=true}
@@ -5899,15 +5916,22 @@ const SNS=new THREE.Color('#9dbcf4').convertSRGBToLinear(); // snow by day: the 
 const SKL={s:new THREE.Color('#8f9ad8').convertSRGBToLinear(),g:new THREE.Color('#4a3e5e').convertSRGBToLinear()};
 // the storm's grey, by day and at dusk, darker at night
 const FWM=e=>.97+.03*ss((e-.12)/.43),STHV=new THREE.Vector3(),STH=e=>STHV.set(.22-.10*e,.255-.135*e,.285-.13*e).multiplyScalar(.36+.64*NGL+.9*STM.fl.value),STFC=new THREE.Color();
+// the dawn: paler and cooler than the sunset, peach on the horizon, then rose and lilac, a soft blue above; and the sun comes up on the other side of the volcano
+const ALB=CYW?(()=>{const C=(...a)=>new THREE.Color(...a);return {H1:[NH1.clone(),V3(1.26,.47,.25)],M1:[DM1.clone(),V3(.68,.27,.40)],Z1:[DZ1.clone(),V3(.10,.125,.37)],G1:[SKC.G1.clone(),V3(.34,.26,.34)],
+  fog1:[DK.fog1.clone(),C(.88,.47,.40)],sun1:[DK.sun1.clone(),lin('#ff9e74')],hs1:[DK.hs1.clone(),lin('#c2a4cc')],hg1:[DK.hg1.clone(),lin('#7c6468')],deep1:[DK.deep1.clone(),lin('#1d3a62')],shal1:[DK.shal1.clone(),lin('#8d8aa8')]}})():null;
+let ALd=-1;function albTick(){cyTick();if(CY.d===ALd)return;ALd=CY.d;const k=CY.d,A=ALB;NH1.copy(A.H1[0]).lerp(A.H1[1],k);DM1.copy(A.M1[0]).lerp(A.M1[1],k);DZ1.copy(A.Z1[0]).lerp(A.Z1[1],k);SKC.G1.copy(A.G1[0]).lerp(A.G1[1],k);
+  for(const n of ['fog1','sun1','hs1','hg1','deep1','shal1'])DK[n].copy(A[n][0]).lerp(A[n][1],k);SUN0.x=SUNX+.46*k;skyMat.uniforms.alb.value=CLOUD.U.alb.value=k}
+const SUNX=SUN0.x;
 function setDusk(u){
+  if(CYW){albTick();CLOUD.U.cle.value=CY.c}
   const e=u*u*(3-2*u);
   // snow: deep in the night the sunset glow fades out and only the aurora is left
   // city: the glow of dawn is already full when the sun's edge appears (e .75)
   // the desert goes on into the night: after dusk the glow fades and the stars come out
   if(NEVE||CITY||DNT){const q=Math.min(1,Math.max(0,CITY?(e-.76)/.17:DNT?(e-.72)/.26:(e-.6)/.35));NGL=1-q*q*(3-2*q);skyMat.uniforms.glow.value=NGL*(ATO?1-.6*SMK.c:1);sunGlow.material.opacity=NGL*(ATO?(.38+.62*ss((e-.1)/.4))*(1-.7*SMK.c):1);sunDisc.visible=NGL>.01;SKC.H1.copy(NH1).lerp(NH1N,1-NGL);if(DNT){SKC.M1.copy(DM1).lerp(DM1N,1-NGL);SKC.Z1.copy(DZ1).lerp(DZ1N,1-NGL)}}
   // city: the sun climbs well clear of the skyline, so the red disc is seen rising above the towers
-  SUNDIR.set(SUN0.x,CITY?.24-.32*e:SUN0.y+(-.035-SUN0.y)*e,SUN0.z).normalize();
-  LDIR.set(WET&&!TOS?SUNDIR.x+(.3-SUNDIR.x)*(1-NGL):SUNDIR.x,COL?.62-.36*e:.32-.2*e,SUNDIR.z).normalize(); // on the island the light comes from the moon, once the sun is gone
+  SUNDIR.set(SUN0.x,CITY?.24-.32*e:SUN0.y+(-.035-SUN0.y)*e+.30*CY.c,SUN0.z).normalize();
+  LDIR.set(WET&&!TOS?SUNDIR.x+(.3-SUNDIR.x)*(1-NGL):SUNDIR.x,COL?.62-.36*e:.32-.2*e+.22*CY.c,SUNDIR.z).normalize(); // on the island the light comes from the moon, once the sun is gone
   skyMat.uniforms.dusk.value=e;
   // rainy island: towards night the clouds thin out and clear (so the stars show) and the rain is only caught faintly
   if(NEVE||DNT)NGLU.value=NGL;
@@ -5925,9 +5949,10 @@ function setDusk(u){
   if(NEVE)M.road.color.setRGB(1-.38*(1-e),1-.31*(1-e),1-.25*(1-e));
   CM.paint.envMapIntensity=1.2-.8*e;if(carPaint)carPaint.envMapIntensity=CM.paint.envMapIntensity*(JEEP?.45:CAR==='lambo'||CAR==='stelvio'?.4:1);CM.glass.envMapIntensity=1.6-1.0*e;
   R.toneMappingExposure=1.1-.1*e;duskE=e;
+  if(CYW&&CY.d+CY.c>0){const w=CY.d*ss(e/.5);sunL.intensity*=1+.35*w+.10*CY.c;hemiL.intensity*=1+.30*w}
   if((NEVE||CITY||DNT)&&NGL<1)sunL.color.lerp(NMOON,1-NGL);
-  if(DNT){const n=1-NGL;FOGC.lerp(DNF,n*(WET&&!TOS?.98:.85));scene.fog.color.copy(FOGC);hemiL.intensity*=1-.45*n;hemiL.color.lerp(DNH,n*.7);sandMat.emissiveIntensity=DK.gm.emissiveIntensity=(.55-.42*e)*(1-.7*n);
-    if(DSTAR){for(const m of DSTAR.userData.mats){if(m.uniforms)m.uniforms.op.value=n;else m.opacity=n}DSTAR.visible=n>.01}MOON.m.material.opacity=n;MOON.h.material.opacity=.5*n;MOON.m.visible=MOON.h.visible=n>.01;
+  if(DNT){let n=1-NGL;FOGC.lerp(DNF,n*(WET&&!TOS?.98:.85));scene.fog.color.copy(FOGC);hemiL.intensity*=1-.45*n;hemiL.color.lerp(DNH,n*.7);sandMat.emissiveIntensity=DK.gm.emissiveIntensity=(.55-.42*e)*(1-.7*n);
+    if(CYW&&CY.d>0)n=n+(n*n*n-n)*CY.d;if(DSTAR){for(const m of DSTAR.userData.mats){if(m.uniforms)m.uniforms.op.value=n;else m.opacity=n}DSTAR.visible=n>.01}MOON.m.material.opacity=n;MOON.h.material.opacity=.5*n;MOON.m.visible=MOON.h.visible=n>.01;
     if(!ISL)MTU.value=1-ss((e-.4)/.3)}
   // desert and snow night: the starlight and the Milky Way light the sand a little, a cool blue-violet glow from the whole sky
   if(!CITY&&(NEVE||DNT)){const n=1-NGL,k=NEVE?.55:WET?1.3:1;hemiL.intensity+=.95*k*n;hemiL.color.lerp(SKL.s,.6*k*n);hemiL.groundColor.lerp(SKL.g,.6*k*n);sunL.intensity+=.32*k*n}
@@ -5960,7 +5985,7 @@ function frame(now){
   const dt=Math.min(1/30,(now-last)/1000);last=now;
   if(!paused){update(dt);if(run&&!demo&&!MENU.busy)pxTick(now-pxL)}pxL=now;
   draw(paused?0:dt);
-  if(run&&!paused){duskT=Math.min(DUSK_T+(CITY?NIGHT_T:0),duskT+dt);setDusk(timeU())}else if(!run&&CITY)setDusk(1);
+  if(run&&!paused){if(CYW){duskT+=dt;if(duskT>=CY.T){duskT-=CY.T;CY.n++}}else duskT=Math.min(DUSK_T+(CITY?NIGHT_T:0),duskT+dt);setDusk(timeU())}else if(!run&&CITY)setDusk(1);
   if(run){hud();audioTick(Math.min(1.3,P.v/VMAX));saveT+=dt;if(saveT>3){saveT=0;saveBest()}}else audioTick(0);
   requestAnimationFrame(frame);
 }
@@ -5981,7 +6006,7 @@ function toMenu(){if(!run)return;saveBest();run=false;demo=true;paused=false;rzU
 function setMute(m){muted=m;$('snd').classList.toggle('off',m);$('snd').setAttribute('aria-pressed',String(!m))}
 function start(){
   audioInit();if(AC&&AC.state==='suspended')AC.resume();
-  demo=false;run=true;paused=false;P.v=0;P.steer=0;P.yaw=0;P.dr=0;P.slip=0;P.d=LANE;{const o=place(P.s,LANE,{});P.x=o.x;P.z=o.z;P.h=o.t}lastTen=0;P.s0=P.s;P.odo=0;resetTraffic(0);duskT=0;setDusk(timeU());
+  demo=false;run=true;paused=false;P.v=0;P.steer=0;P.yaw=0;P.dr=0;P.slip=0;P.d=LANE;{const o=place(P.s,LANE,{});P.x=o.x;P.z=o.z;P.h=o.t}lastTen=0;P.s0=P.s;P.odo=0;resetTraffic(0);duskT=0;CY.n=0;setDusk(timeU());
   $('start').classList.add('hidden');$('hud').classList.remove('hidden');$('touch').classList.remove('hidden');if(CANFLY||POLICE)$('fly').classList.remove('hidden');FLY.on=false;if(POLICE)setSiren(false);
   say('Via!',1);
 }
