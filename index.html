@@ -259,7 +259,7 @@ function curv(s,h){if(s<(FAR?120:300))return 0;
   // the island: the road wanders but always comes back to its heading, so the volcano stays in view; straight through the field of lava
   if(COL){let c=(noise(s/230+91)-.5)*2.5;const a=Math.abs(c);c=a<.14?0:Math.sign(c)*(a-.14);return (c*.0062-.0046*(h+.12))*Math.min(1,(s-300)/200)}
   if(FAR){let c=(noise(s/150+371.5)-.5)*2.5;const a=Math.abs(c);c=a<.16?0:Math.sign(c)*(a-.16);return (c*.0042-.0062*(h+.10))*Math.min(1,(s-120)/200)}
-  if(ATO){const u=AU(s),f=1-.86*(ABX(u,AL0[0]+30,AL0[0]+ALW+10,60)+ABX(u,AL0[1]+30,AL0[1]+ALW+10,60));let c=(noise(s/330)-.5)*2.4;const a=Math.abs(c);c=a<.25?0:Math.sign(c)*(a-.25);return (c*.0056-.0060*h)*Math.min(1,(s-300)/200)*f}
+  if(ATO){const u=AU(s),f=1-.86*FLAY(ALP(s)).lava.reduce((m,e)=>m+ABX(u,e[0]+30,e[1]+10,60),0);let c=(noise(s/330)-.5)*2.4;const a=Math.abs(c);c=a<.25?0:Math.sign(c)*(a-.25);return (c*.0056-.0060*h)*Math.min(1,(s-300)/200)*f}
   if(!ISL){const k=Math.floor((s+800-SITE0)/SITESP),l=s-(SITE0+k*SITESP);if(k>=0&&l<DEND+300){if(l<0)return 0;
     if(SIDES[k]===undefined)SIDES[k]=h>.15?1:h<-.15?-1:(hash(k*13.7+5)<.5?1:-1);const c=SIDES[k]/DR;
     let q=l;if(q<DB)return -c;q-=DB+DA;if(q<0)return 0;if(q<DB)return c;q-=DB+DM;if(q<0)return 0;if(q<DB)return c;q-=DB+DA;if(q<0)return 0;return q<DB?-c:0}}
@@ -274,41 +274,49 @@ const wetL=(x,z)=>noise2(x/900+21,z/900-7)*.7+noise2(x/300+5,z/300+9)*.3;
 // with two fields of running lava (they begin at AL0). The journey sets out at AOF, on the second causeway, so that the volcanic part comes soon and
 // the long beach after it. The causeway: a causeway between the open sea (left) and a sheet of still water on the sand (right), in places awash;
 // then sand with a few agaves; then black volcanic rock, with one field of running lava. AW: how much of [sea, sand, rock, lava field] at s
-const AQ=FAR?24000:24400,AL0=FAR?[1e9,2e9]:[15500,18300],ALW=1820,AOF=FAR?700:9200,AU=s=>(((s+AOF)%AQ)+AQ)%AQ,ALP=s=>Math.floor((s+AOF)/AQ),ABX=(u,a,b,e)=>ss((u-a+e)/(2*e))*(1-ss((u-b+e)/(2*e)));
-/* the lighthouse: its first round is always the same; after that cliffs, sand, galleries and banks of mist come in an order and at lengths
-   that are new at every journey. FLAY(L): what lies in the L-th stretch of AQ metres (sand, shallows, mist, galleries, wreck and cottage), counted from its beginning */
+const AQ=FAR?24000:24400,ALW=1820,AOF=FAR?700:9200,AU=s=>(((s+AOF)%AQ)+AQ)%AQ,ALP=s=>Math.floor((s+AOF)/AQ),ABX=(u,a,b,e)=>ss((u-a+e)/(2*e))*(1-ss((u-b+e)/(2*e)));
+/* the lighthouse and the volcano: the first round is always the same; after that what lies along the road (cliffs, sand, galleries, mist; causeways, dunes, black rock, lava) comes in an order and at lengths
+   that are new at every journey. FLAY(L): what lies in the L-th stretch of AQ metres (sand, shallows, mist, galleries, wreck and cottage; rock, fields of lava with their number), counted from its beginning */
 const FSD=(()=>{const m=/[?&]seme=(\d+)/.exec(location.search);return m?+m[1]:Math.random()*4294967296>>>0})();
-const FSC={sand:[[5000,7500,380],[12200,14500,360],[20800,22700,330]],wet:[[5650,5900],[6350,6800],[12950,13300],[21400,21800]],mist:[[40,6500],[15000,21100]],tus:[[1780,2005],[10180,10440],[17900,18150]],spot:[[5250,'w',-30],[6980,'h',24],[12750,'w',-32],[13850,'h',24],[21750,'w',-34],[22380,'h',24]]};
-const FLYS=new Map();let FRN=FSD,FSX=22700,FMX=21100,FGX=18150;
+const FSC=!FAR?{sand:[[4200,9050,160],[12000,14600,160],[20950,24150,170],[28600,33450,160]],rock:[[14600,20950,170]],lava:[[15500,17320,0],[18300,20120,1]],
+  wet:[[600,980],[1500,1930],[2420,2720],[3300,3720],[9720,10100],[10530,10960],[11320,11680],[25000,25380],[25900,26330],[26820,27120],[27700,28120]],mist:[],tus:[],spot:[]}:{sand:[[5000,7500,380],[12200,14500,360],[20800,22700,330]],wet:[[5650,5900],[6350,6800],[12950,13300],[21400,21800]],mist:[[40,6500],[15000,21100]],tus:[[1780,2005],[10180,10440],[17900,18150]],spot:[[5250,'w',-30],[6980,'h',24],[12750,'w',-32],[13850,'h',24],[21750,'w',-34],[22380,'h',24]]};
+const FLYS=new Map();let FRN=FSD,FSX=FAR?22700:33450,FMX=21100,FGX=18150,FNR=1;
 function FLAY(L){let r=FLYS.get(L);if(r)return r;
   if(L<0)r=FSC;else{const R=(a,b)=>{FRN=FRN+0x6D2B79F5|0;let t=Math.imul(FRN^FRN>>>15,1|FRN);t=t+Math.imul(t^t>>>7,61|t)^t;return Math.round(a+(b-a)*((t^t>>>14)>>>0)/4294967296)};
-    // sand after cliff, on and on; in a cliff long enough a gallery, far from the sand and from the last one
-    while(FSX<(L+1)*AQ+1e4){const a=FSX+R(2600,7200),b=a+R(1700,3400);
+    // the volcano: a causeway, then dunes, and now and then (never two dunes in a row without) the black rock with one, two or three fields of lava, and dunes again
+    if(!FAR)while(FSX<(L+1)*AQ+1e4){const a=FSX+R(2100,4600),n=Math.floor((a-FSX-700)/860),st=(a-FSX-800)/n;for(let i=0;i<n;i++){const l=R(300,430),q=FSX+450+Math.round(i*st)+R(0,Math.max(0,st-l-330));if(n<3||R(0,100)<88)FSC.wet.push([q,q+l])}
+      let b=a+R(2000,4800);FSC.sand.push([a,b,160]);
+      if(FNR>=1||R(0,100)<55){FNR=0;let q=b+R(850,1300);const m=[1,1,1,2,2,2,2,2,3,3][R(0,9)];for(let i=0;i<m;i++){FSC.lava.push([q,q+ALW,FSC.lava.length]);q+=ALW+(i<m-1?R(800,1500):R(800,1200))}
+        FSC.rock.push([b,q,170]);b=q+R(3000,4800);FSC.sand.push([q,b,170])}else FNR++;FSX=b}
+    // the lighthouse: sand after cliff, on and on; in a cliff long enough a gallery, far from the sand and from the last one
+    if(FAR)while(FSX<(L+1)*AQ+1e4){const a=FSX+R(2600,7200),b=a+R(1700,3400);
       if(a-FSX>3400&&FSX+1300-FGX>4500&&R(0,100)<80||a-FGX>11e3){const l=R(210,290),lo=Math.max(FSX+1300,FGX+4500),hi=a-1000-l;if(hi>lo){const g=R(lo,hi);FSC.tus.push([g,g+l]);FGX=g+l}}
       FSC.sand.push([a,b,350]);const n=Math.min(R(0,2),Math.floor((b-a-1100)/450));for(let i=0;i<n;i++){const w=(b-a-1100)/n,l=R(260,Math.min(450,w-120)),q=a+560+i*w+R(0,w-l-60);FSC.wet.push([q,q+l])}
       if(R(0,100)<60)FSC.spot.push([a+R(260,500),'w',-R(29,35)]);if(R(0,100)<70)FSC.spot.push([b-R(420,640),'h',24]);FSX=b}
     // the mist: a bank, then always a long clear stretch with the lighthouse in sight
-    while(FMX<(L+1)*AQ+2e4){const a=FMX+R(8500,13500),b=a+R(3200,6500);FSC.mist.push([a,b]);FMX=b}
-    r={};for(const k in FSC)r[k]=FSC[k].map(e=>k==='spot'?[e[0]-L*AQ,e[1],e[2]]:[e[0]-L*AQ,e[1]-L*AQ,e[2]]).filter(e=>(k==='spot'?e[0]:e[1])>-900&&e[0]<AQ+900)}
+    if(FAR)while(FMX<(L+1)*AQ+2e4){const a=FMX+R(8500,13500),b=a+R(3200,6500);FSC.mist.push([a,b]);FMX=b}
+    r={};for(const k in FSC)r[k]=FSC[k].map(e=>k==='spot'?[e[0]-L*AQ,e[1],e[2]]:[e[0]-L*AQ,e[1]-L*AQ,e[2]]).filter(e=>(k==='spot'?e[0]:e[1])>(k==='rock'?-3e3:-900)&&e[0]<AQ+900)}
   FLYS.set(L,r);return r}
-const AW=s=>{const u=AU(s);if(FAR){let f=0;for(const [a,b,e] of FLAY(ALP(s)).sand)f+=ABX(u,a,b,e);return [f,0,1-f,0]}const d=ABX(u,4200,9050,160)+ABX(u,12000,14600,160)+ABX(u,20950,24150,170),v=ABX(u,14600,20950,170);return [Math.max(0,1-d-v),d,v,v>0?ABX(u,AL0[0],AL0[0]+ALW,130)+ABX(u,AL0[1],AL0[1]+ALW,130):0]};
+// where the k-th field of lava begins, in metres along the road
+const LVS=k=>FSC.lava[k][0]-AOF;
+const AW=s=>{const u=AU(s);if(FAR){let f=0;for(const [a,b,e] of FLAY(ALP(s)).sand)f+=ABX(u,a,b,e);return [f,0,1-f,0]}const Y=FLAY(ALP(s));let d=0,v=0,l=0;for(const [a,b,e] of Y.sand)d+=ABX(u,a,b,e);for(const [a,b,e] of Y.rock)v+=ABX(u,a,b,e);if(v>0)for(const [a,b] of Y.lava)l+=ABX(u,a,b,130);return [Math.max(0,1-d-v),d,v,l]};
 // the colour of the sand: 0 as on the beach, up to 1 whiter (the dunes), down to -1 brown and volcanic: so it is where the lava ends, then it clears little by little
-const ADU=(s,d)=>{if(FAR)return -.55;const u=AU(s),k=ss((u-20300)/300)*(1-ss((u-21500)/2300));return d*(1-k)*(1-ss((u-20950)/300)*(1-ss((u-22600)/1200)))-k};
+const ADU=(s,d)=>{if(FAR)return -.55;const u0=AU(s);let u=-1e5;for(const e of FLAY(ALP(s)).rock)if(u0>e[1]-700&&u0<e[1]+2900)u=u0-e[1]+20950;const k=ss((u-20300)/300)*(1-ss((u-21500)/2300));return d*(1-k)*(1-ss((u-20950)/300)*(1-ss((u-22600)/1200)))-k};
 // the stretches where the sea washes over the asphalt
-const AWR=FAR?115:75,AWET=FAR?[]:[[600,980],[1500,1930],[2420,2720],[3300,3720],[9720,10100],[10530,10960],[11320,11680]],ASUB=s=>{const u=AU(s);let k=0;for(const [a,b] of FAR?FLAY(ALP(s)).wet:AWET)k=Math.max(k,ss((u-a)/AWR)*(1-ss((u-b+AWR)/AWR)));return k};
+const AWR=FAR?115:75,ASUB=s=>{const u=AU(s);let k=0;for(const [a,b] of FLAY(ALP(s)).wet)k=Math.max(k,ss((u-a)/AWR)*(1-ss((u-b+AWR)/AWR)));return k};
 // the height of the road
 function ARY(s){const w=AW(s);let y=0;if(w[0]>0){const k=ASUB(s),h=SEA_Y+1+.55*noise(s/170);y+=w[0]*(h+(SEA_Y-.21-.09*noise(s/40+5)-h)*k)}
   if(w[1]>0)y+=w[1]*(SEA_Y+2.4+2.8*noise(s/210+3));if(FAR){if(w[2]>0)y+=w[2]*(SEA_Y+17+17*noise(s/520+3)+5*noise(s/170+9))}else if(w[2]>0)y+=w[2]*(SEA_Y+3.6+9*noise(s/330+9)*(1-.75*w[3]));return y}
 // the lava: k-th field, its flows. Each comes down the slope on the right of the road along sc(d) and ends at d=a: s0 where, w half its width
 const AFLS=new Map();
-function AFL(k){let L=AFLS.get(k);if(L)return L;const s=(k>>1)*AQ-AOF+AL0[k&1]-5440,h=q=>hash(k*7.7+q);
+function AFL(k){let L=AFLS.get(k);if(L)return L;const s=LVS(k)-5440,h=q=>hash(k*7.7+q);
   L=[[5570,11,3.6,4],[5700,-3.5,5,11],[5860,-9.5,6.2,19],[6010,1,4.3,9],[6150,-9.5,6.5,26],[6330,-5,5,14],[6480,14,3.4,5],[6620,-9.5,6.4,30],[6800,-1,4.6,12],[6950,-9.5,6,20],[7110,12,3.6,5]].map(([q,a,w,r])=>[k&1?12700-q:q,a,w,r]).map(([q,a,w,r])=>({s:s+q,a,w,r,b:200+12*hash(q)})).map((f,i)=>({...f,A:9+5*h(i),L:25+9*h(i+4),p:6.28*h(i+8),t:(h(i+12)-.5)*.35}));AFLS.set(k,L);return L}
 const AFC=(f,d)=>{const q=Math.max(0,d-9);return f.s+(f.A*(Math.sin(q/f.L+f.p)-Math.sin(f.p))+3*Math.sin(q/9.3+f.p*2)+f.t*q)*ss(q/30)};
 // half the width at d: a broad tongue on the flat, narrower where it runs down steeply, now swelling, now pinched
 // r: half the width of the pool it spreads into on and beside the road
 const AFW=(f,d)=>{const q=(d-f.a)/(4+f.r*.35);if(q<=0)return 0;return (f.w+(f.r-f.w)*(1-ss((d-10)/24)))*(q<1?Math.sqrt(1-(1-q)*(1-q)):1)*(1-.42*ss((d-20)/40))*(.8+.45*noise(d/8.5+f.p*9))*(1+.4*Math.exp(-(((d-15)/9)**2)))};
 // metres from the nearest edge of the lava (negative inside)
-function AFD(s,d){const u=AU(s);if(u<AL0[0]||d<-16||d>235)return 99;const i=u<AL0[1]-300?0:1,e0=u-AL0[i];if(e0<40||e0>ALW-40)return 99;let m=99;for(const f of AFL(2*ALP(s)+i)){if(d>f.b)continue;const e=d<f.a?Math.hypot(s-AFC(f,f.a),f.a-d):Math.abs(s-AFC(f,d))-AFW(f,d);if(e<m)m=e}return m}
+function AFD(s,d){if(FAR||d<-16||d>235)return 99;const u=AU(s);let i=-1;for(const e of FLAY(ALP(s)).lava)if(u>=e[0]+40&&u<=e[1]-40)i=e[2];if(i<0)return 99;let m=99;for(const f of AFL(i)){if(d>f.b)continue;const e=d<f.a?Math.hypot(s-AFC(f,f.a),f.a-d):Math.abs(s-AFC(f,d))-AFW(f,d);if(e<m)m=e}return m}
 // the storm: STM.k how much of it, w how high the swell, fl the lightning. WHT: how high the wall of rock stands over the road
 const STM={k:{value:FAR?1:0},fl:{value:0},w:{value:1},c:{value:0}/* how far the evening has calmed it */,t:{value:0}/* how deep in a gallery */,lb:{value:new THREE.Vector4(0,0,1,0)},lk:{value:0}/* the beam over sea and land */,m:{value:0}/* how deep in the bank of mist */,mw:{value:0}/* how much sunset there is in it */,n:0,g:0/* the storm that comes back at night */,p:1},// the bank of mist: the road goes into it, the sea is seen and not seen, then it opens
 /* between the two banks a long clear stretch, with the lighthouse always in sight */FBE=FSC.mist,FBK=s=>{const u=AU(s);let m=0;for(const [a,b] of FLAY(ALP(s)).mist)m=Math.max(m,ss((u-a)/330)*(1-ss((u-b)/250)));return m*(.80+.20*noise(s/85))*(1-.42*ss((noise(s/330+61)-.60)/.22))},WHT=s=>{const k=ss((AW(s)[2]-.35)/.6);return k*(17+33*noise(s/230+4)+10*noise(s/47+1))};
@@ -316,7 +324,7 @@ const STM={k:{value:FAR?1:0},fl:{value:0},w:{value:1},c:{value:0}/* how far the 
 const ATZ=[0,0,99,0];
 function atoY(x,z){const [r,sd,j]=roadNear(x,z);IR=r;ISD=sd;ROADJ=j;
   if(r>1100){ATZ[0]=0;ATZ[1]=0;ATZ[2]=99;ATZ[3]=0;return SEA_Y-5}
-  const al=r<60?Math.max(-1.5,Math.min(1.5,((RX[j]-x)*Math.sin(RT[j])+(RZ[j]-z)*Math.cos(RT[j]))/STEP))*STEP:0,s=j*STEP+al,w=AW(s+190*(noise2(x/95,z/95)-.5)*ss((r-12)/70)),R_=sd>0,A=ss((r-11)/8);
+  const tk=j>0&&RT[j+1]!==undefined?(RT[j+1]-RT[j-1])/2/STEP:0,al=Math.max(-1.5,Math.min(1.5,((RX[j]-x)*Math.sin(RT[j])+(RZ[j]-z)*Math.cos(RT[j]))/STEP/Math.max(.25,1+(sd>0?r:-r)*tk)))*STEP,s=j*STEP+al,w=AW(s+190*(noise2(x/95,z/95)-.5)*ss((r-12)/70)),R_=sd>0,A=ss((r-11)/8);
   const c=r<200?HR(x,z,j):0,dl=ATZ[2]=R_||r<20?AFD(s,sd):99;ATZ[0]=w[2];ATZ[1]=R_?w[0]+w[1]:0;ATZ[3]=ADU(s,w[1]);
   if(r<=11){if(!R_)ATZ[1]=w[0]*Math.max(.5,ASUB(s));return c}if(!R_&&w[0]>.01)ATZ[1]=w[0]*ASUB(s)*(1-ss((r-13)/16));
   let y=0;const n1=noise2(x/85+61,z/85+4),deep=SEA_Y-5;
@@ -1466,7 +1474,7 @@ let ISD=0,IR=0,IC=0,IL=0;
 // up on the cliff, behind the edge of the wall, a few stones are enough
 const FKP=(x,z)=>{const n=roadNear(x,z);return n[0]<15?1:n[0]>400?.12:AW(n[2]*STEP)[2]>.25?.07:.45};
 function roadNear(x,z){
-  const r=roadDist(x,z);if(r<(FAR?49:70)){const j=RDJ,t=RT[j];return [r,(x-RX[j])*Math.cos(t)-(z-RZ[j])*Math.sin(t),j]}
+  const r=roadDist(x,z);if(r<(ATO?49:70)){const j=RDJ,t=RT[j];return [r,(x-RX[j])*Math.cos(t)-(z-RZ[j])*Math.sin(t),j]}
   const cx=Math.floor(x/RC2),cz=Math.floor(z/RC2);let m=1e18,bj=0;
   for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){const L=RH2.get(rhKey(cx+a,cz+b));if(L)for(const j of L){const dx=x-RX[j],dz=z-RZ[j],q=dx*dx+dz*dz;if(q<m){m=q;bj=j}}}
   if(m>1e17)return [1e4,-1e4,0];
@@ -3480,9 +3488,9 @@ function* lavaField(k){const grp=new THREE.Group(),P=[],F=[],I=[],o={},sm=[],h=q
     const e=new THREE.Mesh(q,LSM);e.frustumCulled=false;e.renderOrder=2;grp.add(e)}
   scene.add(grp);return grp}
 // the fields near the car are kept, the others let go
-let LFJ=null;const LFC=k=>(k>>1)*AQ-AOF+AL0[k&1]+ALW/2;
+let LFJ=null;const LFC=k=>LVS(k)+ALW/2;
 function lavaTick(s){if(LFJ){const t0=performance.now();while(performance.now()-t0<2){const r=LFJ.it.next();if(r.done){LFD.set(LFJ.k,r.value);LFJ=null;break}}}
-  else for(let k=2*ALP(s-2300),k1=2*ALP(s+2300)+1;k<=k1;k++){if(k<0||LFD.has(k)||Math.abs(s-LFC(k))>2300)continue;LFJ={k,it:lavaField(k)};break}
+  else for(const [,,k] of [...FLAY(ALP(s-2300)).lava,...FLAY(ALP(s+2300)).lava]){if(LFD.has(k)||Math.abs(s-LFC(k))>2300)continue;LFJ={k,it:lavaField(k)};break}
   for(const [k,g] of LFD)if(Math.abs(s-LFC(k))>2700){scene.remove(g);g.traverse(o=>{if(o.geometry)o.geometry.dispose()});LFD.delete(k)}}
 return {ILT,ATU,ATG,isleTile,isleFar(){},lavaTick,farLand,FL}
 })():!TOS?(()=>{
@@ -5576,7 +5584,7 @@ function draw(dt){
     player.ws.forEach(w=>{w.p.rotation.z=(w.p.position.x<0?-1:1)*e*Math.PI/2});
     if(FLY.glow)FLY.glow.forEach((g,i)=>{g.material.opacity=e*(.55+.25*Math.sin(spin*.7+i))})}
   {const br=keys.b&&run&&!demo;if(br!==lastBr){lastBr=br;CM.tail.color.set(br?'#ff3a4c':'#e0142a')}const TB=!!LGT&&LGT[3]===0;for(const g of player.glows){g.visible=!PLANE&&!SLEIGH&&!POLICE&&!(TB&&g===player.glows[1]);g.material.opacity=br?.85:.32+.4*duskE;g.scale.set((br?1.5:.9)*(TB?1.7:1),(br?1:.6)*(TB?.55:1),1)}}
-  player.root.position.x=P.x;player.root.position.z=P.z;player.root.rotation.y=P.h+P.slip;player.root.position.y=P.y;if((DES||FAR)&&!paused){const g=offroad&&!P.air&&FLY.k===0;spring(CN.vp,g?P.gp:P.pit,g?9:14,dt);spring(CN.vr,g?P.gr:P.rol,g?9:14,dt)}player.root.rotation.x=DES||FAR?CN.vp.x:P.pit;player.root.rotation.z=DES||FAR?CN.vr.x:P.rol;if(TRK&&!paused)TRK.step(P.x,P.z,P.h+P.slip,run&&!P.air&&FLY.k<.03&&P.y-carY(P.x,P.z)<.05&&Math.abs(P.d)>HALF-(NEVE?.8:WET?-1.4:0)&&(NEVE||WET?gy(P.x,P.z)>SEA_Y+(WET?.12:0):DZ(P.x,P.z)[0]<.9),P.v);
+  player.root.position.x=P.x;player.root.position.z=P.z;player.root.rotation.y=P.h+P.slip;player.root.position.y=P.y;if((DES||ATO)&&!paused){const g=offroad&&!P.air&&FLY.k===0;spring(CN.vp,g?P.gp:P.pit,g?9:14,dt);spring(CN.vr,g?P.gr:P.rol,g?9:14,dt)}player.root.rotation.x=DES||ATO?CN.vp.x:P.pit;player.root.rotation.z=DES||ATO?CN.vr.x:P.rol;if(TRK&&!paused)TRK.step(P.x,P.z,P.h+P.slip,run&&!P.air&&FLY.k<.03&&P.y-carY(P.x,P.z)<.05&&Math.abs(P.d)>HALF-(NEVE?.8:WET?-1.4:0)&&(NEVE||WET?gy(P.x,P.z)>SEA_Y+(WET?.12:0):DZ(P.x,P.z)[0]<.9),P.v);
   player.body.position.y=0;
   for(const c of traffic){c.dist=(c.dist||0)+Math.abs(c.v)*dt;poseCar(c.m,c.s,c.d,c.on?Math.PI:0,0,0,c.dist)}
   if(SPRAY&&!paused)SPRAY.step(dt);
