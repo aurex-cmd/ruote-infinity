@@ -5603,7 +5603,7 @@ function draw(dt){
     if(e>0&&!FLY.glow&&player.ws.length===4){FLY.glow=player.ws.map(w=>{const sp=glowSprite();sp.material.color.set('#9fdcff');sp.scale.set(1.1,1.1,1);sp.position.copy(w.p.position);sp.position.y-=.12;player.root.add(sp);return sp})}
     player.ws.forEach(w=>{w.p.rotation.z=(w.p.position.x<0?-1:1)*e*Math.PI/2});
     if(FLY.glow)FLY.glow.forEach((g,i)=>{g.material.opacity=e*(.55+.25*Math.sin(spin*.7+i))})}
-  {const br=keys.b&&run&&!demo;if(br!==lastBr){lastBr=br;CM.tail.color.set(br?'#ff3a4c':'#e0142a')}const TB=!!LGT&&LGT[3]===0;for(const g of player.glows){g.visible=!PLANE&&!SLEIGH&&!POLICE&&!(TB&&g===player.glows[1]);g.material.opacity=br?.85:.32+.4*duskE*(1-CY.d*ss((NGL-.45)/.45));g.scale.set((br?1.5:.9)*(TB?1.7:1),(br?1:.6)*(TB?.55:1),1)}}
+  {const br=keys.b&&run&&!demo;if(br!==lastBr){lastBr=br;CM.tail.color.set(br?'#ff3a4c':'#e0142a')}const TB=!!LGT&&LGT[3]===0;for(const g of player.glows){g.visible=!PLANE&&!SLEIGH&&!POLICE&&!(TB&&g===player.glows[1]);g.material.opacity=br?.85:.32+.4*duskE*(1-dayUp());g.scale.set((br?1.5:.9)*(TB?1.7:1),(br?1:.6)*(TB?.55:1),1)}}
   player.root.position.x=P.x;player.root.position.z=P.z;player.root.rotation.y=P.h+P.slip;player.root.position.y=P.y;if((DES||ATO)&&!paused){const g=offroad&&!P.air&&FLY.k===0;spring(CN.vp,g?P.gp:P.pit,g?9:14,dt);spring(CN.vr,g?P.gr:P.rol,g?9:14,dt)}player.root.rotation.x=DES||ATO?CN.vp.x:P.pit;player.root.rotation.z=DES||ATO?CN.vr.x:P.rol;if(TRK&&!paused)TRK.step(P.x,P.z,P.h+P.slip,run&&!P.air&&FLY.k<.03&&P.y-carY(P.x,P.z)<.05&&Math.abs(P.d)>HALF-(NEVE?.8:WET?-1.4:0)&&(NEVE||WET?gy(P.x,P.z)>SEA_Y+(WET?.12:0):DZ(P.x,P.z)[0]<.9),P.v);
   player.body.position.y=0;
   for(const c of traffic){c.dist=(c.dist||0)+Math.abs(c.v)*dt;poseCar(c.m,c.s,c.d,c.on?Math.PI:0,0,0,c.dist)}
@@ -5934,6 +5934,7 @@ let ALd=-1,ALc=0;function albTick(){cyTick();if(!ATO&&CY.c!==ALc){const k=ALc=CY
   if(CY.d===ALd)return;ALd=CY.d;const k=CY.d,A=ALB;NH1.copy(A.H1[0]).lerp(A.H1[1],k);DM1.copy(A.M1[0]).lerp(A.M1[1],k);DZ1.copy(A.Z1[0]).lerp(A.Z1[1],k);SKC.G1.copy(A.G1[0]).lerp(A.G1[1],k);
   for(const n of ['fog1','sun1','hs1','hg1','deep1','shal1'])DK[n].copy(A[n][0]).lerp(A[n][1],k);if(!OLW)SUN0.x=SUNX+.46*k;skyMat.uniforms.alb.value=k;if(CLOUD)CLOUD.U.alb.value=k}
 const SUNX=SUN0.x;
+const dayUp=()=>(CITY?1:CY.d)*ss((NGL-.45)/.45);
 function setDusk(u){
   if(CYW){albTick();skyMat.uniforms.cle.value=CY.c;if(CLOUD)CLOUD.U.cle.value=CY.c}
   const e=u*u*(3-2*u);
@@ -5977,7 +5978,7 @@ function setDusk(u){
   if(cin>.001){const k=cin;sunL.intensity*=1-.85*k;hemiL.color.lerp(CNY.hs,k);hemiL.groundColor.lerp(CNY.hg,k);hemiL.intensity*=1-.75*k;
     sandMat.emissiveIntensity*=1-.95*k;FOGC.lerp(CNY.fog,k*.8);scene.fog.color.copy(FOGC);R.toneMappingExposure*=1-.15*k}
   trailMat.emissiveIntensity=sandMat.emissiveIntensity;if(EDGE)EDGE.emissiveIntensity=sandMat.emissiveIntensity;
-  {const lk=Math.max(FAR?.22:0,Math.min(1,Math.max(0,(e-.5)/.35))*(1-CY.d*ss((NGL-.45)/.45)),Math.min(1,cin*1.5));if(!ISL)HLK.value=lk;headL.intensity=24*lk*(1-.5*(ISL&&!NEVE&&!CITY&&!WET?ss((e-.45)/.5):CITY?0:ATO?1.3*(1-NGL):1-NGL)*(1-Math.min(1,cin*1.5)));for(const h of heads)h.material.opacity=CAR==='f10'?0:.95*lk}
+  {const lk=Math.max(FAR?.22:0,Math.min(1,Math.max(0,(e-.5)/.35))*(1-dayUp()),Math.min(1,cin*1.5));if(!ISL)HLK.value=lk;headL.intensity=24*lk*(1-.5*(ISL&&!NEVE&&!CITY&&!WET?ss((e-.45)/.5):CITY?0:ATO?1.3*(1-NGL):1-NGL)*(1-Math.min(1,cin*1.5)));for(const h of heads)h.material.opacity=CAR==='f10'?0:.95*lk}
 
   if(FAR){sunL.color.lerp(STFC.setRGB(.70,.80,.92),.85);hemiL.color.lerp(STFC.setRGB(.55,.62,.70),.8);hemiL.groundColor.lerp(STFC.setRGB(.20,.22,.24),.7);{const w=FWM(e)*NGL;sunL.color.lerp(STFC.setRGB(1,.45,.20),.8*w);sunL.intensity*=1+1.6*w}hemiL.intensity*=1.1+.35*(1-NGL);hemiL.intensity+=1.5*STM.fl.value;{const q=STM.t.value;if(q>.001){sunL.intensity*=1-.97*q;hemiL.intensity*=1-q;hemiL.intensity+=q*(.10+.42*STM.p);hemiL.color.lerp(STFC.setRGB(1,.62,.30),q);hemiL.groundColor.lerp(STFC.setRGB(.30,.20,.12),q)}}sunGlow.material.opacity=0;sunDisc.visible=false;FOGC.lerp(STFC.setRGB(.62,.68,.80),.45*Math.min(1,STM.fl.value));{const m=STM.m.value,w=ss((e-.06)/.38)*NGL;STM.mw.value=w;if(m>.001){FOGC.lerp(STFC.setRGB(.80,.555,.44),.72*m*w);sunL.intensity*=1-.6*m;hemiL.intensity*=1+.25*m}}scene.fog.color.copy(FOGC);if(DSTAR&&STM.c.value<.35)DSTAR.visible=false;MOON.m.visible=MOON.h.visible=false}
   if(seaMat){const U=seaMat.uniforms;U.sun.value.copy(SUNDIR);U.hor.value.copy(SKC.H0).lerp(SKC.H1,e);U.zen.value.copy(SKC.Z0).lerp(SKC.Z1,e);U.deep.value.copy(DK.deep0).lerp(DK.deep1,e);if(U.shal)U.shal.value.copy(DK.shal0).lerp(DK.shal1,e);U.sc.value.copy(sunL.color);if(FAR){const n=.25+.75*NGL;STH(e);U.hor.value.copy(STHV);U.zen.value.copy(STHV).multiplyScalar(.75);U.deep.value.copy(STFC.setRGB(.016*n,.028*n,.034*n));U.shal.value.copy(STFC.setRGB(.070*n,.112*n,.110*n));{const w=FWM(e)*NGL;U.hor.value.x+=.34*w;U.hor.value.y+=.10*w;U.sc.value.copy(STFC.setRGB(.55*n+.75*w,.6*n+.02*w,.64*n-.34*w))}}U.glint.value=(FAR?.85*FWM(e)*NGL:ATO?1-.92*SMK.c:1)*(1-.5*e)*(NEVE||CITY||WET?NGL:1)}
