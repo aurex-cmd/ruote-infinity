@@ -782,7 +782,7 @@ if(!ISL){const t=strataT.value=new THREE.TextureLoader().load(STRATA);t.wrapS=t.
 if(!ISL)fetch('models/mesas.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(J=>{
   const img=u=>new Promise((ok,ko)=>{const t=new THREE.TextureLoader().load(u,()=>ok(t),undefined,ko);t.flipY=false;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;t.anisotropy=8});
   return Promise.all([img(J.a.tex),img(J.b.tex),img(J.w)]).then(tx=>{
-    tx[0].anisotropy=tx[1].anisotropy=1;tx[2].encoding=THREE.LinearEncoding;rockMat.map=rockMat.bumpMap=tx[2];rockMat.needsUpdate=true;boulderT.value=tx[2];
+    tx[0].anisotropy=tx[1].anisotropy=1;tx[2].encoding=THREE.LinearEncoding;rockMat.map=rockMat.bumpMap=tx[2];if(NBUT){const m=NBUT[0].userData.m;m.map=m.bumpMap=tx[2]}rockMat.needsUpdate=true;boulderT.value=tx[2];
     // both stand on y=0, one unit high, their middle on the axis
     const geo=(o,k,cx,cz)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(o.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(o.n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(o.uv,2));g.setIndex(o.i);g.translate(-cx,0,-cz);g.scale(k,k,k);return g};
     const G=[geo(J.a,1/.5,0,0),geo(J.b,1/42.8,-1,-2)];
@@ -801,18 +801,19 @@ if(!ISL)fetch('models/mesas.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.s
            float yy=q.y/${T2}.y*.31+.02*sin(q.x/${T2}.x*3.)+.02*sin(q.z/${T2}.x*4.),bd=textureLod(ct,vec2(.31,yy),3.).r*.6+textureLod(ct,vec2(.77,yy*2.3),3.).r*.4;
            vec2 g=((A.gb-.5)*1.1+(B.gb-.5)*1.2)*wall;CG=vec3(g.x*(1.-bx),g.y,g.x*bx);
            float l=dot(diffuseColor.rgb,vec3(.35,.5,.15));
-           vec3 rust=mix(vec3(.62,.17,.075),vec3(.95,.44,.24),smoothstep(.36,.62,bd));
-           diffuseColor.rgb=mix(diffuseColor.rgb,rust*(.12+l*2.),.75)*mix(1.,${far?'(.3+1.45*A.r)*(.45+1.1*B.r)':'.62*(.08+1.9*A.r)*(.3+1.4*B.r)'},wall*.9);}`)
+           vec3 rust=mix(${far?'vec3(.62,.17,.075),vec3(.95,.44,.24)':'vec3(.60,.17,.075),vec3(1.,.49,.265)'},smoothstep(.36,.62,bd));
+           diffuseColor.rgb=mix(diffuseColor.rgb,rust*${far?'(.12+l*2.)':'(.16+l*2.1)'},.75)*mix(1.,${far?'(.3+1.45*A.r)*(.45+1.1*B.r)':'(.10+1.5*A.r)*(.36+1.25*B.r)'},wall*.9);}`)
           .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
           normal=normalize(normal+(viewMatrix*vec4(CG*${far?1.3:1.7},0.)).xyz);`)
+          .replace('#include <emissivemap_fragment>',far?'':'totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.86,.74)*.13*ngl;')
           // the faces turned to the sun: their glare is held back and keeps the red of the rock instead of washing out to white
           .replace('#include <tonemapping_fragment>','{float l=dot(gl_FragColor.rgb,vec3(.3,.59,.11)),h=max(0.,l-.35);gl_FragColor.rgb=max(vec3(0.),gl_FragColor.rgb*mix(vec3(1.),vec3(1.,.8,.74),smoothstep(.0,.7,h))/(1.+.62*h));}\n#include <tonemapping_fragment>')
           .replace('#include <fog_fragment>',`{vec3 g=gl_FragColor.rgb;float l=dot(g,vec3(.35,.5,.15)),D=length(vWm-cameraPosition);
            // in the light the stone keeps its rust red and does not burn to orange like the sand
-           g=mix(g,l*mix(vec3(1.42,.8,.56),vec3(1.22,.9,.74),smoothstep(.5,.95,l)),${far?'.35':'.72'}*ngl);
+           g=mix(g,l*mix(vec3(1.42,.8,.56),vec3(1.22,.9,.74),smoothstep(.5,.95,l)),${far?'.35':'.4'}*ngl);
            // at sunset the red rock lights up like embers, most of all towards the top; the same on every side, so that no mesa is left out
            if(msU>.001){vec2 rd=normalize(vWm.xz-cameraPosition.xz);float ag=smoothstep(-.3,.8,dot(inverseTransformDirection(normal,viewMatrix),normalize(vec3(-rd.x*.6+rd.y*.6,.35,-rd.y*.6-rd.x*.6)))),k=msU*mix(.35,1.,smoothstep(.05,.85,vHt))*(.45+.55*ag);
-            g=mix(g,min(g*vec3(1.42,.96,.62)+vec3(.12,.02,.0),vec3(1.,.72,.46)),k);}
+            g=mix(g,min(g*vec3(1.42,.96,.62)+vec3(.12,.02,.0),vec3(1.,.72,.46)),k${far?'':'*.6'});}
            // violet in the shadows, by day; the red drained by the moon at night
            g=mix(g,vec3(l)*vec3(1.12,.88,1.12)+vec3(.02,.0,.035),(1.-smoothstep(.1,.6,l))*${far?.4:.24}*ngl);
            g=mix(g,vec3(l)*vec3(.98,.88,1.12),.5*(1.-ngl));
@@ -2688,21 +2689,30 @@ function makeSite(k){
   // left and right walls of the passage
   for(const sg of [-1,1]){const pts=[];
     for(let u=CE-10;u<=CEND;u+=6){const q=W(u,cvc(u)+sg*cw(u)/2);q.push(1,u);pts.push(q)}
-    let vo=0;for(let u=CEND+20;u>=CE-20;u-=20){const D=140+70*nz(u/120,sg*9);vo=cvc(u)+sg*(cw(u)/2+D);pts.push(W(u+(u===CEND+20?25:u===CE-20?-15:0)*(nz(u,3)),vo))}
+    let vo=0;for(let u=CEND+20;u>=CE-20;u-=20){const D=212-100*ss((nz(u/62,sg*9)-.38)/.34);vo=cvc(u)+sg*(cw(u)/2+D);pts.push(W(u+(u===CEND+20?25:u===CE-20?-15:0)*(nz(u,3)),vo))}
     // the face towards the road: buttresses and alcoves instead of a flat front
-    const vi=cvc(CE)+sg*cw(CE)/2;for(let f=.15;f<.9;f+=.15){const jag=(nz(f*5,sg*5+11)-.5)*60+(Math.round(f/.15)%2?14:-6);pts.push(W(CE-20+jag,vo+(vi-vo)*f))}
-    st.rocks.push({poly:sg>0?pts:pts.reverse(),h:150+hash(sd+sg)*55,seed:sd+sg*17,tal:.4,ta:52,ex:W(CEND+10,10)})}
+    const vi=cvc(CE)+sg*cw(CE)/2;for(let f=.15;f<.9;f+=.15){const jag=(nz(f*5,sg*5+11)-.5)*40+(Math.round(f/.15)%2?62*nz(f*3,sg*3+2)+12:-8);pts.push(W(CE-20+jag,vo+(vi-vo)*f))}
+    st.rocks.push({poly:sg>0?pts:pts.reverse(),h:166+hash(sd+sg)*6,seed:sd+sg*17,tal:.4,ta:52,ex:W(CEND+10,10)})}
   // buttes in the basin beyond
   for(const [bu,bv,br,bh] of [[CEND+170,70,58,150],[CEND+280,-170,42,125]]){const pts=[];
     for(let i=0;i<40;i++){const a=i/40*Math.PI*2,r=br*(.8+.4*noise(Math.cos(a)*2+sd+bu)+.1*noise(a*6+sd));pts.push(W(bu+Math.cos(a)*r*1.15,bv+Math.sin(a)*r))}
-    st.rocks.push({poly:side>0?pts:pts.reverse(),h:bh+hash(sd+bu)*40,seed:sd+bu,tal:.36,ta:17})}
+    st.rocks.push({poly:side>0?pts:pts.reverse(),h:160+hash(sd+bu)*9,seed:sd+bu,tal:.36,ta:17})}
+  // towers left standing before the mouth
+  for(const [bu,bv,br] of [[CE+30,-(cw(CE)/2+300),46],[CE+190,cw(CE)/2+330,40]]){const pts=[];for(let i=0;i<30;i++){const a=i/30*Math.PI*2,r=br*(.75+.5*noise(Math.cos(a)*2+sd+bu)+.1*noise(a*6+sd));pts.push(W(bu+Math.cos(a)*r*1.3,bv+Math.sin(a)*r))}
+    if(pts.every(p=>roadDist(p[0],p[1])>85))st.rocks.push({poly:side>0?pts:pts.reverse(),h:160+hash(sd+bv)*8,seed:sd+bu,tal:.36,ta:26})}
   // the road must stay well clear of the rocks
   for(const r of st.rocks)for(const p of r.poly)if(roadDist(p[0],p[1])<60){st.ok=false;break}
   for(const r of st.rocks){let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const p of r.poly){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);z0=Math.min(z0,p[1]);z1=Math.max(z1,p[1])}r.bb=[x0-15,x1+15,z0-15,z1+15]}
   const c=W(SITE_X/2+90,0);st.cx=c[0];st.cz=c[1];st.r2=Math.pow(SITE_X/2+230,2);
   return st;
 }
-function rockBody(r){
+// the sandstone, carved in Blender: 176 m along and up, no seam (models/arenaria.webp: slopes along and up, light of the sky, tint). AGR: its great forms, every 2 m
+const AGR=(()=>{if(ISL)return null;const t=atob('8fLz8/Pz8/Py8fLy8PDx8vT3+fj39vXz8fLy8O/x8fDu8PP08vHy8/X39/b19PLx8fHy8vP19vb39fTz8vHw7+/v8vX19PPy8e7u7/Hz9PPw7/Dx8fHw8O/w8fHx8O/v7/Hy8vHv7/Dy9Pb29PLx7+zs7ezr7e/v7u/w8O/v8fP19fPz9fbz8fHx8fHx8/T19vf39/b08/Pz8/T19PLx8fDv7+/w8/T08O7u7e7u7u/y8vHy8/X09PX2+Pj28vLz9fj6+vf18u/u7u7t7e/x8vLy8fDv8fX4+vn19vn69fHx8vT08/T29/f4+Pj39fX19fb39/X08/P09PPx8vT39/Px8fDx8vPy7u7u8PH09vX19/n59fHw8vX5+/v38/Du7vDx8O/v8PHy8PDu7O7y9ff28/T3+PPv8PLz8/Hy8/Tz8/Pz8fDw8fHx8vLy8vLy8vLy8O/x9PXz8fHy8fDv7+zr7O3u8fT09PX39vPv7u7x9fn69vHu7e/y8/Hv7+/y8/Dw7uzt8fP09PT2+Pf08/X19PPx8PLy8/Pz8vDv8PHx8PDw8PLz8fHx8O/v8PP19PLy8/Pw7u7y7+7v8PP29vX19vb08fDw8vb7/fr18/Lz9PTz8vP0+Pj19PPy8/X49/f5+/z7+vr8/Pn29PT19vf29vXz8vLz9PX19fX39/Xz8/Lx8vP1+Pj29fb39vb1+PTy8vT4+/r39vb49vT09ff6/v/++vj4+fj4+fn7/P79+vr6+fj4+Pf5/P7/AAEBAgL++vj5+vv6+Pb29vf19ff4+fr7/f379/b19fb2+Pv7+vn5+vv9/Pr39PT2+/79+ff3+Pf19ff4+fv9/fz6+/z7+/v8/f7///z8/fz59vT09fb5+/4AAAEA/vr5+vr6+fb19vv9+fb39/f29/n7+vj29vf5+Pj5+vn49/j7/fz29fPz9fr9/Pn39vX08vHy8fHy9Pb39vf5+fj4+Pn6/Pz6+Pn49fLw7+/v8PP2+Pn7/Pr39vb39/b19Pf9/vv39vb08fDy9Pb29vf4+vn39vX18vHz9vj39fTz8/b5+/n49vTz8fDx8fDv8PHz8/L09/n49/f4+Pn59/X18/Dv7+7u7/Dx8vP19vj39fPz9PX09PT4/f78+fj4+PTx8fP19PP19fb29fPz8/Py9Pb39vb18/T3+vv6+Pf19PP09/j39vb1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8fLy8O/x8O7s6urs7u7u7vHx8O/u7vDx8fDx8fHu6+vu8fLy8fLy7+7t7e7v8PL08+/v8O/w8/T08u/w8fT29vb29vb29/j5+fj3+Pn59/Tx8fHy9ff28/Lx8O/v8PHv7Ovt7/Dx8fH5+Pb08/T39/b19vj59vT09vf39/f39vX19fT09PX4+ff1+Pv5+Pj39/f3+Pn6/Pz8+/r59/f4+fr7+/z+/v369/b2+Pr7+ff19fX09vj49/Tz9fb3+fr5/Pz7+vj6/Pv5+Pj6+/n5/P38/Pz9/fv6+vr4+Pj6+/r29fv+/Pr5+fr7/P3+/gAA/vv6+Pb39/j5+/z8/P38+vb09Pf49/X09PX19Pb5+/r39vb2+Pv9/fv9/fz6+/38+vj4+Pn4+v8A/v7///78+/r6+fj6/Pz48/T5/Pr5+fr7/P3+/v8AAP35+Pb3+Pn4+fr7+/v7+vj08fL19vTz8/Pz8/P1+Pv69/b29fb4+vr4+fn59vb4+fj29fX09Pj8/v7+/v37+fj29vb09/r59fHz9/j29vf4+fv8/Pz8/fz6+Pf3+Pr7+/v7+/r6+fj29PL09/b09PTz8vL09vn7+vf29vX19vf39PX19fT09vf29PTz8fH09vn7/Pz69/b18/P08vP29vPx8/b39fT19vn7+/r6+fj39vb29/n7/Pz8+/n49/b08/Py9fj49/b19PPy9Pb4+vj19fX19fX19A=='),a=new Int8Array(t.length);for(let i=0;i<a.length;i++)a[i]=t.charCodeAt(i);return a})(),
+  AGH=(s,y)=>{let u=(s/2-.5)%88,v=(y/2-.5)%88;if(u<0)u+=88;if(v<0)v+=88;const i=Math.floor(u),j=Math.floor(v),a=u-i,b=v-j,i0=i%88,i1=(i+1)%88,j0=j%88*88,j1=(j+1)%88*88;return ((AGR[j0+i0]*(1-a)+AGR[j0+i1]*a)*(1-b)+(AGR[j1+i0]*(1-a)+AGR[j1+i1]*a)*b)/12},
+  arT={value:null};
+if(!ISL){const W=2048,d=new Uint8Array(W*W*4).fill(128),t=arT.value=new THREE.DataTexture(d,W,W,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=4;
+  const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),Q=256;c.width=W;c.height=Q;const x=c.getContext('2d',{willReadFrequently:true});let k=0;const f=()=>{const b=Math.floor(k/8),y=k%8*Q;x.drawImage(im,0,-b*W-y);const q=x.getImageData(0,0,W,Q).data,o=y*W*4+b;for(let i=0,n=W*Q*4;i<n;i+=4)d[o+i]=q[i];if(++k<32)setTimeout(f,8);else t.needsUpdate=true};f()};im.src='models/arenaria.webp'}
+function* rockBody(r){
   // rock wall raised from a footprint polygon: talus apron, vertical gullies, stepped strata, rim
   let A=0;const P0=r.poly;for(let i=0;i<P0.length;i++){const a=P0[i],b=P0[(i+1)%P0.length];A+=a[0]*b[1]-b[0]*a[1]}
   if(A<0)P0.reverse();
@@ -2715,32 +2725,36 @@ function rockBody(r){
   for(let i=0;i<N;i++){const p=p0[(i-1+N)%N],q=p0[(i+1)%N];let nx=q[1]-p[1],nz=p[0]-q[0];const l=Math.hypot(nx,nz)||1;nx/=l;nz/=l;const d=(pts[i][0]-p0[i][0])*nx+(pts[i][1]-p0[i][1])*nz;if(d>0){pts[i][0]-=d*nx;pts[i][1]-=d*nz}}
   for(let i=0;i<N;i++){const p=pts[(i-1+N)%N],q=pts[(i+1)%N];let nx=q[1]-p[1],nz=-(q[0]-p[0]);const l=Math.hypot(nx,nz)||1;nor.push([nx/l,nz/l]);arc.push(acc);acc+=Math.hypot(q[0]-pts[i][0],q[1]-pts[i][1])/2}
   // how far each point can move inwards before it meets the wall coming from the other side: beyond that the rock would turn inside out
-  const room2=pts.map((p,i)=>{let m=1e9;for(let j=0;j<N;j++){const x=pts[j][0]-p[0],z=pts[j][1]-p[1],d=-(x*nor[i][0]+z*nor[i][1]);if(d>.01)m=Math.min(m,(x*x+z*z)/(2*d))}return m*.8});
+  const room2=pts.map(()=>95);yield;
+  {// how deep in the rock every place of a 9 m grid lies, softened; the edge then climbs that slope
+    const C=9;let gx0=1e9,gx1=-1e9,gz0=1e9,gz1=-1e9;for(const p of pts){gx0=Math.min(gx0,p[0]);gx1=Math.max(gx1,p[0]);gz0=Math.min(gz0,p[1]);gz1=Math.max(gz1,p[1])}gx0-=27;gz0-=27;const nx=Math.ceil((gx1-gx0+27)/C)+1,nz=Math.ceil((gz1-gz0+27)/C)+1;let F=new Float32Array(nx*nz);
+    for(let b=0;b<nz;b++){if(b%4===3)yield;for(let a=0;a<nx;a++){const x=gx0+a*C,z=gz0+b*C;let m=1e9,s=-1;for(let i=0,j=N-1;i<N;j=i++){const p=pts[i],q=pts[j],d=(p[0]-x)*(p[0]-x)+(p[1]-z)*(p[1]-z);if(d<m)m=d;if((p[1]>z)!==(q[1]>z)&&x<(q[0]-p[0])*(z-p[1])/(q[1]-p[1])+p[0])s=-s}F[b*nx+a]=s*Math.sqrt(m)}}
+    for(let q=0;q<5;q++){const G=F.slice();for(let b=1;b<nz-1;b++)for(let a=1;a<nx-1;a++){const o=b*nx+a;G[o]=(F[o]*4+(F[o-1]+F[o+1]+F[o-nx]+F[o+nx])*2+F[o-nx-1]+F[o-nx+1]+F[o+nx-1]+F[o+nx+1])/16}F=G;yield}
+    const at=(x,z)=>{const u=(x-gx0)/C,v=(z-gz0)/C,a=Math.max(0,Math.min(nx-2,Math.floor(u))),b=Math.max(0,Math.min(nz-2,Math.floor(v))),e=u-a,f=v-b,o=b*nx+a;return (F[o]*(1-e)+F[o+1]*e)*(1-f)+(F[o+nx]*(1-e)+F[o+nx+1]*e)*f},NS=30,X=[pts.map(p=>p[0])],Z=[pts.map(p=>p[1])];
+    for(let k=0;k<NS;k++){if(k%5===4)yield;const u=X[k].slice(),v=Z[k].slice();for(let i=0;i<N;i++){const x=u[i],z=v[i];let a=at(x+5,z)-at(x-5,z),b=at(x,z+5)-at(x,z-5);const l=Math.hypot(a,b)/10;if(l<.02)continue;const g=Math.min(7,3/Math.max(l,.3))*Math.min(1,l*4)/(l*10);u[i]=x+a*g;v[i]=z+b*g}{const a=u.slice(),b=v.slice();for(let i=0;i<N;i++){const c=(i-1+N)%N,d=(i+1)%N;u[i]=a[i]*.5+(a[c]+a[d])*.25;v[i]=b[i]*.5+(b[c]+b[d])*.25}}X.push(u);Z.push(v)}for(let i=0;i<N;i++)room2[i]=95;r.inX=X;r.inZ=Z}
   {const o=room2.slice();for(let i=0;i<N;i++)for(let k=-4;k<=4;k++)room2[i]=Math.min(room2[i],o[(i+k+N)%N]+Math.abs(k)*2)}
-  const nT=30,sd=r.seed,tal=r.tal,pos=[],col=[],idx=[],coll=[],glw=[],uvs=[];
+  const LV=[0,3,7,12,18,24,30,35,38,43,48,53,58,63,68,73,78,83,87,89,92,96,100,102,106,111,116,121,126,131,136,139,141,144,147,149,152],nL=LV.length,nT=nL+3,sd=r.seed,tal=r.tal,pos=[],col=[],idx=[],coll=[],glw=[],uvs=[];
   const Hz0=new THREE.Color('#fcc296'),tc=new THREE.Color(),Ik=new THREE.Color('#1c0604'),Ir=new THREE.Color('#b8321a'),Io=new THREE.Color('#ff7a3a'),Vn0=new THREE.Color('#6e3a28'),A1=new THREE.Color('#c47a50'),Bc=new THREE.Color('#e2a67a'),D=new THREE.Color('#a35a3a'),T=new THREE.Color('#c98a5e'),c=new THREE.Color();
-  const per=acc*2,UL=per/Math.max(1,Math.round(per/88)),grooveA=[],hA=[],
+  const per=acc*2,UL=per/(2*Math.max(1,Math.round(per/176))),grooveA=[],hA=[],
     // the skirt of debris keeps clear of the way out
     room=pts.map(p=>r.ex?.25+.75*ss((Math.hypot(p[0]-r.ex[0],p[1]-r.ex[1])-70)/110):1);
   for(let i=0;i<N;i++){const s=arc[i];const g=Math.max(0,noise(s/11+sd)-.45)*1.8;// deep clefts between broad pillars, and a rim broken into blocks
     const w=noise(s/19+sd*7),pil=Math.pow(1-Math.abs(w*2-1),5);grooveA.push(g*g*6+pil*11);
-    const bk=Math.floor(s/9+noise(s/40+sd)*3);const lw=noise(s/95+sd)*5,lf=Math.floor(lw);hA.push(r.h*(1+.44*((lf+ss((lw-lf-.4)/.2))/5-.5)+.07*(hash(bk+sd)-.5))-pil*r.h*.07)}
-  for(let j=0;j<=nT;j++){const t=j/nT;
+    const bk=Math.floor(s/9+noise(s/40+sd)*3);const lw=noise(s/95+sd)*5,lf=Math.floor(lw);hA.push(r.h+7*(noise(s/60+sd)-.5)-4.5*(noise(bk*1.7+sd)>.62?1:0)-pil*3)}
+  for(let q=0;q<5;q++){const o=hA.slice(),g=grooveA.slice();for(let i=0;i<N;i++){const a=(i-1+N)%N,b=(i+1)%N;hA[i]=Math.min(o[i]+1,o[i]*.4+(o[a]+o[b])*.3);if(q<2)grooveA[i]=g[i]*.5+(g[a]+g[b])*.25}}yield;for(let j=0;j<=nT;j++){if(j%2)yield;
     for(let i=0;i<N;i++){
-      let off=0;
-      if(t<tal){const q=(tal-t)/tal;off+=q**1.45*r.ta*room[i]*(1+.6*(noise(arc[i]/17+sd+3)-.2))}
-      off-=grooveA[i]*(t<tal?t/tal:1)*(1-.12*ss((t-.9)/.1));
-      off-=(t>tal?(t-tal)*9:0);
-      const bed=Math.sin((t*7+noise(arc[i]/50+sd)*.4)*Math.PI*2);if(t>tal)off-=Math.max(0,bed)*1.6;
-      for(const L of [.48+.08*noise(arc[i]/200+sd),.72+.06*noise(arc[i]/180+sd+5)])off-=(r.ex?11:4)*ss((t-L)*18)*(.35+1.3*noise(arc[i]/45+sd+L*9));
-      if(t>.93)off+=.6;
+      const y=j<nL?LV[j]:152+(hA[i]-152)*(j-nL+1)/(nT-nL+1),t=y/hA[i],tal=36/hA[i],a=arc[i],sb=r.ex?1:.34;let off=0;
+      if(y<36)off+=((36-y)/36)**1.35*r.ta*room[i]*(1+.7*(noise(a/17+sd+3)-.35));
+      // the benches, now wide, now almost nothing
+      off-=sb*(ss((y-86)/16)*(11+36*ss((noise(a/34+sd*3)-.25)/.5))+ss((y-138)/10)*(6+30*ss((noise(a/27+sd*5+9)-.3)/.45))+Math.max(0,y-36)*.05);
+      off+=1.15*AGH(a*176/UL,y)-4;off-=.55*grooveA[i]*(y<36?y/36:1);
       if(off<0)off=-room2[i]*Math.tanh(-off/room2[i]);
       const inn=pts[i][2],dp=inn?ss((pts[i][3]-(CE+260))/240)*(1-ss((pts[i][3]-(CEND-200))/180)):0;
       // slot walls: smooth flowing waves, leaning in at the top so only a thin slit of sky is left
-      // (they start above the car: at the ground the way through is always as wide as planned)
-      if(inn){off=(t<tal?1.5*((tal-t)/tal)**1.7:0)+ss(t/.16)*(2.6*Math.sin(t*9+arc[i]/13+sd)+1.6*Math.sin(t*23-arc[i]/7))+7*t*t*dp}
-      const x=pts[i][0]+nor[i][0]*off,z=pts[i][1]+nor[i][1]*off;
-      pos.push(x,t*hA[i]-.5,z);
+      // (they start above the car: at the ground the way through is always as wide as planned); at both ends the canyon opens and they become its cliffs
+      if(inn){const k=ss((pts[i][3]-CE-10)/170)*(1-ss((pts[i][3]-(CEND-130))/125)),w=(t<tal?1.5*((tal-t)/tal)**1.7:0)+ss(t/.16)*(2.6*Math.sin(t*9+a/13+sd)+1.6*Math.sin(t*23-a/7))+7*t*t*dp;off=off*(1-k)+w*k}
+      let x,z;if(off>=0){x=pts[i][0]+nor[i][0]*off;z=pts[i][1]+nor[i][1]*off}else{const q=Math.min(29.99,-off/3),k=Math.floor(q),f=q-k,X=r.inX,Z=r.inZ;x=X[k][i]*(1-f)+X[k+1][i]*f;z=Z[k][i]*(1-f)+Z[k+1][i]*f}
+      pos.push(x,y-.5,z);
       const ly=t*r.h/11+noise(arc[i]/90+sd)*.8,band=noise(ly*1.7+sd*3)*.75+.25*hash(Math.floor(ly*1.3)+sd);
       c.copy(D).lerp(A1,.35+band*.75);if(t>.55)c.lerp(Bc,.25*band*(t-.55)*2);if(t<tal)c.lerp(T,.75*Math.min(1,1.6*(tal-t)/tal));if(t>.93)c.lerp(D,.3);
       if(!inn)c.multiplyScalar(1-.3*Math.min(1,grooveA[i]/9)*(t<tal?t/tal:1));
@@ -2758,7 +2772,7 @@ function rockBody(r){
   // the last strip closes the ring: its far edge is a copy of the first column, so that the rock's texture runs on without a jump
   const V0=pos.length/3;for(let j=0;j<=nT;j++){const k=j*N;pos.push(pos[k*3],pos[k*3+1],pos[k*3+2]);col.push(col[k*3],col[k*3+1],col[k*3+2]);glw.push(glw[k]);uvs.push(per/UL,uvs[k*2+1])}
   for(let j=0;j<nT;j++)for(let i=0;i<N;i++){const a=j*N+i,e=i===N-1,b=e?V0+j:a+1,d=e?V0+j+1:a+N+1;idx.push(a,b,a+N,b,d,a+N)}
-  // flat top
+  yield;// flat top
   const top=nT*N,ring=[];for(let i=0;i<N;i++)ring.push(new THREE.Vector2(pos[(top+i)*3],pos[(top+i)*3+2]));
   // the summit: a rock surface of its own, cut into small faces (every edge over 18 m is halved, the same way on both its sides) whose
   // height follows the rim near it and levels out inside, instead of long slanting sheets from one side to the other
@@ -2771,14 +2785,14 @@ function rockBody(r){
         if(n===3)G.push([a,p,u],[p,b,q],[u,q,c0],[p,q,u]);
         else if(n===2){if(p<0)G.push([u,q,c0],[a,b,q],[a,q,u]);else if(q<0)G.push([a,p,u],[p,b,c0],[p,c0,u]);else G.push([p,b,q],[a,p,q],[a,q,c0])}
         else if(p>=0)G.push([a,p,c0],[p,b,c0]);else if(q>=0)G.push([a,b,q],[a,q,c0]);else G.push([a,b,u],[u,b,c0])}
-      F=G;if(!cut)break}
-    for(let v=N;v<X.length;v++){let sw=0,sh=0,dm=1e9;for(let i=0;i<N;i+=2){const d=(X[v]-X[i])**2+(Z[v]-Z[i])**2,w=1/(d*d+1);sw+=w;sh+=w*Y[i];if(d<dm)dm=d}
+      F=G;if(!cut)break;yield}
+    yield;for(let v=N;v<X.length;v++){if(v%50===0)yield;let sw=0,sh=0,dm=1e9;for(let i=0;i<N;i+=2){const d=(X[v]-X[i])**2+(Z[v]-Z[i])**2,w=1/(d*d+1);sw+=w;sh+=w*Y[i];if(d<dm)dm=d}
       const k=ss(Math.sqrt(dm)/45);Y.push(sh/sw*(1-k)+(hm-6)*k+(noise(X[v]/23+sd)+noise(Z[v]/19+sd*2)-1)*5*Math.min(1,Math.sqrt(dm)/12))}
-    for(let v=0;v<X.length;v++){pos.push(X[v],Y[v],Z[v]);c.copy(A1).lerp(Bc,.5*noise(X[v]/31+Z[v]/27+sd)).lerp(Hz0,.12).convertSRGBToLinear();col.push(c.r,c.g,c.b);glw.push(0);uvs.push(X[v]/88,Z[v]/44)}
+    yield;for(let v=0;v<X.length;v++){if(v%400===399)yield;pos.push(X[v],Y[v],Z[v]);c.copy(A1).lerp(Bc,.5*noise(X[v]/31+Z[v]/27+sd)).lerp(Hz0,.12).convertSRGBToLinear();col.push(c.r,c.g,c.b);glw.push(0);uvs.push(X[v]/88,Z[v]/44)}
     for(const f of F)idx.push(B+f[0],B+f[1],B+f[2])}catch(e){console.warn('summit',e)}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setAttribute('glow',new THREE.Float32BufferAttribute(glw,1));g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));g.setIndex(idx);g.computeVertexNormals();
+  yield;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setAttribute('glow',new THREE.Float32BufferAttribute(glw,1));g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));g.setIndex(idx);yield;g.computeVertexNormals();yield;
   {const n=g.attributes.normal;for(let j=0;j<=nT;j++){const a=j*N,b=V0+j;let x=n.getX(a)+n.getX(b),y=n.getY(a)+n.getY(b),z=n.getZ(a)+n.getZ(b);const l=Math.hypot(x,y,z)||1;n.setXYZ(a,x/l,y/l,z/l);n.setXYZ(b,x/l,y/l,z/l)}}
-  r.coll=coll;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const p of coll){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);z0=Math.min(z0,p[1]);z1=Math.max(z1,p[1])}r.bb=[x0,x1,z0,z1];
+  r.inX=r.inZ=null;r.coll=coll;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const p of coll){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);z0=Math.min(z0,p[1]);z1=Math.max(z1,p[1])}r.bb=[x0,x1,z0,z1];
   const m=new THREE.Mesh(g,rockMat);m.castShadow=true;m.receiveShadow=true;m.renderOrder=.2;const pr=new THREE.Mesh(g,rockPre);pr.renderOrder=.1;m.add(pr);return m;
 }
 // the rock's grain, cracks and ledges: a repeating picture taken from the butte model's cliffs, as a ratio to the mean (.5 = unchanged);
@@ -2787,10 +2801,10 @@ const rockTex=(()=>{const t=new THREE.DataTexture(new Uint8Array([128,128,128,25
 const rockMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,side:THREE.DoubleSide,map:rockTex,bumpMap:rockTex,bumpScale:1.9});
 // while a canyon fades in, its shape is first laid down in the depth buffer only, so that its walls never show through one another
 const glowU={value:.5},cinU={value:0},rockPre=new THREE.MeshBasicMaterial({colorWrite:false,transparent:true,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
-rockMat.onBeforeCompile=sh=>{sh.uniforms.glowK=glowU;sh.uniforms.cinK=cinU;sh.uniforms.ngl=NGLU;sh.uniforms.ct=strataT;
+rockMat.onBeforeCompile=sh=>{sh.uniforms.glowK=glowU;sh.uniforms.cinK=cinU;sh.uniforms.ngl=NGLU;sh.uniforms.ct=arT;
   sh.fragmentShader=sh.fragmentShader.replace('#include <fog_fragment>','#ifdef USE_FOG\n float fogFactor=1.0-exp(-fogDensity*fogDensity*0.02*fogDepth*fogDepth);\n gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,fogFactor);\n#endif\n {float l=dot(gl_FragColor.rgb,vec3(.35,.5,.15));vec3 g=mix(gl_FragColor.rgb,l*mix(vec3(1.42,.8,.56),vec3(1.22,.9,.74),smoothstep(.5,.95,l)),.6);g=mix(g,vec3(l)*vec3(1.12,.88,1.12)+vec3(.02,.0,.035),(1.-smoothstep(.1,.6,l))*.24);g=mix(g,vec3(.93,.74,.68),.26*smoothstep(200.,1600.,length(vWm-cameraPosition)));gl_FragColor.rgb=mix(gl_FragColor.rgb,g,XT*ngl);}\n gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(dot(gl_FragColor.rgb,vec3(.35,.5,.15)))*vec3(1.02,.88,1.08),.5*(1.-ngl)*(1.-min(1.,vGlow*3.)));');
   sh.vertexShader='attribute float glow;uniform float cinK;\nvarying float vGlow;varying vec3 vWm;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvWm=(modelMatrix*vec4(transformed,1.)).xyz;').replace('#include <begin_vertex>','#include <begin_vertex>\n// the red light of the slot belongs to whoever is in it: from outside and afar its walls are plain sandstone\nvGlow=glow*max(smoothstep(.0,.35,cinK),1.-smoothstep(170.,360.,distance((modelMatrix*vec4(position,1.)).xyz,cameraPosition)));');
-  sh.fragmentShader=sh.fragmentShader.replace('#include <bumpmap_pars_fragment>',THREE.ShaderChunk.bumpmap_pars_fragment.replace('abs( fDet ) * surf_norm','max( abs( fDet ), 1e-6 ) * surf_norm').replace(/bumpScale \*/g,'bumpScale*rkF*(.07+.93*smoothstep(20.,170.,vViewPosition.z)) *'))
+  sh.fragmentShader=sh.fragmentShader.replace('#include <bumpmap_pars_fragment>',THREE.ShaderChunk.bumpmap_pars_fragment.replace('abs( fDet ) * surf_norm','max( abs( fDet ), 1e-6 ) * surf_norm').replace(/bumpScale \*/g,'bumpScale*(1.-.9*XT)*rkF*(.07+.93*smoothstep(20.,170.,vViewPosition.z)) *'))
     // faces seen edge-on: no relief and the face's own direction, and no sheen at all, or the low sun behind draws bright specks along the crests
     .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nvec3 rkN=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));rkF=smoothstep(.08,.45,abs(dot(rkN,normalize(vViewPosition))));if(dot(rkN,vViewPosition)<0.)rkN=-rkN;normal=normalize(mix(rkN,normal,rkF));').replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=normalize(normal+(viewMatrix*vec4(CG*1.4,0.)).xyz);')
     .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nreflectedLight.directSpecular*=0.;reflectedLight.indirectSpecular*=0.;');
@@ -2798,11 +2812,13 @@ rockMat.onBeforeCompile=sh=>{sh.uniforms.glowK=glowU;sh.uniforms.cinK=cinU;sh.un
     // the outside of the canyon wears the same bedded sandstone as the mesas; the slot, lit by its own glow, is left as it is
     XT=1.-min(1.,vGlow*4.);
     if(XT>.01){vec3 n=inverseTransformDirection(normalize(vNormal),viewMatrix);float bx=smoothstep(.35,.65,abs(n.x)/(abs(n.x)+abs(n.z)+1e-4)),wall=1.-.75*smoothstep(.7,.97,abs(n.y));
-      vec3 q=vWm,a=texture2D(ct,q.zy/vec2(74.,56.)).rgb,b=texture2D(ct,q.xy/vec2(74.,56.)+.37).rgb,c=texture2D(ct,q.zy/vec2(262.,181.)+.11).rgb,d=texture2D(ct,q.xy/vec2(262.,181.)+.71).rgb,A=mix(b,a,bx),B=mix(d,c,bx);
-      float yy=q.y/181.*.31+.02*sin(q.x/87.)+.02*sin(q.z/66.),bd=textureLod(ct,vec2(.31,yy),3.).r*.6+textureLod(ct,vec2(.77,yy*2.3),3.).r*.4,l=dot(diffuseColor.rgb,vec3(.35,.5,.15));
-      vec2 g=((A.gb-.5)*1.1+(B.gb-.5)*1.2)*wall;CG=vec3(g.x*(1.-bx),g.y,g.x*bx)*XT;
-      vec3 rust=mix(vec3(.62,.17,.075),vec3(.95,.44,.24),smoothstep(.36,.62,bd));
-      diffuseColor.rgb=mix(diffuseColor.rgb,rust*(.1+l*1.5)*mix(1.,.84*(.2+1.6*A.r)*(.45+1.1*B.r),wall*.9),XT);}`).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vColor*vGlow*glowK;')};
+      vec4 A=texture2D(ct,vUv*vec2(.5,.25));vec2 e=clamp(A.rg*2.-1.,-.96,.96);e=.5*log((1.+e)/(1.-e))/.55;e*=min(1.,1.5/max(length(e),.01))*wall;
+      vec3 Tw=normalize(vec3(-n.z,1e-5,n.x));CG=-(e.x*Tw+vec3(0.,e.y,0.))*.72*XT*(1.-.45*smoothstep(400.,1400.,vViewPosition.z));
+      float sk=pow(A.b,1.67),l=dot(vColor,vec3(.35,.5,.15))*mix(1.,dot(texture2D(map,vUv*vec2(4.7,5.3)).rgb,vec3(.667)),.6*(1.-smoothstep(25.,130.,vViewPosition.z)));
+      vec3 rust=mix(vec3(.80,.285,.135),vec3(1.,.53,.30),smoothstep(.22,.62,A.a));rust=mix(rust,vec3(1.,.72,.49),smoothstep(.66,.95,A.a)*.8);rust=mix(vec3(.50,.175,.095),rust,smoothstep(.0,.24,A.a));
+      // the wind has heaped the sand against its foot
+      float sd=1.-smoothstep(-.8,1.4,vWm.y-3.2-7.*texture2D(map,vWm.xz*.006).r-2.2*(A.b-.6)+3.*(1.-abs(n.y)));
+      diffuseColor.rgb=mix(diffuseColor.rgb,rust*(.24+l*2.5)*mix(1.,.42+1.10*sk,wall*.9),XT);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.36,.125)*(.75+.35*A.b),sd*XT);CG*=1.-.85*sd;}`).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vColor*vGlow*glowK+diffuseColor.rgb*vec3(1.,.86,.74)*.20*XT*ngl;')};
 {const q=EDGEQ;EDGEQ=null;if(!ISL)for(const f of q)f()}
 // shafts of light falling into the slot, and glowing dust floating in them
 const beamTex=(()=>{const c=document.createElement('canvas');c.width=64;c.height=256;const x=c.getContext('2d');
@@ -2839,7 +2855,7 @@ if(!ISL)trailMat.onBeforeCompile=sh=>{sh.uniforms.trT=TRK.uT;sh.uniforms.trC=TRK
 function signTex(){const c=document.createElement('canvas');c.width=256;c.height=96;const x=c.getContext('2d');x.fillStyle='#6b4a32';x.fillRect(0,0,256,96);x.strokeStyle='#e9d9bf';x.lineWidth=5;x.strokeRect(6,6,244,84);x.fillStyle='#f1e3c8';x.font='bold 38px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('STRADA',104,50);x.beginPath();x.moveTo(212,20);x.lineTo(234,48);x.lineTo(219,48);x.lineTo(219,76);x.lineTo(205,76);x.lineTo(205,48);x.lineTo(190,48);x.fill();const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t}
 function* siteJob(st){
   const grp=new THREE.Group();
-  for(const r of st.rocks){grp.add(rockBody(r));yield}
+  for(const r of st.rocks){grp.add(yield* rockBody(r));yield}
   // dirt track from the road into the canyon and out into the basin
   const pos=[],idx=[],tuv=[];
   for(const [U0,UE,out] of [[12,CE+60,0],[CEND-140,SITE_X-20,1]]){let n=0;const b0=pos.length/3;
@@ -2873,7 +2889,7 @@ function updSites(s,build){
   // the distance to the whole canyon decides, not that of each wall: far and near parts appear at the same time, little by little
   {let m=1e9,n=null;for(const st of SITES)if(st.grp){const [u,v]=siteLocal(st,P.x,P.z),d=Math.hypot(Math.max(0,CE-u,u-CEND),v);st.grp.visible=d<2600;if(d<m)m=d}const o=1-ss((m-1800)/800);rockMat.opacity=o;rockMat.transparent=rockPre.visible=o<1}
   if(!siteBusy){for(const st of SITES)if(st.ok&&!st.grp&&Math.abs(st.sk-s)<3600){siteBusy=st;st.job=siteJob(st);break}}
-  if(siteBusy){const r=siteBusy.job.next();if(r.done){siteBusy.grp=r.value;scene.add(r.value);siteBusy.job=null;siteBusy=null}}
+  if(siteBusy){const t0=performance.now(),b=Math.abs(siteBusy.sk-s)<2400?7:2.2;do{const r=siteBusy.job.next();if(r.done){siteBusy.grp=r.value;scene.add(r.value);siteBusy.job=null;siteBusy=null}}while(siteBusy&&performance.now()-t0<b)}
 }
 function rockHit(x,z,mg,any){
   for(const st of SITES){if(!st.ok)continue;for(const r of st.rocks){const C=any?r.coll||r.poly:r.coll;if(!C)continue;const b=r.bb;if(!b||x<b[0]-mg||x>b[1]+mg||z<b[2]-mg||z>b[3]+mg)continue;
@@ -3040,7 +3056,22 @@ function village(tx,tz,grp,seg){const x0=tx*TS,z0=tz*TS,seed=tx*3571+tz*8191+17,
     out.push([x+cz*sn,z+cz*c,w,hd,rot])}
   for(const k in L)if(L[k].length){const m=new THREE.Mesh(houseMerge(L[k],k==='join'),HM[k]);m.castShadow=k!=='join';m.receiveShadow=true;grp.add(m)}
   return out}
-let BUT=null;
+let BUT=null,NBUT=null;
+if(!ISL)fetch('models/mese.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(async J=>{
+  const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,map:rockMat.map,bumpMap:rockMat.map,bumpScale:rockMat.bumpScale,alphaToCoverage:true});
+  m.onBeforeCompile=(sh,R)=>{rockMat.onBeforeCompile(sh,R);sh.uniforms.msU=MSU;const q=(a,b)=>{if(!sh.fragmentShader.includes(a))console.warn('mese',a);sh.fragmentShader=sh.fragmentShader.replace(a,b)};
+    // each stands at its own height: the sand is heaped from its foot, not from the level of the sea
+    q('vWm.y-3.2-7.','vUv.y*44.-1.6-6.');q('uniform float glowK','uniform float msU,glowK');
+    // at sunset the red rock lights up; far off it comes out of the haze little by little
+    q('gl_FragColor.rgb=mix(gl_FragColor.rgb,g,XT*ngl);}','gl_FragColor.rgb=mix(gl_FragColor.rgb,g,XT*ngl);if(msU>.001){g=gl_FragColor.rgb;gl_FragColor.rgb=mix(g,min(g*vec3(1.38,.98,.68)+vec3(.09,.015,.0),vec3(1.,.72,.46)),msU*.24);}{float k=dot(gl_FragColor.rgb,vec3(.35,.5,.15));gl_FragColor.rgb=max(vec3(0.),mix(vec3(k),gl_FragColor.rgb*vec3(1.05,.96,.84),1.+.22*ngl));}gl_FragColor.a=1.-smoothstep(1900.,2650.,length(vWm-cameraPosition));}')};
+  m.customProgramCacheKey=()=>'mese';
+  const D=(t,T)=>{const b=atob(t),a=new Uint8Array(b.length);for(let i=0;i<a.length;i++)a[i]=b.charCodeAt(i);return new T(a.buffer)},L=[];
+  for(const o of J){const g=o.l.map(l=>{const P=D(l.p,Int16Array),N=D(l.n,Int8Array),U=D(l.u,Int16Array),A=D(l.a,Uint8Array),n=A.length,p=new Float32Array(n*3),nr=new Float32Array(n*3),u=new Float32Array(n*2),c=new Float32Array(n*3),G=new THREE.BufferGeometry();
+      for(let i=0;i<n*3;i++){p[i]=P[i]/128;nr[i]=N[i]/127}
+      for(let i=0;i<n;i++){u[i*2]=U[i*2]/32/88;u[i*2+1]=U[i*2+1]/32/44;const k=.135+.42*A[i]/255;c[i*3]=c[i*3+1]=c[i*3+2]=k}
+      G.setAttribute('position',new THREE.BufferAttribute(p,3));G.setAttribute('normal',new THREE.BufferAttribute(nr,3));G.setAttribute('uv',new THREE.BufferAttribute(u,2));G.setAttribute('color',new THREE.BufferAttribute(c,3));G.setIndex(new THREE.BufferAttribute(D(l.i,Uint16Array),1));G.computeBoundingSphere();return G});
+    g[0].userData={r:o.r*.86,m,far:g[1]};L.push(g[0]);await new Promise(q=>setTimeout(q,12))}
+  m.map=m.bumpMap=rockMat.map;NBUT=L;BUT=null;for(const e of BTM.values())for(const b of e.L)scene.remove(b);BTM.clear();tCell='';tIdle=false}).catch(e=>console.warn('mese',e));
 // the valley of the buttes stands apart from the tiles of ground: its rocks are 50 to 100 m tall and would be seen popping up with their tile.
 // They are put in place 2.8 km ahead, where they are still lost in the haze, and come out of it little by little
 const BTM=new Map();
@@ -3054,9 +3085,10 @@ function updButtes(cx,cz){const Q=14;
     if(!BUT)butteKinds();e.ok=true;
     for(let k=700;k<700+Math.round(3*e.D);k++){const x=x0+hash(seed+k*1.31)*TS,z=z0+hash(seed+k*2.77)*TS,GR=BUT.g[(hash(seed+k*5.1)*6)|0].userData.r,[rr,,rj]=roadNear(x,z);if(rj>RX.length-250){e.ok=false;continue}if(hash(seed+k*6.7)>.2||rr<Math.max(90,GR+28)||rr>GR+80||stopD(x,z)<200||DZ(x,z)[0]>.2||siteFlat(x,z)>0||e.L.some(b=>b.userData.k===k))continue;
       const G=BUT.g[(hash(seed+k*5.1)*6)|0],b=new THREE.Mesh(G,G.userData.m||BUT.m);let y=gy(x,z);for(let q=0;q<10;q++){const a=q/10*6.283,rq=G.userData.r*(q%2?.55:.8);y=Math.min(y,gy(x+Math.cos(a)*rq,z+Math.sin(a)*rq))}
-      b.position.set(x,y-2,z);b.rotation.y=hash(seed+k*3.9)*6.3;b.receiveShadow=true;b.userData.k=k;scene.add(b);e.L.push(b)}}
-  for(const e of BTM.values())for(const b of e.L)b.castShadow=Math.max(Math.abs(e.tx-cx),Math.abs(e.tz-cz))<=1}
+      b.position.set(x,y-2,z);b.rotation.y=hash(seed+k*3.9)*6.3;b.receiveShadow=true;b.userData.k=k;b.userData.G=G;scene.add(b);e.L.push(b)}}
+  for(const e of BTM.values()){const q=Math.max(Math.abs(e.tx-cx),Math.abs(e.tz-cz));for(const b of e.L){b.castShadow=q<=1;const G=b.userData.G;if(G&&G.userData.far)b.geometry=q<=3?G:G.userData.far}}}
 function butteKinds(){
+  if(!BUT&&NBUT){BUT={g:NBUT};return}
   if(!BUT&&MPACK){BUT={g:[0,1,2,3,4,5].map(i=>{const b=i%3===0?0:1,h=b?62+34*hash(i+3):52+22*hash(i+5),w=b?h*(1.05+.5*hash(i+8)):h*(.95+.4*hash(i+9)),g=MPACK.G[b].clone().scale(w,h,w*(.85+.3*hash(i+11)));g.computeBoundingBox();const bb=g.boundingBox;g.userData.r=Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z)/2*(b?1:.8);g.userData.m=MPACK.N[b];return g})}}
       if(!BUT){BUT={g:[0,1,2,3,4,5].map(i=>{const m=mesa(900+i*17,i%3===0?1:2,.1),g=m.geometry;m.material.dispose();const sc=i%3===0?.3:.24+.06*hash(i+3);g.scale(sc,sc*(.8+.3*hash(i+5)),sc);g.computeBoundingBox();const bb=g.boundingBox;g.userData.r=Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z)/2;return g}),
         m:new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true})};linMat(BUT.m);
