@@ -1590,8 +1590,9 @@ function islandCol(x,z,y,out,o){
 }
 // desert zones, laid out over the land (not along the road): white salt flats, a forest of giant saguaros, a valley of
 // red buttes standing close to the road; elsewhere the orange dunes
-function DZ(x,z){const salt=ss((noise2(x/2600+37,z/2600+3)-.64)/.06),sag=ss((noise2(x/2200+13,z/2200-5)-.6)/.06)*(1-salt),mes=ss((noise2(x/2400-9,z/2400+17)-.58)/.06)*(1-salt);return [salt,sag,mes]}
-// stops every 5 km on the right of the road: a motel
+// (the petrol station keeps an island of sand round itself)
+function DZ(x,z){let salt=ss((noise2(x/2600+37,z/2600+3)-.64)/.06);if(salt>0)for(const [k,c] of STOPC)if(k%2){const q=Math.hypot(x-c.x,z-c.z)+26*noise2(x/31,z/31);if(q<130)salt*=ss((q-68)/50)}const sag=ss((noise2(x/2200+13,z/2200-5)-.6)/.06)*(1-salt),mes=ss((noise2(x/2400-9,z/2400+17)-.58)/.06)*(1-salt);return [salt,sag,mes]}
+// stops every 5 km on the right of the road: the motel and the abandoned petrol station, turn about
 const STOP0=2500,STOPP=5000,STOPC=new Map();let STOPT=[];
 function stopC(k){let c=STOPC.get(k);if(!c){const o=place(STOP0+k*STOPP,44,{});c={x:o.x,z:o.z,t:o.t};STOPC.set(k,c)}return c}
 function stopD(x,z){if(ISL)return 1e9;roadDist(x,z);const k=Math.round((RDJ*STEP-STOP0)/STOPP);if(k<0)return 1e9;const c=stopC(k);return Math.hypot(x-c.x,z-c.z)}
@@ -2450,15 +2451,15 @@ function buildChunk(c){
 function route66(k,grp,ch){
   const c=stopC(k),g=new THREE.Group();g.position.set(c.x,.05,c.z);g.rotation.y=Math.atan2(Math.cos(c.t),-Math.sin(c.t));grp.add(g);
   // local frame: x along the road, -z toward the road (the road's edge is at z about -35)
-  {const r=g.rotation.y,cs=Math.cos(r),sn=Math.sin(r);g.userData.houses=[[1.4,-6.8,15.6,3.9],[20.3,-11.8,3.6,9],[-18.5,-9.2,4.7,6.3],[-27,-29.5,.4,1.8],].map(([x,z,w,d])=>[c.x+x*cs+z*sn,c.z-x*sn+z*cs,w,d,r])}
-  motelPut(g);
+  {const r=g.rotation.y,cs=Math.cos(r),sn=Math.sin(r);g.userData.houses=(k%2?[[-1.3,-3.4,8.7,4.6],[-2.4,-17.2,4.8,.7],[14.5,-28.5,.2,1],[10.6,-10.2,.5,.5],[12.8,4.5,1.3,1.3],[9.6,4.8,1.1,1.1],[-9.6,-9.3,1,.8],[1.7,-8.6,2.4,.4]]:[[1.4,-6.8,15.6,3.9],[20.3,-11.8,3.6,9],[-18.5,-9.2,4.7,6.3],[-27,-29.5,.4,1.8]]).map(([x,z,w,d])=>[c.x+x*cs+z*sn,c.z-x*sn+z*cs,w,d,r])}
+  if(k%2)stazPut(g);else motelPut(g);
   STOPT.push({grp:g,ch});
 }
 // the desert's stop: a tired roadside motel of the fifties, "La Mesa". Two low wings around a car park half taken back by the sand, a reception with stone
 // foot, a tall neon sign, a water tank behind. Built here out of boxes; its surfaces are photographs of real plaster, stone, sheet iron and
 // peeling wood (Poly Haven, CC0), as are the tyres and the bench. Built once, then copied into every stop
 const MTU={value:1}; // 1 by day, 0 once the motel's lights are on (they come on at sunset)
-let MTL=null,MTLQ=[];
+let MTL=null,MTLQ=[],MTK=null;const MTF={value:new THREE.Vector2(1,1)},STZ={A:null,N:null}; // MTK: its materials and brushes, used by the petrol station too; MTF: how steady the station's neon and strip lights are
 function motelPut(g){if(MTL){g.add(MTL.clone());return}MTLQ.push(g);if(MTLQ.length>1)return;
   fetch('models/motel.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(async J=>{
     const L=new THREE.TextureLoader(),T={};
@@ -2467,7 +2468,7 @@ function motelPut(g){if(MTL){g.add(MTL.clone());return}MTLQ.push(g);if(MTLQ.leng
     for(const k of ['tyre','bench'])await new Promise((ok,ko)=>{T[k]=L.load(J[k].t,ok,undefined,ko);T[k].flipY=false;T[k].wrapS=T[k].wrapT=THREE.RepeatWrapping;T[k].encoding=THREE.sRGBEncoding});
     MTL=motelMake(J,T);for(const q of MTLQ)q.add(MTL.clone());MTLQ=[]}).catch(e=>console.warn('motel',e))}
 // the letters of the neon tubes, as strokes in a unit box (so they look the same whatever fonts a device has)
-const TUBE={A:[[0,1,.5,0,1,1],[.2,.62,.8,.62]],B:[[0,0,0,1,.65,1,.9,.87,.9,.62,.65,.5,0,.5],[.65,.5,.82,.4,.82,.12,.62,0,0,0]],C:[[.95,.16,.7,0,.3,0,0,.25,0,.75,.3,1,.7,1,.95,.84]],E:[[.85,0,0,0,0,1,.85,1],[0,.5,.7,.5]],I:[[.5,0,.5,1]],L:[[0,0,0,1,.8,1]],M:[[0,1,0,0,.5,.62,1,0,1,1]],N:[[0,1,0,0,1,1,1,0]],O:[[.3,0,.7,0,1,.25,1,.75,.7,1,.3,1,0,.75,0,.25,.3,0]],P:[[0,1,0,0,.65,0,.9,.14,.9,.42,.65,.56,0,.56]],R:[[0,1,0,0,.6,0,.88,.13,.88,.4,.6,.53,0,.53],[.45,.53,.9,1]],S:[[.92,.14,.66,0,.3,0,.05,.14,.05,.36,.3,.47,.66,.54,.93,.68,.93,.87,.68,1,.28,1,0,.86]],T:[[0,0,1,0],[.5,0,.5,1]]};
+const TUBE={A:[[0,1,.5,0,1,1],[.2,.62,.8,.62]],B:[[0,0,0,1,.65,1,.9,.87,.9,.62,.65,.5,0,.5],[.65,.5,.82,.4,.82,.12,.62,0,0,0]],C:[[.95,.16,.7,0,.3,0,0,.25,0,.75,.3,1,.7,1,.95,.84]],E:[[.85,0,0,0,0,1,.85,1],[0,.5,.7,.5]],I:[[.5,0,.5,1]],L:[[0,0,0,1,.8,1]],M:[[0,1,0,0,.5,.62,1,0,1,1]],N:[[0,1,0,0,1,1,1,0]],O:[[.3,0,.7,0,1,.25,1,.75,.7,1,.3,1,0,.75,0,.25,.3,0]],G:[[.95,.16,.7,0,.3,0,0,.25,0,.75,.3,1,.7,1,.98,.82,.98,.55,.6,.55]],U:[[0,0,0,.75,.28,1,.72,1,1,.75,1,0]],Z:[[0,0,1,0,0,1,1,1]],F:[[.85,0,0,0,0,1],[0,.5,.7,.5]],P:[[0,1,0,0,.65,0,.9,.14,.9,.42,.65,.56,0,.56]],R:[[0,1,0,0,.6,0,.88,.13,.88,.4,.6,.53,0,.53],[.45,.53,.9,1]],S:[[.92,.14,.66,0,.3,0,.05,.14,.05,.36,.3,.47,.66,.54,.93,.68,.93,.87,.68,1,.28,1,0,.86]],T:[[0,0,1,0],[.5,0,.5,1]]};
 function tubes(x,s,X,Y,W,H,gap=.32){const w=c=>c===' '?.5:c==='I'?.35:1,n=[...s],tot=n.reduce((a,c)=>a+w(c),0)+gap*(n.length-1),u=W/tot;let p=X;x.beginPath();
   for(const c of n){for(const l of TUBE[c]||[])for(let i=0;i<l.length;i+=2){const a=p+(c==='I'?(l[i]-.32):l[i])*u,b=Y+l[i+1]*H;i?x.lineTo(a,b):x.moveTo(a,b)}p+=(w(c)+gap)*u}}
 function motelMake(J,T){
@@ -2475,24 +2476,28 @@ function motelMake(J,T){
   const NIGHT='(1.-ngl)';
   // light: every material shares the same weathering. Sand blown against the foot, streaks from the roof, shade under the eaves, and at night the pool of light of the lamp beside each door
   const mat=(o,x={})=>{const m=hazeFar(new THREE.MeshStandardMaterial(Object.assign({roughness:.95},o))),f=m.onBeforeCompile,k=m.customProgramCacheKey();
-    m.customProgramCacheKey=()=>k+'|motel'+JSON.stringify(x);m.onBeforeCompile=(sh,r)=>{f.call(m,sh,r);sh.uniforms.ngl=MTU;sh.uniforms.gT={value:T.pl};const LM=!x.own;if(LM){sh.uniforms.lmA={value:T.lmA};sh.uniforms.lmN={value:T.lmN};sh.vertexShader='attribute vec2 lm;varying vec2 vLm;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvLm=lm;');sh.fragmentShader='uniform sampler2D lmA,lmN;varying vec2 vLm;\n'+sh.fragmentShader}
+    m.customProgramCacheKey=()=>k+'|motel'+JSON.stringify(x);m.onBeforeCompile=(sh,r)=>{f.call(m,sh,r);sh.uniforms.ngl=MTU;sh.uniforms.mtF=MTF;sh.uniforms.gT={value:T.pl};const LM=!x.own;if(LM){sh.uniforms.lmA={value:x.st?STZ.A:T.lmA};sh.uniforms.lmN={value:x.st?STZ.N:T.lmN};sh.vertexShader='attribute vec2 lm;varying vec2 vLm;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvLm=lm;');sh.fragmentShader='uniform sampler2D lmA,lmN;varying vec2 vLm;\n'+sh.fragmentShader}
       sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vMl,vMn;').replace('#include <begin_vertex>','#include <begin_vertex>\nvMl=position;vMn=normal;');
-      sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vMl,vMn;uniform float ngl;uniform sampler2D gT;').replace('#include <color_fragment>',`#include <color_fragment>
+      sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vMl,vMn;uniform float ngl;uniform vec2 mtF;uniform sampler2D gT;').replace('#include <color_fragment>',`#include <color_fragment>
         {vec3 p=vMl;float side=1.-abs(vMn.y),h=p.x+p.z,g=texture2D(gT,vec2(h*.13,p.y*.11+p.z*.07)).g,s=texture2D(gT,vec2(h*.55,p.y*.035)).g;
         ${x.lot?'':`diffuseColor.rgb*=mix(1.,smoothstep(.45,.95,s)*.5+.62,side*.8)*(.62+.52*g);
         // shade gathers under the roofs of the walkways
         ${LM?'':`bool A=p.z>-12.2&&p.z<-9.7&&p.x>-14.,B=p.x>14.6&&p.x<17.1&&p.z<-9.;if(A||B)diffuseColor.rgb*=1.-.5*smoothstep(1.9,3.1,p.y);`}
         float d=(1.-smoothstep(0.,.35+1.1*g,p.y))*side*.62+(vMn.y>.5?.45*smoothstep(.55,.85,g):0.);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.56,.31,.16),d*${(x.dust??1).toFixed(2)});`}
         ${x.lot?`// the car park: old asphalt, faded lines, sand over the edges and in drifts
-        float n=texture2D(gT,p.xz*.021).g*.6+texture2D(gT,p.zx*.09+.3).g*.4,e=min(min(p.x+29.,23.-p.x),min(p.z+36.,-9.-p.z));
-        float ln=max((1.-smoothstep(.05,.075,abs(mod(p.x+14.,4.4)-2.2)))*step(-18.,p.z)*step(p.z,-13.)*step(-13.,p.x)*step(p.x,10.),(1.-smoothstep(.05,.075,abs(mod(p.z+3.,4.4)-2.2)))*step(9.,p.x)*step(p.x,14.)*step(p.z,-13.5)*step(-21.,p.z));
+        float n=texture2D(gT,p.xz*.021).g*.6+texture2D(gT,p.zx*.09+.3).g*.4,e=${x.lot===2?'min(min(p.x+19.,18.-p.x),min(p.z+36.,-1.-p.z))':'min(min(p.x+29.,23.-p.x),min(p.z+36.,-9.-p.z))'};
+        float ln=max((1.-smoothstep(.05,.075,abs(mod(p.x+14.,4.4)-2.2)))*step(-18.,p.z)*step(p.z,-13.)*step(-13.,p.x)*step(p.x,10.),(1.-smoothstep(.05,.075,abs(mod(p.z+3.,4.4)-2.2)))*step(9.,p.x)*step(p.x,14.)*step(p.z,-13.5)*step(-21.,p.z))${x.lot===2?'*0.':''};
         diffuseColor.rgb=mix(diffuseColor.rgb*(.7+.6*n),vec3(.62,.58,.52),ln*smoothstep(.62,.8,texture2D(gT,p.xz*.4).g)*.8);
         
+        ${x.lot===2?`// poured slabs with open joints, oil under the pumps, the shade of the canopy
+        {vec2 j=abs(fract(p.xz/vec2(4.6,4.2))-.5)*vec2(4.6,4.2);float q=min(2.3-j.x,2.1-j.y),o=texture2D(gT,p.xz*.055+.6).r;diffuseColor.rgb*=1.35*mix(vec3(.35,.28,.22),vec3(1.),smoothstep(.015,.07+.05*n,q));vec2 k=(p.xz-vec2(-2.4,-17.2))/vec2(6.5,3.8);diffuseColor.rgb*=1.-.6*exp(-dot(k,k)*1.4)*smoothstep(.42,.62,o);
+        vec2 c=smoothstep(vec2(-3.),vec2(3.),vec2(5.8-abs(p.x+2.4),6.5-abs(p.z+14.5)));diffuseColor.rgb*=1.-.45*c.x*c.y*ngl;}`:''}
         diffuseColor.a=smoothstep(.0,3.6,e+(n-.72)*9.)*(1.-.75*smoothstep(.74,.84,n));`:''}}`)
       // the glare of the low sun and of the headlights on the pale walls is held back
       .replace('#include <tonemapping_fragment>','{float h=max(0.,dot(gl_FragColor.rgb,vec3(.3,.59,.11))-.38);gl_FragColor.rgb/=1.+(1.3+1.5*(1.-ngl))*h;}\n#include <tonemapping_fragment>')
       .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
-        diffuseColor.rgb*=.5+.5*ngl;${LM?`{vec3 q=texture2D(lmN,vLm).rgb;totalEmissiveRadiance+=diffuseColor.rgb*${NIGHT}*(q*q*30.+${x.neon?'vec3(1.5,.5,.35)':'0.'});}`:`{vec3 p=vMl;float l=0.;if(p.x<17.5){float u=mod(p.x+14.-1.72+2.2,4.4)-2.2;l+=step(-14.5,p.x)*exp(-(u*u+(p.y-2.25)*(p.y-2.25)*.8+(p.z+10.4)*(p.z+10.4)*.35)*.75)*step(p.z,-9.7);}
+        diffuseColor.rgb*=.5+.5*ngl;${x.lot===2?`{vec3 p=vMl;vec2 a=p.xz-vec2(-5.,-18.9),b=p.xz-vec2(-5.,-12.6),c=p.xz-vec2(-.4,-12.6);float l=1./pow(1.+dot(a,a)*.05,2.)+1./pow(1.+dot(b,b)*.05,2.)+1./pow(1.+dot(c,c)*.05,2.);vec2 d=p.xz-vec2(14.5,-28.5),f=p.xz-vec2(-2.4,-22.6);vec2 g=p.xz-vec2(3.2,-9.4);
+        totalEmissiveRadiance+=diffuseColor.rgb*(1.-ngl)*(vec3(.78,1.05,.92)*l*2.3*mtF.y+vec3(1.5,.24,.10)*(1./pow(1.+dot(d,d)*.02,2.)*.8+.7/pow(1.+dot(f,f)*.04,2.))*mtF.x+vec3(1.2,.62,.25)*exp(-dot(g,g)*.12)*1.1);}`:x.st?`{vec3 q=texture2D(lmN,vLm).rgb;q*=q*3.;totalEmissiveRadiance+=diffuseColor.rgb*(1.-ngl)*8.*(vec3(1.25,.22,.10)*q.r*mtF.x+vec3(.78,1.05,.92)*q.g*mtF.y+vec3(1.3,.68,.28)*q.b);}`:LM?`{vec3 q=texture2D(lmN,vLm).rgb;totalEmissiveRadiance+=diffuseColor.rgb*${NIGHT}*(q*q*30.+${x.neon?'vec3(1.5,.5,.35)':'0.'});}`:`{vec3 p=vMl;float l=0.;if(p.x<17.5){float u=mod(p.x+14.-1.72+2.2,4.4)-2.2;l+=step(-14.5,p.x)*exp(-(u*u+(p.y-2.25)*(p.y-2.25)*.8+(p.z+10.4)*(p.z+10.4)*.35)*.75)*step(p.z,-9.7);}
         if(p.x<17.05&&p.x>9.){float u=mod(-p.z-3.-1.72+2.2,4.4)-2.2;l+=step(p.z,-11.)*step(-22.,p.z)*exp(-(u*u+(p.y-2.25)*(p.y-2.25)*.8+(p.x-16.4)*(p.x-16.4)*.35)*.75);}
         {vec3 q=p-vec3(-18.5,2.6,-17.5);l+=1.1*exp(-dot(q*vec3(.5,.8,.7),q*vec3(.5,.8,.7))*.35);}
         vec3 r=p-vec3(-27.,6.,-29.5);totalEmissiveRadiance+=diffuseColor.rgb*${NIGHT}*(l*vec3(4.6,2.5,1.)+vec3(2.8,.4,.18)*exp(-dot(r,r)*.022)*.5);}`}`)
@@ -2569,14 +2574,14 @@ function motelMake(J,T){
       for(let i=0;i<24;i++){x.fillStyle=lit?'#e8c070':'#4a3a28';x.fillRect(486+i%8*26,86+(i/8|0)*32,6,14)}x.fillStyle=lit?'#fff0c8':'#4a3e30';x.beginPath();x.moveTo(420,180);x.lineTo(470,180);x.lineTo(460,146);x.lineTo(430,146);x.fill();x.fillRect(442,180,6,58);
       x.fillStyle=lit?'#3c3a16':'#0f0f0a';for(let i=0;i<16;i++){x.save();x.translate(130,300);x.rotate(-1.5+i*.2);x.fillRect(0,-5,110,9);x.restore()}x.fillRect(110,300,40,148);x.fillStyle=lit?'#a8542a':'#2c1c14';x.fillRect(850,90,110,150);
       if(!lit){x.fillStyle='rgba(235,190,150,.16)';for(const a of [60,520,700]){x.beginPath();x.moveTo(a,h);x.lineTo(a+210,0);x.lineTo(a+300,0);x.lineTo(a+90,h);x.fill()}const q=x.createLinearGradient(0,h*.55,0,h);q.addColorStop(0,'rgba(215,150,95,0)');q.addColorStop(1,'rgba(215,150,95,.4)');x.fillStyle=q;x.fillRect(0,0,w,h)}});
-  const glass=(map,em,k)=>{const m=hazeFar(new THREE.MeshStandardMaterial({map,roughness:.22,emissive:em?'#ffffff':'#000000',emissiveMap:em||null})),f=m.onBeforeCompile;if(em){const q=m.customProgramCacheKey();m.customProgramCacheKey=()=>q+'|mglass'+k;m.onBeforeCompile=(sh,r)=>{f.call(m,sh,r);sh.uniforms.ngl=MTU;sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float ngl;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ndiffuseColor.rgb*=.12+.88*ngl;totalEmissiveRadiance*='+k+';')}}return m};
+  const glass=(map,em,k)=>{const m=hazeFar(new THREE.MeshStandardMaterial({map,roughness:.22,emissive:em?'#ffffff':'#000000',emissiveMap:em||null})),f=m.onBeforeCompile;if(em){const q=m.customProgramCacheKey();m.customProgramCacheKey=()=>q+'|mglass'+k;m.onBeforeCompile=(sh,r)=>{f.call(m,sh,r);sh.uniforms.ngl=MTU;sh.uniforms.mtF=MTF;sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float ngl;uniform vec2 mtF;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ndiffuseColor.rgb*=.12+.88*ngl;totalEmissiveRadiance*='+k+';')}}return m};
   const w0=winC(false);MT.win=glass(w0);MT.winL=glass(w0,winC(true),'1.25*'+NIGHT);MT.shop=glass(shop(false),shop(true),'(.06+1.3*'+NIGHT+')');
   MT.num=hazeFar(new THREE.MeshStandardMaterial({roughness:.5,map:cnv(768,56,(x,w,h)=>{x.fillStyle='#d8c49a';x.fillRect(0,0,w,h);x.fillStyle='#2a1d14';x.font='bold 46px Georgia,serif';x.textAlign='center';x.textBaseline='middle';for(let i=0;i<12;i++)x.fillText(i+1,i*64+32,h/2+3)})}));
   MT.ac=hazeFar(new THREE.MeshStandardMaterial({roughness:.7,map:cnv(128,64,(x,w,h)=>{x.fillStyle='#b9ae9c';x.fillRect(0,0,w,h);for(let y=6;y<h-4;y+=6){x.fillStyle='#4a4138';x.fillRect(6,y,86,3)}x.fillStyle='#8a7f70';x.fillRect(98,8,24,48);x.fillStyle='rgba(120,62,26,.45)';for(let i=0;i<9;i++)x.fillRect(hash(i*3.1)*w,h*.3+hash(i)*20,2+hash(i+9)*5,40)})}));
   MT.lamp=glass(null,null);MT.lamp.color.set('#e8dcc0');MT.lamp.emissive.set('#ffc480');{const m=MT.lamp,f=m.onBeforeCompile;m.customProgramCacheKey=()=>'mlamp';m.onBeforeCompile=(sh,r)=>{f.call(m,sh,r);sh.uniforms.ngl=MTU;sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float ngl;').replace('#include <emissivemap_fragment>','totalEmissiveRadiance*=4.*(1.-ngl);')}}
   MT.bulb=MT.lamp;MT.red=mat({color:'#9c3a28',roughness:.7},{dust:0,neon:1});
   // the neon: painted letters weathered by the sun, and over them the glass tubes, faint by day and glowing in the dark
-  const neon=(w,h,draw)=>{const day=cnv(w,h,(x)=>draw(x,false)),em=cnv(w,h,(x)=>{x.fillStyle='#000';x.fillRect(0,0,w,h);draw(x,true)});return glass(day,em,'(.3+3.2*'+NIGHT+')')};
+  const neon=(w,h,draw,fl='')=>{const day=cnv(w,h,(x)=>draw(x,false)),em=cnv(w,h,(x)=>{x.fillStyle='#000';x.fillRect(0,0,w,h);draw(x,true)});return glass(day,em,'(.3+3.2*'+NIGHT+')'+fl)};
   const tube=(x,on,col,lw,f)=>{x.lineJoin=x.lineCap='round';if(on){x.shadowColor=col;for(const [b,l,a] of [[lw*5,lw*1.6,.5],[lw*2,lw,1]]){x.shadowBlur=b;x.strokeStyle=col;x.globalAlpha=a;x.lineWidth=l;f();x.stroke()}x.globalAlpha=1;x.shadowBlur=0;x.strokeStyle='#ffe9d8';x.lineWidth=lw*.4;f();x.stroke()}else{x.strokeStyle='rgba(40,20,12,.45)';x.lineWidth=lw*1.5;x.save();x.translate(lw*.3,lw*.5);f();x.stroke();x.restore();x.strokeStyle='#f0d8c4';x.lineWidth=lw*.8;f();x.stroke()}};
   const wear=(x,w,h,n,c)=>{for(let i=0;i<n;i++){const a=hash(i*1.7+w)*w,b=hash(i*2.9+h)*h,r=2+hash(i*4.1)**3*26;x.fillStyle=c[i%c.length];x.beginPath();x.ellipse(a,b,r,r*(.3+hash(i)*.8),hash(i*7)*3,0,6.3);x.fill()}for(let i=0;i<n/5;i++){x.fillStyle='rgba(96,44,20,.16)';x.fillRect(hash(i*9.1+3)*w,hash(i*5.3)*h*.5,2+hash(i)*5,h*(.15+.5*hash(i*3.7)))}};
   MT.sign=neon(1024,512,(x,on)=>{const w=1024,h=512;if(!on){const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#5d8b86');g.addColorStop(1,'#41706d');x.fillStyle=g;x.fillRect(0,0,w,h);x.fillStyle='#d9cbb0';x.fillRect(0,196,w,316);x.strokeStyle='#8a2f20';x.lineWidth=12;x.strokeRect(14,14,w-28,h-28);
@@ -2584,6 +2589,7 @@ function motelMake(J,T){
     tube(x,on,'#ff4a22',13,()=>tubes(x,'MOTEL',110,250,804,196));tube(x,on,'#ffd27a',11,()=>tubes(x,'LA MESA',250,62,524,100))});
   MT.free=neon(768,192,(x,on)=>{if(!on){x.fillStyle='#2c2420';x.fillRect(0,0,768,192);wear(x,768,192,50,['rgba(150,110,80,.2)','rgba(110,52,24,.25)'])}tube(x,on,'#ff5a3a',9,()=>tubes(x,'CAMERE LIBERE',54,56,660,80,.4))});
   MT.rec=neon(768,102,(x,on)=>{if(!on){x.fillStyle='#2c2420';x.fillRect(0,0,768,102)}tube(x,on,'#5fe0d0',8,()=>tubes(x,'RECEPTION',84,24,600,54,.4))});
+  MTK={mat,glass,neon,tube,cnv,wear,nv,T,NIGHT};
   for(const k in Q){const m=new THREE.Mesh(merge(Q[k],true),MT[k]);m.castShadow=!/num|ac|win|shop|rec|sign|free|lamp|bulb/.test(k);m.receiveShadow=true;root.add(m)}
   // ---- the car park
   {const g=new THREE.PlaneGeometry(56,30,1,1).rotateX(-Math.PI/2).translate(-3,.03,-22),u=g.attributes.uv,p=g.attributes.position;for(let i=0;i<u.count;i++)u.setXY(i,p.getX(i)/3.2,p.getZ(i)/3.2);
@@ -2594,6 +2600,68 @@ function motelMake(J,T){
     const m=new THREE.Mesh(merge(at.map(a=>[f,new THREE.Matrix4().compose(new THREE.Vector3(a[0],a[1],a[2]),new THREE.Quaternion().setFromEuler(new THREE.Euler(a[4]||0,a[3],0,'YXZ')),new THREE.Vector3(1,1,1))]),true),mat({map:T[k],roughness:.9},{dust:.8,own:k==='tyre'?1:0}));m.castShadow=m.receiveShadow=true;root.add(m)};
 mod('tyre',[[-13.2,.62,-13.2,.5,1.25],[-12.3,.1,-13.6,.2,0],[-12.3,.27,-13.55,1.4,0]]);mod('bench',[[-15.4,.14,-15.5,Math.PI]]);
   {const by=Uint8Array.from(atob(J.lmU),c=>c.charCodeAt(0)),u=new Uint16Array(by.buffer);let o=0;for(const i of J.lmI){const g=root.children[i].geometry,n=g.index?g.index.count:g.attributes.position.count,a=new Uint16Array(g.attributes.position.count*2);for(let k=0;k<n;k++){const v=g.index?g.index.array[k]:k;a[v*2]=u[(o+k)*2];a[v*2+1]=u[(o+k)*2+1]}o+=n;g.setAttribute('lm',new THREE.BufferAttribute(a,2,true))}}
+  return root}
+// the abandoned petrol station: forecourt with two old pumps under a canopy, an office, two garage doors, a telephone booth, a wind pump. Modelled and lit in
+// Blender (models/stazione.json); its surfaces are the motel's photographs, tinted
+let STL=null,STLQ=[];
+function stazPut(g){const add=q=>{const o=STL.clone();for(const c of o.children){
+      if(c.name==='rot')c.onBeforeRender=()=>{c.rotation.z=performance.now()/1000*.9%6.2832;c.updateMatrixWorld()};
+      // old gas, bad contacts: now and then the neon stutters, and more seldom the strip lights
+      if(c.name==='gas'||c.name==='pl')c.onBeforeRender=()=>{const t=performance.now()/1000,f=(a,b,q)=>noise(t*a+b)>q?(hash(Math.floor(t*17)+b)<.45?.18:1):1;MTF.value.set(f(.45,3,.70)*(.95+.05*Math.sin(t*39)),f(.31,40,.76))}}
+    q.add(o)};
+  if(STL&&!STLQ.length){add(g);return}STLQ.push(g);if(STLQ.length>1)return;
+  (async()=>{if(!MTL){motelPut(new THREE.Group());for(let i=0;!MTK&&i<600;i++)await new Promise(q=>setTimeout(q,50))}
+    const r=await fetch('models/stazione.json');if(!r.ok)throw new Error('HTTP '+r.status);const J=await r.json(),L=new THREE.TextureLoader(),tx=u=>new Promise((ok,ko)=>{const t=L.load(u,()=>ok(t),undefined,ko);t.anisotropy=4});
+    STZ.A=await tx(J.lm.a);STZ.N=await tx(J.lm.l);const o=await stazMake(J);STL=o;for(const q of STLQ){add(q);const L=q.children[q.children.length-1].children;for(const c of L)c.visible=false;for(const c of L.slice()){c.visible=true;await stzTick();await stzTick()}}STLQ=[]})().catch(e=>console.warn('stazione',e))}
+const stzTick=()=>new Promise(q=>setTimeout(q,20));
+async function stazMake(J){ // in small steps: it is built while one drives
+  const {mat,glass,neon,tube,cnv,wear,nv,T,NIGHT}=MTK,root=new THREE.Group(),D=new DataView(lmU16(J.v).buffer),I=lmU16(J.i),n=I.length;
+  const NM=['pl','mt','co','wd','dk','rf','shop','gas','ben','tub','pic','sand'],SC=[2.4,1.6,2.4,1.3,1,2.2,1,1,1,1,1,6],st=(o,x)=>mat(Object.assign({vertexColors:true},o),Object.assign({st:1},x));
+  const M={pl:st({map:T.pl,normalMap:T.plN,normalScale:nv(.7),roughness:.85}),mt:st({map:T.mt,roughness:.75},{dust:.7}),co:st({map:T.co,normalMap:T.coN},{dust:.8}),wd:st({map:T.wd,normalMap:T.wdN,roughness:.9},{dust:.6}),dk:st({roughness:.7},{dust:.5}),rf:st({map:T.rf,normalMap:T.rfN,normalScale:nv(1.1),roughness:.7}),sand:sandMat};
+  // the peeling boards are blue on the motel's doors: here the paint is gone
+  {const f=M.wd.onBeforeCompile,k=M.wd.customProgramCacheKey();M.wd.customProgramCacheKey=()=>k+'|bare';M.wd.onBeforeCompile=(sh,r)=>{f.call(M.wd,sh,r);sh.fragmentShader=sh.fragmentShader.replace('#include <color_fragment>','{float l=dot(diffuseColor.rgb,vec3(.33));diffuseColor.rgb=l*vec3(1.75,1.35,1.02);}\n#include <color_fragment>').replace('#include <map_fragment>','#include <map_fragment>\n{float l=dot(diffuseColor.rgb,vec3(.33));diffuseColor.rgb=l*vec3(1.75,1.35,1.02);}')}}
+  const shop=lit=>cnv(1024,672,(x,w,h)=>{const g=x.createLinearGradient(0,0,0,h);if(lit){g.addColorStop(0,'#b87434');g.addColorStop(.5,'#7c4a20');g.addColorStop(1,'#2c180c')}else{g.addColorStop(0,'#241d18');g.addColorStop(.6,'#33271f');g.addColorStop(1,'#191310')}x.fillStyle=g;x.fillRect(0,0,w,h);
+    // inside: bare shelves with a few tins, the counter with its till, a hanging lamp, a calendar
+    const c=(a,b)=>lit?a:b;for(let i=0;i<3;i++){x.fillStyle=c('#4a2a12','#14100c');x.fillRect(40,170+i*110,300,12);for(let q=0;q<8;q++)if(hash(i*9+q)<.4){x.fillStyle=c(['#c8622c','#b99a52','#6f7f5c'][q%3],'#2c231b');x.fillRect(54+q*35,170+i*110-34-hash(q+i)*14,20,34+hash(q+i)*14)}}x.fillStyle=c('#4a2a12','#14100c');x.fillRect(36,120,10,560);x.fillRect(334,120,10,560);
+    x.fillStyle=c('#3c200e','#110c09');x.fillRect(560,410,430,270);x.fillStyle=c('#8a5426','#1f1712');x.fillRect(548,396,454,18);x.fillStyle=c('#2a160a','#0d0a08');x.fillRect(690,300,120,96);x.fillRect(706,276,88,30);
+    x.fillStyle=c('#ffe2a4','#3b3026');x.beginPath();x.moveTo(470,90);x.lineTo(530,90);x.lineTo(560,140);x.lineTo(440,140);x.fill();x.fillRect(498,0,4,90);x.fillStyle=c('#d8b070','#54463a');x.fillRect(860,130,84,110);
+    // broken pane: a star of cracks and a hole; and years of dust, thicker below, wiped by a hand
+    x.strokeStyle=c('rgba(255,210,150,.35)','rgba(220,205,190,.5)');x.lineWidth=2;for(let i=0;i<11;i++){const a=i*.571+hash(i)*.3;x.beginPath();x.moveTo(190+30*Math.cos(a),330+30*Math.sin(a));x.lineTo(190+(90+150*hash(i+4))*Math.cos(a+.1),330+(90+150*hash(i+4))*Math.sin(a+.1));x.stroke()}x.fillStyle=c('#1c0f07','#080605');x.beginPath();for(let i=0;i<9;i++)x.lineTo(190+(26+22*hash(i*3))*Math.cos(i*.698),330+(26+22*hash(i*3))*Math.sin(i*.698));x.fill();
+    if(!lit){const q=x.createLinearGradient(0,0,0,h);q.addColorStop(0,'rgba(200,150,105,.10)');q.addColorStop(1,'rgba(205,145,92,.62)');x.fillStyle=q;x.fillRect(0,0,w,h);wear(x,w,h,90,['rgba(210,160,110,.16)','rgba(60,40,26,.12)']);x.fillStyle='rgba(240,205,170,.12)';for(const a of [60,560]){x.beginPath();x.moveTo(a,h);x.lineTo(a+260,0);x.lineTo(a+360,0);x.lineTo(a+100,h);x.fill()}}});
+  const s0=shop(false);await stzTick();const s1=shop(true);await stzTick();M.shop=glass(s0,s1,'(.02+.75*'+NIGHT+')');
+  const RD='#ff3a1c',F='*mtF.x';
+  M.gas=neon(1024,664,(x,on)=>{const w=1024,h=664;if(!on){const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#cfc0a2');g.addColorStop(1,'#b7a284');x.fillStyle=g;x.fillRect(0,0,w,h);x.fillStyle='#8f2c1f';x.beginPath();x.ellipse(512,332,512,332,0,0,6.3);x.ellipse(512,332,470,292,0,0,6.3,true);x.fill();x.fillRect(0,440,w,110);
+      x.lineJoin=x.lineCap='round';tubes(x,'GAS',250,120,524,250);x.strokeStyle='#5e1a10';x.lineWidth=74;x.stroke();x.strokeStyle='#a5321f';x.lineWidth=56;x.stroke();wear(x,w,h,220,['rgba(196,170,138,.28)','rgba(104,50,24,.30)','rgba(228,210,180,.2)','rgba(70,36,20,.25)'])}
+    tube(x,on,RD,16,()=>tubes(x,'GAS',250,120,524,250));tube(x,on,'#ffc870',10,()=>tubes(x,'ULTIMA SOSTA',190,466,644,58,.36))},F);
+  await stzTick();M.ben=neon(1024,190,(x,on)=>{const w=1024,h=190;if(!on){x.fillStyle='#39655f';x.fillRect(0,0,w,h);x.strokeStyle='#d6c7a6';x.lineWidth=7;x.strokeRect(10,10,w-20,h-20);x.lineJoin=x.lineCap='round';tubes(x,'BENZINA',120,46,784,98);x.strokeStyle='#d9ccb0';x.lineWidth=30;x.stroke();wear(x,w,h,130,['rgba(196,170,138,.25)','rgba(110,52,24,.3)','rgba(40,60,56,.3)'])}
+    // one of its letters has gone dark for good
+    tube(x,false,RD,9,()=>tubes(x,'BENZINA',120,46,784,98));if(on){x.fillStyle='#000';x.fillRect(0,0,w,h);tube(x,on,RD,9,()=>tubes(x,'BENZ NA',120,46,784,98))}},F);
+  await stzTick();M.tub=glass(null,null);M.tub.color.set('#e4ebe4');M.tub.emissive.set('#c8f5dc');{const m=M.tub,f=m.onBeforeCompile;m.customProgramCacheKey=()=>'stub';m.onBeforeCompile=(sh,r)=>{f.call(m,sh,r);sh.uniforms.ngl=MTU;sh.uniforms.mtF=MTF;sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float ngl;uniform vec2 mtF;').replace('#include <emissivemap_fragment>','totalEmissiveRadiance*=3.2*(1.-ngl)*mtF.y;')}}
+  // small pictures: the dial of the pump, the front of the drinks machine, the telephone's name, the board of the prices
+  const pic=on=>cnv(1024,1024,(x,w,h)=>{const tx=(s,X,Y,p,c,al='center',ft='Georgia,serif',sx=1)=>{x.save();x.translate(X,Y);x.scale(sx,1);x.font='bold '+p+'px '+ft;x.textAlign=al;x.textBaseline='middle';x.fillStyle=c;x.fillText(s,0,0);x.restore()};
+    const lit=()=>{x.fillStyle='rgba(0,0,0,.62)';x.fillRect(0,0,w,h);x.fillStyle='#000';x.fillRect(512,256,512,768);x.fillStyle='#ffe9b8';x.fillRect(512,0,512,256);tx('TELEFONO',768,132,150,'#7a1c10','center','Arial,sans-serif',.58)};
+    x.fillStyle='#d9cfb8';x.fillRect(0,0,256,512);x.fillStyle='#1b1714';for(const [y,t] of [[70,'0 3 7'],[210,'1 2 4']]){x.fillRect(24,y,208,96);t.split(' ').forEach((c,i)=>{x.fillStyle='#cfc4ab';x.fillRect(32+i*66,y+8,58,80);tx(c,61+i*66,y+50,76,'#1b1714','center','Arial,sans-serif',.6);x.fillStyle='#1b1714'})}
+      tx('LIRE',128,40,40,'#7c2618','center','Arial,sans-serif',.7);tx('LITRI',128,188,34,'#7c2618','center','Arial,sans-serif',.7);x.fillStyle='#8f2c1f';x.fillRect(0,340,256,172);tx('NORMALE',128,430,72,'#e6d9bd','center','Arial,sans-serif',.62);
+    x.save();x.translate(256,0);x.fillStyle='#8f2418';x.fillRect(0,0,256,1024);x.fillStyle='#e0d3b6';x.fillRect(18,40,220,210);tx('BIBITE',128,110,92,'#8f2418','center','Georgia,serif',.62);tx('FREDDE',128,190,64,'#8f2418','center','Georgia,serif',.7);x.fillStyle='#17110d';x.fillRect(30,300,120,520);for(let i=0;i<5;i++){x.fillStyle='#6d5a42';x.fillRect(36,390+i*100,108,8);if(i%2===0){x.fillStyle='#3d5a48';x.fillRect(60,336+i*100,26,54)}}x.fillStyle='#b9ad96';x.fillRect(172,330,60,150);x.fillStyle='#17110d';x.fillRect(196,360,12,44);x.fillRect(172,700,60,110);x.restore();
+    x.fillStyle='#d8c9a6';x.fillRect(512,0,512,256);tx('TELEFONO',768,132,150,'#7a1c10','center','Arial,sans-serif',.58);
+    x.fillStyle='#d9ccb0';x.fillRect(512,256,512,768);x.fillStyle='#2f5a55';x.fillRect(512,256,512,170);tx('NORMALE  120',540,520,120,'#2a1d14','left','Arial,sans-serif',.50);tx('SUPER  130',540,700,120,'#2a1d14','left','Arial,sans-serif',.50);tx('GASOLIO   –',540,880,120,'#2a1d14','left','Arial,sans-serif',.50);tx('PREZZI',768,344,120,'#e6d9bd','center','Arial,sans-serif',.6);
+    wear(x,w,h,420,['rgba(196,160,118,.22)','rgba(110,52,24,.24)','rgba(60,36,22,.18)']);if(on)lit()});
+  await stzTick();const p0=pic(false);await stzTick();const p1=pic(true);await stzTick();M.pic=glass(p0,p1,'(1.1*'+NIGHT+'*mtF.y)');
+  // one geometry for each material; every triangle has its picture laid on from the side it looks to, at true size
+  const cnt={},nm=i=>{const k=D.getUint8(I[i]*18+9);return k>31?'rot':NM[k]};for(let i=0;i<n;i+=3){const k=nm(i);cnt[k]=(cnt[k]||0)+3}
+  const B={};for(const k in cnt)B[k]={p:new Float32Array(cnt[k]*3),n:new Float32Array(cnt[k]*3),c:new Float32Array(cnt[k]*3),u:new Float32Array(cnt[k]*2),l:new Uint16Array(cnt[k]*2),o:0};
+  const P=[0,0,0,0,0,0,0,0,0];
+  for(let i=0;i<n;i+=3){if(i%3600===0)await stzTick();const b=B[nm(i)],k=D.getUint8(I[i]*18+9)&31,pc=k===6||k===7||k===8||k===10;for(let q=0;q<9;q++)P[q]=D.getInt16(I[i+(q/3|0)]*18+q%3*2,true)/1000;
+    const ax=P[3]-P[0],ay=P[4]-P[1],az=P[5]-P[2],bx=P[6]-P[0],by=P[7]-P[1],bz=P[8]-P[2],nx=Math.abs(ay*bz-az*by),ny=Math.abs(az*bx-ax*bz),nz=Math.abs(ax*by-ay*bx),s=SC[k];
+    for(let q=0;q<3;q++){const v=I[i+q]*18,o=b.o++,x=P[q*3],y=P[q*3+1],z=P[q*3+2];for(let j=0;j<3;j++){b.p[o*3+j]=P[q*3+j];b.n[o*3+j]=D.getInt8(v+6+j)/127;const c=D.getUint8(v+10+j)/255;b.c[o*3+j]=c*c}
+      if(pc){b.u[o*2]=D.getUint8(v+10)/255;b.u[o*2+1]=D.getUint8(v+11)/255}else if(k===11||ny>nx&&ny>nz){b.u[o*2]=x/s;b.u[o*2+1]=z/s}else if(nx>nz){b.u[o*2]=z/s;b.u[o*2+1]=y/s}else{b.u[o*2]=x/s;b.u[o*2+1]=y/s}
+      b.l[o*2]=D.getUint16(v+14,true);b.l[o*2+1]=D.getUint16(v+16,true)}}
+  for(const k in B){const b=B[k],g=new THREE.BufferGeometry(),A=(a,v,z,q)=>g.setAttribute(a,new THREE.BufferAttribute(v,z,q));A('position',b.p,3);A('normal',b.n,3);A('uv',b.u,2);if(!/shop|gas|ben|tub|pic|sand/.test(k))A('color',b.c,3);A('lm',b.l,2,true);if(k==='sand')A('salt',new Float32Array(b.o),1);
+    const m=new THREE.Mesh(g,M[k==='rot'?'mt':k]);m.name=k;m.castShadow=!/shop|gas|ben|tub|pic|sand/.test(k);m.receiveShadow=true;if(k==='rot')m.position.set(...J.hub);root.add(m)}
+  {const g=new THREE.PlaneGeometry(44,36).rotateX(-Math.PI/2).translate(-.5,.03,-18.5),u=g.attributes.uv,p=g.attributes.position;for(let i=0;i<u.count;i++)u.setXY(i,p.getX(i)/3.2,p.getZ(i)/3.2);
+    const m=new THREE.Mesh(g,mat({map:T.as,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2},{lot:2,own:1}));m.receiveShadow=true;m.renderOrder=.5;root.add(m)}
+  for(const k in M)for(const t of [M[k].map,M[k].emissiveMap])if(t&&t.isCanvasTexture){R.initTexture(t);await stzTick()}
+  for(const t of [STZ.A,STZ.N]){R.initTexture(t);await stzTick()}
   return root}
 // models of cabins, loaded once and then copied
 // w: largest horizontal size in metres; at: several places [x,z,turn] instead of x,z,r; x,z: place in the stop (z grows away from the road); r: turn; hit: collision box scale (x,z), or none
