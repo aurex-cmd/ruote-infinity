@@ -219,7 +219,7 @@ const CITY=SCN==='citta',NEVE=SCN==='neve',COL=SCN==='colli',TOS=SCN==='toscana'
 // where the sky goes round (CYW): the first evening and night as ever (DUSK_T seconds), some minutes of night, the dawn, the clear sky, and then the evening again.
 // CY.d: how far the colours are those of dawn, c: how clear the sky is, s: 1 once the crater has stopped feeding the great cloud, q: how quiet the volcano is (at night), n: rounds done
 // U0: where the evening begins (timeU at the start), r: how hard it rains on the island (it stops in the night and comes back in the evening)
-const CYW=SCN==='vulcano'||SCN==='deserto'||SCN==='isola',CY={d:0,c:0,s:0,q:0,r:1,n:0,N:170,U0:SCN==='deserto'?0:SCN==='isola'?.3:.1,T:SCN==='deserto'?1545:SCN==='isola'?1065:19*2*Math.PI*13};
+const CYW=SCN==='vulcano'||SCN==='deserto'||SCN==='isola',CY={d:0,c:0,s:0,q:0,r:1,n:0,N:170,U0:SCN==='deserto'?0:SCN==='isola'?.3:.1,T:SCN==='deserto'?1385:SCN==='isola'?1065:19*2*Math.PI*13};
 const FAR=SCN==='faro',ATO=SCN==='vulcano'||FAR,WET=SCN==='isola'||ATO||TOS,OLW=WET&&!ATO&&!COL,DNT=SCN==='deserto'||WET; // DNT: the desert's kind of night (deep blue sky, moon, stars, Milky Way)
 // rainy island by night: the eye hardly sees colour in the dark, so the greens of the land turn deeper, greyer and a little colder, except where
 // the headlights fall. It is night when the haze is dark; the car itself, close to the camera, is left alone
@@ -6308,7 +6308,7 @@ function snowUpdate(dt,cx,cy,cz){
 }
 
 /* ---------- the sun goes down while you drive ---------- */
-const DUSK_T=ISL?(NEVE||CITY?600:COL?800:FAR?590:ATO?967:480):960; // seconds of driving from golden hour to dusk: the desert sunset lasts longer
+const DUSK_T=ISL?(NEVE||CITY?600:COL?800:FAR?590:ATO?967:480):800; // seconds of driving from golden hour to dusk: the desert sunset lasts longer
 // the city runs the other way: it starts in the dead of night and, after a while, the sky lightens into dawn and sunrise
 function cyTick(){const t=duskT-DUSK_T,q=t-CY.N,L=CY.T-DUSK_T-CY.N;CY.d=ss(t/60)*(1-ss((q-265)/(L-275)));CY.c=ss((q-215)/90)*(1-ss((q-L+70)/70));if(ATO){CY.s=t>6?1:0;CY.q=ss((duskT-880)/90)*(1-ss((q-140)/140))}else CY.r=t>0?1-ss((t-80)/75):CY.n?ss((duskT-25)/60):1}
 const dawnU=q=>q<75?1-.345*q/75:q<175?.655-.135*(q-75)/100:q<300?.52+(CY.U0-.52)*ss((q-175)/125):CY.U0;
