@@ -2647,6 +2647,19 @@ function motelMake(J,T){
     const m=new THREE.Mesh(merge(at.map(a=>[f,new THREE.Matrix4().compose(new THREE.Vector3(a[0],a[1],a[2]),new THREE.Quaternion().setFromEuler(new THREE.Euler(a[4]||0,a[3],0,'YXZ')),new THREE.Vector3(1,1,1))]),true),mat({map:T[k],roughness:.9},{dust:.8,own:k==='tyre'?1:0}));m.castShadow=m.receiveShadow=true;root.add(m)};
 mod('tyre',[[-13.2,.62,-13.2,.5,1.25],[-12.3,.1,-13.6,.2,0],[-12.3,.27,-13.55,1.4,0]]);mod('bench',[[-15.4,.14,-15.5,Math.PI]]);
   {const by=Uint8Array.from(atob(J.lmU),c=>c.charCodeAt(0)),u=new Uint16Array(by.buffer);let o=0;for(const i of J.lmI){const g=root.children[i].geometry,n=g.index?g.index.count:g.attributes.position.count,a=new Uint16Array(g.attributes.position.count*2);for(let k=0;k<n;k++){const v=g.index?g.index.array[k]:k;a[v*2]=u[(o+k)*2];a[v*2+1]=u[(o+k)*2+1]}o+=n;g.setAttribute('lm',new THREE.BufferAttribute(a,2,true))}}
+  // fewer pieces: windows, signs, numbers and grilles share one sheet of pictures (pe: how they glow by day and at night, and how rough they are) ...
+  {const by=k=>root.children.find(o=>o.material===MT[k]),A=[['sign',0,0],['shop',1040,0],['win',0,528],['winL',0,528],['free',1168,464],['rec',1168,672],['num',1168,790],['ac',1168,862]],E={winL:[0,1.25],shop:[.06,1.3],sign:[.3,3.2],free:[.3,3.2],rec:[.3,3.2]},w=2112,h=960,cs=[0,1].map(()=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c.getContext('2d')});cs[1].fillRect(0,0,w,h);
+   const L=[],pe=[];for(const [k,x,y] of A){const o=by(k);if(!o)continue;const m=o.material,g=o.geometry,u=g.attributes.uv,W=m.map.image.width,H=m.map.image.height;for(const [t,c] of [[m.map,cs[0]],[m.emissiveMap,cs[1]]])if(t){c.drawImage(t.image,x-6,y-6,W+12,H+12);c.drawImage(t.image,x,y)}
+     for(let i=0;i<u.count;i++){u.setXY(i,(x+u.getX(i)*W)/w,1-(y+(1-u.getY(i))*H)/h);pe.push(...(E[k]||[0,0]),m.roughness)}L.push([g,I]);root.remove(o)}
+   const T2=cs.map(c=>{const t=new THREE.CanvasTexture(c.canvas);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;return t}),g=merge(L,true);g.setAttribute('pe',new THREE.Float32BufferAttribute(pe,3));
+   const m=hazeFar(new THREE.MeshStandardMaterial({map:T2[0],emissiveMap:T2[1],emissive:'#ffffff',roughness:1})),f=m.onBeforeCompile,q=m.customProgramCacheKey();m.customProgramCacheKey=()=>q+'|mpanel';m.onBeforeCompile=(sh,r)=>{f.call(m,sh,r);sh.uniforms.ngl=MTU;
+     sh.vertexShader='attribute vec3 pe;varying vec3 vPe;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvPe=pe;');
+     sh.fragmentShader='uniform float ngl;varying vec3 vPe;\n'+sh.fragmentShader.replace('#include <roughnessmap_fragment>','float roughnessFactor=roughness*vPe.z;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\nif(vPe.y>0.)diffuseColor.rgb*=.12+.88*ngl;totalEmissiveRadiance*=vPe.x+vPe.y*(1.-ngl);')};
+   const o=new THREE.Mesh(g,m);o.receiveShadow=true;root.add(o);
+   const l=root.children.filter(o=>o.material===MT.lamp);if(l.length>1){for(const o of l)root.remove(o);const q=new THREE.Mesh(merge(l.map(o=>[o.geometry,I]),true),MT.lamp);q.receiveShadow=true;root.add(q)}}
+  // ... and one unseen piece throws the shadow of them all
+  {const L=root.children.filter(o=>o.castShadow),m=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false,fog:false});m.onBeforeCompile=sh=>{sh.vertexShader='void main(){gl_Position=vec4(2.,2.,2.,1.);}'};
+   const o=new THREE.Mesh(merge(L.map(o=>{o.castShadow=false;return [o.geometry,I]})),m);o.castShadow=true;root.add(o)}
   return root}
 let stzT=0;const stzTick=()=>{const n=performance.now();if(MENU.busy&&n-stzT<45)return Promise.resolve();return new Promise(q=>setTimeout(()=>{stzT=performance.now();q()},MENU.busy?0:20))};
 // models of cabins, loaded once and then copied
