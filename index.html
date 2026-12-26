@@ -409,10 +409,13 @@ const cv=$('g');
 const R=new THREE.WebGLRenderer({canvas:cv,antialias:true});
 // the phone's status bar takes the colour of the page's background: twice a second it is set to the sky at the top of the picture
 const TT={n:0,px:new Uint8Array(4),meta:document.querySelector('meta[name=theme-color]'),last:''};
-function topTint(){if(++TT.n%30)return;const gl=R.getContext(),w=gl.drawingBufferWidth,h=gl.drawingBufferHeight;
-  gl.readPixels(w>>1,h-2,1,1,gl.RGBA,gl.UNSIGNED_BYTE,TT.px);
-  const c='#'+[0,1,2].map(i=>TT.px[i].toString(16).padStart(2,'0')).join('');if(c===TT.last)return;TT.last=c;
-  document.documentElement.style.background=document.body.style.background=c;if(TT.meta)TT.meta.content=c}
+function topTint(){const gl=R.getContext();if(!gl.fenceSync)return;
+  if(TT.f){const q=gl.clientWaitSync(TT.f,0,0);if(q===gl.TIMEOUT_EXPIRED)return;gl.deleteSync(TT.f);TT.f=null;if(q===gl.WAIT_FAILED)return;
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER,TT.b);gl.getBufferSubData(gl.PIXEL_PACK_BUFFER,0,TT.px);gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);
+    const l=TT.l;if(l&&Math.abs(l[0]-TT.px[0])+Math.abs(l[1]-TT.px[1])+Math.abs(l[2]-TT.px[2])<7)return;TT.l=[...TT.px];
+    const c='#'+[0,1,2].map(i=>TT.px[i].toString(16).padStart(2,'0')).join('');document.documentElement.style.background=document.body.style.background=c;if(TT.meta)TT.meta.content=c;return}
+  if(++TT.n%45)return;if(!TT.b){TT.b=gl.createBuffer();gl.bindBuffer(gl.PIXEL_PACK_BUFFER,TT.b);gl.bufferData(gl.PIXEL_PACK_BUFFER,4,gl.STREAM_READ)}else gl.bindBuffer(gl.PIXEL_PACK_BUFFER,TT.b);
+  gl.readPixels(gl.drawingBufferWidth>>1,gl.drawingBufferHeight-2,1,1,gl.RGBA,gl.UNSIGNED_BYTE,0);gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);TT.f=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)}
 const PXM=Math.min(devicePixelRatio||1,FAR||COL?1.5:1.75);R.setPixelRatio(PXM);
 /* the picture stays as sharp as it can: only if most frames come late for several seconds is it made a little coarser, never by much, and only if that
    really helps (if not, it goes straight back and stays there); once things run smoothly it returns to full sharpness by itself */
@@ -4940,8 +4943,8 @@ const STORM=FAR?(()=>{
       .replace('#include <color_fragment>',`{
         #if RKD==1
         // on the wall one look at the grain is enough, and none where it is too far to be seen
-        vec3 a=vec3(1.),b=vec3(1.);float nr=1.-smoothstep(20.,90.,vViewPosition.z),nq=1.-smoothstep(90.,150.,vViewPosition.z);vec2 wq=normalize(vWn).y>.72?vWp.xz:vec2(vWl.x,vWp.y),gx=dFdx(wq),gy=dFdy(wq);if(max(dot(gx,gx),dot(gy,gy))>9.){gx=vec2(.1,0.);gy=vec2(0.,.1);}
-        if(nq>0.){a=mix(a,pow(textureGrad(roT,wq/5.3,gx/5.3,gy/5.3).rgb,vec3(2.2))/vec3(.062,.052,.038),nq);b=mix(b,pow(textureGrad(roT,wq/1.7+.37,gx/1.7,gy/1.7).rgb,vec3(2.2))/vec3(.062,.052,.038),nq);}
+        vec3 a=vec3(1.),b=vec3(1.);float nr=1.-smoothstep(20.,90.,vViewPosition.z),nq=1.-smoothstep(50.,90.,vViewPosition.z);vec2 wq=normalize(vWn).y>.72?vWp.xz:vec2(vWl.x,vWp.y),gx=dFdx(wq),gy=dFdy(wq);if(max(dot(gx,gx),dot(gy,gy))>9.){gx=vec2(.1,0.);gy=vec2(0.,.1);}
+        if(nq>0.){a=mix(a,pow(textureGrad(roT,wq/3.1,gx/3.1,gy/3.1).rgb,vec3(2.2))/vec3(.062,.052,.038),nq);b=a;}
         #else
         vec3 w=pow(abs(normalize(vWn)),vec3(4.));w/=w.x+w.y+w.z;vec3 a=vec3(1.),b=vec3(1.);float nq=1.-smoothstep(120.,190.,vViewPosition.z);if(nq>0.){a=mix(a,tri(vWp/5.3,w)/vec3(.062,.052,.038),nq);b=mix(b,tri(vWp/1.7+.37,w)/vec3(.062,.052,.038),nq);}
         #endif
@@ -4957,7 +4960,7 @@ const STORM=FAR?(()=>{
         #endif
         // the wall: slabs and cracks, pale edges, wet black clefts, moss in the shade of the ledges
         #if RKD==1
-        {float al=vWl.x,up=normalize(vWn).y;wK=1.-smoothstep(.55,.85,up);vec2 q=vec2(al,vWp.y+al*.04);vec4 A=texture2D(rkT,vec2(al/96.,vWp.y/48.)),B=vec4(.5);if(nr>0.)B=textureGrad(stn,q/5.1+.37,gx/5.1,gy/5.1);
+        {float al=vWl.x,up=normalize(vWn).y;wK=1.-smoothstep(.55,.85,up);vec2 q=vec2(al,vWp.y+al*.04);vec4 A=texture2D(rkT,vec2(al/96.,vWp.y/48.)),B=vec4(.5);
           vec2 e=clamp(A.rg*2.-1.,-.96,.96);e=.5*log((1.+e)/(1.-e))/.55;e*=min(1.,1.35/max(length(e),.01));S1=vec4(e*.95+(B.rg-.5)*.30*nr,pow(A.b,1.67),A.a);
           float bn=texture2D(foT,vec2(al/210.,(vWp.y+al*.05)/27.)).b;
           vec3 c=mix(vec3(.040,.041,.044),vec3(.112,.103,.091),smoothstep(.15,1.,A.a*.45+bn*.62))*(.50+.62*l)*(.09+1.62*S1.b)*(1.-.22*nr*(.5-B.b));
@@ -5050,23 +5053,21 @@ const STORM=FAR?(()=>{
   const quad=()=>{const g=new G3.InstancedBufferGeometry();g.setAttribute('position',new G3.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));g.setIndex([0,1,2,0,2,3]);return g};
   const spray=(A,B,m)=>{const g=quad();g.setAttribute('a',new G3.InstancedBufferAttribute(new Float32Array(A),4));g.setAttribute('b',new G3.InstancedBufferAttribute(new Float32Array(B),4));g.instanceCount=A.length/4;const o=new G3.Mesh(g,m);o.frustumCulled=false;o.renderOrder=2.5;return o};
   /* the rock along the road, one row of points every 2 m: up on the right (the wall), down on the left (the drop). Buttresses and gullies, beds of stone that jut out one over the other */
-  const RW=30,RD=22,o_={};
+  const RW=22,RD=14,o_={},IXS={};
   function wallP(s,j,c,W){const RH=y=>1.15*RKH(s,y);const q=Math.min(1,j/RW),y=c-1.2+q*(W+1.2),g1=noise2(s/27,3+y/70),g2=noise2(s/9.5+7,y/12),rd=1-Math.abs(2*g1-1);
     const d=12.1+(1-rd)*(1-rd)*8*Math.min(1,W/18)+g2*1.5+q*W*.12-RH(y);
     if(j<=RW)return [Math.max(10.7,d),y];const e=j-RW;return e===1?[d+1.6,y+1.1]:e===2?[d+5,y+1.9]:e===3?[Math.max(d+10,33),y+1.2]:[48,y-7]}
   function dropP(s,j,c){if(j===0)return [8.7,c-.35];const q=(j-1)/(RD-1),H=c-(SEA_Y-2.6),y=c-.02-q*H,g1=noise2(s/24+40,9+y/60),g2=noise2(s/8.5+17,y/10),rd=1-Math.abs(2*g1-1),a=ss(q*5);
     return [9.25+10.5*Math.pow(q,.75)+a*((1-rd)*(1-rd)*7*Math.sqrt(q)+g2*1.6+1.2+Math.max(-1.2-8*q,1.05*RKH(s,y))),y]}
-  function* strip(s0,right){const n=136,st=SEG/134,R=right?RW+5:RD+1,P=[],I=[],S=[],U=[];
-    for(let i=0;i<=n;i++){if(i%17===16)yield;const s=s0+(i-1)*st,w=AW(Math.max(0,s))[2],c=ARY(Math.max(0,s)),W=WHT(Math.max(0,s)),lo=(1-ss((w-.12)/.25))*9;road(Math.max(0,s),o_);const x=o_.x,z=o_.z,ca=Math.cos(o_.t),sa=Math.sin(o_.t);
-      for(let j=0;j<R;j++){const [d,y]=right?wallP(s,j,c,W):dropP(s,j,c),q=right?d:-d;P.push(x+ca*q,y-(right&&W<4?(4-W)*.6:0)-lo,z-sa*q);S.push(right?0:1);U.push(s0%4992+(i-1)*st,1);
-        if(i<n&&j<R-1){const a=i*R+j;if(right)I.push(a,a+R,a+1,a+1,a+R,a+R+1);else I.push(a,a+1,a+R,a+1,a+R+1,a+R)}}}
-    yield;const g=new G3.BufferGeometry();g.setAttribute('position',new G3.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();yield;const nm=g.attributes.normal;let up=0;for(let i=0;i<nm.count;i++)up+=nm.getY(i);
-    // the outside is the side the road is on, or the sky
-    const fl=up<0;if(fl){for(let i=0;i<I.length;i+=3){const e=I[i];I[i]=I[i+1];I[i+1]=e}g.setIndex(I);g.computeVertexNormals();yield}
-    // the first and the last row were there for the light only
-    const m=(R-1)*6;g.setIndex(I.slice(m,I.length-m));const F=[],js=[];for(let j=0;j<R-1;j+=2)js.push(j);js.push(R-1);
-    for(let i=1;i<n-1;i+=2)for(let q=0;q<js.length-1;q++){const i2=Math.min(n-1,i+2),a=i*R+js[q],a1=i*R+js[q+1],b=i2*R+js[q],b1=i2*R+js[q+1],t=right?[a,b,a1,a1,b,b1]:[a,a1,b,a1,b1,b];if(fl)F.push(t[1],t[0],t[2],t[4],t[3],t[5]);else F.push(...t)}
-    g.ix=[g.index,new G3.Uint16BufferAttribute(F,1)];g.setAttribute('sea',new G3.Float32BufferAttribute(S,1));g.setAttribute('wl',new G3.Float32BufferAttribute(U,2));return g}
+  function* strip(s0,right){const n=94,st=SEG/92,R=right?RW+5:RD+1,N=(n+1)*R,G=new Float32Array(N*3),K=(n-1)*R,P=new Float32Array(K*3),M=new Float32Array(K*3),U=new Float32Array(K*2);
+    for(let i=0;i<=n;i++){if(i%6===5)yield;const s=s0+(i-1)*st,w=AW(Math.max(0,s))[2],c=ARY(Math.max(0,s)),W=WHT(Math.max(0,s)),lo=(1-ss((w-.12)/.25))*9;road(Math.max(0,s),o_);const x=o_.x,z=o_.z,ca=Math.cos(o_.t),sa=Math.sin(o_.t);
+      for(let j=0;j<R;j++){const [d,y]=right?wallP(s,j,c,W):dropP(s,j,c),q=right?d:-d,o=(i*R+j)*3;G[o]=x+ca*q;G[o+1]=y-(right&&W<4?(4-W)*.6:0)-lo;G[o+2]=z-sa*q}}
+    yield;
+    // the light on it, from its neighbours; the first and the last row are there for that only
+    let up=0;for(let i=1;i<n;i++)for(let j=0;j<R;j++){const a=(i*R+j)*3,b=a-R*3,c=a+R*3,e=j?a-3:a,f=j<R-1?a+3:a,ux=G[c]-G[b],uy=G[c+1]-G[b+1],uz=G[c+2]-G[b+2],vx=G[f]-G[e],vy=G[f+1]-G[e+1],vz=G[f+2]-G[e+2];let x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;const l=Math.hypot(x,y,z)||1,k=(i-1)*R+j,q=k*3;M[q]=x/l;M[q+1]=y/l;M[q+2]=z/l;up+=y/l;P[q]=G[a];P[q+1]=G[a+1];P[q+2]=G[a+2];U[k*2]=s0%4992+(i-1)*st;U[k*2+1]=1}
+    const fl=up<0;if(fl)for(let i=0;i<M.length;i++)M[i]=-M[i];
+    const key=(right?2:0)+(fl?1:0);if(!IXS[key]){const mk=t=>{const F=[],js=[];for(let j=0;j<R-1;j+=t)js.push(j);js.push(R-1);for(let i=0;i<n-2;i+=t)for(let q=0;q<js.length-1;q++){const a=i*R+js[q],a1=i*R+js[q+1],b=(i+t)*R+js[q],b1=(i+t)*R+js[q+1];if(fl)F.push(b,a,a1,b,a1,b1);else F.push(a,b,a1,a1,b,b1)}return new G3.Uint16BufferAttribute(F,1)};IXS[key]=[mk(1),mk(2)]}
+    yield;const g=new G3.BufferGeometry();g.setAttribute('position',new G3.BufferAttribute(P,3));g.setAttribute('normal',new G3.BufferAttribute(M,3));g.setAttribute('sea',new G3.BufferAttribute(new Float32Array(K).fill(right?0:1),1));g.setAttribute('wl',new G3.BufferAttribute(U,2));g.ix=IXS[key];g.setIndex(g.ix[1]);return g}
   // the guardrail: a double wave of galvanised steel on posts, rust where the salt gets at it, a bent stretch now and then
   const RP=[[0,.42],[.075,.48],[.075,.54],[0,.60],[.075,.66],[.075,.72],[0,.78]];
   function rail(s0){const P=[],C=[],I=[],a=[];const put=(s,d,y)=>{road(s,o_);P.push(o_.x+Math.cos(o_.t)*d,ARY(s)+y,o_.z-Math.sin(o_.t)*d)};
@@ -5294,7 +5295,7 @@ const STORM=FAR?(()=>{
   const BLK=[];function blocks(k){const s0=k*SEG,P=[],I=[],N=[],o={};
     if(!BLK.length)for(let q=0;q<9;q++){const n=14,p=[];for(let i=0;i<n;i++){const h=e=>hash(q*31.7+i*3.31+e*7.9),z=h(1)*2-1,a=h(2)*6.2832,r=Math.sqrt(1-z*z),f=.84+.2*h(3);p.push([r*Math.cos(a)*(.85+.4*hash(q+.3))*f,z*(.55+.3*hash(q+.7))*f,r*Math.sin(a)*f])}const T=[];
       for(let a=0;a<n;a++)for(let b=a+1;b<n;b++)for(let c=b+1;c<n;c++){const A=p[a],B=p[b],C=p[c],u=[B[0]-A[0],B[1]-A[1],B[2]-A[2]],v=[C[0]-A[0],C[1]-A[1],C[2]-A[2]],m=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];let lo=0,hi=0;for(let i=0;i<n;i++)if(i!==a&&i!==b&&i!==c){const d=(p[i][0]-A[0])*m[0]+(p[i][1]-A[1])*m[1]+(p[i][2]-A[2])*m[2];if(d>0)hi++;else lo++}if(!hi)T.push(A,B,C);else if(!lo)T.push(A,C,B)}BLK.push(T)}
-    for(let c=0;c<6;c++){const h=q=>hash(k*6.13+c*3.7+q*1.9),sc=s0+SEG*(c+h(1))/6;if(h(2)<.22||AW(sc)[2]<.8||WHT(sc)<9||TUN(sc)>-14)continue;const n=9+Math.floor(17*h(3)),big=h(4)<.45?1.15+.55*h(5):.7;
+    for(let c=0;c<4;c++){const h=q=>hash(k*6.13+c*3.7+q*1.9),sc=s0+SEG*(c+h(1))/4;if(h(2)<.22||AW(sc)[2]<.8||WHT(sc)<9||TUN(sc)>-14)continue;const n=6+Math.floor(10*h(3)),big=h(4)<.45?1.15+.55*h(5):.7;
       for(let i=0;i<n;i++){const g=q=>hash(k*2.17+c*5.3+i*1.37+q*4.1),s=sc+(g(1)+g(2)-1)*8,r=i===0?big:.17+.55*g(3)*g(3)*(1+.4*big),c0=ARY(s),W=WHT(s),f=Math.max(10.7,wallP(s,1,c0,W)[0]),d=Math.max(9.8+r*.75,f-r*.35-.25-1.9*g(4)*g(4));if(d>f+1.2)continue;place(s,d,o);const y=Math.min(gy(o.x,o.z),c0+.3)+r*.22,T=BLK[Math.floor(g(5)*9)],a=g(6)*6.283,b=(g(7)-.5)*.9,ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b),b0=P.length/3;
         for(const v of T){const x=v[0]*cb-v[1]*sb,yy=v[0]*sb+v[1]*cb,z=v[2];P.push(o.x+(x*ca+z*sa)*r,y+yy*r,o.z+(z*ca-x*sa)*r)}for(let q=b0;q<P.length/3;q++)I.push(q)}}
     if(!P.length)return null;const g=new G3.BufferGeometry();g.setAttribute('position',new G3.Float32BufferAttribute(P,3));g.computeVertexNormals();return flag(g,0)}
@@ -5348,8 +5349,8 @@ const STORM=FAR?(()=>{
   function tick(dt){const w=AW(P.s)[2],K=STM.k;STM.w.value+=(.42+.58*w-STM.w.value)*Math.min(1,dt*.5);if(!LH){light();prepare()}else if(PRE&&++PRE.n>3){scene.remove(PRE);PRE=null}
     if(JB){const t0=performance.now(),b=LS.size<4?12:1.8;while(performance.now()-t0<b){const r=JB.it.next();if(r.done){LS.set(JB.k,r.value);JB=null;break}}}
     else{const k0=Math.max(0,Math.floor(P.s/SEG)-2);for(let i=0;i<9;i++){const k=k0+(i<7?i+2:i-7);if(LS.has(k))continue;ensure(Math.ceil(((k+1)*SEG+60)/STEP));JB={k,it:build(k)};break}}
-    for(const [k,g] of LS)if(g.lod){const u=k*SEG-P.s,w=u>330||u<-SEG-120?1:0;if(g.lw!==w){g.lw=w;for(const m of g.lod)m.geometry.setIndex(m.geometry.ix[w])}}
-    for(const [k,g] of LS)if(k<Math.floor(P.s/SEG)-3||k>Math.floor(P.s/SEG)+9){scene.remove(g);g.traverse(o=>{if(o.geometry)o.geometry.dispose()});LS.delete(k)}
+    for(const [k,g] of LS)if(g.lod){const u=k*SEG-P.s,w=u>170||u<-SEG-60?1:0;if(g.lw!==w){g.lw=w;for(const m of g.lod)m.geometry.setIndex(m.geometry.ix[w])}}
+    for(const [k,g] of LS)if(k<Math.floor(P.s/SEG)-3||k>Math.floor(P.s/SEG)+9){scene.remove(g);g.traverse(o=>{if(o.geometry){if(o.geometry.ix)o.geometry.index=null;o.geometry.dispose()}});LS.delete(k)}
     fl*=Math.exp(-dt*5);nextL-=dt;if(nextL<0){nextL=(5+10*Math.random())*(1+1.2*STM.c.value);fl=.6+.5*Math.random();fl2=.16;const near=Math.random()<.6;if(near){bolt();bt=.34}thunder((near?1.25:.8)*(1-.6*STM.c.value))}if(fl2>0){fl2-=dt;if(fl2<=0)fl=Math.max(fl,.65)}STM.fl.value=fl;tickTun(dt);tickMist(dt);if(duskE>.605){STM.n+=dt;STM.g=ss(.5-1.25*Math.cos(STM.n*6.2832/210)-.25)}else{STM.n=0;STM.g=0}
     bt-=dt;BT.visible=bt>0;if(bt>0){BT.position.set(cam.position.x-Math.sin(BT.a)*1500,SEA_Y,cam.position.z-Math.cos(BT.a)*1500);BT.rotation.y=BT.a;BT.material.opacity=Math.min(1,bt*5)*(bt>.2&&bt<.24?.2:1)}
     const n=NGLU.value,b=(.30+.55*n)*(1-.22*duskE)+.45*fl;{const w=STM.mw.value;CO.value.setRGB((.90+.32*w)*b,(.95+.09*w)*b,(1-.08*w)*b)}if(!SM)return;SM.uniforms.fd.value=scene.fog.density%1/100;{let b=null,q=1e6;for(const h of HARB){const d=(h[0]-P.x)**2+(h[1]-P.z)**2;if(d<q){q=d;b=h}}if(b)PRT.value.set(b[0]+38*Math.sin(b[2]),b[1]+38*Math.cos(b[2]),1,0)}if(PL){PL.uniforms.fd.value=SM.uniforms.fd.value;PK.value=Math.max(1-NGLU.value,.55*ss((duskE-.35)/.2)+.45*ss((duskE-.58)/.12),.62*STM.m.value,.25)}{const q=STM.c.value;HZ.value=(.92-.66*q)*(.72+.28*NGL)-(.44-.30*q)*Math.min(1,fl)}bA.value=waterT.value*.62;STM.lb.value.set(LH.g.position.x,LH.g.position.z,Math.cos(bA.value),Math.sin(bA.value));STM.lk.value=Math.max(1-NGLU.value,.5*ss((duskE-.52)/.12))*(1-.75*STM.m.value)*(1-STM.t.value);HZ.value+=(1.1-HZ.value)*STM.m.value;BM.uniforms.bK.value=(1.15-.35*n)*(.55+.45*STM.c.value)*(1-.72*STM.m.value);
