@@ -527,14 +527,24 @@ C.lights_pars_begin=C.lights_pars_begin.replace(a,'float spotEffect = lampBeam(-
     return smoothstep(-.022,.034,e)*(LMPH*.62*exp(-k*k-pow((e-.020)/.044,2.))+1.25*exp(-w*w-e*e/.022)+.50*exp(-w*w*.6-e*e/.30))+.035*exp(-w*w-e*e/.03);}
   float lampBeam(vec3 d,vec3 ax){vec3 up=(viewMatrix*vec4(0.,1.,0.,0.)).xyz;up=normalize(up-ax*dot(up,ax));vec3 rt=cross(ax,up);vec3 q=vec3(dot(d,rt),dot(d,up),dot(d,ax));return (lamp1(q-vec3(LMPW,0.,0.))+lamp1(q+vec3(LMPW,0.,0.)))*smoothstep(.585,.93,q.z/length(q));}
   struct SpotLight {`.replace('LMPH',ATO&&!FAR?'5.':FAR?'.9':CITY?'.45':'2.4').replace(/LMPW/g,({kart:.3,f10:.3,f500:.5,panda:.55,giulia:.58,tank:1.25,gmc:.78,t1:.75,camel:.35,baron:.3,santa:.5})[MENU.car]||.68))}
-{const D=NEVE?46:WET||CITY?90:125;THREE.ShaderChunk.shadowmap_pars_fragment=THREE.ShaderChunk.shadowmap_pars_fragment.replace('return shadow;',`float sF=${COL?.50:WET&&!TOS&&!ATO?.45:.66}*smoothstep(0.,.08,min(min(shadowCoord.x,1.-shadowCoord.x),min(shadowCoord.y,1.-shadowCoord.y)))*smoothstep(.02,.1,shadowCoord.z);
+{const D=NEVE?46:WET||CITY||!ISL?90:125;// how strong the shadow is here comes first: where it has faded out nothing is read from the map
+  const P0=THREE.ShaderChunk.shadowmap_pars_fragment,P1=P0.replace(/if\s*\(\s*frustumTest\s*\)\s*\{/,`float sF=${COL?.50:WET&&!TOS&&!ATO?.45:.66}*smoothstep(0.,.08,min(min(shadowCoord.x,1.-shadowCoord.x),min(shadowCoord.y,1.-shadowCoord.y)))*smoothstep(.02,.1,shadowCoord.z);
     #ifdef USE_FOG
       sF*=mix(${WET?'1.48':'1.3'},1.,smoothstep(9.,17.,fogDepth)); // the car's own shadow stays full: it holds the car to the ground
       sF*=1.-smoothstep(${(D*.4).toFixed(1)},${D}.,fogDepth);
+      bool sNear=fogDepth<18.;
+    #else
+      const bool sNear=true;
     #endif
-    return 1.-(1.-shadow)*sF;`)}
-const SHW=NEVE?31:70,SHH=NEVE?19:36,SHM=NEVE?2048:3072,SHA=NEVE?17:40,shR=new THREE.Vector3(),shU=new THREE.Vector3(),shC=new THREE.Vector3();
-sunL.castShadow=true;sunL.shadow.mapSize.set(SHM,2048);sunL.shadow.radius=3;
+    if(!frustumTest||sF<.004)return 1.;
+    {`).replace('return shadow;','return 1.-(1.-shadow)*sF;')
+  // the soft edge takes sixteen readings: a few tell whether there is an edge at all (more of them close by, where the car's own shadow lies), and only there are all of them made
+    .replace(/(uv -= f \* texelSize;\s*)(shadow = \()/,`$1float sc=texture2DCompare(shadowMap,uv-texelSize,shadowCoord.z)+texture2DCompare(shadowMap,uv+2.*texelSize,shadowCoord.z)+texture2DCompare(shadowMap,uv+vec2(2.*dx,-dy),shadowCoord.z)+texture2DCompare(shadowMap,uv+vec2(-dx,2.*dy),shadowCoord.z)+texture2DCompare(shadowMap,uv,shadowCoord.z),sn=5.;
+      if(sNear){sc+=texture2DCompare(shadowMap,uv+texelSize,shadowCoord.z)+texture2DCompare(shadowMap,uv+vec2(dx,0.),shadowCoord.z)+texture2DCompare(shadowMap,uv+vec2(0.,dy),shadowCoord.z);sn=8.;}
+      if(sc<.5)shadow=0.;else if(sc>sn-.5)shadow=1.;else $2`);
+  if((P1.match(/sF<\.004|\*sF;|sc>sn/g)||[]).length!==3)console.warn('shadow');THREE.ShaderChunk.shadowmap_pars_fragment=P1}
+const SHW=NEVE?31:ISL?70:52.5,SHH=NEVE?19:ISL?36:28,SHM=NEVE?2048:ISL?3072:2304,SHN=ISL?2048:1600,SHA=NEVE?17:ISL?40:27,shR=new THREE.Vector3(),shU=new THREE.Vector3(),shC=new THREE.Vector3();
+sunL.castShadow=true;sunL.shadow.mapSize.set(SHM,SHN);sunL.shadow.radius=3;
 Object.assign(sunL.shadow.camera,{left:-SHW,right:SHW,top:SHH,bottom:-SHH,near:1,far:360});
 sunL.shadow.bias=-.0004;
 scene.add(sunL,sunL.target);
@@ -5796,7 +5806,7 @@ function draw(dt){
   if(sea){if(ATO){sea.position.x=carX;sea.position.z=carZ}else{const q=50;sea.position.x=Math.round(carX/q)*q;sea.position.z=Math.round(carZ/q)*q}if(!NEVE&&!TOS){waterT.value+=dt;seaDepthTick(carX,carZ)}if(STORM&&!paused)STORM.tick(dt);if(COLT&&!paused)COLT.tick(dt);if(FAR&&!paused)LAND.farLand();seaMat.uniforms.t.value=waterT.value;if(GULL&&!paused)GULL.tick(dt)}
   {// the shadows' box lies ahead of the car and moves by whole texels, so that edges do not shimmer
    const y=WET?P.y:0;shC.set(carX-Math.sin(camT)*SHA,y,carZ-Math.cos(camT)*SHA);shR.set(LDIR.z,0,-LDIR.x).normalize();shU.crossVectors(LDIR,shR);
-   const a=shC.dot(shR),b=shC.dot(shU),ta=2*SHW/SHM,tb=2*SHH/2048;shC.addScaledVector(shR,Math.round(a/ta)*ta-a).addScaledVector(shU,Math.round(b/tb)*tb-b);
+   const a=shC.dot(shR),b=shC.dot(shU),ta=2*SHW/SHM,tb=2*SHH/SHN;shC.addScaledVector(shR,Math.round(a/ta)*ta-a).addScaledVector(shU,Math.round(b/tb)*tb-b);
    sunL.position.copy(shC).addScaledVector(LDIR,180);sunL.target.position.copy(shC)}
   $('fl').style.opacity=flash*.7;
   // the mirrored palms are drawn only from fairly near
