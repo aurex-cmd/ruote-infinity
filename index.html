@@ -316,14 +316,14 @@ function ARY(s){const w=AW(s);let y=0;if(w[0]>0){const k=ASUB(s),h=SEA_Y+1+.55*n
 // the lava: k-th field, its flows. Each comes down the slope on the right of the road along sc(d) and ends at d=a: s0 where, w half its width
 const AFLS=new Map();
 function AFL(k){let L=AFLS.get(k);if(L)return L;const s=LVS(k)-5440,h=q=>hash(k*7.7+q);
-  L=[[5570,11,3.6,4],[5700,-3.5,5,11],[5860,-9.5,6.2,19],[6010,1,4.3,9],[6150,-9.5,6.5,26],[6330,-5,5,14],[6480,14,3.4,5],[6620,-9.5,6.4,30],[6800,-1,4.6,12],[6950,-9.5,6,20],[7110,12,3.6,5]].map(([q,a,w,r])=>[k&1?12700-q:q,a,w,r]).map(([q,a,w,r])=>({s:s+q,a,w,r,b:200+12*hash(q)})).map((f,i)=>({...f,A:9+5*h(i),L:25+9*h(i+4),p:6.28*h(i+8),t:(h(i+12)-.5)*.35}));AFLS.set(k,L);return L}
+  L=[[5570,11,3.6,4],[5700,-3.5,5,11],[5860,-9.5,6.2,19],[6010,1,4.3,9],[6150,-9.5,6.5,26],[6330,-5,5,14],[6480,14,3.4,5],[6620,-9.5,6.4,30],[6800,-1,4.6,12],[6950,-9.5,6,20],[7110,12,3.6,5]].map(([q,a,w,r])=>[k&1?12700-q:q,a,w,r]).map(([q,a,w,r])=>({s:s+q,a:VUL0?a>-2?a:-3+(a>-6?1.6:a>-9?.8:0)+.9*hash(q*3.1):a,w,r,b:200+12*hash(q)})).map((f,i)=>({...f,A:9+5*h(i),L:25+9*h(i+4),p:6.28*h(i+8),t:(h(i+12)-.5)*.35}));AFLS.set(k,L);return L}
 const AFC=(f,d)=>{const q=Math.max(0,d-9);return f.s+(f.A*(Math.sin(q/f.L+f.p)-Math.sin(f.p))+3*Math.sin(q/9.3+f.p*2)+f.t*q)*ss(q/30)};
 // half the width at d: a broad tongue on the flat, narrower where it runs down steeply, now swelling, now pinched
 // r: half the width of the pool it spreads into on and beside the road
-const AFW=(f,d)=>{const q=(d-f.a)/(4+f.r*.35);if(q<=0)return 0;return (f.w+(f.r-f.w)*(1-ss((d-10)/24)))*(q<1?Math.sqrt(1-(1-q)*(1-q)):1)*(1-(VUL0?.12:.42)*ss((d-20)/40))*(.8+.45*noise(d/8.5+f.p*9))*(1+.4*Math.exp(-(((d-15)/9)**2)))};
+const AFW=(f,d)=>{const q=(d-f.a)/(4+f.r*.35);if(q<=0)return 0;return (f.w+(f.r-f.w)*(1-ss((d-10)/24)))*(q<1?Math.sqrt(1-(1-q)*(1-q)):1)*(1-.42*ss((d-20)/40))*(.8+.45*noise(d/8.5+f.p*9))*(1+.4*Math.exp(-(((d-15)/9)**2)))};
 // metres from the nearest edge of the lava (negative inside)
 function AFD(s,d){if(FAR||d<-16||d>235)return 99;const u=AU(s);let i=-1;for(const e of FLAY(ALP(s)).lava)if(u>=e[0]+40&&u<=e[1]-40)i=e[2];if(i<0)return 99;let m=99;for(const f of AFL(i)){if(d>f.b)continue;const e=d<f.a?Math.hypot(s-AFC(f,f.a),f.a-d):Math.abs(s-AFC(f,d))-AFW(f,d);if(e<m)m=e}return m}
-const ATK=d=>.15+.55*ss((Math.abs(d)-10)/3.2)+.80*ss((d-14)/8),ATH=(d,m)=>m<=0?0:ATK(d)*(1-Math.pow(1-Math.min(1,m/1.7),2.4));
+const ATK=d=>.20+.50*ss((Math.abs(d)-10)/3.2)+.80*ss((d-14)/8),ATH=(d,m)=>{if(m<=0)return 0;const R=.75+.95*ss((Math.abs(d)-9.5)/4),t=1-Math.min(1,m/R);return ATK(d)*Math.sqrt(1-t*t)};
 // the storm: STM.k how much of it, w how high the swell, fl the lightning. WHT: how high the wall of rock stands over the road
 const STM={k:{value:FAR?1:0},fl:{value:0},w:{value:1},c:{value:0}/* how far the evening has calmed it */,t:{value:0}/* how deep in a gallery */,lb:{value:new THREE.Vector4(0,0,1,0)},lk:{value:0}/* the beam over sea and land */,m:{value:0}/* how deep in the bank of mist */,mw:{value:0}/* how much sunset there is in it */,n:0,g:0/* the storm that comes back at night */,p:1},// the bank of mist: the road goes into it, the sea is seen and not seen, then it opens
 /* between the two banks a long clear stretch, with the lighthouse always in sight */FBE=FSC.mist,FBK=s=>{const u=AU(s);let m=0;for(const [a,b] of FLAY(ALP(s)).mist)m=Math.max(m,ss((u-a)/330)*(1-ss((u-b)/250)));return m*(.80+.20*noise(s/85))*(1-.42*ss((noise(s/330+61)-.60)/.22))},WHT=s=>{const k=ss((AW(s)[2]-.35)/.6);return k*(17+33*noise(s/230+4)+10*noise(s/47+1))};
@@ -911,6 +911,7 @@ if(ISL&&!TOS&&!NEVE&&!CITY&&!FAR){
           vec3 L=ash*(sc*li*ph*(1.-.35*exp(-d*3.))+mix(ag,am,up)*(.2+.8*oc*oc))+hot*gl*(.35+.9*(1.-up))*(.3+.7*oc);
           L*=cr;float a=1.-exp(-d*st*mix(7.5,13.,pk0));c+=tr*a*L;tr*=1.-a;if(tr<.02)break;}
         float al=1.-tr;al*=mix(smoothstep(1.,.8,tt+.06*texture(nz,vec3(dl*.3,.5)).r),1.,smoothstep(.15,.4,gk))${ATO?'*smoothstep(0.,mix(.03,.42,gk),vU.x+.10*gk*(texture(nz,vec3(p*.0011,.3)).r-.5))*mix(smoothstep(0.,.05,vU.y),smoothstep(.02,.30,vU.y+.16*(texture(nz,vec3(p*.0009+vec2(0.,tw*.004),.6)).r-.5)+.06*(texture(nz,vec3(p.x*.004,p.y*.0012+tw*.006,.2)).r-.5)),gk)*smoothstep(1.,.95,vU.y)':'*smoothstep(0.,.03,vU.x)'};
+        al*=1.-smoothstep(.08,.6,dot(dl,T))*smoothstep(.95,1.,tt);
         gl_FragColor=al<.003?vec4(0.):vec4(sqrt(clamp(c/max(1.-tr,.001),0.,1.)),al);}`});
   // round heads packed together, deep creases between them: 1 on the crown of each, 0 in the creases. A block of 64 points a side that repeats
   {const N=64,C=5,D=new Uint8Array(N*N*N),K=[],m=(a,b)=>((a%b)+b)%b;for(let i=0;i<C*C*C;i++)K.push(.15+.7*hash(i*3.7+1),.15+.7*hash(i*5.3+2),.15+.7*hash(i*7.9+3));
@@ -1816,7 +1817,11 @@ function packCar(holder,ws){const skip=new Set([].concat(FLY.prop||[],FLY.deer||
       for(const k in D)G.setAttribute(k,new THREE.BufferAttribute(D[k],o0.geometry.attributes[k].itemSize));G.setIndex(new THREE.BufferAttribute(ix,1));
       const M_=new THREE.Mesh(G,o0.material);M_.name=o0.name;M_.castShadow=o0.castShadow;M_.receiveShadow=o0.receiveShadow;M_.renderOrder=o0.renderOrder;M_.layers.mask=o0.layers.mask;M_.onBeforeRender=o0.onBeforeRender;
       for(const o of L)o.parent.remove(o);root.add(M_)}};
-  pack(holder);for(const w of ws){pack(w.w);pack(w.p,w.w)}window.__pk=[was,now]}
+  pack(holder);for(const w of ws){pack(w.w);pack(w.p,w.w)}window.__pk=[was,now];if(ATO&&!FAR)lavaCar()}
+// Vulcano: beside a flow the car is lit red from that side. LVC: how much, and from where (as the eye sees it)
+const LVC={k:{value:0},d:{value:new THREE.Vector3(0,1,0)},w:new THREE.Vector3(0,0,1),t:0};
+function lavaCar(){player.root.traverse(o=>{if(!o.isMesh)return;for(const m of [].concat(o.material)){if(!m.isMeshStandardMaterial||m.userData.lvc)continue;m.userData.lvc=1;const f=m.onBeforeCompile,k=m.customProgramCacheKey.call(m);m.onBeforeCompile=(sh,r)=>{f.call(m,sh,r);sh.uniforms.lvcK=LVC.k;sh.uniforms.lvcD=LVC.d;sh.fragmentShader=sh.fragmentShader.replace('void main() {','uniform float lvcK;uniform vec3 lvcD;\nvoid main() {').replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\nif(lvcK>.002){float q=dot(normal,lvcD);totalEmissiveRadiance+=(diffuseColor.rgb*.8+.035)*vec3(1.,.13,.012)*lvcK*max(0.,.25+.75*q);}')};m.customProgramCacheKey=()=>'lvc'+k;m.needsUpdate=true}})}
+function lavaCarTick(dt){const s=P.s,d=P.d,h=AFD(s,d);let k=0;if(h<9&&FLY.k<.5){k=Math.exp(-Math.max(0,h)/2.6);const gs=AFD(s+1.5,d)-AFD(s-1.5,d),gd=AFD(s,d+1.5)-AFD(s,d-1.5),l=Math.hypot(gs,gd)||1,o=place(s,d,{}),S=Math.sin(o.t),C=Math.cos(o.t),a=-gs/l,b=-gd/l,i=h<0?.15:1;LVC.w.lerp(new THREE.Vector3((b*C-a*S)*i,h<0?-1:-.35,(-b*S-a*C)*i).normalize(),1-Math.exp(-dt*8))}LVC.k.value+=(k*(1.1-.55*NGLU.value)-LVC.k.value)*(1-Math.exp(-dt*7));LVC.d.value.copy(LVC.w).transformDirection(cam.matrixWorldInverse)}
 const mat4=(x,y,z,ry=0,rz=0,s=1)=>new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(0,ry,rz)),new THREE.Vector3(s,s,s));
 const ni=g=>g.index?g.toNonIndexed():g;
 // a picture in four bands one above the other (slope along x and y, light of the sky, tone), put together into one texture
@@ -1830,12 +1835,13 @@ const BSG=!VUL?null:(()=>{const D=e=>{const t=atob(e.d),n=e.n,a=new Uint8Array(t
     const g=new THREE.BufferGeometry();for(const [k,q] of [['position',P],['normal',N],['color',C]])g.setAttribute(k,new THREE.BufferAttribute(q,3));return g};
   return {b:IW.J.bas.b.map(e=>e.map(D)),o:IW.J.bas.o.map(e=>e.map(D))}})();
 const BSD=`uniform sampler2D bsT;vec4 bsS(vec2 p){vec4 A=texture2D(bsT,p);vec2 e=A.rg*2.-1.;e*=1.8+1.5*e*e;return vec4(e*min(1.,1.6/max(length(e),.01)),A.b*(.35+.65*A.b),A.a);}`;
+const LVA=VUL?slopeTex(1024,1024,'models/lavacrosta.webp'):null,LVB=VUL?slopeTex(1024,1024,'models/lavaluce.webp'):null;
 let basMat=null;
 // list: [which: boulder 0-5, outcrop 10-16; matrix]
-function vulRocks(L,near,fine){if(!basMat){basMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.8});linDone.add(basMat);basMat.customProgramCacheKey=()=>'basalt';
+function vulRocks(L,near,fine){L=L.map(([k,m])=>{gy(m.elements[12],m.elements[14]);return [k,m,Math.exp(-Math.max(0,ATZ[2])/5)]});if(!basMat){basMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.8});linDone.add(basMat);basMat.customProgramCacheKey=()=>'basalt';
     basMat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{bsT:BST,dkR:CLOUD.U.dusk,ngl:NGLU,uT:waterT});
-      sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWp=(modelMatrix*vec4(transformed,1.)).xyz;');
-      sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>\nvarying vec3 vWp;uniform float dkR,ngl,uT;${BSD}`).replace('#include <normal_fragment_maps>',`{vec3 N=normalize((vec4(normal,0.)*viewMatrix).xyz),w=pow(abs(N),vec3(4.));w/=w.x+w.y+w.z;float sk=vColor.r,tn=vColor.g,k=vColor.b,col=1.-smoothstep(.2,.3,abs(k-.5));
+      sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float lg;varying float vLg;varying vec3 vWp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvLg=lg;vWp=(modelMatrix*vec4(transformed,1.)).xyz;');
+      sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>\nvarying float vLg;varying vec3 vWp;uniform float dkR,ngl,uT;${BSD}`).replace('#include <normal_fragment_maps>',`{vec3 N=normalize((vec4(normal,0.)*viewMatrix).xyz),w=pow(abs(N),vec3(4.));w/=w.x+w.y+w.z;float sk=vColor.r,tn=vColor.g,k=vColor.b,col=1.-smoothstep(.2,.3,abs(k-.5));
         vec4 A=bsS(vWp.zy/8.),B=bsS(vWp.xz/9.),C=bsS(vWp.xy/8.+.37);vec3 G=vec3(0.,A.y,A.x)*w.x+vec3(B.x,0.,B.y)*w.y+vec3(C.x,C.y,0.)*w.z;G-=N*dot(G,N);
         float ao=A.b*w.x+B.b*w.y+C.b*w.z,t=A.a*w.x+B.a*w.y+C.a*w.z;ao=mix(ao,.45+.55*ao,col);normal=normalize((viewMatrix*vec4(normalize(N-G*mix(.75,.28,col)),0.)).xyz);
         vec3 c=mix(vec3(.008,.0077,.0086),vec3(.033,.0306,.0312),smoothstep(.15,.95,t*.55+tn*.55));
@@ -1843,13 +1849,13 @@ function vulRocks(L,near,fine){if(!basMat){basMat=new THREE.MeshStandardMaterial
         c=mix(c,vec3(.050,.025,.017),.5*smoothstep(.58,.85,t*.6+(1.-tn)*.45)*(1.-col));c=mix(c,vec3(.085,.082,.072),.30*smoothstep(.75,1.,N.y)*smoothstep(.45,.8,t));
         // columns: joints across them, at heights of their own
         if(col>.5){float q=fract(vWp.y/(.75+.6*tn)+tn*7.3);c*=(1.-.55*smoothstep(.035,.0,abs(q-.5))*w0(N.y))*(.75+.5*tn);}
-        c*=(.12+1.05*ao)*(.10+1.05*sk);diffuseColor.rgb=c*mix(vec3(1.),vec3(.22,.50,.60),smoothstep(.12,.6,dkR));
+        c*=(.12+1.05*ao)*(.10+1.05*sk);diffuseColor.rgb=c*mix(vec3(1.),vec3(.22,.50,.60),smoothstep(.12,.6,dkR));totalEmissiveRadiance+=vec3(1.,.12,.01)*vLg*(.25+.75*ao)*(1.-.7*N.y)*(.4+.8*t)*mix(.16,.07,ngl);
         // the throat of a spatter cone still glows
         if(k>.8)totalEmissiveRadiance+=vec3(1.,.15,.015)*smoothstep(.24,.07,sk)*(1.1+.25*sin(uT*1.9+vWp.x))*mix(1.5,.9,ngl);}`)
         .replace('#include <color_fragment>','').replace('#include <emissivemap_fragment>','').replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n material.specularColor*=.35;')
         .replace('void main() {','float w0(float y){return 1.-smoothstep(.4,.7,abs(y));}\nvoid main() {')};hazeFar(basMat)}
-  const W=L.map(([k,m])=>{const z=Math.hypot(m.elements[0],m.elements[2]);return k>9?[BSG.o[k-10][near?1:0],m]:[BSG.b[k%6][!near?(fine&&z>.95?1:0):z>1.5?2:z>.6?1:0],m]}),g=merge(W);
-  const A=new Float32Array(g.attributes.position.count*3);let n=0;for(const [q] of W){A.set(q.attributes.color.array,n);n+=q.attributes.color.array.length}g.setAttribute('color',new THREE.BufferAttribute(A,3));
+  const W=L.map(([k,m,l])=>{const z=Math.hypot(m.elements[0],m.elements[2]);return k>9?[BSG.o[k-10][near?1:0],m,l]:[BSG.b[k%6][!near?(fine&&z>.95?1:0):z>1.5?2:z>.6?1:0],m,l]}),g=merge(W);
+  const A=new Float32Array(g.attributes.position.count*3);let n=0;for(const [q] of W){A.set(q.attributes.color.array,n);n+=q.attributes.color.array.length}g.setAttribute('color',new THREE.BufferAttribute(A,3));{const G=new Float32Array(A.length/3);let n=0;for(const [q,,l] of W){const c=q.attributes.position.count;G.fill(l,n,n+c);n+=c}g.setAttribute('lg',new THREE.BufferAttribute(G,1))}
   const o=new THREE.Mesh(g,basMat);o.castShadow=near;o.receiveShadow=true;return o}
 // irregular lava rocks: an icosphere pushed in and out by noise, flattened underneath, with angular faces
 function lavaRockGeo(seed,det,amp){const g=ni(new THREE.IcosahedronGeometry(1,det)),p=g.attributes.position,v=new THREE.Vector3();
@@ -3656,38 +3662,37 @@ function* isleTile(tx,tz,seg){const grp=new THREE.Group(),x0=tx*TS,z0=tz*TS,n=se
    One ribbon per flow, laid on the land: thick in the middle, its edges under the ground. The melt is pulled along by the flow, faster in the middle than at the
    sides (two copies of the picture that take turns, so it never tears); rafts of black crust ride on it, closing up towards the sides and the end */
 const LVM=(()=>{const m=new THREE.MeshStandardMaterial({color:'#ffffff',roughness:.8});linDone.add(m);m.customProgramCacheKey=()=>'atolv';
-  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{lvT:ILT.lv,bsT:BST,bgT:BGT,uT:waterT,ngl:NGLU,dkR:CLOUD.U.dusk});
+  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{lvT:ILT.lv,bsT:BST,laT:LVA,lbT:LVB,uT:waterT,ngl:NGLU,dkR:CLOUD.U.dusk});
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 fl;attribute float dd;varying vec4 vFl;varying vec3 vWp;varying float vDd;').replace('#include <begin_vertex>','#include <begin_vertex>\nvFl=fl;vWp=transformed;vDd=dd;');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
-      varying vec4 vFl;varying vec3 vWp;varying float vDd;uniform sampler2D lvT,bgT;uniform float uT,ngl,dkR;${BSD}${LVGL}
-      // the nearest block: which way and how far its middle is, how far the gap beside it, a number of its own
-      vec4 blk(vec2 p){vec2 i=floor(p),f=p-i,o=vec2(0.);float a=9.,b=9.,id=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(float(x),float(y));float h=lvH(i+g);vec2 r=f-g-vec2(h,fract(h*57.31));float d=dot(r,r);if(d<a){b=a;a=d;o=r;id=fract(h*91.7);}else if(d<b)b=d;}return vec4(o,sqrt(b)-sqrt(a),id);}
-      vec3 heat(float h){vec3 c=mix(vec3(.0),vec3(.40,.010,.0),smoothstep(.05,.28,h));c=mix(c,vec3(1.,.085,.003),smoothstep(.26,.60,h));return mix(c,vec3(1.,.30,.022),smoothstep(.62,1.02,h));}`)
-    .replace('#include <normal_fragment_maps>',`{float u=vFl.x,wd=vFl.y,v=vFl.z,e=vFl.w,D=length(vWp-cameraPosition),a=abs(u);vec2 p=vec2(u*wd,v);vec3 gN=normalize((vec4(normal,0.)*viewMatrix).xyz);
-      float n0=lvN(p*.9+3.),n1=lvN(p*.21+7.),n2=lvN(p*.11+1.),ons=1.-smoothstep(9.3,10.5,abs(vDd)),rim=min(wd*(1.-a)-(.15+1.1*n0)*ons,(1.-e)*210.-(1.2+2.6*lvN(vec2(p.x*.42,3.))+1.2*n0)*ons);if(rim<0.)discard;
-      float foot=max(1.-smoothstep(.2,1.5,rim),smoothstep(.10,.38,1.-gN.y)),fd=1.-smoothstep(45.,130.,D);
-      // the river: where it is, and the melt that runs in it (two copies of the picture take turns)
-      float rh=min(2.6,wd*.36)*(1.-smoothstep(.86,.955,e))*(.7+.6*lvN(vec2(v*.12,2.))),rd=abs(p.x-wd*(.20*sin(v*.071)+.10*sin(v*.19+2.))),rv=rh>.15?smoothstep(rh+.25,rh-.35,rd+.7*(n0-.5)):0.;
-      float T=uT*.24+n2*.8,f0=fract(T),f1=fract(T+.5),k=abs(2.*f0-1.),sp=1.6*(1.-.6*min(1.,rd/max(rh,.2)));vec2 o0=vec2(0.,sp*(f0-.5)*5.),o1=vec2(3.7,sp*(f1-.5)*5.+5.1);
-      // the crust: blocks of clinker, big and small, creeping down; here and there a smooth sheet of ropes
-      vec2 c0=vec2(p.x,v+uT*.05);vec2 wb=vec2(lvN(c0*2.1),lvN(c0*2.1+17.))-.5,wc=vec2(lvN(c0*6.3+4.),lvN(c0*6.3+29.))-.5;vec4 B=blk(c0*.85+.75*wb+.16*wc),b=blk(c0*2.7+1.1*wb+.75*wc);float gr=lvN(c0*13.),fw=max(length(dFdx(p)),length(dFdy(p))),k1=smoothstep(1.1,.3,fw),k2=smoothstep(.42,.1,fw);gr=mix(.5,gr,smoothstep(.1,.02,fw));vec4 K=bsS(c0.yx/8.5);float ro=smoothstep(.57,.66,n1)*(1.-foot)*(1.-rv);
-      float gap=max(smoothstep(.20,.02,B.z),.65*smoothstep(.16,.0,b.z)*smoothstep(.25,.7,n0)),occ=mix(.8,.25+.75*smoothstep(.0,.35,B.z),k1)*mix(.75,.45+.55*smoothstep(.0,.3,b.z),k2);gap=mix(.22,gap,mix(k1,k2,.4));
-      vec3 c=mix(vec3(.0055,.0050,.0052),vec3(.026,.0225,.0215),B.w*.4+b.w*.35+gr*.25)*occ*(.6+.7*gr);c=mix(c,mix(vec3(.010,.0097,.011),vec3(.038,.037,.041),K.w)*(.06+1.2*K.z),ro);
-      // how much of the glow comes through: a lot low on the front, little on top, more beside the river
-      float br=.86+.14*sin(uT*1.1+n2*30.+B.w*9.),see=.95*foot+.34*smoothstep(.50,.72,lvN(p*.33+uT*.02))+.7*smoothstep(rh+2.4,rh,rd)*step(.15,rh),cr=gap*see;
-      cr=max(cr,foot*.5*smoothstep(.62,.95,b.w*.6+B.w*.4)*smoothstep(.1,.5,lvN(p*2.3)));cr=mix(cr,(.55+.45*foot)*smoothstep(.10,.75,texture2D(bgT,c0.yx/8.5).r)*min(1.,see+.25),ro);
-      cr=mix(.16*see*see+cr*.35,cr,max(fd,.25))*br*smoothstep(-.1,.35,rim);
-      float ht=cr*.86;
-      if(rv>.01){vec3 h=mix(texture2D(lvT,(p+o0).yx/vec2(6.4,5.2)).rgb,texture2D(lvT,(p+o1).yx/vec2(6.4,5.2)).rgb,k);float sk=lvN(vec2(p.x*1.1,v*.42+uT*.65))*.6+lvN(vec2(p.x*2.7,v*1.1+uT*.65)+5.)*.4,pl=smoothstep(.56,.66,sk+.16*rd/max(rh,.2));
-        ht=mix(ht,mix(.62+.46*h.r,.30,pl)*(1.-.25*smoothstep(.4,1.,rd/max(rh,.2))),rv);c=mix(c,vec3(.02),rv);}
-      // the pools: melt between plates that ride down with it
-      float po=1.-smoothstep(13.,27.,abs(vDd)),pm=0.;if(po>.01){float pn=lvN(vec2(p.x,v+uT*.42)*vec2(.34,.25)+4.)*.62+lvN(vec2(p.x,v+uT*.42)*vec2(1.05,.8)+9.)*.38;pm=smoothstep(.50,.44,pn-.09*(po-.5)+.26*smoothstep(2.2,.2,rim)*(1.-.6*ons))*po;
-        if(pm>.01){vec2 q0=(p+vec2(0.,1.3*(f0-.5)*5.)).yx/vec2(6.4,5.2),q1=(p+vec2(3.7,1.3*(f1-.5)*5.+5.1)).yx/vec2(6.4,5.2);float m=mix(texture2D(lvT,q0).r,texture2D(lvT,q1).r,k),sk=smoothstep(.33,.50,pn+.10*(n0-.5)),fs=smoothstep(.50,.62,lvN((p+vec2(0.,uT*.42))*vec2(1.7,.9)+31.)*.6+lvN((p+vec2(0.,uT*.42))*vec2(4.3,2.1))*.4);
-          ht=mix(ht,(.40+.60*m)*(1.-.34*sk)*(1.-.45*fs),pm);c*=1.-pm;}}
-      diffuseColor.rgb=c*mix(vec3(1.),vec3(.22,.50,.60),smoothstep(.12,.6,dkR));
-      vec2 nn=mix(B.xy*1.1+b.xy*1.0+wc*1.5+(gr-.5)*.7,-K.yx*1.2,ro)*(1.-max(rv,pm))*mix(k1,k2,.5);normal=normalize((viewMatrix*vec4(normalize(gN+vec3(nn.x,0.,nn.y)*mix(1.,.6,foot)),0.)).xyz);
-      totalEmissiveRadiance+=heat(ht)*mix(1.75,1.5,ngl)*(.45+.8*ht);
-      roughnessFactor=mix(1.,.5,rv);}`).replace('#include <aomap_fragment>','reflectedLight.directSpecular*=.10;reflectedLight.indirectSpecular*=.10;').replace('#include <emissivemap_fragment>','')};return m})();
+      varying vec4 vFl;varying vec3 vWp;varying float vDd;uniform sampler2D lvT,laT,lbT;uniform float uT,ngl,dkR;${BSD}${LVGL}
+      vec3 heat(float h){vec3 c=mix(vec3(.0),vec3(.30,.005,.0),smoothstep(.04,.26,h));c=mix(c,vec3(.95,.055,.002),smoothstep(.24,.52,h));c=mix(c,vec3(1.,.20,.012),smoothstep(.50,.78,h));return mix(c,vec3(1.,.32,.028),smoothstep(.86,1.2,h));}`)
+    .replace('#include <normal_fragment_maps>',`{float u=vFl.x,wd=vFl.y,v=vFl.z,tip=vFl.w,D=length(vWp-cameraPosition),a=abs(u),ad=abs(vDd);vec2 p=vec2(u*wd,v);vec3 gN=normalize((vec4(normal,0.)*viewMatrix).xyz);
+      // which way across and along the flow lie in the world
+      vec3 T,B;{vec3 X=dFdx(vWp),Y=dFdy(vWp);vec2 x=dFdx(p),y=dFdy(p);float d=x.x*y.y-x.y*y.x;d=abs(d)<1e-9?1e-9:d;T=(X*y.y-Y*x.y)/d;B=(Y*x.x-X*y.x)/d;T=normalize(T-gN*dot(T,gN));B=normalize(B-gN*dot(B,gN));}
+      float n0=lvN(p*.9+3.),n2=lvN(p*.11+1.),n3=lvN(p*2.6+8.),rim=min(wd*(1.-a),tip),po=1.-smoothstep(13.,27.,ad),fw=max(length(dFdx(p)),length(dFdy(p)));
+      // the plates ride down with the melt; they are looked at from the side, so they are shifted by their height
+      vec2 q=vec2(p.x,v+uT*.26)/16.;vec3 V=normalize(cameraPosition-vWp);vec2 e2=vec2(dot(V,T),dot(V,B))/max(dot(V,gN),.22);e2*=min(1.,1.5/max(length(e2),.01))*(1.-smoothstep(18.,42.,D))*smoothstep(.0,.8,rim);
+      vec2 q1=q;if(D<42.){for(int i=0;i<4;i++)q1=mix(q1,q-e2*(.20-(texture2D(laT,q1,1.).a*.5-.05))/16.,.6);}
+      vec4 A=texture2D(laT,q1),L=texture2D(lbT,q1);vec2 sl=A.rg*2.-1.;sl*=1.8+1.5*sl*sl;sl*=min(1.,2./max(length(sl),.01));
+      // up the slope a river of melt runs in the middle, between banks of crust
+      float rh=min(2.6,wd*.36)*smoothstep(9.,29.,tip),rd=abs(p.x-wd*(.20*sin(v*.071)+.10*sin(v*.19+2.))),rv=rh>.15?smoothstep(rh+.25,rh-.35,rd+.7*(n0-.5)):0.;
+      float hf=texture2D(lvT,vec2(v+uT*.85,p.x+.25*sin(v*.6))/vec2(6.4,5.2)).r,ht=L.r*(.80+.42*hf)*mix(.80,1.,po);
+      if(rv>.01){float sk=lvN(vec2(p.x*1.1,v*.42+uT*.65))*.6+lvN(vec2(p.x*2.7,v*1.1+uT*.65)+5.)*.4;ht=mix(ht,mix(.60+.42*hf,.26,smoothstep(.56,.66,sk+.16*rd/max(rh,.2)))*(1.-.25*smoothstep(.4,1.,rd/max(rh,.2))),rv);}
+      // the margin has gone cold: a bank of dark crust all round, which only in places lets the melt out; low down in its front it still glows
+      float mg=1.-smoothstep(.25,.75,(rim-.05-.95*n0*n0-.35*n3)/.8);mg*=1.-.85*smoothstep(.62,.74,lvN(p*.45+21.));mg=max(mg,1.-smoothstep(.12,.42,rim-.25*n3));vec4 K=bsS(vec2(v,p.x)/5.5);
+      float sky=mix(A.b,K.z,mg),gl=L.g*(1.-mg)*(1.-rv);ht*=1.-mg;
+      float em=mg*smoothstep(.62,.30,K.z)*(.25+.75*smoothstep(.45,.0,rim))*smoothstep(.35,.65,lvN(p*.8+40.))*(1.-smoothstep(40.,110.,D));ht=max(ht,.62*em);
+      gl=max(gl,mg*.55*smoothstep(1.5,.4,rim));
+      vec3 c=mix(vec3(.0060,.0056,.0062),vec3(.030,.0275,.0285),mix(L.b,K.w,mg))*(.05+1.1*sky);c*=mix(vec3(1.),vec3(.22,.50,.60),smoothstep(.12,.6,dkR));
+      float hot=smoothstep(.05,.22,ht);diffuseColor.rgb=c*(1.-hot);
+      float dt_=1.-smoothstep(.10,.5,fw);vec2 s2=mix(sl*(1.-rv),K.yx,mg);normal=normalize((viewMatrix*vec4(normalize(gN-(T*s2.x+B*s2.y)*mix(.35,.95,dt_)*(1.-.8*hot)),0.)).xyz);
+      ht*=.95+.05*sin(uT*1.3+n2*40.);
+      totalEmissiveRadiance+=heat(ht)*mix(1.35,1.25,ngl)*(.42+.72*ht)+vec3(1.,.115,.009)*gl*gl*(1.-hot)*(.35+.9*L.b)*mix(.20,.13,ngl);totalEmissiveRadiance+=vec3(1.,.20,.07)*(1.-hot)*(.2+L.b)*sky*(.35+.65*po)*mix(.016,.0,ngl);
+      roughnessFactor=1.;}`).replace('#include <aomap_fragment>','reflectedLight.directSpecular*=.10;reflectedLight.indirectSpecular*=.10;').replace('#include <emissivemap_fragment>','')};return m})();
+const LVG=new THREE.ShaderMaterial({transparent:true,depthWrite:false,fog:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,uniforms:{T:waterT,ngl:NGLU,rk:BST||{value:null}},
+  vertexShader:'attribute float g;varying float vG;varying vec3 vP;void main(){vG=g;vP=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',
+  fragmentShader:`uniform float T,ngl;uniform sampler2D rk;varying float vG;varying vec3 vP;void main(){float g=vG*vG*vG*.75+vG*.10*vG,k=.55+.6*texture2D(rk,vP.xz/6.).a;g*=k*(.93+.07*sin(T*1.7+vP.x*.4+vP.z*.3))*(1.-smoothstep(90.,170.,length(vP-cameraPosition)));gl_FragColor=linearToOutputTexel(vec4(vec3(1.,.10,.008)*g*mix(.55,.15,ngl),1.));}`});
 // smoke and sparks over a field: everything is worked out on the graphics card from the time alone, one draw
 const LSM=new THREE.ShaderMaterial({transparent:true,depthWrite:false,fog:false,uniforms:{T:waterT,ngl:NGLU,hz:{value:FOGC}},
   vertexShader:`attribute vec4 a,b;uniform float T;varying vec2 vQ;varying float vA,vK,vH;float hh(float x){return fract(sin(x*91.17+3.1)*43758.5453);}
@@ -3700,20 +3705,26 @@ const LSM=new THREE.ShaderMaterial({transparent:true,depthWrite:false,fog:false,
     void main(){float r=length(vQ);if(r>1.)discard;if(vK<.5){float n=vn(vQ*2.2+vH*2.+7.)*.6+vn(vQ*5.+vH*3.)*.4,a=smoothstep(1.,.15,r+(n-.5)*.9)*vA*(.4+.8*n);vec3 c=mix(hz*.62,vec3(.09,.085,.09),.35)*mix(.4,1.,ngl)+vec3(.55,.13,.03)*vH*vH*mix(.75,.35,ngl);gl_FragColor=vec4(c,a);}
       else gl_FragColor=vec4(mix(vec3(1.,.25,.03),vec3(1.,.75,.3),vH),smoothstep(1.,.2,r)*vA);}`});
 const LFD=new Map();
-function* lavaField(k){const grp=new THREE.Group(),P=[],F=[],DD=[],I=[],o={},sm=[],h=q=>hash(k*3.3+q);
-  for(const f of AFL(k)){const L=f.b-f.a,NS=Math.round(L/1.7),NU=31,b0=P.length/3;let v=0;const cen=[];
-    for(let j=0;j<=NS;j++){const d=f.b-L*j/NS;cen.push([AFC(f,d),d,Math.max(.02,AFW(f,d))])}
+function* lavaField(k){const grp=new THREE.Group(),P=[],F=[],DD=[],I=[],GP=[],GA=[],GI=[],o={},sm=[],h=q=>hash(k*3.3+q);
+  for(const f of AFL(k)){const L=f.b-f.a,SP=[],NU=31,b0=P.length/3;let v=0;const cen=[];for(let d=f.b;d>f.a;d-=d>25?1.7:Math.min(.7,Math.max(.12,(d-f.a)*.4)))SP.push(d);SP.push(f.a);const NS=SP.length-1,ED=[[],[]];
+    for(let j=0;j<=NS;j++){const d=SP[j];cen.push([AFC(f,d),d,Math.max(.02,AFW(f,d))])}
     for(let j=0;j<=NS;j++){const [sc,d,w]=cen[j],A_=cen[Math.max(0,j-1)],B_=cen[Math.min(NS,j+1)];if(j)v+=Math.hypot(sc-cen[j-1][0],d-cen[j-1][1]);
       // across the flow, square to its course
       let tx=B_[0]-A_[0],ty=B_[1]-A_[1];const tl=Math.hypot(tx,ty)||1;tx/=tl;ty/=tl;
-      for(let i=0;i<NU;i++){const t0=i/(NU-1)*2-1,u=Math.sign(t0)*(1-Math.pow(1-Math.abs(t0),1.7)),wr=w*(1+Math.min(.22,.9/w)*u*u*(2*noise2(v*.55+(u<0?40:0),k+f.w)-1)),ss_=sc-ty*u*wr,dd=d+tx*u*wr;place(Math.max(0,ss_),dd,o);const on=Math.abs(dd)<9.5,y=gy(o.x,o.z),mr=(1-Math.abs(u))*w,q=ss((Math.abs(dd)-10)/4),rd=Math.abs(u*w-w*(.20*Math.sin(-v*.071)+.10*Math.sin(-v*.19+2))),rh=Math.min(2.6,w*.36)*(1-ss((j/NS-.86)/.095)),nk=Math.min(1,w/6);
-        const th=ATH(dd,mr)-(mr<.05||j===NS||!j?on?.3:3:0)+q*nk*Math.min(1,mr/1.5)*(.95*(noise2(o.x*.55,o.z*.55)-.5)+.6*(noise2(o.x*1.3+9,o.z*1.3)-.5))-(rh>.2?.75*(1-ss((rd-rh)/1.1))*q*nk:0);
-        P.push(o.x,y+th,o.z);F.push(u,w,-v,j/NS);DD.push(dd);
+      for(let i=0;i<NU;i++){const t0=i/(NU-1)*2-1,u=Math.sign(t0)*(1-Math.pow(1-Math.abs(t0),1.7)),tip=d-f.a,wr=w*(1+Math.min(.30,1.25/w)*u*u*((noise2(v*.42+(u<0?40:0),k+f.w)-.5)*2.2+(noise2(v*1.15+(u<0?70:9),k+f.w)-.5)*.7)),ss_=sc-ty*u*wr,dd=d+tx*u*wr;place(Math.max(0,ss_),dd,o);const on=Math.abs(dd)<9.5,y=gy(o.x,o.z),mr=Math.min((1-Math.abs(u))*wr,tip),q=ss((Math.abs(dd)-10)/4),rd=Math.abs(u*w-w*(.20*Math.sin(-v*.071)+.10*Math.sin(-v*.19+2))),rh=Math.min(2.6,w*.36)*ss((tip-9)/20),nk=Math.min(1,w/6);
+        const th=ATH(dd,mr)-(mr<.05||!j?on?.3:3:0)+q*nk*Math.min(1,mr/1.5)*(.95*(noise2(o.x*.55,o.z*.55)-.5)+.6*(noise2(o.x*1.3+9,o.z*1.3)-.5))-(rh>.2?.75*(1-ss((rd-rh)/1.1))*q*nk:0);
+        if((i===0||i===NU-1)&&d<30)ED[i?1:0].push([ss_,dd]);
+        P.push(o.x,y+th,o.z);F.push(u,wr,-v,d-f.a);DD.push(dd);
         if(d<150&&hash(P.length*1.7+k)<.011)sm.push([o.x,y+.3,o.z,Math.min(w,7)*.9])}if(j%6===5)yield}
-    for(let j=0;j<NS;j++)for(let i=0;i<NU-1;i++){const a=b0+j*NU+i;I.push(a,a+1,a+NU,a+1,a+NU+1,a+NU)}}
+    for(let j=0;j<NS;j++)for(let i=0;i<NU-1;i++){const a=b0+j*NU+i;I.push(a,a+1,a+NU,a+1,a+NU+1,a+NU)}
+    // the red light it throws on the road and the ground round about: a ribbon outside its edge
+    {const O=ED[0].concat(ED[1].reverse()),m=O.length,b=GP.length/3,E=[0,.5,1.3,2.6,4.6];let sg=0;for(let i=0;i<m;i++){const a=O[i],c=O[(i+1)%m];sg+=a[0]*c[1]-c[0]*a[1]}sg=Math.sign(sg)||1;
+      for(let i=0;i<m;i++){const A=O[Math.max(0,i-5)],B=O[Math.min(m-1,i+5)],l=Math.hypot(B[0]-A[0],B[1]-A[1])||1,nx=sg*(B[1]-A[1])/l,ny=-sg*(B[0]-A[0])/l;for(const e of E){const s2=O[i][0]+nx*(e-.25),d2=O[i][1]+ny*(e-.25);place(Math.max(0,s2),d2,o);GP.push(o.x,gy(o.x,o.z)+(Math.abs(d2)<9.5?.035:.10),o.z);GA.push(1-e/4.6)}if(i%12===11)yield}
+      for(let i=0;i<m-1;i++)for(let e=0;e<4;e++){const a=b+i*5+e;GI.push(a,a+1,a+5,a+1,a+6,a+5)}}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('fl',new THREE.Float32BufferAttribute(F,4));g.setAttribute('dd',new THREE.Float32BufferAttribute(DD,1));g.setIndex(I);g.computeVertexNormals();
   {const n=g.attributes.normal;let s=0;for(let i=0;i<n.count;i++)s+=n.getY(i);if(s<0){for(let i=0;i<I.length;i+=3){const t=I[i];I[i]=I[i+1];I[i+1]=t}g.setIndex(I);g.computeVertexNormals()}}
   const m=new THREE.Mesh(g,LVM);m.receiveShadow=m.castShadow=true;m.renderOrder=.2;grp.add(m);
+  if(GP.length){const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(GP,3));q.setAttribute('g',new THREE.Float32BufferAttribute(GA,1));q.setIndex(GI);const e=new THREE.Mesh(q,LVG);e.renderOrder=.1;grp.add(e)}
   {const A=[],B=[];sm.forEach((e,i)=>{A.push(...e);B.push(0,5+3*h(i),h(i+90),0);for(let q=0;q<2;q++){A.push(...e);B.push(1,2.2+1.8*h(i+q*31),h(i+q*57+7),0)}});
     const q=new THREE.InstancedBufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));q.setIndex([0,1,2,0,2,3]);q.setAttribute('a',new THREE.InstancedBufferAttribute(new Float32Array(A),4));q.setAttribute('b',new THREE.InstancedBufferAttribute(new Float32Array(B),4));q.instanceCount=A.length/4;
     const e=new THREE.Mesh(q,LSM);e.frustumCulled=false;e.renderOrder=2;grp.add(e)}
@@ -5760,6 +5771,7 @@ function softGround(dt){
 const SPLK={k:0,acc:0,la:0},WATC=new THREE.Color();
 function splash(dt,put,WH,RZ){const on=run&&!demo&&!P.air&&FLY.k<.03&&P.v>2.5,R_=Math.random,h=P.h+P.slip,c=Math.cos(h),s=Math.sin(h),fx=-Math.sin(P.h),fz=-Math.cos(P.h),v=P.v,sv=Math.min(1,v/32);
   if(DIV.n>0&&DIV.wet){let k=Math.min(DIV.n,Math.ceil(dt*1500));DIV.n-=k;while(k-->0){const a=R_()*6.283,r=.8+1.3*R_(),q=1.5+4.5*R_(),x=P.x+Math.cos(a)*r,z=P.z+Math.sin(a)*r*1.3;if(R_()<.25)put(x,SEA_Y+.1,z,Math.cos(a)*q*.6+fx*v*.3,2+4*R_(),Math.sin(a)*q*.6+fz*v*.3,1+.8*R_(),.4,2.4+1.8*R_(),.6,2);else put(x,SEA_Y+.1,z,Math.cos(a)*q+fx*v*.35,4+7.5*R_(),Math.sin(a)*q+fz*v*.35,1.1+.7*R_(),.12+.1*R_(),.7+.8*R_(),.9,3)}}
+  if(VUL)lavaCarTick(dt);
   const y=on&&!HQ.on?gy(P.x,P.z):9,dp=SEA_Y-y,wk=on?ss((dp+.01)/.07):0,lk=on&&AFD(P.s,P.d)<.6?1:0;
   RIV.value+=(wk*Math.min(1,v/14)-RIV.value)*(1-Math.exp(-dt*7));CARU.value.set(P.x,P.z,fx,fz);
   SPLK.k+=(wk*(.25+.75*sv)-SPLK.k)*(1-Math.exp(-dt*9));
