@@ -5433,6 +5433,16 @@ function splash(dt,put,WH,RZ){const on=run&&!demo&&!P.air&&FLY.k<.03&&P.v>2.5,R_
   if(lk){SPLK.la+=dt*(20+90*sv);let n=Math.min(6,Math.floor(SPLK.la));SPLK.la-=Math.floor(SPLK.la);
     for(let j=0;j<n;j++){const wx=WH[j&1],wz=(R_()<.5?-1:1)*RZ,x=P.x+wx*c+wz*s,z=P.z-wx*s+wz*c,f=v*(.6+.3*R_()),o=(R_()-.5)*4;
       if(R_()<.72)put(x,y+.15,z,fx*f+c*o,1.5+3.5*R_(),fz*f-s*o,.5+.5*R_(),.05+.05*R_(),.16+.2*R_(),1,4);else put(x,y+.2,z,fx*f*.8+c*o*.4,1+R_(),fz*f*.8-s*o*.4,.9+.6*R_(),.3,1.3+R_(),.3,0)}}}
+const WETK={acc:0,ad:0},WETCAR=NEVE&&CAR!=='santa'&&CAR!=='tank';
+function wetRoad(dt,put,WH,RZ){if(!run||demo||P.air||FLY.k>.03||SOFT.k>.3||Math.abs(P.d)>HALF+.2)return;
+  const R_=Math.random,v=P.v,q=ss((v-9)/36);if(q<=.01)return;
+  const h=P.h+P.slip,c=Math.cos(h),s=Math.sin(h),fx=-Math.sin(P.h),fz=-Math.cos(P.h),dry=1-SOFT.k/.3;
+  const at=(fr,f)=>{const j=R_()<.5?0:1,wx=WH[j]*(.85+.3*R_()),wz=(fr?-RZ:RZ)+.25,e=R_(),x=P.x+wx*c+wz*s-fx*v*dt*e,z=P.z-wx*s+wz*c-fz*v*dt*e;f(x,gy(x,z),z,j?1:-1)};
+  WETK.acc+=dt*(26+104*q)*dry;let n=Math.min(12,Math.floor(WETK.acc));WETK.acc-=Math.floor(WETK.acc);
+  while(n-->0)at(R_()<.2,(x,y,z,sd)=>{const f=v*(.84+.14*R_()),o=sd*(.3+1.1*R_())*(.4+q);put(x,y+.06,z,fx*f+c*o,(.7+1.1*R_())*(.35+.65*q),fz*f-s*o,.45+.4*R_(),.14,(.6+.75*R_())*(.45+.55*q),WETA*(.35+.65*q)*dry,2)});
+  WETK.ad+=dt*(14+86*q)*dry;n=Math.min(9,Math.floor(WETK.ad));WETK.ad-=Math.floor(WETK.ad);
+  while(n-->0)at(R_()<.3,(x,y,z,sd)=>{const f=v*(.88+.12*R_()),o=sd*(.6+2.2*R_())*(.4+.6*q);put(x,y+.07,z,fx*f+c*o,(1.2+1.9*R_())*(.35+.65*q),fz*f-s*o,.35+.3*R_(),.05+.04*R_(),(.3+.4*R_())*(.5+.5*q),.8*(.4+.6*q)*dry,3)})}
+const WETA=.5;
 const SPRAY=CITY?null:(()=>{const N=480,T0=256,c=document.createElement('canvas');c.width=T0*2;c.height=T0;const x=c.getContext('2d'),im=x.createImageData(T0*2,T0),D=im.data;
   for(let j=0;j<T0;j++)for(let i=0;i<T0;i++){const u=i/T0*2-1,v=j/T0*2-1,rr=Math.hypot(u,v);let n=0,a=.5,f=3.2;for(let o=0;o<4;o++){n+=a*noise2(i/T0*f*2+o*17.3+40,j/T0*f*2+o*9.1+40);a*=.5;f*=2.1}
       const w=Math.max(0,Math.min(1,(1-rr)*1.5+(n-.5)*1.5)),k=(j*T0*2+i)*4;D[k]=255*w*w*(3-2*w)*Math.max(0,Math.min(1,(1-rr)*4));D[k+1]=255*Math.min(1,.45+.55*n+.25*(.5-v*.5));D[k+3]=255}
@@ -5470,7 +5480,7 @@ const SPRAY=CITY?null:(()=>{const N=480,T0=256,c=document.createElement('canvas'
   const A0=AL.slice(),SALT=[.78,.72,.68];let i=0,tm=0,last=-9,acc=0,dirty=false;const R_=Math.random;
   const put=(x,y,z,vx,vy,vz,life,s0,s1,al,kind)=>{const o=i*4;A[0].array.set([x,y,z,tm-R_()*.012],o);A[1].array.set([vx,vy,vz,life],o);A[2].array.set([s0,s1,al,kind+R_()*.98],o);i=(i+1)%N;last=tm;dirty=true};
   return {M,step(dt){tm+=dt;if(tm>900&&tm-last>4){tm=0;last=-9;A[0].array.fill(-99);A[0].needsUpdate=true}
-    if(ATO)splash(dt,put,WH,RZ);const sl=P.slip,sa=Math.min(1,Math.abs(sl)/.4),k=SOFT.k,go=run&&!demo&&k>.25&&!P.air&&FLY.k<.03&&P.v>4,hit=SOFT.hit;SOFT.hit=0;
+    if(ATO)splash(dt,put,WH,RZ);else if(WETCAR)wetRoad(dt,put,WH,RZ);const sl=P.slip,sa=Math.min(1,Math.abs(sl)/.4),k=SOFT.k,go=run&&!demo&&k>.25&&!P.air&&FLY.k<.03&&P.v>4,hit=SOFT.hit;SOFT.hit=0;
     if(go||hit>.25){const sv=Math.min(1,P.v/30),am=go?k*(sv*.3+sa*Math.min(1,P.v/14)*1.5+(keys.b?.35*sv:0)):0;
       const h=P.h+sl,c=Math.cos(h),s=Math.sin(h),fx=-Math.sin(P.h),fz=-Math.cos(P.h),wet=WET&&!TOS?.45:1,sd=Math.sign(sl);
       acc+=am*dt*230;let n=Math.min(14,Math.floor(acc));acc-=Math.floor(acc);const burst=hit>.25&&k>.25?Math.round(34*hit):0;
@@ -5480,7 +5490,7 @@ const SPRAY=CITY?null:(()=>{const N=480,T0=256,c=document.createElement('canvas'
         if(pw)put(px,y0+.05,pz,fx*f+c*side*.8,up*.75,fz*f-s*side*.8,(.65+.75*R_())*(NEVE?1.15:1),.2+.15*R_(),(.8+1.1*R_())*(.5+.75*q),(NEVE?.75:SANDY?.6:.5)*q*wet+.05,0);
         else put(px,y0+.08,pz,fx*f*1.03+c*side*1.25,up*1.45,fz*f*1.03-s*side*1.25,.45+.4*R_(),.18+.12*R_(),(.6+.7*R_())*(.55+.6*q),.65+.35*q,1)}}
     M.visible=tm-last<2.4;if(dirty){dirty=false;for(const a of A)a.needsUpdate=true}
-    if(M.visible){U.tm.value=tm;if(ATO){const v=AW(P.s)[2],K=[.10,.095,.10];for(let c=0;c<3;c++)AL[c]=A0[c]+(K[c]-A0[c])*v;const H=hemiL.color,S=sunL.color,h=hemiL.intensity*.5,q=sunL.intensity*.24;WATC.setRGB(.8*(H.r*h+S.r*q),.86*(H.g*h+S.g*q),.9*(H.b*h+S.b*q))}if(SANDY){const w=DZ(P.x,P.z)[0];for(let c=0;c<3;c++)AL[c]=A0[c]+(SALT[c]-A0[c])*w}const H=hemiL.color,S=sunL.color,h=hemiL.intensity*.62,q=sunL.intensity*(NEVE?.2:.26);U.lit.value.setRGB(AL[0]*(H.r*h+S.r*q),AL[1]*(H.g*h+S.g*q),AL[2]*(H.b*h+S.b*q));
+    if(M.visible){U.tm.value=tm;if(ATO){const v=AW(P.s)[2],K=[.10,.095,.10];for(let c=0;c<3;c++)AL[c]=A0[c]+(K[c]-A0[c])*v;const H=hemiL.color,S=sunL.color,h=hemiL.intensity*.5,q=sunL.intensity*.24;WATC.setRGB(.8*(H.r*h+S.r*q),.86*(H.g*h+S.g*q),.9*(H.b*h+S.b*q))}if(WETCAR){const H=hemiL.color,S=sunL.color,h=hemiL.intensity*.46,q=sunL.intensity*.2;WATC.setRGB(.82*(H.r*h+S.r*q),.87*(H.g*h+S.g*q),.92*(H.b*h+S.b*q))}if(SANDY){const w=DZ(P.x,P.z)[0];for(let c=0;c<3;c++)AL[c]=A0[c]+(SALT[c]-A0[c])*w}const H=hemiL.color,S=sunL.color,h=hemiL.intensity*.62,q=sunL.intensity*(NEVE?.2:.26);U.lit.value.setRGB(AL[0]*(H.r*h+S.r*q),AL[1]*(H.g*h+S.g*q),AL[2]*(H.b*h+S.b*q));
       const b=sunL.intensity*(NEVE?.4:.2)*NGLU.value;U.bk.value.setRGB(Math.sqrt(AL[0])*S.r*b,Math.sqrt(AL[1])*S.g*b,Math.sqrt(AL[2])*S.b*b)}}}})();
 function spring(s,x,w,dt){const e=Math.exp(-w*dt),d=s.x-x,q=(s.v+w*d)*dt;s.v=(s.v-w*q)*e;s.x=x+(d+q)*e}
 function setView(v){VW=v;say(VWN[v],1.6)}
