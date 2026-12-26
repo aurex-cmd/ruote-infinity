@@ -4,7 +4,7 @@ Gioco di guida infinito al tramonto, in 3D (Three.js r128).
 Nessun traffico, nessun limite: si guida quanto si vuole, anche fuori strada.
 
 Sei scenari, da scegliere all'avvio:
-- **Deserto**: strada americana con cactus, pali della luce, mesas e canyon.
+- **Deserto**: strada americana con cactus, pali della luce, dune e mesas.
 - **Neve**: strada tra campi innevati e foreste di abeti, un lago ghiacciato, montagne bianche,
   baite con le finestre accese e neve che cade; col buio compaiono le stelle e l'aurora boreale.
 - **Città**: strada tra i grattacieli, le insegne e i riflessi della sera.
