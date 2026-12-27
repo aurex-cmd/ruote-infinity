@@ -4071,8 +4071,8 @@ R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.
   .replace('vec3 CustomToneMapping','vec3 ACESFilmicToneMapping( vec3 color ) {\n\tvec3 c = ACESFilmicToneMapping0( color );\n\tfloat k = '+G+' * clamp( ( toneMappingExposure - 1.0 ) * 10.0, 0.0, 1.0 );\n\tfloat l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );\n\tc = saturate( mix( vec3( l ), c, 1.0 + k ) );\n\tc = mix( c, c * c * ( 3.0 - 2.0 * c ), k * '+CT+' );\n\treturn saturate( c );\n}\nvec3 CustomToneMapping')}
 const scene=new THREE.Scene();
 /* film: the finished picture is copied and printed again as if on film: halos round the lights, the film's own curve and dyes, grain and darker corners.
-   One look at the picture and a few at its small copies; in the snow and by the volcano it comes with the night and goes with it; where and when it is off nothing at all is done */
-const FILM={m:FAR||CITY||SCN==='isola'?1:0,nt:NEVE||VUL0,get k(){return this.m||(this.nt?ss((1-NGL-.3)/.65):0)}};
+   One look at the picture and a few at its small copies; in the snow, in the desert and by the volcano it comes with the night and goes with it; where and when it is off nothing at all is done */
+const FILM={m:FAR||CITY||SCN==='isola'?1:0,nt:NEVE||VUL0||SCN==='deserto',get k(){return this.m||(this.nt?ss((1-NGL-.3)/.65):0)}};
 FILM.draw=(()=>{let S=null,C,M,tx,gt,W=0,H=0;const U={t:{value:null},sd:{value:0},k:{value:1},rs:{value:new THREE.Vector2()}};
  return ()=>{const fk=FILM.k;if(fk<.004&&(S||!FILM.nt))return;/* the very first picture gets it ready, unseen */const gl=R.getContext(),w=cv.width,h=cv.height;
   if(!S){S=new THREE.Scene();C=new THREE.Camera();tx=new THREE.Texture();U.t.value=tx;
