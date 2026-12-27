@@ -1030,7 +1030,7 @@ if(ISL&&!TOS&&!NEVE&&!CITY&&!FAR){
     update(dt,dusk,cx,cz,ct){
     // the smoke and the fire stand in the crater, turned to the eye
     if(ATO){g.position.x=cx-Math.sin(vh)*VD;g.position.z=cz-Math.cos(vh)*VD}else{vh=Math.atan2(cx,cz);plume.rotation.y=fire.rotation.y=vh}
-    fT.value+=dt;fD.value=dusk;QT.value=CY.q;fire.jet.visible=!!pU.nz.value;{const q=pls(fT.value);if(q>.04){if(!fire.on){fire.on=true;volcBoom((.86+.24*Math.sin(Math.floor(fT.value/12)*3.1+2))*(1-.45*QT.value))}}else if(q===0)fire.on=false;fire.pw=Math.max(q,(fire.pw||0)*Math.exp(-dt*.9))}const pw=fire.pw,fl=.5+.7*pw;
+    fT.value+=dt;fD.value=dusk;QT.value=CY.q;fire.jet.visible=!!pU.nz.value;{const q=pls(fT.value);if(q>.04){if(!fire.on){fire.on=true;volcBoom((.86+.24*Math.sin(Math.floor(fT.value/12)*3.1+2))*(1-.25*QT.value))}}else if(q===0)fire.on=false;fire.pw=Math.max(q,(fire.pw||0)*Math.exp(-dt*.9))}const pw=fire.pw,fl=.5+.7*pw;
     cGlow.material.opacity=(.35+.6*dusk)*fl*(1-.35*QT.value);cGlow.scale.set(640+360*pw,430+290*pw,1);lavaMat.opacity=.55+.4*dusk;
     plumeUpdate(dt,dusk,fl);
     // how much of the sun stands behind the smoke
@@ -4729,11 +4729,13 @@ function volcSound(rate){
   for(const [dl,g] of [[.83,.34],[1.61,.24],[2.7,.15]]){const k=dl*rate|0;for(let i=n-1;i>=k;i--)d[i]+=d[i-k]*g}
   const q=Math.min(n,rate*1.5|0);for(let i=0;i<q;i++)d[n-1-i]*=i/q;
   for(let i=0;i<n;i++)pk=Math.max(pk,Math.abs(d[i]));for(let i=0;i<n;i++)d[i]=Math.tanh(d[i]/pk*2.2)/.976;return d}
-function volcReady(){if(VBUF)return;const d=volcSound(AC.sampleRate);VBUF=AC.createBuffer(1,d.length,AC.sampleRate);VBUF.getChannelData(0).set(d);VB=AC.createGain();VB.connect(SFX)}
+function volcReady(){if(VBUF)return;const d=volcSound(AC.sampleRate);VBUF=AC.createBuffer(1,d.length,AC.sampleRate);VBUF.getChannelData(0).set(d);VB=AC.createGain();
+  // loud, but never harsh: the peaks are rounded off below full scale
+  const w=AC.createWaveShaper(),k=new Float32Array(1025);for(let i=0;i<1025;i++)k[i]=.85*Math.tanh((i/512-1)*2.6);w.curve=k;VB.connect(w);w.connect(SFX)}
 function volcBoom(force){
   if(!AC||muted||!run||demo)return;
   try{volcReady();
-    const s=AC.createBufferSource(),g=AC.createGain(),lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=330+260*force;g.gain.value=.55*force;
+    const s=AC.createBufferSource(),g=AC.createGain(),lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=480+340*force;g.gain.value=.62*force;
     s.buffer=VBUF;s.playbackRate.value=.85+Math.random()*.25;s.connect(lp);lp.connect(g);g.connect(VB);s.start(AC.currentTime+1.3);s.onended=()=>g.disconnect()}catch(e){}
 }
 function boom(){
