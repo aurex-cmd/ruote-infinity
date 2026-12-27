@@ -2972,7 +2972,7 @@ function* tileJob(tx,tz,seg){const seg0=seg;if(WET)return yield* LAND.isleTile(t
     if(ISL){yield;add(pt,M.trunk);add(pf,M.frond);if(pp.length){const B=PPACK.mats.map(()=>[]);// coconut palms: detailed near by, coarse further off; the small sago palms are light enough as they are
         const cn=[],cf=[];for(const [v,m] of pp){if(v<3&&PPACK.F){if(seg>=50)cn.push([PPACK.F[v].n,m]);cf.push([PPACK.F[v].f,m])}else for(const e of PPACK.P[v])B[e.mi].push([e.g,m])}
         if(cn.length)yield* lodCells(grp,x0,z0,[[cn,PPACK.F.mat,2]],[cf,PPACK.F.mat]);else if(cf.length)grp.add(new THREE.Mesh(fkGeo(merge(cf,true),0),PPACK.F.mat));
-        B.forEach((l,i)=>add(l,PPACK.mats[i],true))}if(NEVE){if(hp.length){grp.add(snowHeaps(hp));yield}if(lv.length)grp.add(boulders(lv,near))}else if(!GRN)add(lv,M.lava);if(tt.length||tb.length||tp.length||tl.length||fn.length||fl.length){yield;add(tt,M.bark);add(GRN?tp.filter(e=>!BUSH.includes(e[0])):tp,M.bush);if(!GRN)add(tl,M.opuntia);if(!GRN)add(tb,M.tabaiba);add(ta,M.aulaga);if(fn.length)yield* lodCells(grp,x0,z0,TPACK?[[fn,M.fir,1],[ff,M.fsnow,3]]:[[fn,M.fir,2],[fs,M.fsnow,1]],[ff,M.fsnow]);if(fl.length){const g=fkGeo(TPACK?firFar(fl):merge(fl,true),0);grp.add(new THREE.Mesh(g,M.fsnow))}}if(pb.length&&!GRN)grp.add(new THREE.Mesh(merge(pb),M.peb))}
+        B.forEach((l,i)=>add(l,PPACK.mats[i],true))}if(NEVE){if(hp.length){grp.add(snowHeaps(hp));yield}if(lv.length)grp.add(boulders(lv,near))}else if(!GRN)add(lv,M.lava);if(tt.length||tb.length||tp.length||tl.length||fn.length||fl.length){yield;add(tt,M.bark);add(GRN?tp.filter(e=>!BUSH.includes(e[0])):tp,M.bush);if(!GRN)add(tl,M.opuntia);if(!GRN)add(tb,M.tabaiba);add(ta,M.aulaga);if(fn.length&&TPACK)grp.userData.fn=fn;if(fn.length)yield* lodCells(grp,x0,z0,TPACK?[[ff,null,0]]:[[fn,M.fir,2],[fs,M.fsnow,1]],[ff,M.fsnow]);if(fl.length){const g=fkGeo(TPACK?firFar(fl):merge(fl,true),0);grp.add(new THREE.Mesh(g,M.fsnow))}}if(pb.length&&!GRN)grp.add(new THREE.Mesh(merge(pb),M.peb))}
   }
   return {grp,seg:seg0};
 }
@@ -3766,6 +3766,19 @@ function instTick(){const {f,w,m,s,L}=CIN,sc=sunL.shadow.camera;
       s.center.set(E[12],E[13],E[14]);s.radius=e.z*2;if(!f.intersectsSphere(s)&&!(d<25600&&w.intersectsSphere(s)))continue;const o=CIN.B[e[0]%6];put(d>25600?o[3]:o[e.z>1.2?2:e.z>.4?1:0],e[1])}}
   // while the game loads each is drawn once, too small to be seen, so that nothing is left to prepare later
   for(const o of L){if(!o.count&&MENU.busy){m.makeScale(1e-5,1e-5,1e-5).setPosition(X,-50,Z);o.setMatrixAt(0,m);o.count=1}o.visible=o.count>0;if(o.count){o.instanceMatrix.updateRange.count=o.count*16;o.instanceMatrix.needsUpdate=true}}}
+// the snow's detailed firs, and the plain ones that throw their shadow: copies of the four trees, those within reach and in view, the nearest first, so that what they hide costs nothing
+let FINS=null;
+function firTick(){if(!TPACK)return;const {f,m,s}=CIN;if(!FINS)FINS=FIRS.map((T,i)=>{const o=instMesh(fkSmall(T[1].clone(),1),M.fir,96,false);CIN.L.pop();const c=FIRL[i][1].clone();c.setDrawRange(0,6);const w=instMesh(c,SHONLY,64,true);CIN.L.pop();w.customDepthMaterial=FIRSH;w.receiveShadow=false;w.renderOrder=-1;return {o,w,g:T[1],L:[],S:[]}});
+  const X=cam.position.x,Z=cam.position.z,R1=FIRB+7,lh=Math.hypot(LDIR.x,LDIR.z),lx=LDIR.x/lh,lz=LDIR.z/lh,ry=(CIN.y=CIN.y||new THREE.Matrix4()).makeRotationY(Math.atan2(LDIR.x,LDIR.z)),sl=lh/Math.max(.05,LDIR.y);cam.updateMatrixWorld();f.setFromProjectionMatrix(m.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));for(const F of FINS)F.L.length=F.S.length=0;
+  for(const t of tiles.values()){const L=t.grp.userData.fn;if(!L||Math.abs(t.tx*TS+TS/2-X)>TS/2+130||Math.abs(t.tz*TS+TS/2-Z)>TS/2+130)continue;
+    for(const e of L){const E=e[1].elements,d=(E[12]-X)**2+(E[14]-Z)**2;const h=E[5]*17;
+      // its shadow lies on the snow from its foot away from the sun, one and a half times as long where the ground falls: it counts only if it comes within the 46 m where shadows are seen
+      {const a=(E[12]-X)*lx+(E[14]-Z)*lz,b=(E[14]-Z)*lx-(E[12]-X)*lz,q=a-Math.max(0,Math.min(h*sl*1.5,a));if(q*q+b*b<2916){e.a=-a;for(const F of FINS)if(F.g===e[0]){F.S.push(e);break}}}
+      if(d>R1*R1)continue;s.center.set(E[12],E[13]+h/2,E[14]);s.radius=h*.62;if(!f.intersectsSphere(s))continue;e.d=d;for(const F of FINS)if(F.g===e[0]){F.L.push(e);break}}}
+  for(const {o,w,L,S} of FINS){S.sort((a,b)=>a.a-b.a);const k=w.count=Math.min(64,S.length);for(let i=0;i<k;i++){const E=S[i][1].elements;m.makeScale(E[5],E[5],E[5]).premultiply(CIN.y).setPosition(E[12],E[13],E[14]);w.setMatrixAt(i,m)}w.visible=k>0;if(k){w.instanceMatrix.updateRange.count=k*16;w.instanceMatrix.needsUpdate=true}
+    L.sort((a,b)=>a.d-b.d);const n=o.count=Math.min(96,L.length);for(let i=0;i<n;i++)o.setMatrixAt(i,L[i][1]);
+    // while the game loads each is drawn once, too small to be seen
+    if(!n&&MENU.busy){m.makeScale(1e-5,1e-5,1e-5).setPosition(X,-50,Z);o.setMatrixAt(0,m);o.count=1}o.visible=o.count>0;if(o.count){o.instanceMatrix.updateRange.count=o.count*16;o.instanceMatrix.needsUpdate=true}}}
 function cactusAdd(grp,cs,near){const U=grp.userData;if(U.cact&&U.cact.mesh){grp.remove(U.cact.mesh);U.cact.mesh.geometry.dispose()}
   if(!CPACK){U.cact={cs,near,mesh:null};if(!cs.length)return;const o=new THREE.Mesh(merge(cs),M.cactus);o.castShadow=near;o.receiveShadow=true;grp.add(o);U.cact.mesh=o;return}
   U.cact=null;if(CPACK.F){U.cs=cs;return}const B=CPACK.map(()=>[]);for(const e of cs){const v=(hash(e[1].elements[12]*.13+e[1].elements[14]*.29)*CPACK.length)|0;B[v].push([CPACK[v].g,e[1]])}
@@ -3830,7 +3843,7 @@ if(NEVE)fetch('models/trees.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.s
     // lit at the corners of the cards (their normals are the crown's, so nothing is lost) and not at every point: they overlap a great deal
     for(const [n,t] of [['fir',bt],['fsnow',ft]]){M[n].map.dispose();const m=M[n]=firFade(new THREE.MeshLambertMaterial({map:t,alphaTest:.3,side:THREE.DoubleSide}));linDone.add(m);m.alphaToCoverage=true;const far=n==='fsnow';if(far)m.color.setRGB(.87,.9,.86);
       const f=m.onBeforeCompile,k=m.customProgramCacheKey();m.onBeforeCompile=(sh,R)=>{f.call(m,sh,R);sh.vertexShader='#undef DOUBLE_SIDED\n'+sh.vertexShader;
-        if(!far){sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying float vRm;').replace('#include <fog_vertex>','#include <fog_vertex>\n{vec3 v=normalize(vFd);vRm=abs(normal.x*v.z-normal.z*v.x)/.876;}');sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vRm;')}
+        if(!far){sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying float vRm;').replace('#include <fog_vertex>','#include <fog_vertex>\n{vec3 v=normalize(vFd);vec3 fN=normal;\n#ifdef USE_INSTANCING\nfN=normalize(mat3(instanceMatrix)*normal);\n#endif\nvRm=abs(fN.x*v.z-fN.z*v.x)/.876;}');sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vRm;')}
         if(far){sh.uniforms.cpU={value:cam.position};sh.uniforms.ftU=FIRT;sh.vertexShader=sh.vertexShader.replace('#include <common>',`#include <common>
             attribute vec4 fc;attribute vec3 fz;uniform vec3 cpU;uniform float ftU;varying vec3 vFa;varying vec2 vFb;`)
           .replace('#include <beginnormal_vertex>',`vec2 fd=normalize(cpU.xz-position.xz);vec3 fr=vec3(fd.y,0.,-fd.x);vec3 objectNormal=normalize(fr*fc.x+vec3(fd.x,0.,fd.y)*(1.-.8*abs(fc.x))+vec3(0.,.55,0.));
@@ -3869,12 +3882,16 @@ if(false){const ld=u=>fetch(u).then(r=>r.text()).then(t=>new Promise((ok,ko)=>{c
       PPACK.F=[one([base,A,B],[fb,fA,fB],9),one([base,A],[fb,fA],8.6),one([base,B],[fb,fB],8.2)];PPACK.F.mat=mats[base.mi]}
     for(const [kk,tl] of tiles){scene.remove(tl.grp);tl.grp.traverse(o=>{if(o.geometry)o.geometry.dispose()});tiles.delete(kk)}tCell='';tIdle=false}).catch(e=>console.warn('palms',e))}
 // trees of the near tiles, in cells of 100 m: each cell has the detailed trees and the coarse ones, drawn according to its distance (firLod)
+// snow: the same firs in little more than half the memory: directions in bytes, places in the picture in sixteen bits
+const fkSmall=(g,v)=>{const N=g.attributes.normal.array,U=g.attributes.uv.array,c=N.length/3,Q=new Int8Array(c*4),W=new Uint16Array(c*2);for(let i=0;i<U.length;i++){const u=U[i];if(u<0||u>1)return fkGeo(g,v);W[i]=Math.round(u*65535)}
+  for(let i=0;i<c;i++){Q[i*4]=Math.round(N[i*3]*127);Q[i*4+1]=Math.round(N[i*3+1]*127);Q[i*4+2]=Math.round(N[i*3+2]*127);Q[i*4+3]=v}
+  const b=new THREE.InterleavedBuffer(Q,4);g.setAttribute('normal',new THREE.InterleavedBufferAttribute(b,3,0,true));g.setAttribute('fk',new THREE.InterleavedBufferAttribute(b,1,3,false));g.setAttribute('uv',new THREE.BufferAttribute(W,2,true));return g};
 const fkGeo=(g,v)=>{g.setAttribute('fk',new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(v),1));return g};
 const SHONLY=new THREE.ShaderMaterial({colorWrite:false,depthWrite:false,vertexShader:'void main(){gl_Position=vec4(2.,2.,2.,1.);}',fragmentShader:'void main(){gl_FragColor=vec4(0.);}',side:THREE.DoubleSide}); // for meshes that only throw a shadow
 function* lodCells(grp,x0,z0,near,far){const C=[[],[],[],[]],lod=grp.userData.lod||(grp.userData.lod=[]);
   near[0][0].forEach((e,i)=>{const m=e[1].elements;C[(m[12]>x0+TS/2?1:0)+(m[14]>z0+TS/2?2:0)].push(i)});
-  for(let c=0;c<4;c++){const I=C[c];if(!I.length)continue;yield;const cell=(l,mt,sh)=>{const o=new THREE.Mesh(fkGeo(!sh&&l[0][0].kind!==undefined?firFar(I.map(i=>l[i])):merge(I.map(i=>l[i]),true),sh?1:-1),mt);o.castShadow=sh>1;o.receiveShadow=sh>0;if(sh===3){o.material=SHONLY;o.customDepthMaterial=FIRSH;o.renderOrder=-1}grp.add(o);return o};
-    const L={x:x0+TS*(c&1?.75:.25),y:near[0][0][I[0]][1].elements[13],z:z0+TS*(c&2?.75:.25),near:near.map(n=>cell(...n)),far:cell(...far,0)};firLod(L);lod.push(L)}}
+  for(let c=0;c<4;c++){const I=C[c];if(!I.length)continue;yield;const cell=(l,mt,sh)=>{const o=new THREE.Mesh((NEVE&&sh?fkSmall:fkGeo)(!sh&&l[0][0].kind!==undefined?firFar(I.map(i=>l[i])):merge(I.map(i=>l[i]),true),sh?1:-1),mt);o.castShadow=sh>1;o.receiveShadow=sh>0;if(sh===3){o.material=SHONLY;o.customDepthMaterial=FIRSH;o.renderOrder=-1}grp.add(o);return o};
+    const L={x:x0+TS*(c&1?.75:.25),y:near[0][0][I[0]][1].elements[13],z:z0+TS*(c&2?.75:.25),near:near.filter(n=>n[1]).map(n=>cell(...n)),far:cell(...far,0)};firLod(L);lod.push(L)}}
 // a cell draws its detailed firs, its coarse ones, or both while they dissolve into each other
 function firLod(L){const ax=Math.abs(cam.position.x-L.x),az=Math.abs(cam.position.z-L.z),h=L.h||TS/4,y=cam.position.y-L.y,
     d0=Math.hypot(Math.max(0,ax-h),Math.max(0,az-h)),d1=Math.hypot(ax+h,az+h,Math.abs(y)+30);
@@ -3882,8 +3899,10 @@ function firLod(L){const ax=Math.abs(cam.position.x-L.x),az=Math.abs(cam.positio
 // how far the land is complete around the car, followed gently
 const ATF={r:1000,t:1000};
 function rimTick(x,z,dt){let m=1000;if(!tIdle)for(const w of tWant)if(!tiles.has(w.k)){const dx=Math.max(0,w.tx*TS-x,x-w.tx*TS-TS),dz=Math.max(0,w.tz*TS-z,z-w.tz*TS-TS),q=Math.hypot(dx,dz);if(q<m)m=q}m=Math.max(360,m);ATF.r+=Math.max(-420*dt,Math.min(110*dt,m-ATF.r))}
-const WQ=[];WQ.z=0; // z: how many bytes this frame has handed over so far
-function tileIn(J,st){const t=tiles.get(J.k);if(NEVE)st.value.grp.traverse(o=>{if(o.isMesh&&(o.material===sandMat||o.geometry.attributes.fk&&o.material!==SHONLY&&!(TPACK&&o.geometry.attributes.fk.array[0]>.5)))o.layers.enable(1)});if(NEVE&&TPACK){const bt=t?t.bt:tiles.size<tWant.length*.6?-9:performance.now()/1e3;st.value.bt=bt;if(bt>0)st.value.grp.traverse(o=>{const a=o.geometry&&o.geometry.attributes.fz;if(a)for(let i=2;i<a.array.length;i+=3)a.array[i]=bt})}if(t){const kp=st.value.grp.userData.fg;scene.remove(t.grp);t.grp.traverse(o=>{if(o.geometry&&o.geometry!==kp)o.geometry.dispose()})}
+const WQM=NEVE?7e5+1:2.2e6,WQ=[];WQ.z=0; // z: how many bytes this frame has handed over so far
+// the snow's firs come up out of the haze from the time bt on: written before their data are handed over (dl: how long that may take)
+function tileFz(J,st,dl=0){J.fz=true;const t=tiles.get(J.k);if(NEVE&&TPACK){const bt=t?t.bt:tiles.size<tWant.length*.6?-9:performance.now()/1e3+dl;st.value.bt=bt;if(bt>0)st.value.grp.traverse(o=>{const a=o.geometry&&o.geometry.attributes.fz;if(a)for(let i=2;i<a.array.length;i+=3)a.array[i]=bt})}}
+function tileIn(J,st){const t=tiles.get(J.k);if(!J.fz)tileFz(J,st);if(NEVE)st.value.grp.traverse(o=>{if(o.isMesh&&(o.material===sandMat||o.geometry.attributes.fk&&o.material!==SHONLY&&!(TPACK&&o.geometry.attributes.fk.getX(0)>.5)))o.layers.enable(1)});if(t){const kp=st.value.grp.userData.fg;scene.remove(t.grp);t.grp.traverse(o=>{if(o.geometry&&o.geometry!==kp)o.geometry.dispose()})}
       st.value.tx=J.tx;st.value.tz=J.tz;scene.add(st.value.grp);tiles.set(J.k,st.value)}
 let tCell='',tWant=[],tIdle=false;
 // new meshes are drawn once behind the camera, too small to matter and less than a megabyte per frame, before they take their place: their data then reach the graphics card without a hitch
@@ -3891,8 +3910,8 @@ const WARM=new THREE.Group();WARM.scale.setScalar(1e-5);scene.add(WARM);
 function warmer(grp,mx=7e5){const L=[];grp.traverse(o=>{if(o.geometry&&(o.isMesh||o.isPoints))L.push(o)});let i=0,V=[];const seen=new Set();
   return ()=>{for(const [o,p,f,v] of V){p.add(o);o.frustumCulled=f;o.visible=v}V=[];if(i>=L.length)return true;
     WARM.position.set(cam.position.x+Math.sin(P.h)*30,cam.position.y,cam.position.z+Math.cos(P.h)*30);
-    let z=mx>1e6?WQ.z:0;for(;i<L.length&&z<mx;i++){const o=L[i],g=o.geometry;V.push([o,o.parent,o.frustumCulled,o.visible]);o.frustumCulled=false;o.visible=true;WARM.add(o);if(!seen.has(g)&&!g.userData.on){seen.add(g);if(g.index)z+=g.index.array.byteLength;for(const k in g.attributes){const a=g.attributes[k];z+=(a.data||a).array.byteLength}}}
-    if(mx>1e6)WQ.z=z;return false}}
+    let z=mx>7e5?WQ.z:0;for(;i<L.length&&z<mx;i++){const o=L[i],g=o.geometry;V.push([o,o.parent,o.frustumCulled,o.visible]);o.frustumCulled=false;o.visible=true;WARM.add(o);if(!seen.has(g)&&!g.userData.on){seen.add(g);if(g.index)z+=g.index.array.byteLength;for(const k in g.attributes){const a=g.attributes[k];z+=(a.data||a).array.byteLength}}}
+    if(mx>7e5)WQ.z=z;return false}}
 const warmed=function*(it){const v=yield* it;if(DES&&v.isObject3D&&!MENU.busy){const w=warmer(v);while(!w())yield 'f'}return v}; // 'f': the rest at the next frame
 function updTiles(x,z,budget,fx=0,fz=0){FIRT.value=performance.now()/1e3;if(NEVE||WET||!ISL)for(const t of tiles.values()){const l=t.grp.userData.lod;if(l)for(const L of l)firLod(L)}
   
@@ -3902,18 +3921,18 @@ function updTiles(x,z,budget,fx=0,fz=0){FIRT.value=performance.now()/1e3;if(NEVE
     for(let a=-TR;a<=TR;a++)for(let b=-TR;b<=TR;b++){const cd=Math.max(Math.abs(a),Math.abs(b));tWant.push({tx:cx+a,tz:cz+b,cd,k:(cx+a)+','+(cz+b),pr:Math.hypot(a,b)-.8*(a*fx+b*fz)})}
     tWant.sort((p,q)=>p.pr-q.pr);
     for(const [k,t] of tiles)if(Math.abs(t.tx-cx)>TR+1||Math.abs(t.tz-cz)>TR+1){scene.remove(t.grp);t.grp.traverse(o=>{if(o.geometry)o.geometry.dispose()});tiles.delete(k)}}
-  WQ.z=0;for(let i=0;i<WQ.length&&WQ.z<2.2e6;){const e=WQ[i];if(e[2]()){WQ.splice(i,1);tileIn(e[0],e[1])}else i++}
+  WQ.z=0;for(let i=0;i<WQ.length&&WQ.z<WQM;){const e=WQ[i];if(e[2]()){WQ.splice(i,1);tileIn(e[0],e[1])}else i++}
   if(WQ.length>9)return;
   if(tIdle&&!tJob)return;
   const t0=performance.now();
   while(true){
     if(!tJob){const inQ=k=>WQ.some(e=>e[0].k===k);
-      if(DES)for(const w of tWant)if(w.cd<2){const t=tiles.get(w.k),seg=tileSeg(w.cd);if(t&&t.seg!==seg&&!inQ(w.k)){tJob={k:w.k,tx:w.tx,tz:w.tz,it:warmed(tileJob(w.tx,w.tz,seg))};break}}
+      if(DES||NEVE)for(const w of tWant)if(w.cd<2){const t=tiles.get(w.k),seg=tileSeg(w.cd);if(t&&t.seg!==seg&&!inQ(w.k)){tJob={k:w.k,tx:w.tx,tz:w.tz,it:warmed(tileJob(w.tx,w.tz,seg))};break}}
       if(!tJob)for(const w of tWant)if(!tiles.has(w.k)&&!inQ(w.k)){tJob={k:w.k,tx:w.tx,tz:w.tz,it:warmed(tileJob(w.tx,w.tz,tileSeg(w.cd)))};break}
       if(!tJob)for(const w of tWant){const seg=tileSeg(w.cd),t=tiles.get(w.k);if(t&&t.seg===seg||inQ(w.k))continue;tJob={k:w.k,tx:w.tx,tz:w.tz,it:warmed(tileJob(w.tx,w.tz,seg))};break}
       if(!tJob){tIdle=true;break}}
     const st=tJob.it.next();if(st.value==='f')break;
-    if(st.done){const J=tJob;tJob=null;if(DES&&run&&!demo&&(!tiles.has(J.k)||tiles.get(J.k).seg!==st.value.seg)){WQ.push([J,st,warmer(st.value.grp,2.2e6)]);if(WQ.length>9)break}else tileIn(J,st)}
+    if(st.done){const J=tJob;tJob=null;/* what lies well behind the car is not handed over: it will be if it ever comes into view */if((DES||NEVE)&&run&&!demo&&(!tiles.has(J.k)||tiles.get(J.k).seg!==st.value.seg)&&!(NEVE&&((J.tx+.5)*TS-x)*Math.sin(P.h)+((J.tz+.5)*TS-z)*Math.cos(P.h)>240)){tileFz(J,st,.25);WQ.push([J,st,warmer(st.value.grp,WQM)]);if(WQ.length>9)break}else tileIn(J,st)}
     if(performance.now()-t0>budget)break}
 }
 
@@ -5826,7 +5845,7 @@ function draw(dt){
 
   if(FAR&&STORM.TUN(P.s)>-2&&P.y<ARY(P.s)+6.6)cam.position.y=Math.min(cam.position.y,ARY(P.s)+6);
   if(CITY||NEVE||ATO)cityMirror();
-  if(DES)instTick();R.render(scene,cam);
+  if(DES)instTick();if(NEVE)firTick();R.render(scene,cam);
   topTint();
 }
 
@@ -6184,7 +6203,7 @@ if(DES){const A=new THREE.Group();setTimeout(()=>motelPut(A),0);MENU.prep=async 
 if(NEVE){const G=new THREE.Group();G.scale.setScalar(1e-4);setTimeout(()=>{for(const k of ['redcabin','cabin1']){const g=new THREE.Group();g.userData.houses=[];G.add(g);modelPut(g,k)}},0);
   MENU.prep=async tick=>{const T=performance.now();while(performance.now()-T<8000&&!G.children.every(g=>g.children.length))await tick();
     G.traverse(o=>{o.frustumCulled=false});G.position.set(P.x-Math.sin(P.h)*20,P.y+1,P.z-Math.cos(P.h)*20);scene.add(G);for(const g of G.children)g.visible=false;for(const g of G.children){g.visible=true;await tick()}await tick();scene.remove(G)}}
-if(DES){const pp=MENU.prep;MENU.prep=async tick=>{await pp(tick);let L=[...tiles.values()].map(t=>warmer(t.grp,3e6));while(L.length){WQ.z=0;L=L.filter(w=>WQ.z>=3e6||!w());await tick()}}}
+if(DES||NEVE){const pp=MENU.prep;MENU.prep=async tick=>{await pp(tick);let L=[...tiles.values()].map(t=>warmer(t.grp,3e6));while(L.length){WQ.z=0;L=L.filter(w=>WQ.z>=3e6||!w());await tick()}}}
 MENU.start=start;MENU.radio=Radio;MENU.tiles=()=>tIdle&&!tJob?1:Math.min(.98,tiles.size/Math.max(1,tWant.length));
 $('snd').addEventListener('click',()=>{audioInit();setMute(!muted)});
 $('pz').addEventListener('click',()=>setPause(!paused));
