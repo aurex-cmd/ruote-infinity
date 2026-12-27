@@ -4071,17 +4071,17 @@ R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.
   .replace('vec3 CustomToneMapping','vec3 ACESFilmicToneMapping( vec3 color ) {\n\tvec3 c = ACESFilmicToneMapping0( color );\n\tfloat k = '+G+' * clamp( ( toneMappingExposure - 1.0 ) * 10.0, 0.0, 1.0 );\n\tfloat l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );\n\tc = saturate( mix( vec3( l ), c, 1.0 + k ) );\n\tc = mix( c, c * c * ( 3.0 - 2.0 * c ), k * '+CT+' );\n\treturn saturate( c );\n}\nvec3 CustomToneMapping')}
 const scene=new THREE.Scene();
 /* film: the finished picture is copied and printed again as if on film: halos round the lights, the film's own curve and dyes, grain and darker corners.
-   One look at the picture and a few at its small copies; in the other worlds nothing at all is done */
-const FILM={m:FAR||CITY||SCN==='isola'?1:0};
-FILM.draw=(()=>{let S=null,C,M,tx,gt,W=0,H=0;const U={t:{value:null},sd:{value:0},rs:{value:new THREE.Vector2()}};
- return ()=>{if(!FILM.m)return;const gl=R.getContext(),w=cv.width,h=cv.height;
+   One look at the picture and a few at its small copies; in the snow and by the volcano it comes with the night and goes with it; where and when it is off nothing at all is done */
+const FILM={m:FAR||CITY||SCN==='isola'?1:0,nt:NEVE||VUL0,get k(){return this.m||(this.nt?ss((1-NGL-.3)/.65):0)}};
+FILM.draw=(()=>{let S=null,C,M,tx,gt,W=0,H=0;const U={t:{value:null},sd:{value:0},k:{value:1},rs:{value:new THREE.Vector2()}};
+ return ()=>{const fk=FILM.k;if(fk<.004&&(S||!FILM.nt))return;/* the very first picture gets it ready, unseen */const gl=R.getContext(),w=cv.width,h=cv.height;
   if(!S){S=new THREE.Scene();C=new THREE.Camera();tx=new THREE.Texture();U.t.value=tx;
-   M=new THREE.ShaderMaterial({uniforms:U,depthTest:false,depthWrite:false,fog:false,toneMapped:false,vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:`precision highp float;uniform sampler2D t;uniform float sd;uniform vec2 rs;varying vec2 v;
+   M=new THREE.ShaderMaterial({uniforms:U,depthTest:false,depthWrite:false,fog:false,toneMapped:false,vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:`precision highp float;uniform sampler2D t;uniform float sd,k;uniform vec2 rs;varying vec2 v;
     float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
     float L(vec3 c){return dot(c,vec3(.2627,.678,.0593));}
-    void main(){vec3 c=textureLod(t,v,0.).rgb;vec2 e=rs.yx/max(rs.x,rs.y),k=vec2(1.,rs.x/rs.y);
+    void main(){vec3 c=textureLod(t,v,0.).rgb,c0=c;vec2 ar=vec2(1.,rs.x/rs.y);
      // the light that spreads in the layers of the film, red at its rim
-     vec3 b=vec3(0.);for(int i=0;i<6;i++){float a=float(i)*1.0472+.4;vec2 d=vec2(cos(a),sin(a))*k;b+=textureLod(t,v+d*.009,4.).rgb+.8*textureLod(t,v+d*.028,5.).rgb;}b/=10.8;
+     vec3 b=vec3(0.);for(int i=0;i<6;i++){float a=float(i)*1.0472+.4;vec2 d=vec2(cos(a),sin(a))*ar;b+=textureLod(t,v+d*.009,4.).rgb+.8*textureLod(t,v+d*.028,5.).rgb;}b/=10.8;
      float hb=smoothstep(.62,1.,L(b))*(1.-.75*L(c));
      // today's cinema: cool shadows, warm light
      c=1.-(1.-c)*(1.-hb*vec3(.34,.13,.05));
@@ -4097,12 +4097,12 @@ FILM.draw=(()=>{let S=null,C,M,tx,gt,W=0,H=0;const U={t:{value:null},sd:{value:0
      vec2 u=(v-.5)*vec2(1.,.92);c*=1.-.46*pow(dot(u,u)*1.55,1.35);
      vec2 g=gl_FragCoord.xy*(720./max(720.,min(rs.x,rs.y)));float n=h1(floor(g)+sd*vec2(17.3,9.1))+h1(floor(g*.5)+sd*vec2(5.7,23.9)+91.)-1.;
      c+=n*.026*(1.-.55*abs(2.*L(c)-.8));
-     gl_FragColor=vec4(clamp(c,0.,1.),1.);}`});
+     gl_FragColor=vec4(mix(c0,clamp(c,0.,1.),k),1.);}`});
    const m=new THREE.Mesh(new THREE.PlaneGeometry(2,2),M);m.frustumCulled=false;S.add(m)}
   const P0=R.properties.get(tx);if(w!==W||h!==H){W=w;H=h;if(gt)gl.deleteTexture(gt);gt=gl.createTexture();R.state.activeTexture(33984);R.state.bindTexture(3553,gt);gl.texStorage2D(3553,Math.min(7,Math.floor(Math.log2(Math.max(w,h)))+1),gl.RGB8,w,h);
    gl.texParameteri(3553,10241,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(3553,10240,gl.LINEAR);gl.texParameteri(3553,10242,gl.CLAMP_TO_EDGE);gl.texParameteri(3553,10243,gl.CLAMP_TO_EDGE);P0.__webglTexture=gt;P0.__webglInit=true;U.rs.value.set(w,h)}
   R.state.activeTexture(33984);R.state.bindTexture(3553,gt);gl.copyTexSubImage2D(3553,0,0,0,0,0,w,h);gl.generateMipmap(3553);
-  U.sd.value=Math.floor(performance.now()/41.7)%97;const ac=R.autoClear,su=R.shadowMap.autoUpdate;R.autoClear=false;R.shadowMap.autoUpdate=false;R.render(S,C);R.autoClear=ac;R.shadowMap.autoUpdate=su}})();
+  U.k.value=fk;U.sd.value=Math.floor(performance.now()/41.7)%97;const ac=R.autoClear,su=R.shadowMap.autoUpdate;R.autoClear=false;R.shadowMap.autoUpdate=false;R.render(S,C);R.autoClear=ac;R.shadowMap.autoUpdate=su}})();
 const V3=(a,b,c)=>new THREE.Vector3(a,b,c);
 const SKC=CITY?{H0:V3(1,.56,.36),H1:V3(.5,.2,.34),M0:V3(.72,.42,.6),M1:V3(.13,.07,.26),Z0:V3(.22,.28,.58),Z1:V3(.02,.02,.08),G0:V3(.5,.4,.45),G1:V3(.1,.06,.12)}
   :NEVE?{H0:V3(1,.57,.4),H1:V3(.34,.2,.32),M0:V3(.5,.49,.87),M1:V3(.07,.07,.18),Z0:V3(.12,.29,.78),Z1:V3(.015,.02,.075),G0:V3(.7,.66,.74),G1:V3(.06,.06,.12)}
