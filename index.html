@@ -587,7 +587,7 @@ const LDIR=new THREE.Vector3(SUNDIR.x,.32,SUNDIR.z).normalize(),SUN0=SUNDIR.clon
         #include <tonemapping_fragment>
         #include <encodings_fragment>
       }`});
-  mat.uniforms.alb={value:0};mat.uniforms.cle={value:0};var sky=new THREE.Mesh(g,mat),skyMat=mat;sky.renderOrder=-3;scene.add(sky);if(WET){sky.renderOrder=7;mat.vertexShader=mat.vertexShader.replace('position,1.);}','position,1.);gl_Position.z=gl_Position.w*.999999;}')}
+  mat.uniforms.alb={value:0};mat.uniforms.cle={value:0};var sky=new THREE.Mesh(g,mat),skyMat=mat;sky.renderOrder=-3;scene.add(sky);/* the sky after the land: nothing is spent on what mountains, land and road cover */if(WET||NEVE||!ISL){sky.renderOrder=7;mat.vertexShader=mat.vertexShader.replace('position,1.);}','position,1.);gl_Position.z=gl_Position.w*.999999;}')}
 }
 // A seamless square of noise drawn once and then only looked up, much lighter than working it out for every point of the picture
 const HNS=`float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
@@ -649,7 +649,7 @@ const CLOUD=WET?(()=>{const tx=bakeTile(1024,`
 function glowTex(){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),g=x.createRadialGradient(128,128,0,128,128,128);
   g.addColorStop(0,'rgba(255,236,180,.95)');g.addColorStop(.3,'rgba(255,190,110,.4)');g.addColorStop(1,'rgba(255,150,90,0)');x.fillStyle=g;x.fillRect(0,0,256,256);return new THREE.CanvasTexture(c)}
 const sunGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),fog:false,depthWrite:false,transparent:true}));sunGlow.scale.set(1400,1400,1);sunGlow.renderOrder=-2;
-const sunDisc=new THREE.Mesh(new THREE.CircleGeometry(130,48),new THREE.MeshBasicMaterial({color:'#fff0c4',fog:false,depthWrite:false}));sunDisc.renderOrder=-1;const atFar=(m,n)=>{m.renderOrder=n;m.material.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <fog_vertex>','#include <fog_vertex>\ngl_Position.z=gl_Position.w*.99999;')};m.material.customProgramCacheKey=()=>'far'};if(WET){atFar(sunDisc,9);sunDisc.scale.setScalar(3.5);sunGlow.scale.set(4900,4900,1)}
+const sunDisc=new THREE.Mesh(new THREE.CircleGeometry(130,48),new THREE.MeshBasicMaterial({color:'#fff0c4',fog:false,depthWrite:false}));sunDisc.renderOrder=-1;const atFar=(m,n)=>{m.renderOrder=n;m.material.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <fog_vertex>','#include <fog_vertex>\ngl_Position.z=gl_Position.w*.99999;')};m.material.customProgramCacheKey=()=>'far'};if(NEVE||!ISL)atFar(sunDisc,9);if(WET){atFar(sunDisc,9);sunDisc.scale.setScalar(3.5);sunGlow.scale.set(4900,4900,1)}
 
 // distant 3D mesas with rock strata, baked haze
 const hash2=(x,z)=>{const q=Math.sin(x*127.1+z*311.7)*43758.5453;return q-Math.floor(q)};
@@ -1292,7 +1292,7 @@ if(ISL)sandMat.onBeforeCompile=sh=>{
   if(WET)sh.fragmentShader=sh.fragmentShader.replace('bk*.75);','bk*.75*(1.-LGv));').replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n reflectedLight.directSpecular*=1.-vLv;reflectedLight.indirectSpecular*=1.-vLv;')};
 const gMap=SAND.clone();gMap.needsUpdate=true;gMap.repeat.set(ISL?800:2400,ISL?800:2400);const gN=SANDN.clone();gN.needsUpdate=true;gN.repeat.set(ISL?800:2400,ISL?800:2400);
 const GRW=ISL?4000:12000,ground=new THREE.Mesh(new THREE.PlaneGeometry(GRW,GRW,ISL?1:40,ISL?1:40).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({map:gMap,normalMap:gN,normalScale:new THREE.Vector2(.55,.55),roughness:1,color:ISL?'#ffffff':DSC,emissive:ISL?'#5e2416':'#54301c',emissiveIntensity:.55}));
-ground.position.y=ISL?SEA_Y-8:-2.2;ground.receiveShadow=true;if(!WET)scene.add(ground);
+ground.position.y=ISL?SEA_Y-8:-2.2;ground.receiveShadow=true;ground.renderOrder=2;if(!WET&&!NEVE)scene.add(ground); // on the snow it would lie under the ice, never seen
 const rTex=asphaltTex();
 // the frozen lake (snow): two scrolling normal maps, sky reflection with Fresnel, a glitter path under the sun.
 // the island's sea (SEA2): long swells computed in the shader + fine ripples from the normal map, colour by the
@@ -2453,7 +2453,7 @@ function buildChunk(c){
   const i0=c*CHUNK,i1=i0+CHUNK;ensure(i1+12);
   const grp=new THREE.Group(),obs=[];
   const add=(g,m,shadow)=>{const me=new THREE.Mesh(g,m);me.receiveShadow=true;if(shadow)me.castShadow=true;grp.add(me);return me};
-  add(lvAttr(strips(i0,i1,CITY?[[-HALF,0],[0,HALF]]:NEVE?[[-HALF,0],[0,HALF]]:ATO?[[-HALF-1.3,-HALF],[-HALF,HALF],[HALF,HALF+1.3]]:[[-HALF,HALF]],0,10)),M.road);
+  add(lvAttr(strips(i0,i1,CITY?[[-HALF,0],[0,HALF]]:NEVE?[[-HALF,0],[0,HALF]]:ATO?[[-HALF-1.3,-HALF],[-HALF,HALF],[HALF,HALF+1.3]]:[[-HALF,HALF]],0,10)),M.road).renderOrder=NEVE||!ISL?-.5:0;
   if(NEVE)for(let k=Math.max(0,Math.ceil((i0*STEP-SANTA0)/SANTAP));SANTA0+k*SANTAP<i1*STEP;k++)santaHouse(k,grp);
   if(!ISL)for(let k=Math.max(0,Math.ceil((i0*STEP-STOP0)/STOPP));STOP0+k*STOPP<i1*STEP;k++)route66(k,grp,c);
   if(!ATO)add(lvAttr(strips(i0,i1,[[-HALF-.8,-HALF],[HALF,HALF+.8]],-.01,10)),M.shoulder);if(!ISL)sandEdge(i0,i1,grp);
@@ -2915,7 +2915,7 @@ function* tileJob(tx,tz,seg){const seg0=seg;if(WET)return yield* LAND.isleTile(t
     const DZt=ISL?[0,0,0]:DZ(x0+TS/2,z0+TS/2);
     if(!ISL)for(let k=0;k<14;k++)put(cs,CACTI[(hash(seed+k*5.3)*3)|0],k,.8+hash(seed+k*4.4)*.9,-.04);
     // the saguaro forest: many more cacti, and giants 9-14 m tall among them
-    if(!ISL&&DZt[1]>.05)for(let k=600;k<600+Math.round(16*DZt[1]);k++)put(cs,CACTI[(hash(seed+k*5.3)*2)|0],k,hash(seed+k*7.7)<.45?2.3+hash(seed+k*4.4)*1.2:1+hash(seed+k*4.4)*1.1,-.04);
+    if(!ISL&&DZt[1]>.05)for(let k=600;k<600+Math.round(30*DZt[1]);k++)put(cs,CACTI[(hash(seed+k*5.3)*2)|0],k,hash(seed+k*7.7)<.45?2.3+hash(seed+k*4.4)*1.2:1+hash(seed+k*4.4)*1.1,-.04);
     // the valley of the buttes: red rock towers and small mesas standing between 90 and 600 m from the road
     if(ISL)for(let k=20;k<20+Math.round((NEVE?12:100)*(Z[0]+.25*Z[1]));k++)put(sh,SHRUB,k,.5+hash(seed+k*4.4)*.9,-.05);
     for(let k=90;k<(ISL?90+Math.round(9*Z[0]+2*Z[1]):95);k++){if(ISL){put(rk,ROCK,k,.4+hash(seed+k*4.4)*1.6,.1);continue}
@@ -3777,7 +3777,7 @@ function instTick(){const {f,w,m,s,L}=CIN,sc=sunL.shadow.camera;
   for(const o of L){if(!o.count&&MENU.busy){m.makeScale(1e-5,1e-5,1e-5).setPosition(X,-50,Z);o.setMatrixAt(0,m);o.count=1;o.h=1}o.visible=o.count>0;if(o.count&&(o.h!==o.h0||o.count!==o.n0)){o.h0=o.h;o.n0=o.count;o.instanceMatrix.updateRange.count=o.count*16;o.instanceMatrix.needsUpdate=true}}}
 // the snow's detailed firs, and the plain ones that throw their shadow: copies of the four trees, those within reach and in view, the nearest first, so that what they hide costs nothing
 let FINS=null;
-function firTick(){if(!TPACK)return;const {f,m,s}=CIN;if(!FINS)FINS=FIRS.map((T,i)=>{const o=instMesh(fkSmall(T[1].clone(),1),M.fir,96,false);CIN.L.pop();const c=FIRL[i][1].clone();c.setDrawRange(0,6);const w=instMesh(c,SHONLY,64,true);CIN.L.pop();w.customDepthMaterial=FIRSH;w.receiveShadow=false;w.renderOrder=-1;return {o,w,g:T[1],L:[],S:[]}});
+function firTick(){if(!TPACK)return;const {f,m,s}=CIN;if(!FINS)FINS=FIRS.map((T,i)=>{const o=instMesh(fkSmall(T[1].clone(),1),M.fir,96,false);CIN.L.pop();const c=FIRL[i][1].clone();c.setDrawRange(0,6);const w=instMesh(c,SHONLY,64,true);CIN.L.pop();w.customDepthMaterial=FIRSH;w.receiveShadow=false;w.renderOrder=-1;o.renderOrder=-.55;return {o,w,g:T[1],L:[],S:[]}});
   const X=cam.position.x,Z=cam.position.z,R1=FIRB+9,lh=Math.hypot(LDIR.x,LDIR.z),lx=LDIR.x/lh,lz=LDIR.z/lh,ry=(CIN.y=CIN.y||new THREE.Matrix4()).makeRotationY(Math.atan2(LDIR.x,LDIR.z)),sl=lh/Math.max(.05,LDIR.y);
   // the lists are made anew only when the camera has moved a little: writing them at every frame makes some graphics cards wait
   {const K=FINS.K||(FINS.K=[]),q=cam.quaternion,B=MENU.busy;if(!B&&!K.b&&!FINS.D&&(X-K[0])**2+(Z-K[1])**2+(cam.position.y-K[2])**2<4&&Math.abs(q.dot(K.q))>.99985&&Math.abs(cam.fov-K[3])<1&&Math.abs(LDIR.x-K[4])+Math.abs(LDIR.z-K[5])<.02)return;
@@ -5996,11 +5996,11 @@ if(NEVE){
   const uS={a:{value:null},b:{value:null},f:{value:0},k:AUR.k};
   // drawn with the opaque pass, before the mountains and the trees, so they always cover it
   aurora=new THREE.Mesh(new THREE.SphereGeometry(2300,48,16,0,Math.PI*2,0,Math.PI*.5),new THREE.ShaderMaterial({uniforms:uS,side:THREE.BackSide,transparent:false,depthWrite:false,fog:false,blending:THREE.CustomBlending,blendEquation:THREE.AddEquation,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcColorFactor,
-    vertexShader:'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    vertexShader:'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w*.99999;}',
     fragmentShader:`uniform sampler2D a,b;uniform float f,k;varying vec3 vD;void main(){vec3 d=normalize(vD);float el=asin(clamp(d.y,0.,1.));if(el<.062)discard;
       vec2 u=vec2(atan(d.x,-d.z)/6.28318+.5,pow((el-.06)/1.51,1./1.35));vec3 A=texture2D(a,u).rgb,B=texture2D(b,u).rgb;
       gl_FragColor=vec4(mix(A*A,B*B,f)*k*1.42,1.);}`}));
-  aurora.frustumCulled=false;aurora.renderOrder=-1.5;scene.add(aurora);aurora.visible=false;
+  aurora.frustumCulled=false;aurora.renderOrder=8.5;scene.add(aurora);aurora.visible=false;
   let ai=0,as=-1,aT=0;
   const draw1=(sc,t,i,n)=>{const o=R.getRenderTarget(),ac=R.autoClear,h=t.height/n;t.scissorTest=n>1;t.scissor.set(0,Math.round(i*h),t.width,Math.ceil(h));R.autoClear=false;R.setRenderTarget(t);R.render(sc,cm);R.setRenderTarget(o);R.autoClear=ac},
     key=()=>{uP.t.value=aT;draw1(sP,plan,0,1)};
@@ -6010,7 +6010,7 @@ if(NEVE){
   // stars
   const sp=[];for(let i=0;i<2200;i++){const u=hash(i*1.37+.5)*6.2832,v=Math.pow(hash(i*2.71+.3),.8)*.97+.03,r=2350,c=Math.sqrt(1-v*v);sp.push(Math.cos(u)*c*r,v*r,Math.sin(u)*c*r)}
   const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));
-  stars=new THREE.Points(sg,new THREE.PointsMaterial({color:'#e8eeff',size:1.6,sizeAttenuation:false,transparent:false,blending:THREE.AdditiveBlending,opacity:0,depthWrite:false,fog:false}));stars.renderOrder=-2.5;if(WET)atFar(stars,8);stars.frustumCulled=false;scene.add(stars);
+  stars=new THREE.Points(sg,new THREE.PointsMaterial({color:'#e8eeff',size:1.6,sizeAttenuation:false,transparent:false,blending:THREE.AdditiveBlending,opacity:0,depthWrite:false,fog:false}));stars.renderOrder=-2.5;if(WET||NEVE)atFar(stars,8);stars.frustumCulled=false;scene.add(stars);
   // falling snow: a box of flakes around the camera that drift down and sideways and wrap round
   const N=2600,fp=new Float32Array(N*3);for(let i=0;i<N;i++){fp[i*3]=(hash(i*3.1)-.5)*140;fp[i*3+1]=hash(i*5.7)*50;fp[i*3+2]=(hash(i*7.9)-.5)*140}
   const fg=new THREE.BufferGeometry();fg.setAttribute('position',new THREE.BufferAttribute(fp,3));
@@ -6203,7 +6203,9 @@ function toMenu(){if(!run)return;saveBest();run=false;demo=true;paused=false;rzU
   keys.l=keys.r=keys.b=keys.u=keys.n=false;FLY.a=null;FLY.cv=FLY.mr=0;$('msk').style.opacity=0;for(const id of ['tl','tr','tb'])$(id).classList.remove('on');$('msg').style.opacity=0;msgT=0;
   $('hud').classList.add('hidden');$('touch').classList.add('hidden');$('fly').classList.add('hidden');$('start').classList.remove('hidden');$('mn').blur()}
 function setMute(m){muted=m;$('snd').classList.toggle('off',m);$('snd').setAttribute('aria-pressed',String(!m))}
-function start(){
+// the car first: the ground it hides is then not worked out
+function carFirst(){if(ISL&&!NEVE)return;player.root.traverse(o=>{if(o.isMesh&&o.renderOrder===0&&!Array.isArray(o.material)&&!o.material.transparent&&o.material.depthWrite&&o.material.depthTest&&!o.material.polygonOffset)o.renderOrder=-.6})}
+function start(){carFirst();
   audioInit();if(AC&&AC.state==='suspended')AC.resume();
   demo=false;run=true;paused=false;P.v=0;P.steer=0;P.yaw=0;P.dr=0;P.slip=0;P.d=LANE;{const o=place(P.s,LANE,{});P.x=o.x;P.z=o.z;P.h=o.t}lastTen=0;P.s0=P.s;P.odo=0;resetTraffic(0);DIV.on=false;HQ.on=false;HQ.k=null;duskT=0;CY.n=0;setDusk(timeU());
   $('start').classList.add('hidden');$('hud').classList.remove('hidden');$('touch').classList.remove('hidden');if(CANFLY||POLICE)$('fly').classList.remove('hidden');FLY.on=false;if(POLICE)setSiren(false);
