@@ -542,7 +542,12 @@ C.lights_pars_begin=C.lights_pars_begin.replace(a,'float spotEffect = lampBeam(-
     .replace(/(uv -= f \* texelSize;\s*)(shadow = \()/,`$1float sc=texture2DCompare(shadowMap,uv-texelSize,shadowCoord.z)+texture2DCompare(shadowMap,uv+2.*texelSize,shadowCoord.z)+texture2DCompare(shadowMap,uv+vec2(2.*dx,-dy),shadowCoord.z)+texture2DCompare(shadowMap,uv+vec2(-dx,2.*dy),shadowCoord.z)+texture2DCompare(shadowMap,uv,shadowCoord.z),sn=5.;
       if(sNear){sc+=texture2DCompare(shadowMap,uv+texelSize,shadowCoord.z)+texture2DCompare(shadowMap,uv+vec2(dx,0.),shadowCoord.z)+texture2DCompare(shadowMap,uv+vec2(0.,dy),shadowCoord.z);sn=8.;}
       if(sc<.5)shadow=0.;else if(sc>sn-.5)shadow=1.;else $2`);
-  if((P1.match(/sF<\.004|\*sF;|sc>sn/g)||[]).length!==3)console.warn('shadow');THREE.ShaderChunk.shadowmap_pars_fragment=P1}
+  // read at a fixed level: with texture2D Direct3D has to know how the place changes from pixel to pixel, so it cannot skip a branch and makes all the readings everywhere
+  const P2=P1.replace('texture2D( depths, uv )','texture2DLodEXT( depths, uv, 0. )');
+  if(P2===P1||(P1.match(/sF<\.004|\*sF;|sc>sn/g)||[]).length!==3)console.warn('shadow');THREE.ShaderChunk.shadowmap_pars_fragment=P2;
+  // lamps that are off (by day) are not worked out at all
+  const L0=THREE.ShaderChunk.lights_fragment_begin,i=L0.indexOf('spotLight = spotLights[ i ];'),j=L0.indexOf('#pragma unroll_loop_end',i),k=L0.lastIndexOf('}',j);
+  if(i>0&&k>i)THREE.ShaderChunk.lights_fragment_begin=L0.slice(0,i)+'spotLight = spotLights[ i ];\nif(dot(spotLight.color,vec3(1.))>0.){'+L0.slice(i+28,k)+'}\n'+L0.slice(k);else console.warn('lamps')}
 const SHW=NEVE?31:ISL?70:52.5,SHH=NEVE?19:ISL?36:28,SHM=NEVE?2048:ISL?3072:2304,SHN=ISL?2048:1600,SHA=NEVE?17:ISL?40:27,shR=new THREE.Vector3(),shU=new THREE.Vector3(),shC=new THREE.Vector3();
 sunL.castShadow=true;sunL.shadow.mapSize.set(SHM,SHN);sunL.shadow.radius=3;
 Object.assign(sunL.shadow.camera,{left:-SHW,right:SHW,top:SHH,bottom:-SHH,near:1,far:360});
@@ -1096,7 +1101,7 @@ const HLK={value:0}; // desert: how much the headlights are on. Their low light 
 if(!ISL)sandMat.onBeforeCompile=sh=>{sh.uniforms.hlK=HLK;sh.uniforms.cinK=cinU;sh.uniforms.rpT={value:RIPT||(RIPT=rippleTile())};sh.uniforms.trT=TRK.uT;sh.uniforms.trC=TRK.uC;
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float salt;varying float vSalt;varying vec3 vWq,vSa;uniform sampler2D rpT;').replace('#include <begin_vertex>','#include <begin_vertex>\nvSalt=salt;vWq=(modelMatrix*vec4(transformed,1.)).xyz;\n{vec2 p=vWq.xz;float w1=textureLod(rpT,p.yx/97.+.31,3.).a;vSa=vec3(textureLod(rpT,p/173.,3.).a+(w1-.5)*.25,w1,mix(.1,1.,smoothstep(.42,.6,textureLod(rpT,p/61.+.7,3.).a))*mix(.3,1.,smoothstep(.84,.94,normal.y))*(1.-salt));}');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
-    varying float vSalt;varying vec3 vWq,vSa;uniform sampler2D rpT,trT;uniform vec4 trC;uniform float hlK,cinK;vec2 sG=vec2(0.);float sR=0.;float trH(vec2 u){vec2 t=texture2D(trT,u).rg;return t.g*.5-t.r;}`).replace('#include <map_fragment>',`#include <map_fragment>
+    varying float vSalt;varying vec3 vWq,vSa;uniform sampler2D rpT,trT;uniform vec4 trC;uniform float hlK,cinK;vec2 sG=vec2(0.);float sR=0.;float trH(vec2 u){vec2 t=texture2DLodEXT(trT,u,0.).rg;return t.g*.5-t.r;}`).replace('#include <map_fragment>',`#include <map_fragment>
     if(vSalt>.004){vec2 q=vWq.xz/7.;vec2 i=floor(q),f=fract(q);float md=8.,m2=8.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(float(x),float(y));vec2 o=fract(sin(vec2(dot(i+g,vec2(127.1,311.7)),dot(i+g,vec2(269.5,183.3))))*43758.5453);float d=length(g+o-f);if(d<md){m2=md;md=d;}else if(d<m2)m2=d;}
      float cr=smoothstep(.0,.09,m2-md);float lum=dot(diffuseColor.rgb,vec3(.33));
      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.9,.87,.82)*(.86+.5*lum)*mix(.72,1.,cr),vSalt);}
@@ -1111,7 +1116,7 @@ if(!ISL)sandMat.onBeforeCompile=sh=>{sh.uniforms.hlK=HLK;sh.uniforms.cinK=cinU;s
      // between the red walls the sand keeps some of its gold
      diffuseColor.rgb*=mix(vec3(1.),vec3(1.12,1.55,1.5),cinK);
      if(trC.z>.5&&D<60.){vec2 u=p/120.,dd=abs(p-trC.xy)/120.;float q=(1.-smoothstep(.34,.45,max(dd.x,dd.y)))*(1.-smoothstep(35.,60.,D))*(1.-vSalt);
-       if(q>0.){float e=1.5/2048.;vec2 t=texture2D(trT,u).rg;sR=t.r*q;vec2 s=vec2(trH(u+vec2(e,0.))-trH(u-vec2(e,0.)),trH(u+vec2(0.,e))-trH(u-vec2(0.,e)))*q;float f=max(sR,t.g*q*.8);sG=sG*(1.-.9*f)+s*.8;h*=1.-.9*f;}}
+       if(q>0.){float e=1.5/2048.;vec2 t=texture2DLodEXT(trT,u,0.).rg;sR=t.r*q;vec2 s=vec2(trH(u+vec2(e,0.))-trH(u-vec2(e,0.)),trH(u+vec2(0.,e))-trH(u-vec2(0.,e)))*q;float f=max(sR,t.g*q*.8);sG=sG*(1.-.9*f)+s*.8;h*=1.-.9*f;}}
      diffuseColor.rgb*=mix(vec3(1.),vec3(1.)+vec3(.26,.32,.36)*h,am*nr)*(1.+(1.-vSalt)*(w1-.5)*vec3(.16,.2,.2))*mix(vec3(1.),mix(vec3(.8,.75,.72),vec3(.5,.44,.42),cinK),sR);}`).replace('#include <normal_fragment_maps>','normal=normalize(normal-(viewMatrix*vec4(sG.x,0.,sG.y,0.)).xyz);').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n    totalEmissiveRadiance*=(1.-.75*vSalt);')};
 // the lava of the volcanic zone (rainy island): shared by the ground and the road
 const LVGL=`float lvH(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
@@ -1234,7 +1239,7 @@ if(ISL)sandMat.onBeforeCompile=sh=>{
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vSa;uniform sampler2D rpT;').replace('#include <begin_vertex>',`#include <begin_vertex>
       {vec2 p=vWp.xz;vSa=vec3(textureLod(rpT,p/113.,3.).a,textureLod(rpT,p.yx/47.+.31,3.).a,textureLod(rpT,p/271.+.7,3.).a);}`);
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
-    varying vec3 vSa;uniform sampler2D rpT,grT,trT;uniform vec4 trC;uniform vec3 hor;vec2 sG=vec2(0.);float sR=0.,wS=0.,wF=0.;float trH(vec2 u){vec2 t=texture2D(trT,u).rg;return t.g*.5-t.r;}
+    varying vec3 vSa;uniform sampler2D rpT,grT,trT;uniform vec4 trC;uniform vec3 hor;vec2 sG=vec2(0.);float sR=0.,wS=0.,wF=0.;float trH(vec2 u){vec2 t=texture2DLodEXT(trT,u,0.).rg;return t.g*.5-t.r;}
     ${SWASH}`)
     .replace('float fo=','float fo=0.*')
     .replace('diffuseColor.rgb*=mix(.6,1.,smoothstep(sw-.1,sw+1.1,w));','')
@@ -1254,7 +1259,7 @@ if(ISL)sandMat.onBeforeCompile=sh=>{
         vec3 gc=diffuseColor.rgb*mix(vec3(.5,.56,.5),vec3(1.42,1.3,1.2),smoothstep(.2,.8,tf))*(1.+(vSa.z-.5)*vec3(.5,.2,-.1));
         gc=mix(gc,vec3(.2,.125,.06)*(.75+.5*tf),wr*.7);diffuseColor.rgb=mix(diffuseColor.rgb,gc,gr);}
       if(trC.z>.5&&D<60.){vec2 u=p/120.,dd=abs(p-trC.xy)/120.;float k=(1.-smoothstep(.34,.45,max(dd.x,dd.y)))*(1.-smoothstep(35.,60.,D))*(sn+gr*.45)*step(wl,w);
-        if(k>0.){float e=1.5/2048.;vec2 t=texture2D(trT,u).rg;sR=t.r*k;vec2 s=vec2(trH(u+vec2(e,0.))-trH(u-vec2(e,0.)),trH(u+vec2(0.,e))-trH(u-vec2(0.,e)))*k;float f=max(sR,t.g*k*.8);sG=sG*(1.-.8*f)+s*(.55+.25*wS);diffuseColor.rgb*=mix(vec3(1.),vec3(.72,.68,.64),sR);}}
+        if(k>0.){float e=1.5/2048.;vec2 t=texture2DLodEXT(trT,u,0.).rg;sR=t.r*k;vec2 s=vec2(trH(u+vec2(e,0.))-trH(u-vec2(e,0.)),trH(u+vec2(0.,e))-trH(u-vec2(0.,e)))*k;float f=max(sR,t.g*k*.8);sG=sG*(1.-.8*f)+s*(.55+.25*wS);diffuseColor.rgb*=mix(vec3(1.),vec3(.72,.68,.64),sR);}}
       // the wave on the sand: a thin sheet of water with a lace of foam that thickens at its lip
       if(sn>.01&&w<wl+.05&&w>-1.6){float dl=wl-w,la=texture2D(grT,p*.21+vec2(uT*.01,0.)).b*.6+texture2D(grT,p*.57-vec2(0.,uT*.013)).b*.4;
         float fl=smoothstep(.0,.02,dl),lip=fl*(1.-smoothstep(.02,.1,dl)),lace=fl*smoothstep(.5,.62,la)*(1.-smoothstep(.1,.42,dl));
@@ -1269,14 +1274,14 @@ if(ISL)sandMat.onBeforeCompile=sh=>{
   if(NEVE){sh.uniforms.snT={value:snowTile()};sh.uniforms.trT=TRK.uT;sh.uniforms.trC=TRK.uC;sh.uniforms.snS=seaMat.uniforms.sun;sh.uniforms.snC=seaMat.uniforms.sc;
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
     uniform sampler2D snT,trT;uniform vec4 trC;uniform vec3 snS,snC;vec2 sG=vec2(0.);float sH=.5,sR=0.,sGl=0.;
-    float trH(vec2 u){vec2 t=texture2D(trT,u).rg;return t.g*.42-t.r;}
+    float trH(vec2 u){vec2 t=texture2DLodEXT(trT,u,0.).rg;return t.g*.42-t.r;}
     float sh1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}`)
     .replace('#include <map_fragment>',`{vec2 p=vWp.xz,q=vec2(dot(p,vec2(.83,.558)),dot(p,vec2(-.558,.83)));float D=length(vViewPosition),nr=1.-smoothstep(18.,70.,D);
       vec4 a=texture2D(snT,q/7.3),b=texture2D(snT,q/31.+.37),c=texture2D(snT,q/143.+.11);
       vec2 g=(a.xy*2.-1.)*.42*nr+(b.xy*2.-1.)*.5+(c.xy*2.-1.)*.4;sG=(g.x*vec2(.83,.558)+g.y*vec2(-.558,.83))*mix(1.,.5,smoothstep(8.,45.,D));sH=a.b*.45*nr+b.b*.35+c.b*.2+.22*(1.-nr);
       // the wheels' ruts: pressed snow, a low rim on both sides
       if(trC.z>.5&&D<60.){vec2 u=p/120.,dd=abs(p-trC.xy)/120.;float k=(1.-smoothstep(.34,.45,max(dd.x,dd.y)))*(1.-smoothstep(35.,60.,D));
-        if(k>0.){float e=1./2048.;vec2 t=texture2D(trT,u).rg;sR=t.r*k;vec2 s=vec2(trH(u+vec2(e,0.))-trH(u-vec2(e,0.)),trH(u+vec2(0.,e))-trH(u-vec2(0.,e)))*k;sG=sG*(1.-.5*sR)+s*.8;sH+=t.g*k*.12;}}
+        if(k>0.){float e=1./2048.;vec2 t=texture2DLodEXT(trT,u,0.).rg;sR=t.r*k;vec2 s=vec2(trH(u+vec2(e,0.))-trH(u-vec2(e,0.)),trH(u+vec2(0.,e))-trH(u-vec2(0.,e)))*k;sG=sG*(1.-.5*sR)+s*.8;sH+=t.g*k*.12;}}
       // the map only gives its mean tone (its grains are sand)
       diffuseColor.rgb*=mapTexelToLinear(textureLod(map,vUv,12.)).rgb*mix(vec3(.78,.84,.94),vec3(1.01,1.005,.995),smoothstep(.2,.75,sH+(a.a-.5)*.34*nr))*mix(vec3(1.),vec3(.62,.71,.86),sR*(.8+.4*(a.a-.5)));
       // a few crystals that flash when sun, crystal and eye line up
@@ -2910,7 +2915,7 @@ function* tileJob(tx,tz,seg){const seg0=seg;if(WET)return yield* LAND.isleTile(t
     const DZt=ISL?[0,0,0]:DZ(x0+TS/2,z0+TS/2);
     if(!ISL)for(let k=0;k<14;k++)put(cs,CACTI[(hash(seed+k*5.3)*3)|0],k,.8+hash(seed+k*4.4)*.9,-.04);
     // the saguaro forest: many more cacti, and giants 9-14 m tall among them
-    if(!ISL&&DZt[1]>.05)for(let k=600;k<600+Math.round(8*DZt[1]);k++)put(cs,CACTI[(hash(seed+k*5.3)*2)|0],k,hash(seed+k*7.7)<.45?2.3+hash(seed+k*4.4)*1.2:1+hash(seed+k*4.4)*1.1,-.04);
+    if(!ISL&&DZt[1]>.05)for(let k=600;k<600+Math.round(16*DZt[1]);k++)put(cs,CACTI[(hash(seed+k*5.3)*2)|0],k,hash(seed+k*7.7)<.45?2.3+hash(seed+k*4.4)*1.2:1+hash(seed+k*4.4)*1.1,-.04);
     // the valley of the buttes: red rock towers and small mesas standing between 90 and 600 m from the road
     if(ISL)for(let k=20;k<20+Math.round((NEVE?12:100)*(Z[0]+.25*Z[1]));k++)put(sh,SHRUB,k,.5+hash(seed+k*4.4)*.9,-.05);
     for(let k=90;k<(ISL?90+Math.round(9*Z[0]+2*Z[1]):95);k++){if(ISL){put(rk,ROCK,k,.4+hash(seed+k*4.4)*1.6,.1);continue}
@@ -3065,7 +3070,7 @@ function landMat(far){const m=new THREE.MeshStandardMaterial({roughness:1,color:
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 zo;varying vec3 vZo,vWp;uniform vec3 cpU;').replace('#include <begin_vertex>',`#include <begin_vertex>
       vZo=zo;${far?`{float d=distance(position.xz,cpU.xz);transformed.y-=mix(26.,1.5,smoothstep(700.,1010.,d));}`:''}vWp=transformed;`);
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
-      varying vec3 vZo,vWp;uniform sampler2D trT;uniform vec4 trC;float trH(vec2 u){vec2 t=texture2D(trT,u).rg;return t.g*.5-t.r;}${GLS}`)
+      varying vec3 vZo,vWp;uniform sampler2D trT;uniform vec4 trC;float trH(vec2 u){vec2 t=texture2DLodEXT(trT,u,0.).rg;return t.g*.5-t.r;}${GLS}`)
     .replace('#include <normal_fragment_maps>',`{vec2 p=vWp.xz,sG;float D=length(vWp-cameraPosition);vec3 gN=normalize((vec4(normal,0.)*viewMatrix).xyz);float f=vZo.x,sl=1.-gN.y;vec3 c;
       float cr=${far?'1.':'smoothstep(400.,620.,D)'}*smoothstep(.35,.6,f+.25*(texture2D(grT,p/61.).a-.5));
       if(cr<1.)c=GND(p,f,D,sG);else{c=vec3(0.);sG=vec2(0.);}
@@ -3073,7 +3078,7 @@ function landMat(far){const m=new THREE.MeshStandardMaterial({roughness:1,color:
       ${far?'':`// steep banks show earth and stones between the leaves; under the closed crowns less light comes down
       {float bk=smoothstep(.10,.30,sl+.10*(cn(p*.7)-.5))*(1.-cr);c=mix(c,vec3(.115,.070,.040)*(.6+.8*cn(p*2.3)),.6*bk);}c*=1.-.30*vZo.z*f*(1.-cr);
       if(trC.z>.5&&D<60.){vec2 u=p/120.,dd=abs(p-trC.xy)/120.;float k=(1.-smoothstep(.34,.45,max(dd.x,dd.y)))*(1.-smoothstep(35.,60.,D));
-        if(k>0.){float e=1.5/2048.;vec2 t=texture2D(trT,u).rg;vec2 s=vec2(trH(u+vec2(e,0.))-trH(u-vec2(e,0.)),trH(u+vec2(0.,e))-trH(u-vec2(0.,e)))*k;sG=sG*(1.-.7*t.r*k)+s*.5;c=mix(c,vec3(.10,.062,.036),.55*t.r*k);}}`}
+        if(k>0.){float e=1.5/2048.;vec2 t=texture2DLodEXT(trT,u,0.).rg;vec2 s=vec2(trH(u+vec2(e,0.))-trH(u-vec2(e,0.)),trH(u+vec2(0.,e))-trH(u-vec2(0.,e)))*k;sG=sG*(1.-.7*t.r*k)+s*.5;c=mix(c,vec3(.10,.062,.036),.55*t.r*k);}}`}
       diffuseColor.rgb=c;normal=normalize((viewMatrix*vec4(normalize(gN-vec3(sG.x,0.,sG.y)*.62*(1.-.4*sl)),0.)).xyz);}`)
     .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n '+(far?'':'reflectedLight.directDiffuse*=1.-.62*vZo.z*smoothstep(.3,.8,vZo.x)*smoothstep(36.,88.,length(vWp-cameraPosition));')+'reflectedLight.directSpecular*=0.;reflectedLight.indirectSpecular*=0.;')};return m}
 const LM=landMat(0),LF=landMat(1);
@@ -3233,7 +3238,7 @@ const mkISM=far=>{const m=new THREE.MeshStandardMaterial({roughness:1,color:'#ff
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 zo;varying vec4 vZo;varying vec3 vWp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvZo=zo;vWp=transformed;');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
       varying vec3 vWp;varying vec4 vZo;uniform sampler2D trT;uniform vec4 trC;uniform vec3 hor;uniform float uT,ngl,rnW;vec3 skW=vec3(0.),hotW=vec3(0.);float wS=0.,wF=0.;
-      float trH(vec2 u){vec2 t=texture2D(trT,u).rg;return t.g*.5-t.r;}
+      float trH(vec2 u){vec2 t=texture2DLodEXT(trT,u,0.).rg;return t.g*.5-t.r;}
       ${ATG}
       uniform sampler2D foT${VUL?',bgT':''};${SWASH}`)
     .replace('#include <normal_fragment_maps>',`{vec2 p=vWp.xz;float D=length(vWp-cameraPosition),w=vWp.y-(${SEA_Y.toFixed(2)});vec3 gN=normalize((vec4(normal,0.)*viewMatrix).xyz);
@@ -3253,7 +3258,7 @@ const mkISM=far=>{const m=new THREE.MeshStandardMaterial({roughness:1,color:'#ff
       // the rain darkens everything a little
       c*=1.-.28*rnW*(1.-wS);
       if(trC.z>.5&&D<60.){vec2 u=p/120.,dd=abs(p-trC.xy)/120.;float k=(1.-smoothstep(.34,.45,max(dd.x,dd.y)))*(1.-smoothstep(35.,60.,D))*(1.-.75*v);
-        if(k>0.){float e=1.5/2048.;vec2 t=texture2D(trT,u).rg;vec2 s=vec2(trH(u+vec2(e,0.))-trH(u-vec2(e,0.)),trH(u+vec2(0.,e))-trH(u-vec2(0.,e)))*k;sG=sG*(1.-.7*t.r*k)+s*.6;c*=1.-.35*t.r*k;}}
+        if(k>0.){float e=1.5/2048.;vec2 t=texture2DLodEXT(trT,u,0.).rg;vec2 s=vec2(trH(u+vec2(e,0.))-trH(u-vec2(e,0.)),trH(u+vec2(0.,e))-trH(u-vec2(0.,e)))*k;sG=sG*(1.-.7*t.r*k)+s*.6;c*=1.-.35*t.r*k;}}
       if(w<0.)c*=mix(vec3(1.),vec3(.35,.5,.5),smoothstep(0.,-3.,w));
       diffuseColor.rgb=c;
       normal=normalize((viewMatrix*vec4(normalize(gN-vec3(sG.x,0.,sG.y)*(1.-.4*sl)),0.)).xyz);
@@ -3454,7 +3459,7 @@ function isleMat(far){const m=new THREE.MeshStandardMaterial({roughness:1,color:
       varying vec3 vWp;varying float vRw;uniform sampler2D mpT,mkT,nmT,flT,flN,rkT,rkN,gsT,gsN,grT,trT;uniform vec4 trC;uniform vec3 hor;uniform float uT,ngl;
       float shW=0.;vec3 skW=vec3(0.),hotW=vec3(0.);vec2 sG=vec2(0.);float wS=0.,wF=0.;
       vec3 li(vec3 c){return pow(c,vec3(2.2));}
-      float trH(vec2 u){vec2 t=texture2D(trT,u).rg;return t.g*.5-t.r;}
+      float trH(vec2 u){vec2 t=texture2DLodEXT(trT,u,0.).rg;return t.g*.5-t.r;}
       ${LVGL}
       float glr(vec2 p,float fw){float R=max(length(p),1.);vec2 d=p/R;float w=(lvN(p/120.)-.5)*.03,s=R/700.;d+=vec2(d.y,-d.x)*w;
         float a=1.-abs(2.*lvN(d*9.+s)-1.),b=1.-abs(2.*lvN(d*23.+s*1.7+5.)-1.),c=fw<24.?1.-abs(2.*lvN(d*61.+s*3.1+9.)-1.):0.;
@@ -3499,7 +3504,7 @@ function isleMat(far){const m=new THREE.MeshStandardMaterial({roughness:1,color:
           float fl=smoothstep(.0,.02,dl),lip=fl*(1.-smoothstep(.02,.1,dl)),lace=fl*smoothstep(.5,.62,la)*(1.-smoothstep(.1,.42,dl));
           wF=clamp(lip*(.55+la*.7)+lace*.7,0.,1.)*sn;c=mix(c,vec3(.9,.92,.92),wF);wS=max(wS,fl*sn);}}
       if(trC.z>.5&&D<60.){vec2 u=p/120.,dd=abs(p-trC.xy)/120.;float k=(1.-smoothstep(.34,.45,max(dd.x,dd.y)))*(1.-smoothstep(35.,60.,D))*(1.-lv);
-        if(k>0.){float e=1.5/2048.;vec2 t=texture2D(trT,u).rg;vec2 s=vec2(trH(u+vec2(e,0.))-trH(u-vec2(e,0.)),trH(u+vec2(0.,e))-trH(u-vec2(0.,e)))*k;sG=sG*(1.-.7*t.r*k)+s*.5;c*=1.-.35*t.r*k;}}`}
+        if(k>0.){float e=1.5/2048.;vec2 t=texture2DLodEXT(trT,u,0.).rg;vec2 s=vec2(trH(u+vec2(e,0.))-trH(u-vec2(e,0.)),trH(u+vec2(0.,e))-trH(u-vec2(0.,e)))*k;sG=sG*(1.-.7*t.r*k)+s*.5;c*=1.-.35*t.r*k;}}`}
       if(w<0.)c*=mix(vec3(1.),vec3(.35,.5,.5),smoothstep(0.,-3.,w));
       shW=max(lv*.35,.6*vo)*(.35+min(1.2,dot(c,vec3(12.))));
       diffuseColor.rgb=mix(vec3(dot(c,vec3(.3,.59,.11)))*vec3(1.03,1.,.9),c,.55)*.82;
@@ -3612,7 +3617,7 @@ function isleMat(far){const m=new THREE.MeshStandardMaterial({roughness:1,color:
       varying vec3 vWp;varying float vRw;uniform sampler2D mpT,mkT,anT,nmT,flT,flN,rkT,rkN,gsT,gsN,grT,trT;uniform vec4 trC;uniform float ngl;
       float shW=0.;vec3 skW=vec3(0.);vec2 sG=vec2(0.);float wS=0.,wF=0.;
       vec3 li(vec3 c){return pow(c,vec3(2.2));}
-      float trH(vec2 u){vec2 t=texture2D(trT,u).rg;return t.g*.5-t.r;}`)
+      float trH(vec2 u){vec2 t=texture2DLodEXT(trT,u,0.).rg;return t.g*.5-t.r;}`)
     .replace('#include <normal_fragment_maps>',`{vec2 p=vWp.xz,uv=(p+${IW.W}.)/${2*IW.W}.;float D=length(vWp-cameraPosition);
       vec4 nq=texture2D(nmT,uv);vec2 nx=nq.xy*2.-1.;vec3 gN=normalize(mix(vec3(nx.x,sqrt(max(.05,1.-dot(nx,nx))),nx.y),(vec4(normal,0.)*viewMatrix).xyz,vRw));
       vec3 mc=li(texture2D(mpT,uv).rgb),mk=texture2D(mkT,uv).rgb;float nr=1.-smoothstep(70.,300.,D),n2=texture2D(grT,p/61.).a,n3=texture2D(grT,p.yx/173.+.3).a,sl=1.-gN.y;
@@ -3631,7 +3636,7 @@ function isleMat(far){const m=new THREE.MeshStandardMaterial({roughness:1,color:
         c*=mix(vec3(1.),gc,nr);sG+=vec2(g.x*.93+g.y*.37,-g.y*.93+g.x*.37)*nr*.62;}
       c*=1.-.3*fo*(1.-far);
       ${far?'':`if(trC.z>.5&&D<60.){vec2 u=p/120.,dd=abs(p-trC.xy)/120.;float k=(1.-smoothstep(.34,.45,max(dd.x,dd.y)))*(1.-smoothstep(35.,60.,D));
-        if(k>0.){float e=1.5/2048.;vec2 t=texture2D(trT,u).rg;vec2 s=vec2(trH(u+vec2(e,0.))-trH(u-vec2(e,0.)),trH(u+vec2(0.,e))-trH(u-vec2(0.,e)))*k;sG=sG*(1.-.7*t.r*k)+s*.5;c*=1.-.35*t.r*k;}}`}
+        if(k>0.){float e=1.5/2048.;vec2 t=texture2DLodEXT(trT,u,0.).rg;vec2 s=vec2(trH(u+vec2(e,0.))-trH(u-vec2(e,0.)),trH(u+vec2(0.,e))-trH(u-vec2(0.,e)))*k;sG=sG*(1.-.7*t.r*k)+s*.5;c*=1.-.35*t.r*k;}}`}
       diffuseColor.rgb=c;normal=normalize((viewMatrix*vec4(normalize(gN-vec3(sG.x,0.,sG.y)*(1.-.5*sl)),0.)).xyz);
       // low sun behind the grass: the fields glow towards it
       {vec3 vd=normalize(cameraPosition-vWp);skW=c*vec3(1.,.72,.4)*pow(max(dot(-vd.xz,vec2(-.196,-.98)),0.),3.)*.35*ngl*(1.-pl);}}
@@ -3758,14 +3763,18 @@ function instTick(){const {f,w,m,s,L}=CIN,sc=sunL.shadow.camera;
     // the detailed ones, the coarse ones further off (they dissolve into each other), and the coarse ones again just for the shadow
     CIN.M=CPACK.map((c,v)=>[instMesh(fkGeo(c.g,1),c.m,96,false),instMesh(fkGeo(CPACK.F.g[v],-1),CPACK.F.m,512,false),instMesh(CPACK.F.g[v],hid,128,true)])}
   if(!CIN.B){boulders([[0,new THREE.Matrix4()]],false);CIN.B=BOULD.map(b=>[...b.map(g=>instMesh(g,boulderMat,96,true)),instMesh(b[0],boulderMat,256,false)])}
-  const X=cam.position.x,Z=cam.position.z,put=(o,e)=>{if(o.count<o.instanceMatrix.count)o.setMatrixAt(o.count++,e)};cam.updateMatrixWorld();f.setFromProjectionMatrix(m.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));w.setFromProjectionMatrix(m.multiplyMatrices(sc.projectionMatrix,sc.matrixWorldInverse));for(const o of L)o.count=0;
+  const X=cam.position.x,Z=cam.position.z,put=(o,e)=>{if(o.count<o.instanceMatrix.count){const E=e.elements;o.h=Math.imul(o.h,31)+(E[12]*64|0)*7+(E[14]*64|0)|0;o.setMatrixAt(o.count++,e)}};
+  // made anew only when the camera has moved a little, and sent to the graphics card only when they are others than before: it does not like to be written to while it draws
+  {const K=CIN.K||(CIN.K=[]),q=cam.quaternion,B=MENU.busy;if(!B&&!K.b&&!CIN.D&&(X-K[0])**2+(Z-K[1])**2+(cam.position.y-K[2])**2<4&&Math.abs(q.dot(K.q))>.99985&&Math.abs(cam.fov-K[3])<1&&Math.abs(LDIR.x-K[4])+Math.abs(LDIR.z-K[5])<.02)return;
+    K[0]=X;K[1]=Z;K[2]=cam.position.y;K[3]=cam.fov;K[4]=LDIR.x;K[5]=LDIR.z;K.b=B;K.q=(K.q||new THREE.Quaternion()).copy(q);CIN.D=false}
+  cam.updateMatrixWorld();f.setFromProjectionMatrix(m.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));w.setFromProjectionMatrix(m.multiplyMatrices(sc.projectionMatrix,sc.matrixWorldInverse));for(const o of L){o.count=0;o.h=7}
   for(const t of tiles.values()){const U=t.grp.userData;
-    if(U.cs&&CIN.M)for(const e of U.cs){const E=e[1].elements,dx=E[12]-X,dz=E[14]-Z,d=dx*dx+dz*dz,h=E[5]*4.4;if(e.v===undefined)e.v=(hash(E[12]*.13+E[14]*.29)*CPACK.length)|0;const o=CIN.M[e.v];s.center.set(E[12],E[13]+h/2,E[14]);s.radius=h*.8;if(d<9e4&&w.intersectsSphere(s))put(o[2],e[1]);
-      if(!f.intersectsSphere(s))continue;if(d<(FIRB+6)**2)put(o[0],e[1]);if(d>(FIRA-6)**2)put(o[1],e[1])}
+    if(U.cs&&CIN.M)for(const e of U.cs){const E=e[1].elements,dx=E[12]-X,dz=E[14]-Z,d=dx*dx+dz*dz,h=E[5]*4.4;if(e.v===undefined)e.v=(hash(E[12]*.13+E[14]*.29)*CPACK.length)|0;const o=CIN.M[e.v];s.center.set(E[12],E[13]+h/2,E[14]);s.radius=h*.8+3;if(d<9e4&&w.intersectsSphere(s))put(o[2],e[1]);s.radius+=Math.sqrt(d)*.03;
+      if(!f.intersectsSphere(s))continue;if(d<(FIRB+9)**2)put(o[0],e[1]);if(d>(FIRA-9)**2)put(o[1],e[1])}
     if(U.rk)for(const e of U.rk){const E=e[1].elements,dx=E[12]-X,dz=E[14]-Z,d=dx*dx+dz*dz;if(e.z===undefined)e.z=Math.hypot(E[0],E[2]);
-      s.center.set(E[12],E[13],E[14]);s.radius=e.z*2;if(!f.intersectsSphere(s)&&!(d<25600&&w.intersectsSphere(s)))continue;const o=CIN.B[e[0]%6];put(d>25600?o[3]:o[e.z>1.2?2:e.z>.4?1:0],e[1])}}
+      s.center.set(E[12],E[13],E[14]);s.radius=e.z*2+3+Math.sqrt(d)*.03;if(!f.intersectsSphere(s)&&!(d<25600&&w.intersectsSphere(s)))continue;const o=CIN.B[e[0]%6];put(d>25600?o[3]:o[e.z>1.2?2:e.z>.4?1:0],e[1])}}
   // while the game loads each is drawn once, too small to be seen, so that nothing is left to prepare later
-  for(const o of L){if(!o.count&&MENU.busy){m.makeScale(1e-5,1e-5,1e-5).setPosition(X,-50,Z);o.setMatrixAt(0,m);o.count=1}o.visible=o.count>0;if(o.count){o.instanceMatrix.updateRange.count=o.count*16;o.instanceMatrix.needsUpdate=true}}}
+  for(const o of L){if(!o.count&&MENU.busy){m.makeScale(1e-5,1e-5,1e-5).setPosition(X,-50,Z);o.setMatrixAt(0,m);o.count=1;o.h=1}o.visible=o.count>0;if(o.count&&(o.h!==o.h0||o.count!==o.n0)){o.h0=o.h;o.n0=o.count;o.instanceMatrix.updateRange.count=o.count*16;o.instanceMatrix.needsUpdate=true}}}
 // the snow's detailed firs, and the plain ones that throw their shadow: copies of the four trees, those within reach and in view, the nearest first, so that what they hide costs nothing
 let FINS=null;
 function firTick(){if(!TPACK)return;const {f,m,s}=CIN;if(!FINS)FINS=FIRS.map((T,i)=>{const o=instMesh(fkSmall(T[1].clone(),1),M.fir,96,false);CIN.L.pop();const c=FIRL[i][1].clone();c.setDrawRange(0,6);const w=instMesh(c,SHONLY,64,true);CIN.L.pop();w.customDepthMaterial=FIRSH;w.receiveShadow=false;w.renderOrder=-1;return {o,w,g:T[1],L:[],S:[]}});
@@ -3779,8 +3788,9 @@ function firTick(){if(!TPACK)return;const {f,m,s}=CIN;if(!FINS)FINS=FIRS.map((T,
       // its shadow lies on the snow from its foot away from the sun, one and a half times as long where the ground falls: it counts only if it comes within the 46 m where shadows are seen
       {const a=(E[12]-X)*lx+(E[14]-Z)*lz,b=(E[14]-Z)*lx-(E[12]-X)*lz,q=a-Math.max(0,Math.min(h*sl*1.5,a));if(q*q+b*b<3136){e.a=-a;for(const F of FINS)if(F.g===e[0]){F.S.push(e);break}}}
       if(d>R1*R1)continue;s.center.set(E[12],E[13]+h/2,E[14]);s.radius=h*.62+2.5+Math.sqrt(d)*.06;if(!f.intersectsSphere(s))continue;e.d=d;for(const F of FINS)if(F.g===e[0]){F.L.push(e);break}}}
-  for(const {o,w,L,S} of FINS){S.sort((a,b)=>a.a-b.a);const k=w.count=Math.min(64,S.length);for(let i=0;i<k;i++){const E=S[i][1].elements;m.makeScale(E[5],E[5],E[5]).premultiply(CIN.y).setPosition(E[12],E[13],E[14]);w.setMatrixAt(i,m)}w.visible=k>0;if(k)w.instanceMatrix.needsUpdate=true
-    L.sort((a,b)=>a.d-b.d);const n=o.count=Math.min(96,L.length);for(let i=0;i<n;i++)o.setMatrixAt(i,L[i][1]);
+  const sg=L=>{let h=L.length;for(const e of L)h+=e.id||(e.id=Math.random()+1);return h},mv=(X-(FINS.x||1e9))**2+(Z-(FINS.z||1e9))**2>64;if(mv){FINS.x=X;FINS.z=Z}
+  for(const F of FINS){const {o,w,L,S}=F,g0=sg(S),g1=sg(L);if(F.g0!==g0||mv&&Math.abs(LDIR.x-(F.lx||9))>.01){F.g0=g0;F.lx=LDIR.x;S.sort((a,b)=>a.a-b.a);const k=w.count=Math.min(64,S.length);for(let i=0;i<k;i++){const E=S[i][1].elements;m.makeScale(E[5],E[5],E[5]).premultiply(CIN.y).setPosition(E[12],E[13],E[14]);w.setMatrixAt(i,m)}w.visible=k>0;if(k)w.instanceMatrix.needsUpdate=true}
+    if(F.g1===g1&&!mv&&!MENU.busy&&!F.b)continue;F.g1=g1;F.b=MENU.busy;L.sort((a,b)=>a.d-b.d);const n=o.count=Math.min(96,L.length);for(let i=0;i<n;i++)o.setMatrixAt(i,L[i][1]);
     // while the game loads each is drawn once, too small to be seen
     if(!n&&MENU.busy){m.makeScale(1e-5,1e-5,1e-5).setPosition(X,-50,Z);o.setMatrixAt(0,m);o.count=1}o.visible=o.count>0;if(o.count)o.instanceMatrix.needsUpdate=true}}
 function cactusAdd(grp,cs,near){const U=grp.userData;if(U.cact&&U.cact.mesh){grp.remove(U.cact.mesh);U.cact.mesh.geometry.dispose()}
@@ -3907,7 +3917,7 @@ const WQM=NEVE?7e5+1:2.2e6,WQ=[];WQ.z=0; // z: how many bytes this frame has han
 // the snow's firs come up out of the haze from the time bt on: written before their data are handed over (dl: how long that may take)
 function tileFz(J,st,dl=0){J.fz=true;const t=tiles.get(J.k);if(NEVE&&TPACK){const bt=t?t.bt:tiles.size<tWant.length*.6?-9:performance.now()/1e3+dl;st.value.bt=bt;if(bt>0)st.value.grp.traverse(o=>{const a=o.geometry&&o.geometry.attributes.fz;if(a)for(let i=2;i<a.array.length;i+=3)a.array[i]=bt})}}
 function tileIn(J,st){const t=tiles.get(J.k);if(!J.fz)tileFz(J,st);if(NEVE)st.value.grp.traverse(o=>{if(o.isMesh&&(o.material===sandMat||o.geometry.attributes.fk&&o.material!==SHONLY&&!(TPACK&&o.geometry.attributes.fk.getX(0)>.5)))o.layers.enable(1)});if(t){const kp=st.value.grp.userData.fg;scene.remove(t.grp);t.grp.traverse(o=>{if(o.geometry&&o.geometry!==kp)o.geometry.dispose()})}
-      st.value.tx=J.tx;st.value.tz=J.tz;scene.add(st.value.grp);tiles.set(J.k,st.value);if(FINS)FINS.D=true}
+      st.value.tx=J.tx;st.value.tz=J.tz;scene.add(st.value.grp);tiles.set(J.k,st.value);if(FINS)FINS.D=true;CIN.D=true}
 let tCell='',tWant=[],tIdle=false;
 // new meshes are drawn once behind the camera, too small to matter and less than a megabyte per frame, before they take their place: their data then reach the graphics card without a hitch
 const WARM=new THREE.Group();WARM.scale.setScalar(1e-5);scene.add(WARM);
@@ -5855,7 +5865,7 @@ function draw(dt){
 
 // the mirror image for the wet asphalt: only what shines, at under half size, and only when there is night enough to see it
 let MIRR=null;
-function cityMirror(){const k=NEVE||ATO?1:NT_.value;REFL_.k.value=k*(1-.6*FLY.k)*(FAR?.3*(1-STM.t.value):1);if(k<.02||FAR&&MIRR&&(MIRR.f=!MIRR.f))return;
+function cityMirror(){const k=NEVE||ATO?1:NT_.value;REFL_.k.value=k*(1-.6*FLY.k)*(FAR?.3*(1-STM.t.value):1);if(k<.02||(FAR||NEVE)&&MIRR&&(MIRR.f=!MIRR.f))return;
   if(!MIRR){const c=new THREE.PerspectiveCamera();c.layers.set(1);MIRR={c,t:new THREE.WebGLRenderTarget(4,4,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,stencilBuffer:false}),B:new THREE.Matrix4().set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1),p:new THREE.Vector3(),d:new THREE.Vector3(),u:new THREE.Vector3()};
     REFL_.tx.value=MIRR.t.texture;scene.traverse(o=>{if(o.isLight)o.layers.enable(1)});shine(sky);if(MOON){shine(MOON.m);shine(MOON.h)}
     if(ATO)for(const o of [sunGlow,sunDisc,CLOUD.o,CLOUD.fo,VOL&&VOL.g,DSTAR])if(o)o.traverse(shine);
@@ -6005,16 +6015,19 @@ if(NEVE){
   const N=2600,fp=new Float32Array(N*3);for(let i=0;i<N;i++){fp[i*3]=(hash(i*3.1)-.5)*140;fp[i*3+1]=hash(i*5.7)*50;fp[i*3+2]=(hash(i*7.9)-.5)*140}
   const fg=new THREE.BufferGeometry();fg.setAttribute('position',new THREE.BufferAttribute(fp,3));
   const ft=(()=>{const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d'),g=x.createRadialGradient(16,16,0,16,16,16);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.45,'rgba(255,255,255,.6)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,32,32);return new THREE.CanvasTexture(c)})();
-  snow=new THREE.Points(fg,new THREE.PointsMaterial({map:ft,color:'#ffffff',size:.2,transparent:true,opacity:.9,depthWrite:false}));snow.frustumCulled=false;scene.add(snow);
+  const fi=new Float32Array(N);for(let i=0;i<N;i++)fi[i]=i*3;fg.setAttribute('fi',new THREE.BufferAttribute(fi,1));
+  const fm=new THREE.PointsMaterial({map:ft,color:'#ffffff',size:.2,transparent:true,opacity:.9,depthWrite:false});
+  // each flake finds its own place from the time: nothing is sent to the graphics card while driving
+  fm.onBeforeCompile=sh=>{sh.uniforms.ft=AUR.t;sh.uniforms.fc=FLC;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float fi;uniform float ft;uniform vec3 fc;')
+    .replace('#include <begin_vertex>',`vec3 transformed=position+vec3(.5*ft-.857*cos(mod(ft*.7+fi,6.2831853)),-ft*(1.1+mod(fi,7.)*.12),.8*sin(mod(ft*.5+fi*.3,6.2831853)));
+      transformed=fc+mod(transformed-fc+vec3(70.,8.,70.),vec3(140.,46.,140.))-vec3(70.,8.,70.);`)};fm.customProgramCacheKey=()=>'flakes';
+  snow=new THREE.Points(fg,fm);snow.frustumCulled=false;scene.add(snow);
   }
+const FLC={value:new THREE.Vector3()};
 function snowUpdate(dt,cx,cy,cz){
   AUR.t.value+=dt;aurUpdate(dt);aurora.position.set(cx,cy,cz);aurora.visible=AUR.k.value>.003;stars.position.set(cx,cy,cz);
-  // flakes stay put in the world and drift down; those that leave the box round the camera come back in on the other side
-  const p=snow.geometry.attributes.position,a=p.array,t=AUR.t.value;
-  for(let i=0;i<a.length;i+=3){a[i+1]-=dt*(1.1+(i%7)*.12);a[i]+=dt*(.6*Math.sin(t*.7+i)+.5);a[i+2]+=dt*.4*Math.cos(t*.5+i*.3);
-    const x=a[i]-cx,y=a[i+1]-cy,z=a[i+2]-cz;
-    if(y<-8)a[i+1]+=46;else if(y>38)a[i+1]-=46;if(x<-70)a[i]+=140;else if(x>70)a[i]-=140;if(z<-70)a[i+2]+=140;else if(z>70)a[i+2]-=140}
-  p.needsUpdate=true;
+  // flakes stay put in the world and drift down; those that leave the box round the camera come back in on the other side (in the shader)
+  FLC.value.set(cx,cy,cz)
 }
 
 /* ---------- the sun goes down while you drive ---------- */
