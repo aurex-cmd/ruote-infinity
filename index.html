@@ -969,10 +969,10 @@ if(ISL&&!TOS&&!NEVE&&!CITY&&!FAR){
   // the strength of the eruption at a given moment. It goes by single explosions, like Stromboli: every dozen seconds or so a burst, each of its own
   // length and force, violent at first and then failing; between them the fountain is out (0). The same sums on both sides, so all keeps time
   const QT={value:0},PLS=`uniform float qt;float pls(float t){float c=floor(t/12.),d=4.3+1.4*sin(c*2.4),u=t-c*12.-1.4-1.2*sin(c*1.7+1.);if(u<0.||u>d)return 0.;
-      return smoothstep(0.,.35,u)*(1.-smoothstep(d*.5,d,u))*(.86+.24*sin(c*3.1+2.))*(1.-.3*u/d+.14*sin(u*5.+c))*mix(1.,mod(c,3.)<.5?.55:0.,qt);}`,
+      return smoothstep(0.,.35,u)*(1.-smoothstep(d*.5,d,u))*(.86+.24*sin(c*3.1+2.))*(1.-.3*u/d+.14*sin(u*5.+c));}`,
     sst=(a,b,x)=>{const q=Math.max(0,Math.min(1,(x-a)/(b-a)));return q*q*(3-2*q)},
     pls=t=>{const c=Math.floor(t/12),d=4.3+1.4*Math.sin(c*2.4),u=t-c*12-1.4-1.2*Math.sin(c*1.7+1);if(u<0||u>d)return 0;
-      return sst(0,.35,u)*(1-sst(d*.5,d,u))*(.86+.24*Math.sin(c*3.1+2))*(1-.3*u/d+.14*Math.sin(u*5+c))*(1-QT.value*(c%3<.5?.45:1))},
+      return sst(0,.35,u)*(1-sst(d*.5,d,u))*(.86+.24*Math.sin(c*3.1+2))*(1-.3*u/d+.14*Math.sin(u*5+c))},
     HOTC='vec3 heat(float h){return mix(mix(vec3(.3,.012,.0),vec3(1.,.13,.008),smoothstep(0.,.42,h)),vec3(1.,.66,.2),smoothstep(.42,1.05,h));}',
     PRE={transparent:true,depthWrite:false,fog:false,blending:THREE.CustomBlending,blendEquation:THREE.AddEquation,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor};
   {const JW=190,JH=330,jet=new THREE.Mesh(new THREE.PlaneGeometry(JW,JH).translate(0,JH/2-188,0),new THREE.ShaderMaterial({...PRE,uniforms:{nz:pU.nz,T:fT,dk:fD,qt:QT},
@@ -984,25 +984,21 @@ if(ISL&&!TOS&&!NEVE&&!CITY&&!FAR){
           d*=smoothstep(1.,.85,y)*smoothstep(1.,.8,abs(x));float a=smoothstep(.02,.5,d);if(a<.01)discard;
           vec3 c=heat(.25+d*.75-.35*y/H);gl_FragColor=linearToOutputTexel(vec4(c,1.));a*=.95;gl_FragColor=vec4(gl_FragColor.rgb*a,a*mix(.95,.75,dk));}`}));
     jet.position.set(0,Hv+150,22);jet.frustumCulled=false;jet.visible=false;fire.add(jet);fire.jet=jet;
-    const NE=2000,q=new THREE.InstancedBufferGeometry(),h=new Float32Array(NE*4);q.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));q.setIndex([0,1,2,0,2,3]);
+    const NE=1300,q=new THREE.InstancedBufferGeometry(),h=new Float32Array(NE*4);q.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));q.setIndex([0,1,2,0,2,3]);
     for(let i=0;i<h.length;i++)h[i]=hash(i*1.37+11);q.setAttribute('h',new THREE.InstancedBufferAttribute(h,4));q.instanceCount=NE;
     const em=new THREE.Mesh(q,new THREE.ShaderMaterial({...PRE,uniforms:{T:fT,dk:fD,qt:QT},
       vertexShader:`attribute vec4 h;uniform float T;varying vec2 vQ;varying float vH,vA,vL;${PLS}float hh(float a){return fract(sin(a*91.17+3.1)*43758.5453);}
         void main(){float life=4.2+3.4*h.x,c=T/life+h.y,k=floor(c),t=(c-k)*life,t0=T-t,b=pls(t0),r1=hh(h.z*7.+k),r2=hh(h.w*9.+k*1.7),r3=hh(h.x*5.+k*2.3+h.z);
-          // thrown out of the mouth like a fountain that leans a little this way and that: many small clots that the air soon slows, a few heavy ones that fly far
-          float big=pow(hh(h.y*13.+k),5.),ln=.10*sin(t0*.9)+.07*sin(t0*2.3),an=r1*6.2831,sp=.05+.62*r2*sqrt(r2),v=(66.+84.*sqrt(r3))*(.45+.62*b)*(1.-.22*r2),dg=mix(.17,.05,big);
-          vec3 V=vec3(sin(an)*sp+ln,1.,cos(an)*sp)*v;float ex=exp(-dg*t),dr=(1.-ex)/dg,G=36.;
-          vec3 p=vec3((cos(an*3.)*22.)*r2+V.x*dr-.4*t*t,(V.y+G/dg)*dr-G/dg*t,V.z*dr);vec2 u=vec2(V.x*ex-.8*t,(V.y+G/dg)*ex-G/dg);
-          // they end where they strike the side of the cone
-          float gr=p.y+max(0.,length(p.xz)-92.)*1.02+14.;
-          float s=1.05+.7*h.w+1.5*big,L=s+length(u)*.075;vec2 d=normalize(u+vec2(.001));
-          p.xy+=d*position.y*L+vec2(d.y,-d.x)*position.x*s;vQ=position.xy;vL=s/L;
-          vH=mix(1.22,1.4,big)-t*mix(.20,.12,big)-.18*r2;vA=smoothstep(0.,.10,t)*smoothstep(0.,16.,gr)*smoothstep(.02,.30,vH)*smoothstep(life,life*.9,t)*smoothstep(.04,.12,b);
+          // thrown in jets that lean a little this way and that, a few clots much wider than the rest
+          float ln=.16*sin(t0*.9)+.1*sin(t0*2.3),an=r1*6.2831,sp=(.05+.34*r2*r2+.35*step(.9,r3))*(.7+.5*r3),v=(78.+70.*sqrt(r3))*(.45+.62*b);
+          vec3 V=vec3(sin(an)*sp+ln,1.,cos(an)*sp)*v;float dr=(1.-exp(-.22*t))/.22;
+          vec3 p=vec3(V.x*dr-1.6*t*t,V.y*t-21.*t*t,V.z*dr);vec2 u=vec2(V.x*exp(-.22*t)-3.2*t,V.y-42.*t);
+          float s=(1.2+4.2*hh(h.y*13.+k)*hh(h.w+k))*(1.-.35*t/life),L=s+length(u)*.045;vec2 d=normalize(u+vec2(.001));
+          p.xy+=d*position.y*L+vec2(d.y,-d.x)*position.x*s;vQ=position.xy;vL=s/L;vH=1.12-.95*t/life-.18*r2;vA=smoothstep(0.,.12,t)*smoothstep(life,life*.72,t)*smoothstep(.04,.12,b);
           gl_Position=projectionMatrix*modelViewMatrix*vec4(p-vec3(0.,172.,0.),1.);}`,
-      // a clot smeared by its own speed: a thin streak that dies away behind it, hottest at the head and in the heart; as it cools it goes from yellow to dark red
       fragmentShader:`uniform float dk;varying vec2 vQ;varying float vH,vA,vL;${HOTC}
-        void main(){float y=vQ.y*.5+.5,w=pow(max(y,.001),.55)*sqrt(max(0.,1.-pow(y,7.))),e=abs(vQ.x)/max(w,.05),a=smoothstep(1.,.2,e)*smoothstep(0.,.55,y)*vA;if(a<.01)discard;
-          gl_FragColor=linearToOutputTexel(vec4(heat(vH*.86+.24*(1.-e)+.22*y-.28),1.));gl_FragColor=vec4(gl_FragColor.rgb*a,a*mix(.95,.55,dk));}`}));
+        void main(){float hd=1.-vL,e=vQ.y>hd?length(vec2(vQ.x,(vQ.y-hd)/vL)):abs(vQ.x)/mix(.25,1.,(vQ.y+1.)/(hd+1.)),a=smoothstep(1.,.25,e)*vA*smoothstep(-1.,-.3,vQ.y);if(a<.01)discard;
+          gl_FragColor=linearToOutputTexel(vec4(heat(vH+.25*(1.-e)),1.));gl_FragColor=vec4(gl_FragColor.rgb*a,a*mix(.95,.6,dk));}`}));
     em.position.set(0,Hv+150,30);em.frustumCulled=false;fire.add(em)}
   let vh=ATO?-.17:0;const VD=5300,VSC=1.62;
   if(ATO){
