@@ -3963,7 +3963,7 @@ const ATK=d=>.20+.50*ss((Math.abs(d)-10)/3.2)+.80*ss((d-14)/8),ATH=(d,m)=>{if(m<
 const STM={fk:{value:0}/* in flight */,k:{value:FAR?1:0},fl:{value:0},w:{value:1},c:{value:0}/* how far the evening has calmed it */,t:{value:0}/* how deep in a gallery */,lb:{value:new THREE.Vector4(0,0,1,0)},lk:{value:0}/* the beam over sea and land */,m:{value:0}/* how deep in the bank of mist */,mw:{value:0}/* how much sunset there is in it */,n:0,g:0/* the storm that comes back at night */,p:1},// the bank of mist: the road goes into it, the sea is seen and not seen, then it opens
 /* between the two banks a long clear stretch, with the lighthouse always in sight */FBE=FSC.mist,FBK=s=>{const u=AU(s);let m=0;for(const [a,b] of FLAY(ALP(s)).mist)m=Math.max(m,ss((u-a)/330)*(1-ss((u-b)/250)));return m*(.80+.20*noise(s/85))*(1-.42*ss((noise(s/330+61)-.60)/.22))},WHT=s=>{const k=ss((AW(s)[2]-.35)/.6);return k*(17+33*noise(s/230+4)+10*noise(s/47+1))};
 // the land. ATZ: what the ground is at the last point asked for: [sand..rock, still water, distance from the lava]
-const ATZ=[0,0,99,0],VUL0=ATO&&!FAR;
+const ATZ=[0,0,99,0],VUL0=ATO&&!FAR;let FAS=0;/* where along the road faroY last looked */
 function atoY(x,z){const [r,sd,j]=roadNear(x,z);IR=r;ISD=sd;ROADJ=j;
   if(r>1100){ATZ[0]=0;ATZ[1]=0;ATZ[2]=99;ATZ[3]=0;return SEA_Y-5}
   const tk=j>0&&RT[j+1]!==undefined?(RT[j+1]-RT[j-1])/2/STEP:0,al=Math.max(-1.5,Math.min(1.5,((RX[j]-x)*Math.sin(RT[j])+(RZ[j]-z)*Math.cos(RT[j]))/STEP/Math.max(.25,1+(sd>0?r:-r)*tk)))*STEP,s=j*STEP+al,w=AW(s+190*(noise2(x/95,z/95)-.5)*ss((r-12)/70)),R_=sd>0,A=ss((r-11)/8);
@@ -3996,7 +3996,7 @@ function atoY(x,z){const [r,sd,j]=roadNear(x,z);IR=r;ISD=sd;ROADJ=j;
 // the coast of the lighthouse: under the wall and the drop, which are built apart along the road, the land goes up on the right to a heath and down on the left to the sea
 function faroY(x,z){const [r,sd,j]=roadNear(x,z);IR=r;ISD=sd;ROADJ=j;ATZ[2]=99;ATZ[3]=-.55;if(r>1100){ATZ[0]=0;ATZ[1]=0;return SEA_Y-5}
   // how far along the road, without steps however far from it (in a bend the lines across the road open like a fan)
-  const tk=j>0&&RT[j+1]!==undefined?(RT[j+1]-RT[j-1])/2/STEP:0,al=Math.max(-1.5,Math.min(1.5,((RX[j]-x)*Math.sin(RT[j])+(RZ[j]-z)*Math.cos(RT[j]))/STEP/Math.max(.25,1+(sd>0?r:-r)*tk)))*STEP,s=Math.max(0,j*STEP+al),w=AW(s),k=w[2],R_=sd>0,cq=ss((r-30)/30),c=cq<1?HR(x,z,j)*(1-cq)+(cq>0?ARY(s)*cq:0):ARY(s);
+  const tk=j>0&&RT[j+1]!==undefined?(RT[j+1]-RT[j-1])/2/STEP:0,al=Math.max(-1.5,Math.min(1.5,((RX[j]-x)*Math.sin(RT[j])+(RZ[j]-z)*Math.cos(RT[j]))/STEP/Math.max(.25,1+(sd>0?r:-r)*tk)))*STEP,s=Math.max(0,j*STEP+al),w=AW(s),k=w[2],R_=(FAS=s,sd>0),cq=ss((r-30)/30),c=cq<1?HR(x,z,j)*(1-cq)+(cq>0?ARY(s)*cq:0):ARY(s);
   ATZ[0]=k;ATZ[1]=R_?w[0]:0;if(r<=(k>.25&&!R_?9.2:11)){if(!R_)ATZ[1]=w[0]*Math.max(.5,ASUB(s));return c}if(!R_&&w[0]>.01)ATZ[1]=w[0]*ASUB(s)*(1-ss((r-13)/16));
   let y=0;const n1=noise2(x/85+61,z/85+4),deep=SEA_Y-5;
   if(w[0]>.001){let h;
@@ -7090,7 +7090,7 @@ let LFJ=null;const LFC=k=>LVS(k)+ALW/2;
 function lavaTick(s){if(LFJ){const t0=performance.now();while(performance.now()-t0<2){const r=LFJ.it.next();if(r.done){LFD.set(LFJ.k,r.value);LFJ=null;break}}}
   else for(const [,,k] of [...FLAY(ALP(s-2300)).lava,...FLAY(ALP(s+2300)).lava]){if(LFD.has(k)||Math.abs(s-LFC(k))>2300)continue;LFJ={k,it:lavaField(k)};break}
   for(const [k,g] of LFD)if(Math.abs(s-LFC(k))>2700){scene.remove(g);g.traverse(o=>{if(o.geometry)o.geometry.dispose()});LFD.delete(k)}}
-return {ILT,ATU,ATG,isleTile,isleFar(){},lavaTick,farLand,FL}
+return {ISM,ILT,ATU,ATG,isleTile,isleFar(){},lavaTick,farLand,FL}
 })():!TOS?(()=>{
 /* ---------- the island: one real cone-shaped island, with its volcano in the middle ----------
    Everything that does not change was worked out beforehand (models/isola.json): the relief, worn by water into ravines (IW.H, a height every 10 m), the
@@ -8685,9 +8685,17 @@ const STORM=FAR?(()=>{
     if(j<=RW)return [Math.max(10.7,d),y];const e=j-RW;return e===1?[d+1.6,y+1.1]:e===2?[d+5,y+1.9]:e===3?[Math.max(d+10,33),y+1.2]:[48,y-7]}
   function dropP(s,j,c){if(j===0)return [8.7,c-.35];const q=(j-1)/(RD-1),H=c-(SEA_Y-2.6),y=c-.02-q*H,g1=noise2(s/24+40,9+y/60),g2=noise2(s/8.5+17,y/10),rd=1-Math.abs(2*g1-1),a=ss(q*5);
     return [9.25+10.5*Math.pow(q,.75)+a*((1-rd)*(1-rd)*7*Math.sqrt(q)+g2*1.6+1.2+Math.max(-1.2-8*q,1.05*RKH(s,y))),y]}
+  // the top of the cliff, from its edge over the road back to the heath: the height at d metres from the road, or -1e9 before the edge. g: the land there
+  function crown(s,d,g,e){const w=AW(s)[2];if(w<.13||d>66)return -1e9;const c=ARY(s),W=WHT(s);if(W<.2)return -1e9;if(e===undefined)e=wallP(s,RW,c,W)[0];if(d<e)return -1e9;
+    const u=d-e,y=c+W-(W<4?(4-W)*.6:0)-(1-ss((w-.12)/.25))*9+(u<1.6?.12+.69*u:1.22+.8*ss((u-1.6)/6))*Math.min(1,W/4),k=ss((d-27)/39);return y+(g-y)*k}
+  // and what is seen there: the same ground as the heath, laid over the rock
+  function* turf(s0){const n=60,R=14,G=[],P=[],N=[],Z=[],I=[],st=SEG/n;let any=false;for(let i=-1;i<=n+1;i++){const s=Math.max(0,s0+i*st),e=wallP(s,RW,ARY(s),WHT(s))[0];for(let j=0;j<R;j++){const d=j<4?e+[.35,1.6,3.6,6.5][j]:e+6.5+(66-e-6.5)*(j-3)/(R-4);road(s,o_);const x=o_.x+Math.cos(o_.t)*d,z=o_.z-Math.sin(o_.t)*d,g=gy(x,z);let y=crown(s,d,g,e);if(y<g-3)y=g-3;else any=true;G.push([x,y+.05-.3*ss((d-54)/12),z])}if(i%6===0)yield}
+    if(!any)return null;for(let i=0;i<=n;i++)for(let j=0;j<R;j++){const k=(i+1)*R+j,p=G[k],a=G[k-R],b=G[k+R],c=G[j?k-1:k],d=G[j<R-1?k+1:k],ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=d[0]-c[0],vy=d[1]-c[1],vz=d[2]-c[2];let x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;const l=(Math.hypot(x,y,z)||1)*(y<0?-1:1);P.push(...p);N.push(x/l,y/l,z/l);Z.push(1,0,0,-.55);
+      if(i<n&&j<R-1){const q=i*R+j;I.push(q,q+1,q+R,q+1,q+R+1,q+R)}}
+    const g=new G3.BufferGeometry();g.setAttribute('position',new G3.Float32BufferAttribute(P,3));g.setAttribute('normal',new G3.Float32BufferAttribute(N,3));g.setAttribute('zo',new G3.Float32BufferAttribute(Z,4));g.setIndex(I);const m=new G3.Mesh(g,LAND.ISM);m.renderOrder=-1.5;m.receiveShadow=true;return m}
   function* strip(s0,right){const n=94,st=SEG/92,R=right?RW+5:RD+1,N=(n+1)*R,G=new Float32Array(N*3),K=(n-1)*R,P=new Float32Array(K*3),M=new Float32Array(K*3),U=new Float32Array(K*2);
     for(let i=0;i<=n;i++){if(i%6===5)yield;const s=s0+(i-1)*st,w=AW(Math.max(0,s))[2],c=ARY(Math.max(0,s)),W=WHT(Math.max(0,s)),lo=(1-ss((w-.12)/.25))*9;road(Math.max(0,s),o_);const x=o_.x,z=o_.z,ca=Math.cos(o_.t),sa=Math.sin(o_.t);
-      for(let j=0;j<R;j++){const [d,y]=right?wallP(s,j,c,W):dropP(s,j,c),q=right?d:-d,o=(i*R+j)*3;G[o]=x+ca*q;G[o+1]=y-(right&&W<4?(4-W)*.6:0)-lo;G[o+2]=z-sa*q}}
+      for(let j=0;j<R;j++){const [d,y]=right?j===R-1?[38,c+W-16]:wallP(s,j,c,W):dropP(s,j,c),q=right?d:-d,o=(i*R+j)*3;G[o]=x+ca*q;G[o+1]=y-(right&&W<4?(4-W)*.6+(j>RW?(1-W/4)*1.9:0):0)-lo;G[o+2]=z-sa*q}}
     yield;
     // the light on it, from its neighbours; the first and the last row are there for that only
     let up=0;for(let i=1;i<n;i++)for(let j=0;j<R;j++){const a=(i*R+j)*3,b=a-R*3,c=a+R*3,e=j?a-3:a,f=j<R-1?a+3:a,ux=G[c]-G[b],uy=G[c+1]-G[b+1],uz=G[c+2]-G[b+2],vx=G[f]-G[e],vy=G[f+1]-G[e+1],vz=G[f+2]-G[e+2];let x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;const l=Math.hypot(x,y,z)||1,k=(i-1)*R+j,q=k*3;M[q]=x/l;M[q+1]=y/l;M[q+2]=z/l;up+=y/l;P[q]=G[a];P[q+1]=G[a+1];P[q+2]=G[a+2];U[k*2]=s0%4992+(i-1)*st;U[k*2+1]=1}
@@ -8928,7 +8936,7 @@ const STORM=FAR?(()=>{
   function* build(k){mats();const grp=new G3.Group(),A=[],B=[],o={},big=[],s0=k*SEG;let id=0;const em=(x,y,z,n,pw,dx,dz)=>{const sd=hash(x*.13+z*.07)*50;for(let i=0;i<n;i++){A.push(x,y,z,sd);B.push(pw,dx,dz,hash(++id*1.37)*400)}},h=q=>hash(k*5.3+q*1.7);
     const w0=AW(s0)[2],w1=AW(s0+SEG)[2],w=Math.max(w0,w1);
     const tn=TUNS(s0,s0+SEG);if(tn)yield* gallery(grp,tn[0],tn[1]);
-    if(w>.12){const m=new G3.Mesh(yield* strip(s0,true),RW1);m.renderOrder=-3;grp.add(m);yield;const m2=new G3.Mesh(yield* strip(s0,false),RW1);m2.renderOrder=-3;grp.add(m2);grp.lod=[m,m2];yield;veils(k,grp);const wf=fall(k);if(wf)grp.add(wf);yield;const bk=blocks(k);if(bk){const m5=new G3.Mesh(bk,RB);m5.castShadow=m5.receiveShadow=true;m5.renderOrder=-2.8;grp.add(m5)}yield;const g=rail(s0);if(g){const m3=new G3.Mesh(g,GM);m3.castShadow=true;grp.add(m3)}yield}
+    if(w>.12){const m=new G3.Mesh(yield* strip(s0,true),RW1);m.renderOrder=-3;grp.add(m);yield;const m2=new G3.Mesh(yield* strip(s0,false),RW1);m2.renderOrder=-3;grp.add(m2);grp.lod=[m,m2];yield;{const t=yield* turf(s0);if(t)grp.add(t)}yield;veils(k,grp);const wf=fall(k);if(wf)grp.add(wf);yield;const bk=blocks(k);if(bk){const m5=new G3.Mesh(bk,RB);m5.castShadow=m5.receiveShadow=true;m5.renderOrder=-2.8;grp.add(m5)}yield;const g=rail(s0);if(g){const m3=new G3.Mesh(g,GM);m3.castShadow=true;grp.add(m3)}yield}
     yield* shore(k,grp);yield;
     // the stacks, out in the surf: a few tall ones, many low
     for(let i=0;i<5;i++){const tall=h(i+9)<.27,d=-(tall?52+190*h(i+20):38+150*h(i+20)),s=s0+SEG*h(i+40),r=tall?7+11*h(i+60):3+7*h(i+60)**2,H=tall?r*(1.6+1.7*h(i+80)):r*(.4+.7*h(i+80));let e=d-(w<.5?60:0);if(!tall&&H<r*.84&&h(i+120)>.16)continue;/* few low domes: many made disorder */place(Math.max(0,s),e,o);if(tall&&s>900&&Math.min(FBK(s-800),FBK(s-600),FBK(s-400))<.45){const q={};let ok=false;for(let n=0;n<9&&!ok;n++){ok=true;for(const b of [850,650,480]){road(s-b,q);const x=o.x-q.x,z=o.z-q.z,D=Math.hypot(x,z);if(Math.abs(Math.atan2(-x,-z)-LV)<.24+r/D){ok=false;break}}if(!ok){e-=45;place(s,e,o)}}if(!ok)continue}if(PHB(s)<95+r&&-e<260||roadNear(o.x,o.z)[0]<r+30||tall&&TUN(s)>-420&&TUN(s)<0)continue;
@@ -9005,7 +9013,7 @@ const STORM=FAR?(()=>{
     const g=LH.g;lhouse(dt);STM.lb.value.x=g.position.x;STM.lb.value.y=g.position.z;SL.uniforms.org.value.copy(g.position);
     // when the beam looks this way the lamp flares
     const c=Math.abs(Math.cos(bA.value)*Math.sin(LH.b)+Math.sin(bA.value)*Math.cos(LH.b)),q=Math.pow(c,40);LH.s.scale.setScalar(80*(.6+1.3*q));LH.s.material.opacity=(.4+.4*q)*(.55+.45*STM.c.value)*LA.v}
-  return {tick,LS,TUN,HUTS,HARB,get LH(){return LH},LA,flash(){fl=1;bolt();bt=.34}}})():null;
+  return {tick,LS,TUN,crown,HUTS,HARB,get LH(){return LH},LA,flash(){fl=1;bolt();bt=.34}}})():null;
 // Vulcano: gulls, made here from nothing. A small body of rings, two wings bent at shoulder and elbow on the graphics card, legs that show only on the ground.
 // Three little flocks go with the sea and the sand: some glide in circles over the breakers, some stand on the beach and take off when the car comes near
 const GULL=ATO&&!FAR?(()=>{
@@ -9135,7 +9143,8 @@ function quayHit(){if(DIV.on)return;let h=null;for(const q of STORM.HARB)if((q[0
   // from outside: the sides of the quay, the slip, the pier with its boats, the mole
   else for(const [bx,bz,w,d] of [[2.3,6.2,18.6,6.2],[3,38,6.4,26],[-21,30,6,21]]){const px=w+1.3-Math.abs(u-bx),pz=d-Math.abs(v-bz)+(v>bz?1.3:0);if(px>0&&pz>0){if(px<pz){const g=Math.sign(u-bx);u=bx+g*(w+1.3);put(g,0)}else{const g=Math.sign(v-bz);v=bz+g*(d+(g>0?1.3:0));put(0,g)}}}
   HQ.v=v}
-const carY=FAR?(x,z)=>{const y=gy(x,z);/* where it is deep the car floats with the water up to its doors */return Math.max(y,SEA_Y-.32-.26*ss((SEA_Y-.7-y)/.9),QUY(x,z))}:CITY?()=>0:(x,z)=>{const y=gy(x,z);return ATO?Math.max(y,SEA_Y-.32)+(ATZ[2]<0&&ISD>12?(ATK(ISD)-.15)*ss((ISD-12)/6)*ss(-ATZ[2]/7):0):ISL&&y<SEA_Y+.02?SEA_Y+.02:y};
+let CRW=false;
+const carY=FAR?(x,z)=>{let y=gy(x,z);if(CRW&&ISD>0&&IR>9&&IR<66)y=Math.max(y,STORM.crown(FAS,IR,y));/* where it is deep the car floats with the water up to its doors */return Math.max(y,SEA_Y-.32-.26*ss((SEA_Y-.7-y)/.9),QUY(x,z))}:CITY?()=>0:(x,z)=>{const y=gy(x,z);return ATO?Math.max(y,SEA_Y-.32)+(ATZ[2]<0&&ISD>12?(ATK(ISD)-.15)*ss((ISD-12)/6)*ss(-ATZ[2]/7):0):ISL&&y<SEA_Y+.02?SEA_Y+.02:y};
 function update(dt){
   {const e=FLY.k*FLY.k*(3-2*FLY.k);VM=VMAX+(VFLY-VMAX)*e}
   softGround(dt);const vn=P.v/VM,k=kAt(P.s);
@@ -9176,14 +9185,16 @@ function update(dt){
     const c=Math.cos(rot),sn=Math.sin(rot),dx=P.x-hx,dz=P.z-hz,lx=dx*c-dz*sn,lz=dx*sn+dz*c,px=w+1.3-Math.abs(lx),pz=d+1.3-Math.abs(lz);
     if(px>0&&pz>0){let nx=lx,nz=lz,ax=0,az=0;if(px<pz){nx=Math.sign(lx)*(w+1.3);ax=Math.sign(lx)}else{nz=Math.sign(lz)*(d+1.3);az=Math.sign(lz)}P.x=hx+nx*c+nz*sn;P.z=hz-nx*sn+nz*c;glance(ax*c+az*sn,-ax*sn+az*c)}}}
   if(COLT&&FLY.k<.12&&!P.air)COLT.pass(dt);
-  if(FAR&&(FLY.k<.15&&!P.air||FLY.a===null&&STORM.TUN(P.s)>0&&P.y<ARY(P.s)+6.6)&&(P.d>9.5&&P.d<16||P.d<-7.5&&P.d>-13)&&AW(P.s)[2]>.3){const sg=Math.sign(P.d),l=sg>0?9.5:-7.5,o=place(P.s,l,{});P.x=o.x;P.z=o.z;P.d=l;glance(-sg*Math.cos(o.t),sg*Math.sin(o.t))}
+  if(FAR&&(FLY.k<.15&&!P.air||FLY.a===null&&STORM.TUN(P.s)>0&&P.y<ARY(P.s)+6.6)&&(P.d>9.5&&P.d<(CRW||FLY.k>=.15?16:23)&&!(CRW&&P.y>ARY(P.s)+4)||P.d<-7.5&&P.d>-13)&&AW(P.s)[2]>.3){const sg=Math.sign(P.d),l=sg>0?Math.max(9.5,P.d-Math.max(35*dt,P.d<16?9:0)):-7.5,o=place(P.s,l,{});P.x=o.x;P.z=o.z;P.d=l;glance(-sg*Math.cos(o.t),sg*Math.sin(o.t))}
 if(FAR)quayHit();
 if(FAR&&FLY.k<.15)for(const [x,z] of STORM.HUTS){const a=P.x-x,b=P.z-z,q=Math.hypot(a,b);if(q<10.5&&q>.01){P.x=x+a/q*10.5;P.z=z+b/q*10.5;glance(a/q,b/q)}}
 
   {const fx=-Math.sin(P.h),fz=-Math.cos(P.h),rx=Math.cos(P.h),rz=-Math.sin(P.h),Y=(a,b)=>carY(P.x+fx*a+rx*b,P.z+fz*a+rz*b);
-   const yc=Y(0,0),pit=Math.atan2(Y(1.6,0)-Y(-1.6,0),3.2),rol=Math.atan2(Y(0,.9)-Y(0,-.9),1.8),k2=Math.min(1,dt*(offroad?5:10));
+   if(FAR){const g=gy(P.x,P.z),d=IR;if(ISD<=0||d>66)CRW=ISD>0;else{const c=STORM.crown(FAS,d,g);if(c>-1e8)CRW=P.y>c-(CRW?5:1.7);else if(P.y<ARY(FAS)+Math.max(3,WHT(FAS)*.6))CRW=false}}
+   const yc=Y(0,0),lw=CRW?yc-1.3:-1e9,L_=(a,b)=>Math.max(lw,Y(a,b)),pit=Math.atan2(L_(1.6,0)-L_(-1.6,0),3.2),rol=Math.atan2(L_(0,.9)-L_(0,-.9),1.8),k2=Math.min(1,dt*(offroad?5:10));
    // the biplane needs a run on the road first: it leaves the ground only above take-off speed
    P.gp=pit;P.gr=rol;const up=FLY.on&&(!PLANE||FLY.k>0||P.v>26);
+   if(P.fal&&(FLY.k>0||DIV.on)){P.fal=false;P.air=false}
    if(DIV.on)dive(dt,yc);else if(CANFLY&&(up||FLY.k>0)){
      // flying: it climbs to a height above whatever is below and just ahead (hills, mountains), banks into the turns
      // taking off from a slope or in the middle of a jump keeps the momentum it had
@@ -9214,6 +9225,10 @@ if(FAR&&FLY.k<.15)for(const [x,z] of STORM.HUTS){const a=P.x-x,b=P.z-z,q=Math.hy
      FLY.vy=(FLY.vy||0)+(vy/Math.max(dt,1e-3)-(FLY.vy||0))*Math.min(1,dt*1.5);
      P.pit+=(Math.max(-.2,Math.min(.2,(PLANE||SLEIGH?.02:-.01)*FLY.vy))*(1-FLY.mr)+FLY.mr*Math.max(-.42,Math.min(.42,.8*Math.atan2(FLY.vy,Math.max(18,P.v))))-P.pit)*Math.min(1,dt*(2+2*FLY.mr));P.rol+=(-P.steer*(PLANE?.6:.38)*e-P.rol)*Math.min(1,dt*3);
      if(FLY.k===0&&!up){P.y=yc}}
+   // over the edge of the cliff: it falls, and is carried clear of the rock face
+   else if(FAR&&!P.fal&&!P.air&&P.y-yc>4){P.fal=true;P.vy=Math.min(0,P.vy)}
+   else if(FAR&&P.fal){P.air=true;P.vy-=17*dt;P.y+=P.vy*dt;P.pit+=(-.3-P.pit)*Math.min(1,dt*1.4);P.rol*=1-dt*2;const q=gy(P.x,P.z);if(!CRW&&ISD>0&&IR>10&&IR<34){const t=RT[ROADJ],k=Math.min(7,IR-9)*dt*1.6;P.x-=Math.cos(t)*k;P.z+=Math.sin(t)*k}
+     if(P.y<=yc){P.fal=false;P.air=false;P.bv=Math.max(-3,P.vy*.12);if(!demo)boom();SOFT.hit=1;P.y=yc;P.vy=0}}
    else if(!P.air){const nvy=(Y(.5,0)-Y(-.5,0))*P.v,curv=(Y(5,0)-2*yc+Y(-5,0))/25;
      if((offroad||!WET)&&P.v>14&&P.v*P.v*curv<(ATO?-60:-24)&&nvy>(ATO?1.5:-2)){P.air=true;P.vy=ATO?Math.min(nvy,5.5):nvy;P.y=yc+P.vy*dt}
      else{P.vy=nvy;P.y=yc;P.pit+=(pit-P.pit)*k2;P.rol+=(rol-P.rol)*k2;P.v-=9.8*Math.sin(P.pit)*dt*.8;if(P.v<0)P.v=0}}
