@@ -442,21 +442,14 @@ const ISFOG=.0022;
 // top comes out of it, pale. fogDensity also carries, in its last figures, the height of the ground the mist rests on
 if(ATO){const C=THREE.ShaderChunk;
   C.fog_pars_vertex='#ifdef USE_FOG\n uniform float fogDensity;varying float fogDepth;varying vec3 vFw;\n#endif';
-  // land that is not built yet must not be seen to appear: towards the rim of what is there (ATF, carried in the whole part of fogDensity) hills sink below the
-  // horizon and melt into the haze, so that on the way there they rise out of it little by little
-  // (not at the lighthouse: there the far land is really there, and stands still)
-  if(!FAR)C.project_vertex+=`
-#ifdef USE_FOG
- {float fR=floor(fogDensity),fD=length(mvPosition.xyz);if(fD<2600.){vec3 fU=(viewMatrix*vec4(0.,1.,0.,0.)).xyz;float fY=cameraPosition.y+dot(mvPosition.xyz,fU)+${(-SEA_Y).toFixed(2)};
-  mvPosition.xyz-=fU*max(fY+1.5,0.)*smoothstep(.60,.96,fD/fR);gl_Position=projectionMatrix*mvPosition;}}
-#endif`;
+  // the far land is really there (farTile) and stands still: it comes out of the haze
   C.fog_vertex='#ifdef USE_FOG\n fogDepth=-mvPosition.z;vFw=(vec4(mvPosition.xyz,0.)*viewMatrix).xyz;\n#endif';
   C.fog_pars_fragment='#ifdef USE_FOG\n uniform vec3 fogColor;uniform float fogDensity;varying float fogDepth;varying vec3 vFw;\n#endif';
   // clear sea air: a light veil that turns the horizon into sky
   C.fog_fragment=`#ifdef USE_FOG
  {float fL=length(vFw),fT=exp(-pow(fL*fract(fogDensity)*.01,1.35));
  #ifndef NORIM
- if(fL<2600.)fT*=1.-smoothstep(.52,.93,fL/floor(fogDensity));
+ ${FAR?'if(fL<2600.)fT*=1.-smoothstep(.52,.93,fL/floor(fogDensity));':''}
  #endif
  gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,1.-fT);}
 #endif`}
@@ -3239,7 +3232,7 @@ const ATG=`vec2 gX=vec2(0.),gY=vec2(0.);vec2 r1(vec2 v){return vec2(dot(v,vec2(.
   // by night the moon and the stars light the ground a little by themselves, but not the black rock, which stays black: v how much rock
   vec3 moonL(vec3 c,float v,float n){return c*vec3(.72,.86,1.30)*(1.-ngl)*mix(${FAR?'.045':'.10'},0.,v)*(.8+.4*n);}`;
 const ATU=()=>({...(VUL?{bsT:BST,bgT:BGT}:{}),saT:ILT.sa,saN:ILT.saN,coT:ILT.co,coN:ILT.coN,roT:ILT.rk,roN:ILT.rkN,grT:{value:GRT()},dkR:CLOUD.U.dusk});
-const mkISM=far=>{const m=new THREE.MeshStandardMaterial({roughness:1,color:'#ffffff',transparent:!!far});linDone.add(m);if(FAR)m.defines.NORIM=1;m.customProgramCacheKey=()=>'ato'+far;
+const mkISM=far=>{const m=new THREE.MeshStandardMaterial({roughness:1,color:'#ffffff',transparent:!!far});linDone.add(m);m.defines.NORIM=1;m.customProgramCacheKey=()=>'ato'+far;
   m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,ATU(),{foT:FOAM,uT:waterT,ngl:NGLU,trT:TRK.uT,trC:TRK.uC,hor:seaMat.uniforms.hor,rnW:ATW});
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 zo;varying vec4 vZo;varying vec3 vWp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvZo=zo;vWp=transformed;');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
@@ -3271,14 +3264,14 @@ const mkISM=far=>{const m=new THREE.MeshStandardMaterial({roughness:1,color:'#ff
       roughnessFactor=mix(1.,.36,wS*(1.-wF));
       float fr=pow(1.-max(dot(normal,normalize(vViewPosition)),0.),4.);skW=hor*fr*(wS*(1.-wF)*.55+.06*v*rnW)*(.25+.75*ngl);
       hotW=${VUL?'dot(c,vec3(.333))*vec3(21.,2.5,.2)':'c*vec3(30.,5.2,.5)'}*vZo.y*vZo.y*mix(${VUL?'.55,.12':'1.5,.55'},ngl)*(.6+.8*n4)+moonL(c,v,n2);${VUL?`{float k=smoothstep(.57,.70,texture2D(grT,p/83.+.17).a+.35*vZo.y)*smoothstep(.55,.8,vZo.x);if(k>.004){float g=TX(bgT,r2(p)/19.,r2(gX)/19.,r2(gY)/19.).r;k*=.45+.55*smoothstep(.25,.6,n4);
-        g=smoothstep(.12,.95,g*(1.+D*.012))*k*(.82+.18*sin(uT*.9+n4*21.+p.x*.11));hotW+=(vec3(.85,.045,.002)*g+vec3(.75,.26,.02)*g*g*g)*1.48;}}`:''}}
+        g=smoothstep(.12,.95,g*(1.+D*.012))*k*(.82+.18*sin(uT*.9+n4*21.+p.x*.11));hotW+=(vec3(.85,.045,.002)*g+vec3(.75,.26,.02)*g*g*g)*1.48*mix(1.,.3,smoothstep(350.,1000.,D));}}`:''}}
       totalEmissiveRadiance+=skW+hotW;`)
     .replace('#include <emissivemap_fragment>','')
     .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n material.specularColor*=.03+.97*wS;')
     .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n reflectedLight.directSpecular*=wS;reflectedLight.indirectSpecular*=wS;');
-    if(FAR){Object.assign(sh.uniforms,{lhP:STM.lb,mst:STM.m,flK:STM.fk});sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec4 lhP;uniform float mst,flK;')
-      .replace('#include <clipping_planes_fragment>','float hD=length(vWp.xz-cameraPosition.xz);{float dt=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))),k=smoothstep(700.,960.,hD);'+(far?`if(k<=.999*dt+.001||hD>3000.||mst>.98||vWp.y<${(SEA_Y+.1).toFixed(2)})discard;`:'if(k>.999*dt+.001)discard;')+'}')
-      .replace('#include <fog_fragment>',(far?'gl_FragColor.rgb=min(gl_FragColor.rgb,vec3(1.));{vec3 b0=gl_FragColor.rgb;\n#include <fog_fragment>\ngl_FragColor.rgb=mix(b0,gl_FragColor.rgb,flK);}':'#include <fog_fragment>')+'\n{gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor*.80,.70*smoothstep(560.,1900.,hD));'+(far?`/* nothing takes shape behind the lighthouse: it stands alone against the sky */vec2 a=normalize(vWp.xz-cameraPosition.xz),b=normalize(lhP.xy-cameraPosition.xz);gl_FragColor.a=(1.-smoothstep(1900.,3000.,hD))*mix(1.,1.-smoothstep(.9880,.9950,dot(a,b)),smoothstep(850.,1250.,hD)*(1.-flK))*(1.-mst);`:'')+'}')}};return m},ISM=mkISM(0);
+    {Object.assign(sh.uniforms,{lhP:STM.lb,mst:STM.m,flK:STM.fk});sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec4 lhP;uniform float mst,flK;')
+      .replace('#include <clipping_planes_fragment>','float hD=length(vWp.xz-cameraPosition.xz);{float dt=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))),k=smoothstep(700.,960.,hD);'+(far&&!FAR?`if(smoothstep(620.,700.,hD)<=.999*dt+.001||hD>3000.||vWp.y<${(SEA_Y+.1).toFixed(2)})discard;`:far?`if(k<=.999*dt+.001||hD>3000.||mst>.98||vWp.y<${(SEA_Y+.1).toFixed(2)})discard;`:'if(k>.999*dt+.001)discard;')+'}')
+      .replace('#include <fog_fragment>',(far&&FAR?'gl_FragColor.rgb=min(gl_FragColor.rgb,vec3(1.));{vec3 b0=gl_FragColor.rgb;\n#include <fog_fragment>\ngl_FragColor.rgb=mix(b0,gl_FragColor.rgb,flK);}':'#include <fog_fragment>')+(FAR?'\n{gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor*.80,.70*smoothstep(560.,1900.,hD));':'\n{')+(far&&!FAR?'gl_FragColor.a=1.-smoothstep(1700.,2900.,hD);':far?`/* nothing takes shape behind the lighthouse: it stands alone against the sky */vec2 a=normalize(vWp.xz-cameraPosition.xz),b=normalize(lhP.xy-cameraPosition.xz);gl_FragColor.a=(1.-smoothstep(1900.,3000.,hD))*mix(1.,1.-smoothstep(.9880,.9950,dot(a,b)),smoothstep(850.,1250.,hD)*(1.-flK))*(1.-mst);`:'')+'}')}};return m},ISM=mkISM(0);
 const FL={M:new Map(),J:null,m:null,c:''};
 function* farTile(tx,tz){const S=800,n=20,st=S/n,m=n+3,Y=new Float32Array(m*m),Z=new Float32Array(m*m*4);let top=-99;
   for(let j=0;j<m;j++){for(let i=0;i<m;i++){const k=j*m+i;let y=gy(tx*S+(i-1)*st,tz*S+(j-1)*st);if(IR<44)y=ARY(ROADJ*STEP)-7;Y[k]=y;top=Math.max(top,y);Z[k*4]=ATZ[0];Z[k*4+2]=ATZ[1];Z[k*4+3]=ATZ[3]}if(j%3===2)yield}
@@ -5858,7 +5851,7 @@ function draw(dt){
   if(MOON&&MOON.m.visible){MOON.m.position.copy(cam.position).addScaledVector(MOON.dir,2200*BGK);MOON.m.lookAt(cam.position);MOON.h.position.copy(MOON.m.position)}
   sunGlow.position.copy(cam.position).addScaledVector(SUNDIR,2250*BGK);
   ground.position.x=Math.round(carX/40)*40;ground.position.z=Math.round(carZ/40)*40;
-  if(sea){if(ATO){sea.position.x=carX;sea.position.z=carZ}else{const q=50;sea.position.x=Math.round(carX/q)*q;sea.position.z=Math.round(carZ/q)*q}if(!NEVE&&!TOS){waterT.value+=dt;seaDepthTick(carX,carZ)}if(STORM&&!paused)STORM.tick(dt);if(COLT&&!paused)COLT.tick(dt);if(FAR&&!paused)LAND.farLand();seaMat.uniforms.t.value=waterT.value;if(GULL&&!paused)GULL.tick(dt)}
+  if(sea){if(ATO){sea.position.x=carX;sea.position.z=carZ}else{const q=50;sea.position.x=Math.round(carX/q)*q;sea.position.z=Math.round(carZ/q)*q}if(!NEVE&&!TOS){waterT.value+=dt;seaDepthTick(carX,carZ)}if(STORM&&!paused)STORM.tick(dt);if(COLT&&!paused)COLT.tick(dt);if(ATO&&!paused)LAND.farLand();seaMat.uniforms.t.value=waterT.value;if(GULL&&!paused)GULL.tick(dt)}
   {// the shadows' box lies ahead of the car and moves by whole texels, so that edges do not shimmer
    const y=WET?P.y:0;shC.set(carX-Math.sin(camT)*SHA,y,carZ-Math.cos(camT)*SHA);shR.set(LDIR.z,0,-LDIR.x).normalize();shU.crossVectors(LDIR,shR);
    const a=shC.dot(shR),b=shC.dot(shU),ta=2*SHW/SHM,tb=2*SHH/SHN;shC.addScaledVector(shR,Math.round(a/ta)*ta-a).addScaledVector(shU,Math.round(b/tb)*tb-b);
