@@ -3769,16 +3769,20 @@ function instTick(){const {f,w,m,s,L}=CIN,sc=sunL.shadow.camera;
 // the snow's detailed firs, and the plain ones that throw their shadow: copies of the four trees, those within reach and in view, the nearest first, so that what they hide costs nothing
 let FINS=null;
 function firTick(){if(!TPACK)return;const {f,m,s}=CIN;if(!FINS)FINS=FIRS.map((T,i)=>{const o=instMesh(fkSmall(T[1].clone(),1),M.fir,96,false);CIN.L.pop();const c=FIRL[i][1].clone();c.setDrawRange(0,6);const w=instMesh(c,SHONLY,64,true);CIN.L.pop();w.customDepthMaterial=FIRSH;w.receiveShadow=false;w.renderOrder=-1;return {o,w,g:T[1],L:[],S:[]}});
-  const X=cam.position.x,Z=cam.position.z,R1=FIRB+7,lh=Math.hypot(LDIR.x,LDIR.z),lx=LDIR.x/lh,lz=LDIR.z/lh,ry=(CIN.y=CIN.y||new THREE.Matrix4()).makeRotationY(Math.atan2(LDIR.x,LDIR.z)),sl=lh/Math.max(.05,LDIR.y);cam.updateMatrixWorld();f.setFromProjectionMatrix(m.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));for(const F of FINS)F.L.length=F.S.length=0;
+  const X=cam.position.x,Z=cam.position.z,R1=FIRB+9,lh=Math.hypot(LDIR.x,LDIR.z),lx=LDIR.x/lh,lz=LDIR.z/lh,ry=(CIN.y=CIN.y||new THREE.Matrix4()).makeRotationY(Math.atan2(LDIR.x,LDIR.z)),sl=lh/Math.max(.05,LDIR.y);
+  // the lists are made anew only when the camera has moved a little: writing them at every frame makes some graphics cards wait
+  {const K=FINS.K||(FINS.K=[]),q=cam.quaternion,B=MENU.busy;if(!B&&!K.b&&!FINS.D&&(X-K[0])**2+(Z-K[1])**2+(cam.position.y-K[2])**2<4&&Math.abs(q.dot(K.q))>.99985&&Math.abs(cam.fov-K[3])<1&&Math.abs(LDIR.x-K[4])+Math.abs(LDIR.z-K[5])<.02)return;
+    K[0]=X;K[1]=Z;K[2]=cam.position.y;K[3]=cam.fov;K[4]=LDIR.x;K[5]=LDIR.z;K.b=B;K.q=(K.q||new THREE.Quaternion()).copy(q);FINS.D=false}
+  cam.updateMatrixWorld();f.setFromProjectionMatrix(m.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));for(const F of FINS)F.L.length=F.S.length=0;
   for(const t of tiles.values()){const L=t.grp.userData.fn;if(!L||Math.abs(t.tx*TS+TS/2-X)>TS/2+130||Math.abs(t.tz*TS+TS/2-Z)>TS/2+130)continue;
     for(const e of L){const E=e[1].elements,d=(E[12]-X)**2+(E[14]-Z)**2;const h=E[5]*17;
       // its shadow lies on the snow from its foot away from the sun, one and a half times as long where the ground falls: it counts only if it comes within the 46 m where shadows are seen
-      {const a=(E[12]-X)*lx+(E[14]-Z)*lz,b=(E[14]-Z)*lx-(E[12]-X)*lz,q=a-Math.max(0,Math.min(h*sl*1.5,a));if(q*q+b*b<2916){e.a=-a;for(const F of FINS)if(F.g===e[0]){F.S.push(e);break}}}
-      if(d>R1*R1)continue;s.center.set(E[12],E[13]+h/2,E[14]);s.radius=h*.62;if(!f.intersectsSphere(s))continue;e.d=d;for(const F of FINS)if(F.g===e[0]){F.L.push(e);break}}}
-  for(const {o,w,L,S} of FINS){S.sort((a,b)=>a.a-b.a);const k=w.count=Math.min(64,S.length);for(let i=0;i<k;i++){const E=S[i][1].elements;m.makeScale(E[5],E[5],E[5]).premultiply(CIN.y).setPosition(E[12],E[13],E[14]);w.setMatrixAt(i,m)}w.visible=k>0;if(k){w.instanceMatrix.updateRange.count=k*16;w.instanceMatrix.needsUpdate=true}
+      {const a=(E[12]-X)*lx+(E[14]-Z)*lz,b=(E[14]-Z)*lx-(E[12]-X)*lz,q=a-Math.max(0,Math.min(h*sl*1.5,a));if(q*q+b*b<3136){e.a=-a;for(const F of FINS)if(F.g===e[0]){F.S.push(e);break}}}
+      if(d>R1*R1)continue;s.center.set(E[12],E[13]+h/2,E[14]);s.radius=h*.62+2.5+Math.sqrt(d)*.06;if(!f.intersectsSphere(s))continue;e.d=d;for(const F of FINS)if(F.g===e[0]){F.L.push(e);break}}}
+  for(const {o,w,L,S} of FINS){S.sort((a,b)=>a.a-b.a);const k=w.count=Math.min(64,S.length);for(let i=0;i<k;i++){const E=S[i][1].elements;m.makeScale(E[5],E[5],E[5]).premultiply(CIN.y).setPosition(E[12],E[13],E[14]);w.setMatrixAt(i,m)}w.visible=k>0;if(k)w.instanceMatrix.needsUpdate=true
     L.sort((a,b)=>a.d-b.d);const n=o.count=Math.min(96,L.length);for(let i=0;i<n;i++)o.setMatrixAt(i,L[i][1]);
     // while the game loads each is drawn once, too small to be seen
-    if(!n&&MENU.busy){m.makeScale(1e-5,1e-5,1e-5).setPosition(X,-50,Z);o.setMatrixAt(0,m);o.count=1}o.visible=o.count>0;if(o.count){o.instanceMatrix.updateRange.count=o.count*16;o.instanceMatrix.needsUpdate=true}}}
+    if(!n&&MENU.busy){m.makeScale(1e-5,1e-5,1e-5).setPosition(X,-50,Z);o.setMatrixAt(0,m);o.count=1}o.visible=o.count>0;if(o.count)o.instanceMatrix.needsUpdate=true}}
 function cactusAdd(grp,cs,near){const U=grp.userData;if(U.cact&&U.cact.mesh){grp.remove(U.cact.mesh);U.cact.mesh.geometry.dispose()}
   if(!CPACK){U.cact={cs,near,mesh:null};if(!cs.length)return;const o=new THREE.Mesh(merge(cs),M.cactus);o.castShadow=near;o.receiveShadow=true;grp.add(o);U.cact.mesh=o;return}
   U.cact=null;if(CPACK.F){U.cs=cs;return}const B=CPACK.map(()=>[]);for(const e of cs){const v=(hash(e[1].elements[12]*.13+e[1].elements[14]*.29)*CPACK.length)|0;B[v].push([CPACK[v].g,e[1]])}
@@ -3903,7 +3907,7 @@ const WQM=NEVE?7e5+1:2.2e6,WQ=[];WQ.z=0; // z: how many bytes this frame has han
 // the snow's firs come up out of the haze from the time bt on: written before their data are handed over (dl: how long that may take)
 function tileFz(J,st,dl=0){J.fz=true;const t=tiles.get(J.k);if(NEVE&&TPACK){const bt=t?t.bt:tiles.size<tWant.length*.6?-9:performance.now()/1e3+dl;st.value.bt=bt;if(bt>0)st.value.grp.traverse(o=>{const a=o.geometry&&o.geometry.attributes.fz;if(a)for(let i=2;i<a.array.length;i+=3)a.array[i]=bt})}}
 function tileIn(J,st){const t=tiles.get(J.k);if(!J.fz)tileFz(J,st);if(NEVE)st.value.grp.traverse(o=>{if(o.isMesh&&(o.material===sandMat||o.geometry.attributes.fk&&o.material!==SHONLY&&!(TPACK&&o.geometry.attributes.fk.getX(0)>.5)))o.layers.enable(1)});if(t){const kp=st.value.grp.userData.fg;scene.remove(t.grp);t.grp.traverse(o=>{if(o.geometry&&o.geometry!==kp)o.geometry.dispose()})}
-      st.value.tx=J.tx;st.value.tz=J.tz;scene.add(st.value.grp);tiles.set(J.k,st.value)}
+      st.value.tx=J.tx;st.value.tz=J.tz;scene.add(st.value.grp);tiles.set(J.k,st.value);if(FINS)FINS.D=true}
 let tCell='',tWant=[],tIdle=false;
 // new meshes are drawn once behind the camera, too small to matter and less than a megabyte per frame, before they take their place: their data then reach the graphics card without a hitch
 const WARM=new THREE.Group();WARM.scale.setScalar(1e-5);scene.add(WARM);
@@ -5648,7 +5652,7 @@ const SPRAY=CITY?null:(()=>{const N=480,T0=256,c=document.createElement('canvas'
           f=P.v*(b?.6+.25*R_():.8+.17*R_()),pw=R_()<(wet<1?.35:DES?.42:.5+.08*(1-sa)),q=b?hit:Math.min(1,.35+sa*.8);
         if(pw)put(px,y0+.05,pz,fx*f+c*side*.8,up*.75,fz*f-s*side*.8,(.65+.75*R_())*(NEVE?1.15:1),.2+.15*R_(),(.8+1.1*R_())*(.5+.75*q),(NEVE?.75:DES?.76:SANDY?.6:.5)*q*wet+.05,0);
         else put(px,y0+.08,pz,fx*f*1.03+c*side*1.25,up*1.45,fz*f*1.03-s*side*1.25,.45+.4*R_(),.18+.12*R_(),(.6+.7*R_())*(.55+.6*q),.65+.35*q,1)}}
-    M.visible=tm-last<2.4;if(dirty){dirty=false;for(const a of A)a.needsUpdate=true}
+    M.visible=tm-last<2.4||!!MENU.busy;/* drawn behind the loading button too, or its shader would be compiled on the road */if(dirty){dirty=false;for(const a of A)a.needsUpdate=true}
     if(M.visible){U.tm.value=tm;if(ATO){const v=AW(P.s)[2],K=[.10,.095,.10];for(let c=0;c<3;c++)AL[c]=A0[c]+(K[c]-A0[c])*v;const H=hemiL.color,S=sunL.color,h=hemiL.intensity*.5,q=sunL.intensity*.24;WATC.setRGB(.8*(H.r*h+S.r*q),.86*(H.g*h+S.g*q),.9*(H.b*h+S.b*q))}if(WETCAR){const H=hemiL.color,S=sunL.color,h=hemiL.intensity*.46,q=sunL.intensity*.2;WATC.setRGB(.82*(H.r*h+S.r*q),.87*(H.g*h+S.g*q),.92*(H.b*h+S.b*q))}if(SANDY){const w=DZ(P.x,P.z)[0];for(let c=0;c<3;c++)AL[c]=A0[c]+(SALT[c]-A0[c])*w}const H=hemiL.color,S=sunL.color,h=hemiL.intensity*.62,q=sunL.intensity*(NEVE?.2:.26);U.lit.value.setRGB(AL[0]*(H.r*h+S.r*q),AL[1]*(H.g*h+S.g*q),AL[2]*(H.b*h+S.b*q));
       const b=sunL.intensity*(NEVE?.4:.2)*NGLU.value;U.bk.value.setRGB(Math.sqrt(AL[0])*S.r*b,Math.sqrt(AL[1])*S.g*b,Math.sqrt(AL[2])*S.b*b)}}}})();
 function spring(s,x,w,dt){const e=Math.exp(-w*dt),d=s.x-x,q=(s.v+w*d)*dt;s.v=(s.v-w*q)*e;s.x=x+(d+q)*e}
