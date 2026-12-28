@@ -5190,6 +5190,13 @@ if(ISL){seaMat.uniforms.nm={value:waveNormal()};if(!NEVE)seaMat.uniforms.dm={val
     for(let i=0;i<N;i++)I.push(0,1+(i+1)%N,1+i);for(let k=1;k<Q.length-1;k++)for(let i=0;i<N;i++){const a=1+(k-1)*N+i,b=1+(k-1)*N+(i+1)%N,c=a+N,d=b+N;k&1?I.push(a,d,c,a,b,d):I.push(a,b,c,b,d,c)}
     sea.geometry.dispose();const g=sea.geometry=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(P),3));g.setIndex(I);sea.frustumCulled=false}
   sea.position.y=SEA_Y;sea.visible=!TOS;sea.renderOrder=NEVE?1:-.5;/* the ice after the land, so that nothing is spent on what the snow covers */scene.add(sea)}
+// the sea lies over whatever part of the car is under it: near the car its surface is first drawn into the depth alone, after the land and before the car,
+// so that the car's parts below it are not drawn at all. In the thin film on a wet road the wheels stay in sight
+const UNDER=ATO&&sea?(()=>{const g=new THREE.BufferGeometry(),q=sea.geometry;g.setAttribute('position',q.attributes.position);g.setIndex(new THREE.BufferAttribute(q.index.array.slice(0,216*3+216*6*19),1));
+  const m=new THREE.ShaderMaterial({fog:true,colorWrite:false,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:2,uniforms:seaMat.uniforms,vertexShader:seaMat.vertexShader,
+    fragmentShader:'uniform vec4 car;uniform sampler2D dm;uniform vec3 dc;varying vec3 vW;varying float vD;void main(){vec2 q=vW.xz-car.xy;if(dot(q,q)>196.)discard;float l=texture2D(dm,(vW.xz-dc.xy)*dc.z+.5).g;if(smoothstep(mix(.08,.30,l),mix(.16,.60,l),vD)<=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))))discard;gl_FragColor=vec4(0.);}'}),
+    o=new THREE.Mesh(g,m);o.frustumCulled=false;o.renderOrder=6.4;o.visible=false;sea.add(o);
+  return on=>{if(on===o.visible)return;o.visible=on;player.root.traverse(e=>{if(e.isMesh&&e.renderOrder===(on?-3.5:6.6))e.renderOrder=on?6.6:-3.5})}})():null;
 
 // dunes: flat by the road, rising away from it
 
@@ -9620,7 +9627,7 @@ function draw(dt){
   if(MOON&&MOON.m.visible){MOON.m.position.copy(cam.position).addScaledVector(MOON.dir,2200*BGK);MOON.m.lookAt(cam.position);MOON.h.position.copy(MOON.m.position)}
   sunGlow.position.copy(cam.position).addScaledVector(SUNDIR,2250*BGK);
   ground.position.x=Math.round(carX/40)*40;ground.position.z=Math.round(carZ/40)*40;
-  if(sea){if(ATO){sea.position.x=carX;sea.position.z=carZ}else{const q=50;sea.position.x=Math.round(carX/q)*q;sea.position.z=Math.round(carZ/q)*q}if(!NEVE&&!TOS){waterT.value+=dt;seaDepthTick(carX,carZ)}if(STORM&&!paused)STORM.tick(dt);if(COLT&&!paused)COLT.tick(dt);if(ATO&&!paused)LAND.farLand();seaMat.uniforms.t.value=waterT.value;if(GULL&&!paused)GULL.tick(dt)}
+  if(sea){if(ATO){sea.position.x=carX;sea.position.z=carZ}else{const q=50;sea.position.x=Math.round(carX/q)*q;sea.position.z=Math.round(carZ/q)*q}if(!NEVE&&!TOS){waterT.value+=dt;seaDepthTick(carX,carZ)}if(UNDER)UNDER(P.y<SEA_Y+7&&gy(P.x,P.z)<SEA_Y+.3);if(STORM&&!paused)STORM.tick(dt);if(COLT&&!paused)COLT.tick(dt);if(ATO&&!paused)LAND.farLand();seaMat.uniforms.t.value=waterT.value;if(GULL&&!paused)GULL.tick(dt)}
   {// the shadows' box lies ahead of the car and moves by whole texels, so that edges do not shimmer
    const y=WET?P.y:0;shC.set(carX-Math.sin(camT)*SHA,y,carZ-Math.cos(camT)*SHA);shR.set(LDIR.z,0,-LDIR.x).normalize();shU.crossVectors(LDIR,shR);
    const a=shC.dot(shR),b=shC.dot(shU),ta=2*SHW/SHM,tb=2*SHH/SHN;shC.addScaledVector(shR,Math.round(a/ta)*ta-a).addScaledVector(shU,Math.round(b/tb)*tb-b);
