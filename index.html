@@ -9074,23 +9074,23 @@ const STORM=FAR?(()=>{
     go(0,640,3.6,20,(Math.random()-.5)*14);const g=new G3.BufferGeometry();g.setAttribute('position',new G3.Float32BufferAttribute(P,3));g.setIndex(I);BT.geometry.dispose();BT.geometry=g;BT.a=LV+(Math.random()-.5)*1.1}
   /* on the road the lighthouse keeps its bearing and its distance. From the air the sea is seen under it, and there it stands still: one flies past it, and the next one
      comes out of the haze ahead. How it goes back to its place when one lands: lost in the haze, and out of it again */
-  const LA={on:false,x:0,z:0,v:1,t:1,n:0/* how near it is, in flight: the mist opens round it */},lo={};
+  const LA={on:false,x:0,z:0,v:1,k:1,n:0/* how near it is, in flight: the mist opens round it */},lo={};
   // how far a point is from the road ahead, on the side of the sea
   const seaR=(x,z)=>{let q=1e9,l=0;for(let s=P.s-300;s<P.s+3400;s+=40){road(s,lo);const a=x-lo.x,b=z-lo.z,d=Math.hypot(a,b);if(d<q){q=d;l=a*Math.cos(lo.t)-b*Math.sin(lo.t)}}return l<0?q:-q};
-  function ahead(){const dir=Math.cos(P.h-road(P.s,lo).t)<-.2?-1:1;let b=-1e9;for(const [s,e] of [[2300,340],[2300,430],[2450,380],[2150,480],[2500,560]]){const o=place(P.s+s*dir,-e,{}),q=Math.min(300,seaR(o.x,o.z));if(q>b){b=q;LA.x=o.x;LA.z=o.z}}LA.t=1}
+  function ahead(){const dir=Math.cos(P.h-road(P.s,lo).t)<-.2?-1:1;let b=-1e9;for(const [s,e] of [[2300,340],[2300,430],[2450,380],[2150,480],[2500,560]]){const o=place(P.s+s*dir,-e,{}),q=Math.min(300,seaR(o.x,o.z));if(q>b){b=q;LA.x=o.x;LA.z=o.z}}LA.k=1}
   function lhouse(dt){STM.fk.value=ss(FLY.k*1.4);const g=LH.g.position,cx=cam.position.x-Math.sin(LV)*LD,cz=cam.position.z-Math.cos(LV)*LD;
-    if(FLY.on&&FLY.k>.02&&!LA.on){LA.on=true;LA.x=g.x;LA.z=g.z;LA.t=1;LA.mv=false;
-      // too near the coast for its rocks: it takes a place a little further out while the car climbs
-      if(seaR(g.x,g.z)<230){let b=430,o={};LA.mv=true;for(let s=500;s<1400;s+=50)for(const e of [260,330,420]){place(P.s+s,-e,o);const d=Math.hypot(o.x-g.x,o.z-g.z);if(d<b&&seaR(o.x,o.z)>=235){b=d;LA.mv=false;LA.t=0;LA.a=g.x;LA.b=g.z;LA.c=o.x;LA.d=o.z}}}}
-    if(LA.t<1){LA.t=Math.min(1,LA.t+dt/7);const k=ss(LA.t);LA.x=LA.a+(LA.c-LA.a)*k;LA.z=LA.b+(LA.d-LA.b)*k}
+    if(FLY.on&&FLY.k>.02&&!LA.on){LA.on=true;LA.x=g.x;LA.z=g.z;LA.k=1;LA.mv=false;
+      // on the very line one sees it along, as far out as its rock asks, and so much the larger: to the eye nothing changes, and from then on it stands still
+      const px=cam.position.x,pz=cam.position.z,dx=(g.x-px)/LD,dz=(g.z-pz)/LD;let b=-1e9;for(const m of [230,200,150]){for(const d of [830,900,970,1050,1150,1250,1350,1450,1550,1660]){const q=seaR(px+dx*d,pz+dz*d);if(q>=m){LA.x=px+dx*d;LA.z=pz+dz*d;LA.k=d/LD;b=q;break}}if(b>0)break}
+      if(b<0)LA.mv=true}
     if(!FLY.on&&LA.on&&FLY.k<.4||FLY.k<=0&&LA.on)LA.back=true;else if(FLY.on)LA.back=false;
     if(LA.on){const a=LA.x-cam.position.x,b=LA.z-cam.position.z,d=Math.hypot(a,b),f=-a*Math.sin(P.h)-b*Math.cos(P.h);
       if(LA.back){if((LA.v-=dt/.9)<=0||f<-60){LA.v=0;LA.on=LA.back=false}}
       else if(LA.mv){if((LA.v-=dt/.9)<=0){LA.v=0;LA.mv=false;ahead()}}
       else if(f<-420||d>3300){ahead();LA.v=0}
-      else LA.v+=(1-ss((d-1250)/850)-LA.v)*Math.min(1,dt*1.6)}
+      else LA.v+=(1-ss((d/LA.k-1250)/850)-LA.v)*Math.min(1,dt*1.6)}
     else LA.v=Math.min(1,LA.v+dt/2.5);
-    if(LA.on)g.set(LA.x,0,LA.z);else g.set(cx,0,cz);LHP.value.set(g.x,g.z,70,LA.v);
+    {const k=LA.on?LA.k:1;if(LA.on)g.set(LA.x,SEA_Y*(1-k),LA.z);else g.set(cx,0,cz);LH.g.scale.setScalar(k);LHP.value.set(g.x,g.z,70*k,LA.v)}
     {const d=Math.hypot(g.x-cam.position.x,g.z-cam.position.z),q=LA.on?(1-ss((d-300)/750))*LA.v:0;LA.n+=(q-LA.n)*Math.min(1,dt*2)}
     {const h=HZ.value*(1-LA.n)+Math.min(HZ.value,.22)*LA.n;const f=LA.on?STM.fk.value:0;HN.value=h;HL.value=h+(1.12-h)*(1-LA.v);LVV.value=1-f*(1-Math.min(1,LA.v*14));LVC.value=1-.10*f}BM.uniforms.bK.value*=1+LA.n*(1/(1-.72*STM.m.value)-1);LH.gl.scale.setScalar(Math.max(.001,LA.v));BM.uniforms.bK.value*=LA.v;STM.lk.value*=LA.v;LH.g.visible=LA.v>.004;
     LH.b=Math.atan2(cam.position.x-g.x,cam.position.z-g.z)}
@@ -9217,7 +9217,7 @@ const HQ={on:false,v:-9,k:null},HQR=[[-14.7,14.7,0,10.9],[2.2,3.8,10,60.9],[-2.4
 const DIV={on:false,wet:false,t:0,vy:0,n:0};
 function dive(dt,yc){if(FLY.on&&!DIV.wet){DIV.on=false;P.air=false;return}DIV.t+=dt;
   if(!DIV.wet){DIV.vy-=10.5*dt;P.y+=DIV.vy*dt;P.air=true;P.pit+=(-.42-P.pit)*Math.min(1,dt*1.1);if(P.y<SEA_Y-.15){DIV.wet=true;DIV.t=0;DIV.n=250;P.air=false;DIV.vy*=.55;plunge()}}
-  else{P.v*=Math.exp(-dt*2.4);DIV.vy+=(yc-.05-P.y)*26*dt;DIV.vy*=Math.exp(-dt*3.1);P.y+=DIV.vy*dt;P.pit+=(.10*Math.sin(DIV.t*2.6+1.2)*Math.exp(-DIV.t*.8)-P.pit)*Math.min(1,dt*3.2);P.rol+=(.07*Math.sin(DIV.t*2.1)*Math.exp(-DIV.t*.6)-P.rol)*Math.min(1,dt*3);if(DIV.t>3.4)DIV.on=false}
+  else{P.v*=Math.exp(-dt*2.4);DIV.vy+=(yc-.05-P.y)*26*dt;DIV.vy*=Math.exp(-dt*3.1);P.y+=DIV.vy*dt;{const f=yc-Math.max(.35,1.5-2.6*DIV.t);if(P.y<f){P.y=f;DIV.vy=Math.max(DIV.vy,0)}}P.pit+=(.10*Math.sin(DIV.t*2.6+1.2)*Math.exp(-DIV.t*.8)-P.pit)*Math.min(1,dt*3.2);P.rol+=(.07*Math.sin(DIV.t*2.1)*Math.exp(-DIV.t*.6)-P.rol)*Math.min(1,dt*3);if(DIV.t>3.4)DIV.on=false}
   P.vy=0}
 function plunge(){if(!AC||muted)return;try{const t=AC.currentTime+.01,L=1.9,b=AC.createBuffer(1,AC.sampleRate*L|0,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const q=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain(),o=AC.createOscillator(),k=AC.createGain();q.buffer=b;f.type='lowpass';f.frequency.setValueAtTime(420,t);f.frequency.linearRampToValueAtTime(3800,t+.16);f.frequency.exponentialRampToValueAtTime(500,t+L);
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.55,t+.05);g.gain.exponentialRampToValueAtTime(.12,t+.7);g.gain.linearRampToValueAtTime(0,t+L);o.frequency.setValueAtTime(95,t);o.frequency.exponentialRampToValueAtTime(34,t+.4);k.gain.setValueAtTime(.6,t);k.gain.exponentialRampToValueAtTime(.001,t+.5);q.connect(f);f.connect(g);g.connect(SFX);o.connect(k);k.connect(SFX);q.start(t);o.start(t);o.stop(t+.55)}catch(e){}}
@@ -9258,8 +9258,11 @@ const WAVY=ATO?(()=>{const sin=Math.sin,exp=Math.exp,fr=v=>v-Math.floor(v),C=[8,
     return h}})():null;
 // the car is heavy: it follows the water a little late and leans less than the wave does. h: height above the still sea, x and z: its slope
 const FLT={h:0,x:0,z:0,v:0,k:0,c:0};
-function floatTick(dt){const k=(1-ss(FLY.k/.12))*(SEA_Y-gy(P.x,P.z)>.02?1:0),L=2.3,a=k?WAVY(P.x+L,P.z):0,b=k?WAVY(P.x-L,P.z):0,c=k?WAVY(P.x,P.z+L):0,d=k?WAVY(P.x,P.z-L):0,cl=v=>Math.max(-.32,Math.min(.32,v)),q=1-Math.exp(-dt*3.4),n=Math.min(dt,.05);
-  FLT.k=k;/* a spring with little rebound */FLT.v+=(((a+b+c+d)/4*k-FLT.h)*70-FLT.v*14)*n;FLT.h+=FLT.v*n;FLT.x+=(cl((a-b)/(2*L)*.8)*k-FLT.x)*q;FLT.z+=(cl((c-d)/(2*L)*.8)*k-FLT.z)*q;if(!k&&Math.abs(FLT.h)<.01){FLT.h=FLT.v=0}}
+function floatTick(dt){const k=(1-ss(FLY.k/.12))*(SEA_Y-gy(P.x,P.z)>.02?1:0),L=2.3,W=(a,b)=>k?WAVY(P.x+a,P.z+b):0,a=W(L,0),b=W(-L,0),c=W(0,L),d=W(0,-L),e=W(0,0),cl=v=>Math.max(-.36,Math.min(.36,v)),q=1-Math.exp(-dt*5),n=Math.min(dt,.05);
+  // it feels the wave it is about to meet, so that it is already rising when the wave comes; and never does the sea close over its roof
+  let t=Math.max((a+b+c+d)/4,e);if(k&&P.v>1)for(const s of [.15,.3,.45]){const g=2+(P.v+4)*s;t=Math.max(t,WAVY(P.x-Math.sin(P.h)*g,P.z-Math.cos(P.h)*g)-.6*s)}
+  FLT.k=k;FLT.v+=((t*k-FLT.h)*110-FLT.v*19)*n;FLT.h+=FLT.v*n;{const m=Math.max(a,b,c,d,e)*k-.25;if(k>.9&&FLT.h<m){FLT.h=m;FLT.v=Math.max(FLT.v,0)}}
+  FLT.x+=(cl((a-b)/(2*L)*.8)*k-FLT.x)*q;FLT.z+=(cl((c-d)/(2*L)*.8)*k-FLT.z)*q;if(!k&&Math.abs(FLT.h)<.01){FLT.h=FLT.v=0}}
 // the level the sea has under the car, as a slope around it
 const seaLv=(x,z)=>SEA_Y+FLT.h+FLT.x*Math.max(-3,Math.min(3,x-P.x))+FLT.z*Math.max(-3,Math.min(3,z-P.z));
 let CRW=false;
@@ -9637,7 +9640,8 @@ function draw(dt){
   cam.lookAt(look);
   const fov=baseFov+(vw===2?4+vn*7:vw===1?vn*8:vn*3),nr=1+(vw===2?0:FLY.k*(vw===1?1:3));if(Math.abs(cam.fov-fov)>.01||Math.abs(cam.near-nr)>.01){cam.fov=fov;cam.near=nr;cam.updateProjectionMatrix()}
   // world followers
-  if(WAVY){const u=FLT.k>.5&&gy(cam.position.x,cam.position.z)<SEA_Y?Math.max(0,SEA_Y+WAVY(cam.position.x,cam.position.z)+1.1-cam.position.y):0;FLT.c+=(u-FLT.c)*(1-Math.exp(-dt*(u>FLT.c?9:2.5)));cam.position.y+=FLT.c}
+  if(WAVY){let u=0;if(FLT.k>.5){const X=cam.position.x,Z=cam.position.z,Y=cam.position.y,T=P.y+.95,w=f=>{const x=P.x+(X-P.x)*f,z=P.z+(Z-P.z)*f;return gy(x,z)<SEA_Y?SEA_Y+WAVY(x,z):-99};
+      u=Math.max(0,w(1)+1.1-Y);for(const f of [.4,.6,.8])u=Math.max(u,Math.min(4.5,T+(w(f)+.15-T)/f-Y))}FLT.c+=(u-FLT.c)*(1-Math.exp(-dt*(u>FLT.c?10:2)));if(FLT.c>.01){cam.position.y+=FLT.c;if(VW!==2)cam.lookAt(look)}}
   sky.position.copy(cam.position);if(!ISL||CITY)skyMat.uniforms.tm.value=performance.now()/1000;if(RAIN){const T=performance.now()/1000,U=RAIN.m.uniforms,dt2=Math.min(.1,Math.max(1e-3,T-(RAIN.t||T-.016)));RAIN.t=T;skyMat.uniforms.tm.value=T;if(CLOUD){CLOUD.o.position.copy(cam.position);CLOUD.U.tm.value=T%20000}U.tm.value=T%1000;PTM.value=T%1000;if(ATO){
     // showers that come and go: a minute of rain, a minute and more of blue sky; the ground dries slowly
     const q=(duskT+28)%165,k=ss((q-8)/16)*(1-ss((q-74)/18))*(CYW&&(duskT>DUSK_T+40||CY.n&&duskT<130)?0:1);ATR.value+=((FAR?(1-.74*STM.c.value)*(1-.72*STM.m.value):k)-ATR.value)*Math.min(1,dt2*.8);ATW.value=Math.max(ATR.value,ATW.value*Math.exp(-dt2/38))}
