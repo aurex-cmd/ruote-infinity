@@ -4314,7 +4314,7 @@ const CLOUD=WET?(()=>{const tx=bakeTile(1024,`
       gl_FragColor=vec4(fc*(1.+(vec3(.13,.1,.05)+vec3(.75,.24,-.3)*smoothstep(0.,.2,fc.r-fc.b))*fs),d.y<.012?1.:1.-exp(-pow(od,1.35)));}`}),
    fo=new THREE.Mesh(new THREE.SphereGeometry(2500,48,32),fm);fo.scale.setScalar(3.4);fo.renderOrder=-.8;fo.frustumCulled=false;if(!TOS||COL)scene.add(fo);
   let tick=null;
-  if(VUL0){const N=96,mk=()=>{const t=new THREE.WebGLRenderTarget(4096,1024,{depthBuffer:false,stencilBuffer:false,wrapS:THREE.RepeatWrapping,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,generateMipmaps:false});t.texture.encoding=THREE.sRGBEncoding;return t};
+  if(!FAR&&!COL&&!TOS){const N=96,mk=()=>{const t=new THREE.WebGLRenderTarget(4096,1024,{depthBuffer:false,stencilBuffer:false,wrapS:THREE.RepeatWrapping,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,generateMipmaps:false});t.texture.encoding=THREE.sRGBEncoding;return t};
     const f=(a,b)=>{const q=m.fragmentShader;if(!q.includes(a))throw new Error('cielo');m.fragmentShader=q.replace(a,b)},K=Object.keys(m.uniforms),bu={};for(const k of K){const v=m.uniforms[k].value;bu[k]={value:v&&v.isVector3?v.clone():v}}
     const src=m.fragmentShader;f('varying vec3 vD;','varying vec2 vU;');
     f('vec3 d=normalize(vD);float h=d.y;if(h<.012)discard;','float az=(vU.x-.5)*6.2831853,el=.012+vU.y*vU.y*1.5588;vec3 d=vec3(sin(az)*cos(el),sin(el),-cos(az)*cos(el));float h=d.y;');
