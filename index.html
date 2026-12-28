@@ -3999,7 +3999,7 @@ function atoY(x,z){const [r,sd,j]=roadNear(x,z);IR=r;ISD=sd;ROADJ=j;
 function faroY(x,z){const [r,sd,j]=roadNear(x,z);IR=r;ISD=sd;ROADJ=j;ATZ[2]=99;ATZ[3]=-.55;if(r>1100){ATZ[0]=0;ATZ[1]=0;return SEA_Y-5}
   // how far along the road, without steps however far from it (in a bend the lines across the road open like a fan)
   const tk=j>0&&RT[j+1]!==undefined?(RT[j+1]-RT[j-1])/2/STEP:0,al=Math.max(-1.5,Math.min(1.5,((RX[j]-x)*Math.sin(RT[j])+(RZ[j]-z)*Math.cos(RT[j]))/STEP/Math.max(.25,1+(sd>0?r:-r)*tk)))*STEP,s=Math.max(0,j*STEP+al),w=AW(s),k=w[2],R_=(FAS=s,sd>0),cq=ss((r-30)/30),c=cq<1?HR(x,z,j)*(1-cq)+(cq>0?ARY(s)*cq:0):ARY(s);
-  ATZ[0]=k;ATZ[1]=0;if(r<=(k>.25&&!R_?9.2:11)){ATZ[1]=w[0]*Math.max(.5,ASUB(s));return c}if(w[0]>.01)ATZ[1]=w[0]*ASUB(s)*(1-ss((r-12)/8));
+  ATZ[0]=k;ATZ[1]=0;if(r<=(k>.25&&!R_?9.2:11)){ATZ[1]=w[0]*Math.max(.5,ASUB(s));return c}if(w[0]>.01)ATZ[1]=w[0]*ASUB(s)*(1-ss((r-12)/17));
   let y=0;const n1=noise2(x/85+61,z/85+4),deep=SEA_Y-5;
   if(w[0]>.001){let h;
     // the storm on both sides of the tongue of sand: the beach goes down without a flat step, so that the waves keep their strength up to the sand; on the right it is wider, so that one can leave the road and race on it
@@ -5010,10 +5010,10 @@ const SEAN=`rp*=1.-.72*lag;g*=mix(1.,.0,lag);if(rnA>.02&&dist<45.)rp+=ripW(mod(p
         rp+=vec2(car.w,-car.z)*sign(sd)*sin(wn*4.2)*exp(-wn*wn*.55)*2.6*en;}}`;
 // what is seen: the bed through the water, the water's own colour, the mirrored sky, the foam, each with its due weight
 const SEAC=`{if(eg>0.&&dep<2.6)shore*=mix(.06,1.,smoothstep(.008,.045,length(gd)));
-      float e0=smoothstep(-.01,${FAR?'mix(.05,.27,lag)':'.05'},dep),a0=(1.-exp(-max(dep,0.)*.9))*e0,Fe=F*e0;vec3 S=toneMapping(sky);
+      float e0=smoothstep(-.01,${FAR?'mix(.05,.27,lag)':'.05'},dep),a0=(1.-exp(-(max(dep,0.)${FAR?'+max(vW.y-('+SEA_Y.toFixed(2)+'),0.)*1.1':''})*.9))*e0,Fe=F*e0;vec3 S=toneMapping(sky);
       if(rK>.001){vec3 rr=reflect(-v,n);rr.y=abs(rr.y)+.03*fr*(1.-lag);vec4 u4=rM*vec4(vec3(cameraPosition.x,-cameraPosition.y,cameraPosition.z)+rr*3000.,1.);vec2 u=u4.xy/u4.w;float iq=smoothstep(0.,.06,u.x)*smoothstep(1.,.94,u.x)*smoothstep(0.,.04,u.y)*smoothstep(1.,.94,u.y)*rK;
         float sm=mix(.012,.002,lag);vec3 m=vec3(0.);for(int i=-1;i<=1;i++){vec3 x=textureLod(rTx,clamp(u+vec2(0.,float(i)*sm),.002,.998),0.).rgb;m+=x*x;}S=mix(S,m/3.,iq);}
-      vec3 B=toneMapping(body),sp=toneMapping(sc*(pow(sd,900.)*26.+pow(sd,90.)*.28)*glint*mix(1.,.35,smoothstep(150.,1100.,dist)))*e0*(1.-.4*lag);float fo=clamp(shore*(1.-lag)+caps*(1.-lag),0.,1.)*.9;
+      vec3 B=toneMapping(body),sp=toneMapping(sc*(pow(sd,900.)*26.+pow(sd,90.)*.28)*glint*mix(1.,.35,smoothstep(150.,1100.,dist)))*e0*(1.-.4*lag);${FAR?`float le=smoothstep(.04,.30,lag)*(1.-smoothstep(.55,.97,lag))*smoothstep(.05,.3,dep)*(1.-smoothstep(150.,320.,dist));if(le>.01){float lw=texture2D(foT,p/9.+vec2(t*.006,-t*.004)).r*.6+texture2D(foT,p/3.7-vec2(t*.009,0.)).r*.4+.25*sin(swP(p,t)*1.7);le*=smoothstep(.30,.72,lw);}`:'float le=0.;'}float fo=clamp(shore*(1.-lag)+caps*(1.-lag)+le*.85,0.,1.)*.9;
       vec3 C=B*a0*(1.-Fe)+S*Fe+sp;float A=1.-(1.-a0)*(1.-Fe);A=max(A,max(sp.r,sp.g));C=mix(C,toneMapping(vec3(.92,.93,.95)*(sc*.35+hor*.75)),fo);A=mix(A,1.,fo);
       float ff=mix(smoothstep(300.,900.,dist),smoothstep(650.,1000.,dist),lag);C=mix(C,B*(1.-Fe)+S*Fe+sp,ff*(1.-fo));A=mix(A,1.,ff${FAR?'*mix(1.,smoothstep(0.,.27,dep),lag)':''});if(A<.004)discard;
       gl_FragColor=linearToOutputTexel(vec4(C/max(A,.004),A));
@@ -5061,7 +5061,7 @@ function SEA2(){
       float sd=max(dot(${ATO?'normalize(r)':'r'},sun),0.);
       float fn=${FAR?'(b.x*.5+.5)':'texture2D(nm,p*.09+vec2(t*.03,0.)).x'}*.5+texture2D(nm,p*.23-vec2(0.,t*.04)).y*.5;
       // water body: dark blue-green in the deep, turquoise over sand; light through the wave crests
-      float ab=1.-exp(-dep*.42);
+      float ab=1.-exp(-(dep${FAR?'+max(vW.y-('+SEA_Y.toFixed(2)+'),0.)*1.3':''})*.42);
       vec3 body=mix(shal,deep,ab)*(1.+.1*(fn-.5));
       ${FAR?'float gz=clamp((g.z-1.)*.22,0.,1.);':'float gz=max(g.z,0.);'}body+=shal*${FAR?'.20':'.35'}*gz*fa*(.4+.6*max(dot(-v.xz,normalize(sun.xz)),0.))*(1.-ab*.5);
       ${ATO?`{float th=gz*(.5+.5*max(dot(-v.xz,normalize(sun.xz)),0.))+bw.x*bf*.7;body+=(shal*vec3(.75,1.05,.95)+sc*vec3(.0,.05,.045))*th*${FAR?'.52':'1.15'}*(1.-smoothstep(150.,420.,dist));}`:''}
@@ -5072,7 +5072,7 @@ function SEA2(){
         float pt=TX(foT,p/41.,gX/41.,gY/41.).b,f=bw.z;
         // the crest that breaks, the froth it leaves behind it, thinning to a web, and the last film at the edge of the sand
         float cr=smoothstep(.93,.995,f)+(1.-smoothstep(.0,.10,f)),near=${FAR?'(1.-smoothstep(1.7,3.5+1.*pt,dep))*mix(.35,1.,hbK(p))':'1.-smoothstep(.75,1.9+.6*pt,dep)'},trail=exp(-f*${FAR?'mix(1.2,2.7,smoothstep(.5,3.6,dep))':'mix(2.1,6.,smoothstep(.2,1.4,dep))'});
-        float cov=clamp(near*max(min(cr,1.)*(.55+.5*pt),trail*${FAR?'.98':'.66'})+.42*(1.-smoothstep(.02,.3,dep)),0.,1.);
+        float cov=clamp(near*max(min(cr,1.)*(.55+.5*pt),trail*${FAR?'.76':'.66'})+.42*(1.-smoothstep(.02,.3,dep)),0.,1.);
         if(cov>.055){float la=TX(foT,(p+dr)/9.+vec2(t*.006,0.),gX/9.,gY/9.).r*.62+TX(foT,(p-dr)/4.1-vec2(0.,t*.008),gX/4.1,gY/4.1).r*.38;shore=smoothstep(1.-cov,1.-cov+.5,la*.86+.08)*min(1.,cov*1.5)*(.8+.2*TX(foT,p/1.7,gX/1.7,gY/1.7).g);}}`:`if(dep<2.4){float f=fract((swP(p,t)+dep*5.2)/6.2831853),la=texture2D(grT,p*.21+vec2(t*.01,0.)).b*.6+texture2D(grT,p*.57-vec2(0.,t*.013)).b*.4;
         float near=1.-smoothstep(.3,2.1+.6*fn,dep),front=smoothstep(0.,.035,f)*exp(-f*mix(3.2,9.,smoothstep(.2,1.6,dep)));
         shore=near*(min(front*1.35,1.)*smoothstep(.6-.32*front,.68-.2*front,la)+.5*(1.-smoothstep(0.,.35,dep))*smoothstep(.52,.64,la));body+=shal*.25*near*front;col=mix(body,sky,F)+sc*(pow(sd,900.)*40.+pow(sd,60.)*.45)*glint;}`}
@@ -5187,12 +5187,12 @@ if(ISL){seaMat.uniforms.nm={value:waveNormal()};if(!NEVE)seaMat.uniforms.dm={val
   // rings round the car, close together near it and wide apart far off: there the waves lift and lower them
   if(ATO){FOAM.value=foamTile();const N=216,Q=[0];for(let r=0;r<12000;){r+=r<(FAR?480:330)?Math.max(.8,r*.03):r*.22;Q.push(Math.min(r,12000))}
     const P=[0,0,0],I=[];for(let k=1;k<Q.length;k++)for(let i=0;i<N;i++){const a=(i+(k&1)*.5)/N*6.283185;P.push(Math.cos(a)*Q[k],0,Math.sin(a)*Q[k])}
-    for(let i=0;i<N;i++)I.push(0,1+(i+1)%N,1+i);for(let k=1;k<Q.length-1;k++)for(let i=0;i<N;i++){const a=1+(k-1)*N+i,b=1+(k-1)*N+(i+1)%N,c=a+N,d=b+N;k&1?I.push(a,d,c,a,b,d):I.push(a,b,c,b,d,c)}
+    /* the farthest rings first, the nearest last: a wave close by covers those behind it */for(let k=Q.length-2;k>0;k--)for(let i=0;i<N;i++){const a=1+(k-1)*N+i,b=1+(k-1)*N+(i+1)%N,c=a+N,d=b+N;k&1?I.push(a,d,c,a,b,d):I.push(a,b,c,b,d,c)}for(let i=0;i<N;i++)I.push(0,1+(i+1)%N,1+i);
     sea.geometry.dispose();const g=sea.geometry=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(P),3));g.setIndex(I);sea.frustumCulled=false}
   sea.position.y=SEA_Y;sea.visible=!TOS;sea.renderOrder=NEVE?1:-.5;/* the ice after the land, so that nothing is spent on what the snow covers */scene.add(sea)}
 // the sea lies over whatever part of the car is under it: near the car its surface is first drawn into the depth alone, after the land and before the car,
 // so that the car's parts below it are not drawn at all. In the thin film on a wet road the wheels stay in sight
-const UNDER=ATO&&sea?(()=>{const g=new THREE.BufferGeometry(),q=sea.geometry;g.setAttribute('position',q.attributes.position);g.setIndex(new THREE.BufferAttribute(q.index.array.slice(0,216*3+216*6*19),1));
+const UNDER=ATO&&sea?(()=>{const g=new THREE.BufferGeometry(),q=sea.geometry;g.setAttribute('position',q.attributes.position);g.setIndex(new THREE.BufferAttribute(q.index.array.slice(-(216*3+216*6*19)),1));
   const m=new THREE.ShaderMaterial({fog:true,colorWrite:false,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:2,uniforms:seaMat.uniforms,vertexShader:seaMat.vertexShader,
     fragmentShader:'uniform vec4 car;uniform sampler2D dm;uniform vec3 dc;varying vec3 vW;varying float vD;void main(){vec2 q=vW.xz-car.xy;if(dot(q,q)>196.)discard;float l=texture2D(dm,(vW.xz-dc.xy)*dc.z+.5).g;if(smoothstep(mix(.08,.30,l),mix(.16,.60,l),vD)<=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))))discard;gl_FragColor=vec4(0.);}'}),
     o=new THREE.Mesh(g,m);o.frustumCulled=false;o.renderOrder=6.4;o.visible=false;sea.add(o);
