@@ -4173,7 +4173,7 @@ const scene=new THREE.Scene();
 const FSK=.5;
 const FILM={m:FAR||CITY||SCN==='isola'?1:0,nt:NEVE||VUL0||SCN==='deserto',get k(){return this.m||(this.nt?ss((1-NGL-.3)/.65):0)}};
 FILM.draw=(()=>{let S=null,C,M,tx,gt,W=0,H=0;const U={t:{value:null},sd:{value:0},k:{value:1},rs:{value:new THREE.Vector2()},up:{value:new THREE.Vector4()}};
- return ()=>{const fk=FILM.k;if(fk<.004&&(S||!FILM.nt))return;/* the very first picture gets it ready, unseen */const gl=R.getContext(),w=cv.width,h=cv.height;
+ return ()=>{const fk=FILM.k;if(LITE.film||fk<.004&&(S||!FILM.nt))return;/* the very first picture gets it ready, unseen */const gl=R.getContext(),w=cv.width,h=cv.height;
   if(!S){S=new THREE.Scene();C=new THREE.Camera();tx=new THREE.Texture();U.t.value=tx;
    M=new THREE.ShaderMaterial({uniforms:U,depthTest:false,depthWrite:false,fog:false,toneMapped:false,vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:`precision highp float;uniform sampler2D t;uniform float sd,k;uniform vec2 rs;varying vec2 v;${FAR?'uniform float sk;uniform vec4 up;':''}
     float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
@@ -4204,6 +4204,48 @@ FILM.draw=(()=>{let S=null,C,M,tx,gt,W=0,H=0;const U={t:{value:null},sd:{value:0
    gl.texParameteri(3553,10241,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(3553,10240,gl.LINEAR);gl.texParameteri(3553,10242,gl.CLAMP_TO_EDGE);gl.texParameteri(3553,10243,gl.CLAMP_TO_EDGE);P0.__webglTexture=gt;P0.__webglInit=true;U.rs.value.set(w,h)}
   R.state.activeTexture(33984);R.state.bindTexture(3553,gt);gl.copyTexSubImage2D(3553,0,0,0,0,0,w,h);gl.generateMipmap(3553);
   if(FAR){const e=cam.matrixWorld.elements;U.up.value.set(e[1],e[5],e[9],Math.tan(cam.fov*Math.PI/360));FILM.sk.value=FSK*STM.c.value}U.k.value=fk;U.sd.value=Math.floor(performance.now()/41.7)%97;const ac=R.autoClear,su=R.shadowMap.autoUpdate;R.autoClear=false;R.shadowMap.autoUpdate=false;R.render(S,C);R.autoClear=ac;R.shadowMap.autoUpdate=su}})();
+/* The same look at a fraction of the price. The world is drawn straight into a picture of its own instead of onto the screen (which had to be put away, copied and taken up again),
+   the light that spreads is worked out on a small picture an eighth of the size, and the screen is written just once, at the end */
+const LITE={film:!CITY}; // over the city the older way proved a little quicker on the phone
+FILM.go=(()=>{let T=null,D,G,q,S,C,MD,MG,MF,MA,W=0,H=0;const gl=R.getContext(),W2=window.WebGL2RenderingContext,U={t:{value:null},gw:{value:null},sd:{value:0},k:{value:1},rs:{value:new THREE.Vector2()},ds:{value:new THREE.Vector2()},ar:{value:1},up:{value:new THREE.Vector4()},sk:{value:0}};
+ const VS='varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',mat=f=>new THREE.ShaderMaterial({uniforms:U,depthTest:false,depthWrite:false,fog:false,toneMapped:false,blending:THREE.NoBlending,vertexShader:VS,fragmentShader:f});
+ const init=()=>{R.setRenderTarget(null);S=new THREE.Scene();C=new THREE.Camera();q=new THREE.Mesh(new THREE.PlaneGeometry(2,2));q.frustumCulled=false;S.add(q);
+  T=new THREE.WebGLMultisampleRenderTarget(4,4,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,generateMipmaps:false,stencilBuffer:true});T.samples=Math.min(4,gl.getParameter(gl.SAMPLES)||0);T.texture.encoding=THREE.sRGBEncoding;
+  D=new THREE.WebGLRenderTarget(4,4,{minFilter:THREE.LinearMipmapLinearFilter,magFilter:THREE.LinearFilter,generateMipmaps:true,depthBuffer:false,stencilBuffer:false});G=new THREE.WebGLRenderTarget(4,4,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,generateMipmaps:false,depthBuffer:false,stencilBuffer:false});
+  MD=mat('precision highp float;uniform sampler2D t;uniform vec2 ds;varying vec2 v;void main(){vec3 c=vec3(0.);for(int j=0;j<4;j++)for(int i=0;i<4;i++)c+=textureLod(t,v+(vec2(float(i),float(j))-1.5)*.25*ds,0.).rgb;gl_FragColor=vec4(c/16.,1.);}');
+  MG=mat('precision highp float;uniform sampler2D gw;uniform float ar;varying vec2 v;void main(){vec3 b=vec3(0.);for(int i=0;i<6;i++){float a=float(i)*1.0472+.4;vec2 d=vec2(cos(a),sin(a))*vec2(1.,ar);b+=textureLod(gw,v+d*.009,1.).rgb+.8*textureLod(gw,v+d*.028,2.).rgb;}gl_FragColor=vec4(b/10.8,1.);}');
+  MF=mat(`precision highp float;uniform sampler2D t,gw;uniform float sd,k;uniform vec2 rs;varying vec2 v;${FAR?'uniform float sk;uniform vec4 up;':''}
+    float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+    float L(vec3 c){return dot(c,vec3(.2627,.678,.0593));}
+    void main(){vec3 c=textureLod(t,v,0.).rgb,c0=c;
+     // the light that spreads in the layers of the film, red at its rim
+     vec3 b=textureLod(gw,v,0.).rgb;
+     float hb=smoothstep(.62,1.,L(b))*(1.-.75*L(c));
+     // today's cinema: cool shadows, warm light
+     c=1.-(1.-c)*(1.-hb*vec3(.34,.13,.05));
+     float l=L(c);
+     // the dyes: strong colours grow deeper instead of brighter
+     float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b)),st=mx-mn;c=mix(vec3(l),c,1.10);c*=1.-.16*st*st;
+     // the curve: a soft foot, more body in the middle, a long shoulder
+     vec3 q=clamp(c,0.,1.);vec3 z=q*q*(3.-2.*q);c=mix(q,z,.42);
+     l=L(c);float sh=1.-smoothstep(.0,.52,l),hi=smoothstep(.38,.95,l);
+     vec3 A=c*mix(vec3(1.),vec3(.80,1.02,1.16),sh)+vec3(-.004,.010,.020)*sh;A*=mix(vec3(1.),vec3(1.06,1.,.88),hi);A=A*.955+vec3(.018,.022,.028);
+     c=A;
+     // corners and grain, finest in the middle tones; it changes 24 times a second
+     vec2 u=(v-.5)*vec2(1.,.92);c*=1.-.46*pow(dot(u,u)*1.55,1.35);
+     vec2 g=gl_FragCoord.xy*(720./max(720.,min(rs.x,rs.y)));float n=h1(floor(g)+sd*vec2(17.3,9.1))+h1(floor(g*.5)+sd*vec2(5.7,23.9)+91.)-1.;
+     c+=n*.026*(1.-.55*abs(2.*L(c)-.8));
+     gl_FragColor=vec4(mix(c0,clamp(c,0.,1.),k${FAR?'*(1.-(1.-textureLod(t,v,0.).a)*sk*smoothstep(.015,.17,dot(normalize(vec3((v*2.-1.)*vec2(up.w*rs.x/rs.y,up.w),-1.)),up.xyz)))':''}),1.);}`);
+  // Faro: where there is nothing but sky is noted down in the fourth channel, for there the look is only half as strong
+  if(FAR)MA=[[THREE.GreaterDepth,1],[THREE.LessEqualDepth,0]].map(([f,a])=>new THREE.ShaderMaterial({transparent:true,depthTest:true,depthFunc:f,depthWrite:false,fog:false,toneMapped:false,blending:THREE.CustomBlending,blendSrc:THREE.ZeroFactor,blendDst:THREE.OneFactor,blendSrcAlpha:THREE.OneFactor,blendDstAlpha:THREE.ZeroFactor,vertexShader:'void main(){gl_Position=vec4(position.xy,1.,1.);}',fragmentShader:'void main(){gl_FragColor=vec4(0.,0.,0.,'+a+'.);}'}))};
+ const pass=(m,t)=>{q.material=m;R.setRenderTarget(t);R.render(S,C)};
+ return ()=>{const fk=FILM.k;if(!LITE.film||!W2||!(gl instanceof W2)||fk<.004&&(T||!FILM.nt)){R.render(scene,cam);return}/* the very first picture gets it ready, unseen */
+  const w=cv.width,h=cv.height;if(!T)init();if(w!==W||h!==H){W=w;H=h;T.setSize(w,h);const a=Math.ceil(w/8),b=Math.ceil(h/8);D.setSize(a,b);G.setSize(a,b);U.rs.value.set(w,h);U.ds.value.set(1/a,1/b);U.ar.value=w/h}
+  // only the finished colours leave the card's own fast memory: neither the depth nor the four samples of each point are ever written out
+  let last=!FAR;gl.blitFramebuffer=(a,b,c,d,e,f,g,i,m,n)=>{if(!last)return;W2.prototype.blitFramebuffer.call(gl,a,b,c,d,e,f,g,i,16384,n);gl.invalidateFramebuffer(36008,[36064,33306])};
+  const ac=R.autoClear,su=R.shadowMap.autoUpdate;try{R.setRenderTarget(T);R.render(scene,cam);R.shadowMap.autoUpdate=false;if(FAR){R.autoClear=false;pass(MA[0],T);last=true;pass(MA[1],T);R.autoClear=ac}}finally{delete gl.blitFramebuffer;R.shadowMap.autoUpdate=false}
+  if(FAR){const e=cam.matrixWorld.elements;U.up.value.set(e[1],e[5],e[9],Math.tan(cam.fov*Math.PI/360));U.sk.value=FSK*STM.c.value}U.k.value=fk;U.sd.value=Math.floor(performance.now()/41.7)%97;
+  U.t.value=T.texture;U.gw.value=null;pass(MD,D);U.gw.value=D.texture;pass(MG,G);U.gw.value=G.texture;pass(MF,null);R.shadowMap.autoUpdate=su}})();
 const V3=(a,b,c)=>new THREE.Vector3(a,b,c);
 const SKC=CITY?{H0:V3(1,.56,.36),H1:V3(.5,.2,.34),M0:V3(.72,.42,.6),M1:V3(.13,.07,.26),Z0:V3(.22,.28,.58),Z1:V3(.02,.02,.08),G0:V3(.5,.4,.45),G1:V3(.1,.06,.12)}
   :NEVE?{H0:V3(1,.57,.4),H1:V3(.34,.2,.32),M0:V3(.5,.49,.87),M1:V3(.07,.07,.18),Z0:V3(.12,.29,.78),Z1:V3(.015,.02,.075),G0:V3(.7,.66,.74),G1:V3(.06,.06,.12)}
@@ -5655,7 +5697,34 @@ function packCar(holder,ws){const skip=new Set([].concat(FLY.prop||[],FLY.deer||
       for(const k in D)G.setAttribute(k,new THREE.BufferAttribute(D[k],o0.geometry.attributes[k].itemSize));G.setIndex(new THREE.BufferAttribute(ix,1));
       const M_=new THREE.Mesh(G,o0.material);M_.name=o0.name;M_.castShadow=o0.castShadow;M_.receiveShadow=o0.receiveShadow;M_.renderOrder=o0.renderOrder;M_.layers.mask=o0.layers.mask;M_.onBeforeRender=o0.onBeforeRender;
       for(const o of L)o.parent.remove(o);root.add(M_)}};
-  pack(holder);for(const w of ws){pack(w.w);pack(w.p,w.w)}window.__pk=[was,now];if(ATO&&!FAR)lavaCar()}
+  pack(holder);for(const w of ws){pack(w.w);pack(w.p,w.w)}window.__pk=[was,now];try{liteCar(holder,ws,skip)}catch(e){console.warn('auto',e)}if(ATO&&!FAR)lavaCar()}
+/* Body and wheels that share a material are drawn in one go, each vertex following the part it belongs to (the parts stay in the scene, unseen, and move as before),
+   and the shadow of the whole car, that has no colours, is drawn in one go too */
+function liteCar(holder,ws,skip){player.root.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(holder.matrixWorld).invert(),P=[],bi=[],plain=new THREE.Mesh().onBeforeRender;
+  const walk=o=>{if(skip.has(o)||!o.visible||o.isSkinnedMesh||o.isInstancedMesh)return;if(o.isMesh){const g=o.geometry;if(!Array.isArray(o.material)&&!Object.keys(g.morphAttributes).length&&!g.drawRange.start&&g.drawRange.count===Infinity&&!o.customDepthMaterial&&o.material.visible){P.push(o);bi.push(new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld))}}for(const c of o.children)walk(c)};
+  walk(holder);for(const w of ws)if(!P.some(o=>{for(let q=o;q;q=q.parent)if(q===w.p)return true}))walk(w.p);if(P.length<2||!R.capabilities.floatVertexTextures||P.length>250)return;
+  const sk=new THREE.Skeleton(P.map(()=>new THREE.Bone()),P.map(()=>new THREE.Matrix4())),rest=bi.map(m=>new THREE.Matrix4().copy(m).invert()),M=new THREE.Matrix4(),I=new THREE.Matrix4();
+  // everything is reckoned from the car and not from the start of the road, or far away the wheels would tremble
+  sk.update=()=>{I.copy(holder.matrixWorld).invert();for(let i=0;i<P.length;i++)M.multiplyMatrices(I,P[i].matrixWorld).multiply(rest[i]).toArray(sk.boneMatrices,i*16);if(sk.boneTexture)sk.boneTexture.needsUpdate=true};
+  const NF={Int8Array:127,Uint8Array:255,Int16Array:32767,Uint16Array:65535},X=['getX','getY','getZ','getW'],v=new THREE.Vector3(),nm=new THREE.Matrix3();
+  const join=(L,K)=>{let n=0,q=0;for(const o of L){const c=o.geometry.attributes.position.count;n+=c;q+=o.geometry.index?o.geometry.index.count:c}const G=new THREE.BufferGeometry(),ix=new Uint32Array(q),si=new Uint16Array(n*4),sw=new Uint8Array(n*4),A={};for(const k of K)A[k]=new Float32Array(n*L[0].geometry.attributes[k].itemSize);let b=0,t=0;
+    for(const o of L){const g=o.geometry,c=g.attributes.position.count,j=P.indexOf(o),m=bi[j];nm.getNormalMatrix(m);
+      for(const k of K){const a=g.attributes[k],z=a.itemSize,ar=a.isInterleavedBufferAttribute?a.data.array:a.array,f=a.normalized?1/(NF[ar.constructor.name]||1):1,d=A[k];for(let i=0;i<c;i++){const w=(b+i)*z;for(let e=0;e<z;e++)d[w+e]=a[X[e]](i)*f;
+        if(k==='position'||k==='normal'||k==='tangent'){v.set(d[w],d[w+1],d[w+2]);if(k==='position')v.applyMatrix4(m);else if(k==='normal')v.applyMatrix3(nm).normalize();else v.transformDirection(m);d[w]=v.x;d[w+1]=v.y;d[w+2]=v.z}}}
+      for(let i=b;i<b+c;i++){si[i*4]=j;sw[i*4]=1}const e=g.index?g.index.count:c,fl=m.determinant()<0;for(let i=0;i<e;i+=3){const w=j=>b+(g.index?g.index.getX(i+j):i+j);ix[t++]=w(0);ix[t++]=w(fl?2:1);ix[t++]=w(fl?1:2)}b+=c}
+    for(const k of K)G.setAttribute(k,new THREE.BufferAttribute(A[k],L[0].geometry.attributes[k].itemSize));G.setAttribute('skinIndex',new THREE.BufferAttribute(si,4));G.setAttribute('skinWeight',new THREE.BufferAttribute(sw,4));G.setIndex(new THREE.BufferAttribute(ix,1));return G};
+  const mesh=(g,m)=>{const o=new THREE.SkinnedMesh(g,m);o.bindMode='detached';o.bind(sk,new THREE.Matrix4());o.frustumCulled=false;return o};
+  // the shadow: which faces throw it depends on the material, so there may be two
+  const SH=[],CS=P.filter(o=>o.castShadow),B=new Map();for(const o of CS){const m=o.material,k=m.shadowSide!==null?m.shadowSide:[1,0,2][m.side];if(!B.has(k))B.set(k,[]);B.get(k).push(o)}
+  if(CS.length>1)for(const [k,L] of B){const o=mesh(join(L,['position']),new THREE.MeshBasicMaterial({skinning:true,shadowSide:k,side:k}));o.castShadow=true;o.visible=false;o.name='ombra';SH.push(o)}
+  // the colours
+  const NEW=[],E=new Map();for(const o of P){const g=o.geometry.attributes;if(o.material.transparent||o.onBeforeRender!==plain&&o.onBeforeRender!==THREE.Object3D.prototype.onBeforeRender)continue;const k=[o.material.uuid,Object.keys(g).sort().map(n=>n+g[n].itemSize),o.castShadow,o.receiveShadow,o.renderOrder,o.layers.mask].join('|');if(!E.has(k))E.set(k,[]);E.get(k).push(o)}
+  const users=new Map();player.root.traverse(o=>{if(o.isMesh)for(const m of [].concat(o.material))users.set(m,(users.get(m)||0)+1)});
+  for(const L of E.values()){const o0=L[0],m=o0.material;if(L.length<2||users.get(m)!==L.length)continue;const o=mesh(join(L,Object.keys(o0.geometry.attributes)),m);o.name=o0.name;o.castShadow=o0.castShadow;o.receiveShadow=o0.receiveShadow;o.renderOrder=o0.renderOrder;o.layers.mask=o0.layers.mask;m.skinning=true;m.needsUpdate=true;NEW.push(o);
+    for(const e of L){e.visible=false;e.userData.part=true}}
+  for(const o of [...NEW,...SH])holder.add(o);
+  const f0=liteCar.f||(liteCar.f=R.shadowMap.render);/* a part that has been hidden meanwhile throws no shadow: then all are drawn one by one, as they always were */
+  R.shadowMap.render=function(a,b,c){const ok=SH.length&&player.root.visible&&CS.every(o=>(o.visible||o.userData.part)&&o.castShadow);if(!ok)return f0.call(this,a,b,c);sk.update();const q=[...CS,...NEW].filter(o=>o.castShadow);for(const o of q)o.castShadow=false;for(const o of SH)o.visible=true;try{f0.call(this,a,b,c)}finally{for(const o of q)o.castShadow=true;for(const o of SH)o.visible=false}};}
 // Vulcano: beside a flow the car is lit red from that side. LVC: how much, and from where (as the eye sees it)
 const LVC={k:{value:0},d:{value:new THREE.Vector3(0,1,0)},w:new THREE.Vector3(0,0,1),t:0};
 function lavaCar(){player.root.traverse(o=>{if(!o.isMesh)return;for(const m of [].concat(o.material)){if(!m.isMeshStandardMaterial||m.userData.lvc)continue;m.userData.lvc=1;const f=m.onBeforeCompile,k=m.customProgramCacheKey.call(m);m.onBeforeCompile=(sh,r)=>{f.call(m,sh,r);sh.uniforms.lvcK=LVC.k;sh.uniforms.lvcD=LVC.d;sh.fragmentShader=sh.fragmentShader.replace('void main() {','uniform float lvcK;uniform vec3 lvcD;\nvoid main() {').replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\nif(lvcK>.002){float q=dot(normal,lvcD);totalEmissiveRadiance+=(diffuseColor.rgb*.8+.035)*vec3(1.,.13,.012)*lvcK*max(0.,.25+.75*q);}')};m.customProgramCacheKey=()=>'lvc'+k;m.needsUpdate=true}})}
@@ -8090,6 +8159,7 @@ const LMB=(()=>{const G=new THREE.Group(),U={k:{value:0},c:{value:new THREE.Colo
   // each beam: three thin sheets that open out ahead, crossed so that there is something to see from any side
   const x0=LGT?LGT[0]:.72,y0=LGT?LGT[1]:.66,z0=LGT?LGT[2]:-2.28,L=20;for(const sx of [-1,1])for(const [q,wd] of [[0,7.],[.75,5.],[-.75,5.]]){const P=[],T=[],I=[],cs=Math.cos(q),sn=Math.sin(q);for(let i=0;i<=8;i++){const f=i/8,w=.16+wd*f,y=-.055*L*f*.5;for(const e of [-1,1]){P.push(sx*x0+e*w*cs,y0+y+e*w*sn*.30,z0-L*f);T.push(e*.5+.5,f)}if(i<8){const a=i*2;I.push(a,a+1,a+2,a+1,a+3,a+2)}}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(T,2));g.setIndex(I);const o=new THREE.Mesh(g,m);o.frustumCulled=false;o.renderOrder=3;G.add(o)}
+  if(G.children.length>1){const g=fuse(G.children.map(o=>o.geometry)),o=new THREE.Mesh(g,m);o.frustumCulled=false;o.renderOrder=3;G.remove(...G.children);G.add(o)}
   G.visible=false;player.root.add(G);
   const RU={k:{value:0},w:{value:LGT?LGT[3]:.66},...(HILL?HILL.U:{})},rm=new THREE.ShaderMaterial({transparent:true,depthWrite:false,fog:false,blending:THREE.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6,uniforms:RU,vertexShader:(HILL?HILL.G:'')+'varying vec2 vQ;void main(){vQ=position.xz;vec4 v=modelViewMatrix*vec4(position,1.);'+(HILL?'v.xyz+=hilV((modelMatrix*vec4(position,1.)).xz,length(v.xyz));':'')+'gl_Position=projectionMatrix*v;}',
     fragmentShader:`uniform float k,w;varying vec2 vQ;float l(vec2 p){p.y=max(p.y,0.);float d=dot(p*vec2(1.,.62),p*vec2(1.,.62));return .30/(.30+d);}void main(){vec2 p=vQ;float a=(l(p-vec2(w,.25))+l(p+vec2(w,-.25)))*smoothstep(4.6,1.2,length(p*vec2(1.15,.8)))*smoothstep(-.35,.25,p.y);gl_FragColor=linearToOutputTexel(vec4(vec3(1.,.035,.02)*a*k,1.));}`});
@@ -9811,7 +9881,7 @@ function draw(dt){
 
   if(FAR&&STORM.TUN(P.s)>-2&&P.y<ARY(P.s)+6.6)cam.position.y=Math.min(cam.position.y,ARY(P.s)+6);
   if(HILL)HILL.on(cam,FLY.k);if(CITY||NEVE||ATO)cityMirror();
-  if(DES)instTick();if(NEVE)firTick();if(CLOUD&&CLOUD.tick)CLOUD.tick();R.render(scene,cam);if(HILL)HILL.off(cam);FILM.draw();
+  if(DES)instTick();if(NEVE)firTick();if(CLOUD&&CLOUD.tick)CLOUD.tick();FILM.go();if(HILL)HILL.off(cam);FILM.draw();
   topTint();
 }
 
@@ -10046,7 +10116,30 @@ void main(){vec3 d=normalize(vD);float b=asin(clamp(dot(d,P),-1.,1.)),l=atan(dot
   // dimmer close to the horizon, where the light crosses more air
   float hz=smoothstep(.02,.3,d.y);
   gl_FragColor=vec4(col*I*hz*op*.3,1.);}`});
-  const dome=new THREE.Mesh(new THREE.SphereGeometry(2380,64,32),m);dome.renderOrder=-2.6;dome.frustumCulled=false;DSTAR.add(dome);DSTAR.userData.mats.push(m)}
+  const dome=new THREE.Mesh(new THREE.SphereGeometry(2380,64,32),m);dome.renderOrder=-2.6;dome.frustumCulled=false;DSTAR.add(dome);DSTAR.userData.mats.push(m);
+  // the Milky Way never changes: it is worked out once for the whole sky and afterwards only looked up
+  const bt=new THREE.WebGLRenderTarget(4096,1024,{depthBuffer:false,stencilBuffer:false,wrapS:THREE.RepeatWrapping,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,generateMipmaps:false}),bs=new THREE.Scene(),
+    bm=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:{P:{value:P},C:{value:C},B:{value:B}},depthTest:false,depthWrite:false,blending:THREE.NoBlending,vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:`precision highp float;varying vec2 v;uniform vec3 P,C,B;
+float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float fbm(vec3 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*vn(p);p=p*2.03+vec3(1.7,9.2,3.1);a*=.5;}return s;}
+void main(){float az=(v.x-.5)*6.2831853,el=v.y*1.5707963;vec3 d=vec3(sin(az)*cos(el),sin(el),cos(az)*cos(el));float b=asin(clamp(dot(d,P),-1.,1.)),l=atan(dot(d,B),dot(d,C));
+  float core=exp(-l*l*1.6),w=.075+.09*core,band=exp(-b*b/(w*w)),halo=exp(-b*b/(w*w*5.));
+  float bulge=exp(-(l*l*3.+b*b*14.));
+  // star clouds, and the dark dust lanes of the Great Rift along the middle
+  float n=fbm(d*7.),n2=fbm(d*19.+5.);float clouds=.35+1.3*smoothstep(.3,.75,n)*(.6+.8*n2);
+  float bo=.018*sin(l*2.3+1.)+.012*(fbm(d*4.)-.5);
+  float rift=exp(-pow((b-bo)/(.016+.022*core),2.))*smoothstep(2.3,.2,abs(l))*smoothstep(.35,.6,fbm(d*11.+2.));
+  float lanes=smoothstep(.55,.75,fbm(d*15.+8.))*band;
+  float I=(band*clouds*(.45+.75*core)+halo*.18+bulge*1.1)*(1.-.88*clamp(rift*1.4,0.,1.))*(1.-.5*lanes);
+  vec3 col=mix(vec3(.62,.68,.86),vec3(1.,.84,.62),clamp(core*.9+bulge,0.,1.));
+  // dimmer close to the horizon, where the light crosses more air
+  float hz=smoothstep(.02,.3,d.y);
+  gl_FragColor=vec4(sqrt(clamp(col*I*hz*.3,0.,1.)),1.);}`}));
+  bm.frustumCulled=false;bs.add(bm);R.setRenderTarget(bt);R.render(bs,new THREE.Camera());R.setRenderTarget(null);bm.geometry.dispose();bm.material.dispose();
+  const m2=new THREE.ShaderMaterial({uniforms:{op:m.uniforms.op,tx:{value:bt.texture}},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.BackSide,fog:false,vertexShader:m.vertexShader,
+    fragmentShader:'varying vec3 vD;uniform float op;uniform sampler2D tx;void main(){vec3 d=normalize(vD);if(d.y<.02)discard;vec3 c=textureLod(tx,vec2(atan(d.x,d.z)/6.2831853+.5,asin(min(d.y,1.))/1.5707963),0.).rgb;gl_FragColor=vec4(c*c*op,1.);}'});
+  dome.material=m2;m.dispose()}
 let NGL=1;const DAWN=CITY?{d0:new THREE.Color('#fff4d2'),d1:new THREE.Color('#e8180a'),g0:new THREE.Color('#ffe08a'),g1:new THREE.Color('#ff3018'),l:lin('#ff3a22'),f:new THREE.Color(.62,.2,.2)}:null;const NMOON=new THREE.Color(.22,.27,.45);const NH1=SKC.H1.clone(),NH1N=new THREE.Vector3(.09,.1,.2);
 // the desert's night sky is a deep blue with a touch of violet (darker than the dusk's), so the Milky Way can stand out
 const DM1=SKC.M1.clone(),DM1N=new THREE.Vector3(.058,.042,.108),DZ1=SKC.Z1.clone(),DZ1N=new THREE.Vector3(.011,.009,.036);
@@ -10196,7 +10289,7 @@ if(DES||NEVE){const pp=MENU.prep;MENU.prep=async tick=>{await pp(tick);let L=[..
 // graphics card prepares each kind of surface the first time it meets it, and that must not happen in the middle of a bend
 {const pp=MENU.prep;MENU.prep=async tick=>{if(pp)await pp(tick);
   const L=[],K=new Set(),T=new Set();let own=null,own2=null;for(const t of tiles.values())T.add(t.grp);
-  (function go(o,v){if(T.has(o)||o===WARM)return;v=v&&o.visible;if(!v&&o.material&&!Array.isArray(o.material)&&(o.isSprite||o.geometry)){const k=o.material.uuid+(o.isInstancedMesh?1:0)+(o.receiveShadow?1:0)+o.type;if(!K.has(k)){K.add(k);L.push(o)}}for(const c of o.children)go(c,v)})(scene,true);
+  (function go(o,v){if(T.has(o)||o===WARM)return;v=v&&o.visible;if(!v&&!o.userData.part&&o.material&&!Array.isArray(o.material)&&(o.isSprite||o.geometry)){const k=o.material.uuid+(o.isInstancedMesh?1:0)+(o.receiveShadow?1:0)+o.type;if(!K.has(k)){K.add(k);L.push(o)}}for(const c of o.children)go(c,v)})(scene,true);
   if(VUL)try{const g=new THREE.Group(),a=[...tiles.values()].map(t=>t.grp.children[0]).find(o=>o&&o.geometry&&o.geometry.attributes.zo);g.visible=false;if(a)for(const m of [LAND.ISM,...Object.values(LAND.ISK)]){const o=new THREE.Mesh(a.geometry,m);o.receiveShadow=true;g.add(o);L.unshift(o)}while(g.children.length%3)g.add(new THREE.Object3D()),L.splice(g.children.length-1,0,g.children[g.children.length-1]);scene.add(g);own2=g}catch(e){console.warn('prep',e)}
   const W=new THREE.Group(),rt=CITY||NEVE||ATO?new THREE.WebGLRenderTarget(4,4):null;if(rt&&!CITY)rt.texture.encoding=THREE.GammaEncoding;
   if(NEVE&&aurUpdate)try{const k=AUR.k.value;AUR.k.value=.5;aurUpdate(0);AUR.k.value=k;await tick()}catch(e){console.warn('prep',e)}
