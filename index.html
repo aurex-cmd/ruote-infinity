@@ -6570,7 +6570,7 @@ const cinU={value:0},cin=0;
 // Only the part of the motion into the wall is taken away: the heading turns along the wall, a touch away from it, and
 // the speed drops by how square the hit was, once; scraping along it costs almost nothing, so the car drives on.
 function glance(nx,nz){const fx=-Math.sin(P.h),fz=-Math.cos(P.h),vn=fx*nx+fz*nz;if(vn>=0)return;
-  const imp=-vn;let gx=fx-vn*nx+nx*.07,gz=fz-vn*nz+nz*.07;const l=Math.hypot(gx,gz)||1;gx/=l;gz/=l;P.h=Math.atan2(-gx,-gz);
+  const h0=P.h,imp=-vn;let gx=fx-vn*nx+nx*.07,gz=fz-vn*nz+nz*.07;const l=Math.hypot(gx,gz)||1;gx/=l;gz/=l;P.h=Math.atan2(-gx,-gz);{const q=Math.atan2(Math.sin(h0-P.h),Math.cos(h0-P.h));if(Math.abs(q)>.03)CN.g=Math.max(-.9,Math.min(.9,CN.g+q))}
   // only houses (and the city's buildings) are solid, and the car slides along them easily: a light knock, a little speed lost
   if(imp>.3&&P.v>8)bump();P.v*=1-Math.min(.18,imp*.22);P.slip*=.7}
 /* ---------- endless desert tiles ---------- */
@@ -9525,7 +9525,7 @@ if(FAR&&FLY.k<.15)for(const [x,z] of STORM.HUTS){const a=P.x-x,b=P.z-z,q=Math.hy
 /* ---------- draw ---------- */
 const cp={x:0,z:0,t:0},v3=new THREE.Vector3(),look=new THREE.Vector3();
 // the views, in the order 1, 0, 2: 0 the plain one, 1 as in a film: low and close, it swings out in the bends to show the car's side, looks where the car is going, falls back as it speeds up and closes in as it brakes, 2 on board, from the nose of the car. None of them ever leans sideways
-const VWN=['Vista classica','Vista cinematografica','Vista a bordo'];let VW=1,camP=0,NOSE=null;const CN={h:0,v:0,t:0,vw:0,c:null,k:null,y:{x:0,v:0},a:{x:0,v:0},l:{x:0,v:0},d:{x:0,v:0},p:{x:0,v:0},o:{x:0,v:0},q:{x:0,v:0},vp:{x:0,v:0},vr:{x:0,v:0},Y:0,py:0,vy:0,w:0},DES=SCN==='deserto';
+const VWN=['Vista classica','Vista cinematografica','Vista a bordo'];let VW=1,camP=0,NOSE=null;const CN={g:0,h:0,v:0,t:0,vw:0,c:null,k:null,y:{x:0,v:0},a:{x:0,v:0},l:{x:0,v:0},d:{x:0,v:0},p:{x:0,v:0},o:{x:0,v:0},q:{x:0,v:0},vp:{x:0,v:0},vr:{x:0,v:0},Y:0,py:0,vy:0,w:0},DES=SCN==='deserto';
 // a critically damped spring: reaches x without overshooting, the same whatever the frame rate
 // ---- soft ground under the wheels ----
 // SOFT.k how soft it is (0 asphalt, 1 snow, sand or dirt), hit how hard a fresh landing was
@@ -9739,7 +9739,7 @@ function draw(dt){
   for(const c of traffic){c.dist=(c.dist||0)+Math.abs(c.v)*dt;poseCar(c.m,c.s,c.d,c.on?Math.PI:0,0,0,c.dist)}
   if(SPRAY&&!paused)SPRAY.step(dt);
   // camera
-  const carX=P.x,carZ=P.z,ht=P.h;
+  CN.g*=Math.exp(-dt*5);if(Math.abs(CN.g)<1e-4)CN.g=0;const carX=P.x,carZ=P.z,ht=P.h+CN.g;
   if(!camInit){camT=ht;camInit=true}
   // frame-rate independent smoothing: same result whatever the frame timing (no jumps on a late frame)
   const vw=run&&!demo?VW:0;
@@ -10129,9 +10129,23 @@ let hudLast='';
 function hud(){const s=Math.round(P.v*2.237),mi=(P.odo/1609).toFixed(1),b=best.toFixed(1),k=s+'|'+mi+'|'+b;if(k===hudLast)return;hudLast=k;$('spd').textContent=s;$('mi').textContent=mi;$('best').textContent=b}
 function saveBest(){try{localStorage.setItem('route-infinita-best',String(best))}catch(e){}}
 let last=performance.now(),saveT=0,pxL=last;
+/* the time between two pictures as the screen really shows them. The browser's clock trembles (on the iPhone it even counts in whole milliseconds), and in
+   the bends, where the whole background sweeps by, that trembling is seen. So the screen's own beat is worked out from the last pictures and the world moves on
+   by whole beats; whatever is left over is given back a little at a time, so that the time stays true */
+const PC={p:0,a:0,m:0,r:[],n:0};
+function pace(x){
+  if(!(x>0)||x>120){PC.a=0;return Math.max(0,x)||0}
+  PC.r.push(x);if(PC.r.length>60)PC.r.shift();PC.m=PC.m?PC.m+(x-PC.m)*.06:x;
+  if(++PC.n%20===0&&PC.r.length>=20){const L=PC.r.slice().sort((a,b)=>a-b),q=L[L.length>>2],w=L.filter(v=>Math.abs(v-q)<1.1+.1*q),p=w.reduce((a,b)=>a+b,0)/w.length;
+    let g=0;for(const v of L){const k=Math.max(1,Math.round(v/p));if(Math.abs(v-k*p)<1.1+.1*p)g++}
+    PC.p=g>=L.length*.8?(Math.abs(p-PC.p)<.4?PC.p+(p-PC.p)*.2:p):0}
+  const w=x+PC.a;let o;
+  if(PC.p){o=Math.max(1,Math.round(w/PC.p))*PC.p}
+  else{if(x>PC.m*1.7){PC.a=0;return x}o=PC.m}
+  let a=w-o;if(Math.abs(a)>40)a=0;const c=a*(PC.p?.04:.15);PC.a=a-c;return Math.max(0,o+c)}
 function frame(now){
   requestAnimationFrame(frame); // first of all: should this one go wrong, the next still comes
-  const dt=Math.max(0,Math.min(1/30,(now-last)/1000));/* never backwards: a slow picture just before would send the springs mad */last=now;
+  const dt=Math.max(0,Math.min(1/30,pace(now-last)/1000));/* never backwards: a slow picture just before would send the springs mad */last=now;
   if(!paused){update(dt);if(run&&!demo&&!MENU.busy)pxTick(now-pxL)}pxL=now;
   draw(paused?0:dt);
   if(run&&!paused){if(CYW){duskT+=dt;if(duskT>=CY.T){duskT-=CY.T;CY.n++}}else duskT=Math.min(DUSK_T+(CITY?NIGHT_T:0),duskT+dt);setDusk(timeU())}else if(!run&&CITY)setDusk(1);
@@ -10175,6 +10189,25 @@ if(NEVE){const G=new THREE.Group();G.scale.setScalar(1e-4);setTimeout(()=>{for(c
   MENU.prep=async tick=>{const T=performance.now();while(performance.now()-T<8000&&!G.children.every(g=>g.children.length))await tick();
     G.traverse(o=>{o.frustumCulled=false});G.position.set(P.x-Math.sin(P.h)*20,P.y+1,P.z-Math.cos(P.h)*20);scene.add(G);for(const g of G.children)g.visible=false;for(const g of G.children){g.visible=true;await tick()}await tick();scene.remove(G)}}
 if(DES||NEVE){const pp=MENU.prep;MENU.prep=async tick=>{await pp(tick);let L=[...tiles.values()].map(t=>warmer(t.grp,3e6));while(L.length){WQ.z=0;L=L.filter(w=>WQ.z>=3e6||!w());await tick()}}}
+// what is in the world but still hidden (stars, moon, lightning, aurora, the lamps of the night) is drawn once too, as a speck behind the loading picture: the
+// graphics card prepares each kind of surface the first time it meets it, and that must not happen in the middle of a bend
+{const pp=MENU.prep;MENU.prep=async tick=>{if(pp)await pp(tick);
+  const L=[],K=new Set(),T=new Set();let own=null;for(const t of tiles.values())T.add(t.grp);
+  (function go(o,v){if(T.has(o)||o===WARM)return;v=v&&o.visible;if(!v&&o.material&&!Array.isArray(o.material)&&(o.isSprite||o.geometry)){const k=o.material.uuid+(o.isInstancedMesh?1:0)+(o.receiveShadow?1:0)+o.type;if(!K.has(k)){K.add(k);L.push(o)}}for(const c of o.children)go(c,v)})(scene,true);
+  const W=new THREE.Group(),rt=CITY||NEVE||ATO?new THREE.WebGLRenderTarget(4,4):null;if(rt&&!CITY)rt.texture.encoding=THREE.GammaEncoding;
+  if(NEVE&&aurUpdate)try{const k=AUR.k.value;AUR.k.value=.5;aurUpdate(0);AUR.k.value=k;await tick()}catch(e){console.warn('prep',e)}
+  if(DES&&MPACK)try{const g=new THREE.Group();g.visible=false;for(const m of new Set([].concat(MPACK.N)))if(m&&m.isMaterial){const o=new THREE.Mesh(MPACK.G[0],m);o.castShadow=o.receiveShadow=true;g.add(o);L.push(o)}scene.add(g);own=g}catch(e){console.warn('prep',e)}
+  if(VUL&&BSG)try{const o=vulRocks([[0,new THREE.Matrix4().setPosition(P.x,0,P.z),0]],true),g=new THREE.Group();g.visible=false;g.add(o);scene.add(g);own=g;L.push(o)}catch(e){console.warn('prep',e)}W.scale.setScalar(1e-5);
+  while(L.length){const V=[],H=[],au=R.shadowMap.autoUpdate,t0=R.getRenderTarget();R.shadowMap.autoUpdate=false;
+    W.position.set(cam.position.x-Math.sin(P.h)*30,cam.position.y,cam.position.z-Math.cos(P.h)*30);
+    for(const o of scene.children)if(!o.isLight&&o.visible&&!o.children.some(c=>c.isLight)){H.push(o);o.visible=false}
+    for(const o of L.splice(0,3)){const p=o.parent;if(!p)continue;V.push([o,p,p.children.indexOf(o),o.visible,o.frustumCulled]);o.visible=true;o.frustumCulled=false;W.add(o)}
+    scene.add(W);
+    try{R.render(scene,cam);if(rt){R.setRenderTarget(rt);R.render(scene,cam)}}catch(e){console.warn('prep',e)}
+    R.setRenderTarget(t0);scene.remove(W);
+    for(const [o,p,i,v,f] of V.reverse()){W.remove(o);o.parent=p;p.children.splice(i,0,o);o.visible=v;o.frustumCulled=f}
+    for(const o of H)o.visible=true;R.shadowMap.autoUpdate=au;await tick()}
+  if(rt)rt.dispose();if(own){scene.remove(own);if(VUL)own.children[0].geometry.dispose()}}}
 MENU.start=start;MENU.radio=Radio;MENU.tiles=()=>tIdle&&!tJob?1:Math.min(.98,tiles.size/Math.max(1,tWant.length));
 $('snd').addEventListener('click',()=>{audioInit();setMute(!muted)});
 $('pz').addEventListener('click',()=>setPause(!paused));
