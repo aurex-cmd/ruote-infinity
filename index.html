@@ -4173,9 +4173,9 @@ const scene=new THREE.Scene();
 const FSK=.5;
 const FILM={m:FAR||CITY||SCN==='isola'?1:0,nt:NEVE||VUL0||SCN==='deserto',get k(){return this.m||(this.nt?ss((1-NGL-.3)/.65):0)}};
 FILM.draw=(()=>{let S=null,C,M,tx,gt,W=0,H=0;const U={t:{value:null},sd:{value:0},k:{value:1},rs:{value:new THREE.Vector2()},up:{value:new THREE.Vector4()}};
- return ()=>{const fk=FILM.k;if(TINT&&TINT.on||LITE.film||fk<.004&&(S||!FILM.nt))return;/* the very first picture gets it ready, unseen */const gl=R.getContext(),w=cv.width,h=cv.height;
+ return ()=>{const fk=FILM.k;if(LITE.film||fk<.004&&(S||!FILM.nt))return;/* the very first picture gets it ready, unseen */const gl=R.getContext(),w=cv.width,h=cv.height;
   if(!S){S=new THREE.Scene();C=new THREE.Camera();tx=new THREE.Texture();U.t.value=tx;
-   M=new THREE.ShaderMaterial({defines:{NOGR:1},uniforms:U,depthTest:false,depthWrite:false,fog:false,toneMapped:false,vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:`precision highp float;uniform sampler2D t;uniform float sd,k;uniform vec2 rs;varying vec2 v;${FAR?'uniform float sk;uniform vec4 up;':''}
+   M=new THREE.ShaderMaterial({uniforms:U,depthTest:false,depthWrite:false,fog:false,toneMapped:false,vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:`precision highp float;uniform sampler2D t;uniform float sd,k;uniform vec2 rs;varying vec2 v;${FAR?'uniform float sk;uniform vec4 up;':''}
     float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
     float L(vec3 c){return dot(c,vec3(.2627,.678,.0593));}
     void main(){vec3 c=textureLod(t,v,0.).rgb,c0=c;vec2 ar=vec2(1.,rs.x/rs.y);
@@ -4246,36 +4246,6 @@ FILM.go=(()=>{let T=null,D,G,q,S,C,MD,MG,MF,MA,W=0,H=0;const gl=R.getContext(),W
   const ac=R.autoClear,su=R.shadowMap.autoUpdate;try{R.setRenderTarget(T);R.render(scene,cam);R.shadowMap.autoUpdate=false;if(FAR){R.autoClear=false;pass(MA[0],T);last=true;pass(MA[1],T);R.autoClear=ac}}finally{delete gl.blitFramebuffer;R.shadowMap.autoUpdate=false}
   if(FAR){const e=cam.matrixWorld.elements;U.up.value.set(e[1],e[5],e[9],Math.tan(cam.fov*Math.PI/360));U.sk.value=FSK*STM.c.value}U.k.value=fk;U.sd.value=Math.floor(performance.now()/41.7)%97;
   U.t.value=T.texture;U.gw.value=null;pass(MD,D);U.gw.value=D.texture;pass(MG,G);U.gw.value=G.texture;pass(MF,null);R.shadowMap.autoUpdate=su}})();
-/* The city wears the film's colours from the start: the curve that was laid over the finished picture is the last step of every surface's own shading, so the picture need not be
-   copied and gone over again. Lights that are added to what lies behind add only what the curve gives them above black. Dark corners and grain are one thin sheet, drawn last of all */
-const TINT=CITY?(()=>{const gl=R.getContext(),P=gl.shaderSource;
-  const src=`
-float gr_L(vec3 c){return dot(c,vec3(.2627,.678,.0593));}
-vec3 gr_ade(vec3 c){float l=gr_L(c);
-     // the dyes: strong colours grow deeper instead of brighter
-     float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b)),st=mx-mn;c=mix(vec3(l),c,1.10);c*=1.-.16*st*st;
-     // the curve: a soft foot, more body in the middle, a long shoulder
-     vec3 q=clamp(c,0.,1.);vec3 z=q*q*(3.-2.*q);c=mix(q,z,.42);
-     l=gr_L(c);float sh=1.-smoothstep(.0,.52,l),hi=smoothstep(.38,.95,l);
-     vec3 A=c*mix(vec3(1.),vec3(.80,1.02,1.16),sh)+vec3(-.004,.010,.020)*sh;A*=mix(vec3(1.),vec3(1.06,1.,.88),hi);A=A*.955+vec3(.018,.022,.028);
-     return A;}
-`;
-  gl.shaderSource=function(sh,t){if(/vec4 linearToOutputTexel\(\s*vec4 value\s*\)\s*\{\s*return LinearTosRGB\(\s*value\s*\)/.test(t)&&!/#define NOGR/.test(t)&&/gl_FragColor/.test(t)){const m=/void\s+main\s*\(\s*(void)?\s*\)/g;let k=-1,q;while(q=m.exec(t))k=q.index;
-      if(k>=0)t=t.slice(0,k)+src+t.slice(k).replace(/void\s+main\s*\(\s*(void)?\s*\)/,'void gr_main()')+`
-void main(){gr_main();{vec3 c=clamp(gl_FragColor.rgb,0.,1.);
-#ifdef GRADD
-gl_FragColor.rgb=max(gr_ade(c)-vec3(.0142,.0316,.0471),c*vec3(1.15,1.,1.));
-#else
-gl_FragColor.rgb=gr_ade(c);
-#endif
-}}`}return P.call(gl,sh,t)};
-  const D=R.renderBufferDirect;R.renderBufferDirect=function(a,b,c,m,o,g){if((m.blending===2||m.blending===5&&m.blendDst===THREE.OneFactor)&&!(m.defines&&m.defines.GRADD)){m.defines=Object.assign({},m.defines,{GRADD:1});m.needsUpdate=true}return D.call(this,a,b,c,m,o,g)};
-  const U={sd:{value:0},rs:{value:new THREE.Vector2()}},sheet=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({defines:{NOGR:1},uniforms:U,transparent:true,depthTest:false,depthWrite:false,fog:false,toneMapped:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,
-    vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:`uniform float sd;uniform vec2 rs;varying vec2 v;float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
-     void main(){vec2 u=(v-.5)*vec2(1.,.92);float a=.46*pow(dot(u,u)*1.55,1.35);vec2 g=gl_FragCoord.xy*(720./max(720.,min(rs.x,rs.y)));float n=h1(floor(g)+sd*vec2(17.3,9.1))+h1(floor(g*.5)+sd*vec2(5.7,23.9)+91.)-1.;
-      gl_FragColor=vec4(vec3(max(n,0.)*.013),1.-(1.-a)*(1.-max(-n,0.)*.028));}`}));
-  sheet.frustumCulled=false;sheet.renderOrder=1e6;
-  const X={on:true,sheet,tick(){U.sd.value=Math.floor(performance.now()/41.7)%97;U.rs.value.set(cv.width,cv.height)}  };return X})():null;
 const V3=(a,b,c)=>new THREE.Vector3(a,b,c);
 const SKC=CITY?{H0:V3(1,.56,.36),H1:V3(.5,.2,.34),M0:V3(.72,.42,.6),M1:V3(.13,.07,.26),Z0:V3(.22,.28,.58),Z1:V3(.02,.02,.08),G0:V3(.5,.4,.45),G1:V3(.1,.06,.12)}
   :NEVE?{H0:V3(1,.57,.4),H1:V3(.34,.2,.32),M0:V3(.5,.49,.87),M1:V3(.07,.07,.18),Z0:V3(.12,.29,.78),Z1:V3(.015,.02,.075),G0:V3(.7,.66,.74),G1:V3(.06,.06,.12)}
@@ -9911,7 +9881,7 @@ function draw(dt){
 
   if(FAR&&STORM.TUN(P.s)>-2&&P.y<ARY(P.s)+6.6)cam.position.y=Math.min(cam.position.y,ARY(P.s)+6);
   if(HILL)HILL.on(cam,FLY.k);if(CITY||NEVE||ATO)cityMirror();
-  if(DES)instTick();if(NEVE)firTick();if(CLOUD&&CLOUD.tick)CLOUD.tick();if(TINT){TINT.tick();if(!TINT.sheet.parent)scene.add(TINT.sheet)}FILM.go();if(HILL)HILL.off(cam);FILM.draw();
+  if(DES)instTick();if(NEVE)firTick();if(CLOUD&&CLOUD.tick)CLOUD.tick();FILM.go();if(HILL)HILL.off(cam);FILM.draw();
   topTint();
 }
 
