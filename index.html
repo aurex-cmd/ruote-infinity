@@ -4407,15 +4407,17 @@ const CLOUD=WET?(()=>{const tx=bakeTile(1024,`
     f('if(a.a<.004)discard;','if(a.a<.004){gl_FragColor=vec4(0.);return;}');f('#include <encodings_fragment>','#include <encodings_fragment>\ngl_FragColor.rgb*=gl_FragColor.a;');
     const bm=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,blending:THREE.NoBlending,uniforms:bu,vertexShader:'varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:m.fragmentShader});m.fragmentShader=src;
     const S=new THREE.Scene(),q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),bm),C=new THREE.Camera();q.frustumCulled=false;S.add(q);
-    const vm=new THREE.ShaderMaterial({side:THREE.BackSide,transparent:true,premultipliedAlpha:true,depthWrite:false,fog:false,toneMapped:false,uniforms:{a:{value:null},dt:{value:0}},vertexShader:m.vertexShader,
-      fragmentShader:`uniform sampler2D a;uniform float dt;varying vec3 vD;void main(){vec3 d=normalize(vD);float h=d.y;if(h<.012)discard;
-        vec2 e=vec2(.005,.0022222)*dt,x=d.xz;float H=h+.085;vec2 q=x/H;float g=-dot(x,e)*H/(dot(x,q)+h);x=(q+e)*(H+g);
-        gl_FragColor=texture2D(a,vec2(atan(x.x,-x.y)/6.2831853+.5,sqrt(max(asin(clamp(h+g,0.,1.))-.012,0.)/1.5588)));if(gl_FragColor.a<.004)discard;}`});
-    let A=mk(),B=mk(),i=-1,tA=0,tB=0,dA=0,nA=0;const U=m.uniforms;
+    const vm=new THREE.ShaderMaterial({side:THREE.BackSide,transparent:true,premultipliedAlpha:true,depthWrite:false,fog:false,toneMapped:false,uniforms:{a:{value:null},b:{value:null},dt:{value:0},db:{value:0},k:{value:0}},vertexShader:m.vertexShader,
+      fragmentShader:`uniform sampler2D a,b;uniform float dt,db,k;varying vec3 vD;
+        vec2 at(vec3 d,float h,float t){vec2 e=vec2(.005,.0022222)*t,x=d.xz;float H=h+.085;vec2 q=x/H;float g=-dot(x,e)*H/(dot(x,q)+h);x=(q+e)*(H+g);
+          return vec2(atan(x.x,-x.y)/6.2831853+.5,sqrt(max(asin(clamp(h+g,0.,1.))-.012,0.)/1.5588));}
+        // each picture melts into the next while the one after that is being painted: neither clouds nor colours ever jump
+        void main(){vec3 d=normalize(vD);float h=d.y;if(h<.012)discard;gl_FragColor=mix(texture2D(b,at(d,h,db)),texture2D(a,at(d,h,dt)),k);if(gl_FragColor.a<.004)discard;}`});
+    let A=mk(),B=mk(),O=mk(),i=-1,tA=0,tB=0,tO=0,dA=0,nA=0;const U=m.uniforms;
     const snap=()=>{for(const k of K){const v=U[k].value;if(v&&v.isVector3)bu[k].value.copy(v);else bu[k].value=v}tB=U.tm.value},
       strip=(j,n)=>{const g=R.getRenderTarget(),ac=R.autoClear,h=1024/n;B.scissorTest=true;B.scissor.set(0,Math.round(j*h),4096,Math.ceil(h));R.autoClear=false;R.setRenderTarget(B);R.render(S,C);R.setRenderTarget(g);R.autoClear=ac},
-      swap=()=>{[A,B]=[B,A];tA=tB;dA=bu.dusk.value;nA=bu.ngl.value;vm.uniforms.a.value=A.texture;snap();i=0};
-    o.material=vm;tick=()=>{const t=U.tm.value;if(i<0||t<tA||t-tA>8||Math.abs(U.dusk.value-dA)>.15||Math.abs(U.ngl.value-nA)>.2){snap();strip(0,1);swap()}else{strip(i,N);if(++i>=N)swap()}vm.uniforms.dt.value=t-tA}}
+      swap=()=>{[O,A,B]=[A,B,O];tO=tA;tA=tB;vm.uniforms.b.value=O.texture;dA=bu.dusk.value;nA=bu.ngl.value;vm.uniforms.a.value=A.texture;snap();i=0};
+    o.material=vm;tick=()=>{const t=U.tm.value;if(i<0||t<tA||t-tA>8||Math.abs(U.dusk.value-dA)>.15||Math.abs(U.ngl.value-nA)>.2){const f=i<0||t<tA||t-tA>8;snap();strip(0,1);swap();if(f){vm.uniforms.b.value=A.texture;tO=tA}}else{strip(i,N);if(++i>=N)swap()}vm.uniforms.dt.value=t-tA;vm.uniforms.db.value=t-tO;vm.uniforms.k.value=i/N}}
   return {o,fo,tick,U:m.uniforms,F:fm.uniforms}})():null;
 // sun
 function glowTex(){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),g=x.createRadialGradient(128,128,0,128,128,128);
