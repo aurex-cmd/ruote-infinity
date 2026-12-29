@@ -4413,7 +4413,7 @@ const CLOUD=WET?(()=>{const tx=bakeTile(1024,`
       gl_FragColor=vec4(fc*(1.+(vec3(.13,.1,.05)+vec3(.75,.24,-.3)*smoothstep(0.,.2,fc.r-fc.b))*fs),d.y<.012?1.:1.-exp(-pow(od,1.35)));}`}),
    fo=new THREE.Mesh(new THREE.SphereGeometry(2500,48,32),fm);fo.scale.setScalar(3.4);fo.renderOrder=-.8;fo.frustumCulled=false;if(!TOS||COL)scene.add(fo);
   let tick=null;
-  if(!FAR&&!COL&&!TOS){const N=96,mk=()=>{const t=new THREE.WebGLRenderTarget(4096,1024,{depthBuffer:false,stencilBuffer:false,wrapS:THREE.RepeatWrapping,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,generateMipmaps:false});t.texture.encoding=THREE.sRGBEncoding;return t};
+  if(!FAR&&!COL&&!TOS){const N=192,mk=()=>{const t=new THREE.WebGLRenderTarget(4096,1024,{depthBuffer:false,stencilBuffer:false,wrapS:THREE.RepeatWrapping,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,generateMipmaps:false});t.texture.encoding=THREE.sRGBEncoding;return t};
     const f=(a,b)=>{const q=m.fragmentShader;if(!q.includes(a))throw new Error('cielo');m.fragmentShader=q.replace(a,b)},K=Object.keys(m.uniforms),bu={};for(const k of K){const v=m.uniforms[k].value;bu[k]={value:v&&v.isVector3?v.clone():v}}
     const src=m.fragmentShader;f('varying vec3 vD;','varying vec2 vU;');
     f('vec3 d=normalize(vD);float h=d.y;if(h<.012)discard;','float az=(vU.x-.5)*6.2831853,el=.012+vU.y*vU.y*1.5588;vec3 d=vec3(sin(az)*cos(el),sin(el),-cos(az)*cos(el));float h=d.y;');
@@ -4430,7 +4430,7 @@ const CLOUD=WET?(()=>{const tx=bakeTile(1024,`
     const snap=()=>{for(const k of K){const v=U[k].value;if(v&&v.isVector3)bu[k].value.copy(v);else bu[k].value=v}tB=U.tm.value},
       strip=(j,n)=>{const g=R.getRenderTarget(),ac=R.autoClear,h=1024/n;B.scissorTest=true;B.scissor.set(0,Math.round(j*h),4096,Math.ceil(h));R.autoClear=false;R.setRenderTarget(B);R.render(S,C);R.setRenderTarget(g);R.autoClear=ac},
       swap=()=>{[O,A,B]=[A,B,O];tO=tA;tA=tB;vm.uniforms.b.value=O.texture;dA=bu.dusk.value;nA=bu.ngl.value;vm.uniforms.a.value=A.texture;snap();i=0};
-    o.material=vm;tick=()=>{const t=U.tm.value;if(i<0||t<tA||t-tA>8||Math.abs(U.dusk.value-dA)>.15||Math.abs(U.ngl.value-nA)>.2){const f=i<0||t<tA||t-tA>8;snap();strip(0,1);swap();if(f){vm.uniforms.b.value=A.texture;tO=tA}}else{strip(i,N);if(++i>=N)swap()}vm.uniforms.dt.value=t-tA;vm.uniforms.db.value=t-tO;vm.uniforms.k.value=i/N}}
+    o.material=vm;tick=()=>{const t=U.tm.value;if(i<0||t<tA||t-tA>8||Math.abs(U.dusk.value-dA)>.15||Math.abs(U.ngl.value-nA)>.2){const f=i<0||t<tA||t-tA>16;snap();strip(0,1);swap();if(f){vm.uniforms.b.value=A.texture;tO=tA}}else{strip(i,N);if(++i>=N)swap()}vm.uniforms.dt.value=t-tA;vm.uniforms.db.value=t-tO;vm.uniforms.k.value=i/N}}
   return {o,fo,tick,U:m.uniforms,F:fm.uniforms}})():null;
 // sun
 function glowTex(){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),g=x.createRadialGradient(128,128,0,128,128,128);
@@ -6552,9 +6552,10 @@ const i0g=k=>SANTA0+k*SANTAP;
 // the road is laid well ahead of the car in the direction it is facing, nearest stretches first; what has just been driven over is
 // kept for a while, so that turning round finds it still there
 let RBACK=false,chT=0;
+const VIS={r:{value:960},l:{value:1720},n:5,b:1600},VISF=`{float q=length(vFw.xz);if(q>visL-150.&&smoothstep(visL-150.,visL,q)>.999*fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))+.0005)discard;}`;
 function updChunks(s){
   const cy=Math.cos(P.yaw||0);if(RBACK?cy>.25:cy<-.05)RBACK=!RBACK;chT++;
-  const c0=Math.floor((s-(RBACK?1600:800))/CLEN),c1=Math.floor((s+(RBACK?800:1600))/CLEN),m=Math.floor(s/CLEN),a=Math.floor((s-(RBACK?1600:80))/CLEN),b=Math.floor((s+(RBACK?80:1600))/CLEN);
+  const c0=Math.floor((s-(RBACK?1600:800))/CLEN),c1=Math.floor((s+(RBACK?800:1600))/CLEN),B=VIS.b,m=Math.floor(s/CLEN),a=Math.floor((s-(RBACK?B:80))/CLEN),b=Math.floor((s+(RBACK?80:B))/CLEN);
   for(let i=0;i<=9;i++)for(const c of RBACK?[m-i,m+i]:[m+i,m-i])if(c>=Math.max(0,a)&&c<=b&&!chunks.has(c)){if(i>3&&chT%3)return;buildChunk(c);chunks.get(c).grp.traverse(o=>{if(o.material)linMat(o.material)});return}
   for(const [c,ch] of chunks)if(c<c0||c>c1){scene.remove(ch.grp);ch.grp.traverse(o=>{if(o.geometry)o.geometry.dispose()});chunks.delete(c);if(SANTAT.length)SANTAT=SANTAT.filter(e=>e.ch!==c);if(STOPT.length)STOPT=STOPT.filter(e=>e.ch!==c)}
 }
@@ -7076,10 +7077,10 @@ const ATG=`vec2 gX=vec2(0.),gY=vec2(0.);vec2 r1(vec2 v){return vec2(dot(v,vec2(.
   vec3 moonL(vec3 c,float v,float n){return c*vec3(.72,.86,1.30)*(1.-ngl)*mix(${FAR?'.045':'.10'},0.,v)*(.8+.4*n);}`;
 const ATU=()=>({...(VUL?{bsT:BST,bgT:BGT}:{}),saT:ILT.sa,saN:ILT.saN,coT:ILT.co,coN:ILT.coN,roT:ILT.rk,roN:ILT.rkN,grT:{value:GRT()},dkR:CLOUD.U.dusk});
 const mkISM=far=>{const m=new THREE.MeshStandardMaterial({roughness:1,color:'#ffffff',transparent:!!far});linDone.add(m);m.defines.NORIM=1;m.customProgramCacheKey=()=>'ato'+far;
-  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,ATU(),{foT:FOAM,uT:waterT,ngl:NGLU,trT:TRK.uT,trC:TRK.uC,hor:seaMat.uniforms.hor,rnW:ATW});
+  m.onBeforeCompile=sh=>{sh.uniforms.visR=VIS.r;Object.assign(sh.uniforms,ATU(),{foT:FOAM,uT:waterT,ngl:NGLU,trT:TRK.uT,trC:TRK.uC,hor:seaMat.uniforms.hor,rnW:ATW});
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 zo;attribute float rd;varying float vRd;varying vec4 vZo;varying vec3 vWp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvZo=zo;vRd=rd;vWp=transformed;');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
-      varying vec3 vWp;varying vec4 vZo;varying float vRd;uniform sampler2D trT;uniform vec4 trC;uniform vec3 hor;uniform float uT,ngl,rnW;vec3 skW=vec3(0.),hotW=vec3(0.);float wS=0.,wF=0.;
+      varying vec3 vWp;varying vec4 vZo;varying float vRd;${FAR?'':'uniform float visR;'}uniform sampler2D trT;uniform vec4 trC;uniform vec3 hor;uniform float uT,ngl,rnW;vec3 skW=vec3(0.),hotW=vec3(0.);float wS=0.,wF=0.;
       float trH(vec2 u){vec2 t=texture2DLodEXT(trT,u,0.).rg;return t.g*.5-t.r;}
       ${ATG}
       uniform sampler2D foT${VUL?',bgT':''};${SWASH}`)
@@ -7113,7 +7114,7 @@ const mkISM=far=>{const m=new THREE.MeshStandardMaterial({roughness:1,color:'#ff
     .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n material.specularColor*=.03+.97*wS;')
     .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n reflectedLight.directSpecular*=wS;reflectedLight.indirectSpecular*=wS;');
     {Object.assign(sh.uniforms,{lhP:STM.lb,mst:STM.m,flK:STM.fk});sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec4 lhP;uniform float mst,flK;')
-      .replace('#include <clipping_planes_fragment>','float hD=length(vWp.xz-cameraPosition.xz);{float dt=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))),k=smoothstep(700.,960.,hD);'+(far&&!FAR?`if(smoothstep(620.,700.,hD)<=.999*dt+.001||hD>3000.||vWp.y<${(SEA_Y+.1).toFixed(2)})discard;`:far?`if(k<=.999*dt+.001||hD>3000.||mst>.98||vWp.y<${(SEA_Y+.1).toFixed(2)})discard;`:'if(k>.999*dt+.001)discard;')+'}')
+      .replace('#include <clipping_planes_fragment>','float hD=length(vWp.xz-cameraPosition.xz);{float dt=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))),k=smoothstep('+(FAR?'700.,960.':'visR*.73,visR')+',hD);'+(far&&!FAR?`if(smoothstep(visR*.646,visR*.73,hD)<=.999*dt+.001||hD>3000.||vWp.y<${(SEA_Y+.1).toFixed(2)})discard;`:far?`if(k<=.999*dt+.001||hD>3000.||mst>.98||vWp.y<${(SEA_Y+.1).toFixed(2)})discard;`:'if(k>.999*dt+.001)discard;')+'}')
       .replace('#include <fog_fragment>',(far&&FAR?'gl_FragColor.rgb=min(gl_FragColor.rgb,vec3(1.));{vec3 b0=gl_FragColor.rgb;\n#include <fog_fragment>\ngl_FragColor.rgb=mix(b0,gl_FragColor.rgb,flK);}':FAR?'#include <fog_fragment>':'{vec3 b0=gl_FragColor.rgb;\n#include <fog_fragment>\ngl_FragColor.rgb=mix(b0,gl_FragColor.rgb,1.-.86*smoothstep(.35,.8,vZo.x));}')+(FAR?'\n{gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor*.80,.70*smoothstep(560.,1900.,hD));':'\n{')+(far&&!FAR?'gl_FragColor.a=1.-smoothstep(mix(1700.,2720.,smoothstep(.35,.8,vZo.x)),2980.,hD);':far?`/* nothing takes shape behind the lighthouse: it stands alone against the sky */vec2 a=normalize(vWp.xz-cameraPosition.xz),b=normalize(lhP.xy-cameraPosition.xz);gl_FragColor.a=(1.-smoothstep(1900.,3000.,hD))*mix(1.,1.-smoothstep(.9880,.9950,dot(a,b)),smoothstep(850.,1250.,hD)*(1.-flK))*(1.-mst);`:'')+'}')}};return m},ISM=mkISM(0);
 const FL={M:new Map(),J:null,m:null,c:''};
 function* farTile(tx,tz){const S=800,n=20,st=S/n,m=n+3,Y=new Float32Array(m*m),Z=new Float32Array(m*m*4);let top=-99;
@@ -7247,6 +7248,7 @@ const LSM=new THREE.ShaderMaterial({transparent:true,depthWrite:false,fog:false,
     void main(){float r=length(vQ);if(r>1.)discard;if(vK<.5){float n=vn(vQ*2.2+vH*2.+7.)*.6+vn(vQ*5.+vH*3.)*.4,a=smoothstep(1.,.15,r+(n-.5)*.9)*vA*(.4+.8*n);vec3 c=mix(hz*.62,vec3(.09,.085,.09),.35)*mix(.4,1.,ngl)+vec3(.55,.13,.03)*vH*vH*mix(.75,.35,ngl);gl_FragColor=vec4(c,a);}
       else gl_FragColor=vec4(mix(vec3(1.,.25,.03),vec3(1.,.75,.3),vH),smoothstep(1.,.2,r)*vA);}`});
 const LFD=new Map();
+if(VUL)for(const m of [LVM,LVG,LSM]){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(9),3));g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array([0,1,0,0,1,0,0,1,0]),3));const o=new THREE.Mesh(g,m);o.receiveShadow=true;o.frustumCulled=false;o.name='pronto';scene.add(o)}
 function* lavaField(k){const grp=new THREE.Group(),P=[],F=[],DD=[],I=[],GP=[],GA=[],GI=[],o={},sm=[],h=q=>hash(k*3.3+q);
   for(const f of AFL(k)){const L=f.b-f.a,SP=[],NU=31,b0=P.length/3;let v=0;const cen=[];for(let d=f.b;d>f.a;d-=d>25?1.7:Math.min(.7,Math.max(.12,(d-f.a)*.4)))SP.push(d);SP.push(f.a);const NS=SP.length-1,ED=[[],[]];
     for(let j=0;j<=NS;j++){const d=SP[j];cen.push([AFC(f,d),d,Math.max(.02,AFW(f,d))])}
@@ -7263,17 +7265,17 @@ function* lavaField(k){const grp=new THREE.Group(),P=[],F=[],DD=[],I=[],GP=[],GA
     {const O=ED[0].concat(ED[1].reverse()),m=O.length,b=GP.length/3,E=[0,.5,1.3,2.6,4.6];let sg=0;for(let i=0;i<m;i++){const a=O[i],c=O[(i+1)%m];sg+=a[0]*c[1]-c[0]*a[1]}sg=Math.sign(sg)||1;
       for(let i=0;i<m;i++){const A=O[Math.max(0,i-5)],B=O[Math.min(m-1,i+5)],l=Math.hypot(B[0]-A[0],B[1]-A[1])||1,nx=sg*(B[1]-A[1])/l,ny=-sg*(B[0]-A[0])/l;for(const e of E){const s2=O[i][0]+nx*(e-.25),d2=O[i][1]+ny*(e-.25);place(Math.max(0,s2),d2,o);GP.push(o.x,gy(o.x,o.z)+(Math.abs(d2)<9.5?.035:.10),o.z);GA.push(1-e/4.6)}if(i%12===11)yield}
       for(let i=0;i<m-1;i++)for(let e=0;e<4;e++){const a=b+i*5+e;GI.push(a,a+1,a+5,a+1,a+6,a+5)}}}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('fl',new THREE.Float32BufferAttribute(F,4));g.setAttribute('dd',new THREE.Float32BufferAttribute(DD,1));g.setIndex(I);g.computeVertexNormals();
-  {const n=g.attributes.normal;let s=0;for(let i=0;i<n.count;i++)s+=n.getY(i);if(s<0){for(let i=0;i<I.length;i+=3){const t=I[i];I[i]=I[i+1];I[i+1]=t}g.setIndex(I);g.computeVertexNormals()}}
+  yield;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));yield;g.setAttribute('fl',new THREE.Float32BufferAttribute(F,4));g.setAttribute('dd',new THREE.Float32BufferAttribute(DD,1));yield 'f';g.setIndex(I);yield 'f';g.computeVertexNormals();yield 'f';
+  {const n=g.attributes.normal;let s=0;for(let i=0;i<n.count;i++)s+=n.getY(i);if(s<0){for(let i=0;i<I.length;i+=3){const t=I[i];I[i]=I[i+1];I[i+1]=t}g.setIndex(I);for(let i=0;i<n.array.length;i++)n.array[i]=-n.array[i]}}yield 'f';
   const m=new THREE.Mesh(g,LVM);m.receiveShadow=m.castShadow=true;m.renderOrder=.2;grp.add(m);
-  if(GP.length){const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(GP,3));q.setAttribute('g',new THREE.Float32BufferAttribute(GA,1));q.setIndex(GI);const e=new THREE.Mesh(q,LVG);e.renderOrder=.1;grp.add(e)}
+  if(GP.length){const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(GP,3));q.setAttribute('g',new THREE.Float32BufferAttribute(GA,1));q.setIndex(GI);const e=new THREE.Mesh(q,LVG);e.renderOrder=.1;grp.add(e)}yield 'f';
   {const A=[],B=[];sm.forEach((e,i)=>{A.push(...e);B.push(0,5+3*h(i),h(i+90),0);for(let q=0;q<2;q++){A.push(...e);B.push(1,2.2+1.8*h(i+q*31),h(i+q*57+7),0)}});
     const q=new THREE.InstancedBufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));q.setIndex([0,1,2,0,2,3]);q.setAttribute('a',new THREE.InstancedBufferAttribute(new Float32Array(A),4));q.setAttribute('b',new THREE.InstancedBufferAttribute(new Float32Array(B),4));q.instanceCount=A.length/4;
     const e=new THREE.Mesh(q,LSM);e.frustumCulled=false;e.renderOrder=2;grp.add(e)}
   scene.add(grp);return grp}
 // the fields near the car are kept, the others let go
 let LFJ=null;const LFC=k=>LVS(k)+ALW/2;
-function lavaTick(s){if(LFJ){const t0=performance.now();while(performance.now()-t0<2){const r=LFJ.it.next();if(r.done){LFD.set(LFJ.k,r.value);LFJ=null;break}}}
+function lavaTick(s){if(LFJ){const t0=performance.now();while(performance.now()-t0<2){const r=LFJ.it.next();if(r.done){LFD.set(LFJ.k,r.value);LFJ=null;break}if(r.value==='f')break;}}
   else for(const [,,k] of [...FLAY(ALP(s-2300)).lava,...FLAY(ALP(s+2300)).lava]){if(LFD.has(k)||Math.abs(s-LFC(k))>2300)continue;LFJ={k,it:lavaField(k)};break}
   for(const [k,g] of LFD)if(Math.abs(s-LFC(k))>2700){scene.remove(g);g.traverse(o=>{if(o.geometry)o.geometry.dispose()});LFD.delete(k)}}
 return {ISM,ILT,ATU,ATG,isleTile,isleFar(){},lavaTick,farLand,FL}
@@ -7754,6 +7756,10 @@ function firLod(L){const ax=Math.abs(cam.position.x-L.x),az=Math.abs(cam.positio
   for(const o of L.near)o.visible=d0<FIRB;L.far.visible=d1>FIRA}
 // how far the land is complete around the car, followed gently
 const ATF={r:1000,t:1000};
+// r: where the detailed land has given way to the coarse; l: where the road is lost to sight; n: how many tiles round the car
+function visTick(dt){if(MENU.busy||Math.abs(P.s-VIS.s)>150)dt=99;/* at the start, or set down elsewhere: at once */VIS.s=P.s;let q=0;for(const a of [0,300,600])q=Math.max(q,AW(P.s+a)[2]);const lg=q>.002||FLY.k>.05,ah=!lg&&AW(P.s+850)[2]>.002,n=lg||dt<9&&VIS.r.value>790?5:ah||dt<9&&VIS.r.value>590?4:3;/* the rock ahead is made ready in two steps */if(n!==VIS.n){VIS.n=n;tCell=''}
+  const g=lg?Math.max(580,Math.min(960,ATF.r)):580,v=VIS.r.value+Math.max(-90*dt,Math.min(110*dt,g-VIS.r.value));VIS.r.value=v;const lr=AW(P.s)[2]>.002||AW(P.s+100)[2]>.002||FLY.k>.05,l=VIS.l.value+=Math.max(-260*dt,Math.min(260*dt,(lr?1720:620)-VIS.l.value));VIS.b=lr||l>900?1600:850;
+  for(const [c,ch] of chunks)ch.grp.visible=Math.max(c*CLEN-P.s,P.s-(c+1)*CLEN)<l*1.25}
 function rimTick(x,z,dt){let m=1000;if(!tIdle)for(const w of tWant)if(!tiles.has(w.k)){const dx=Math.max(0,w.tx*TS-x,x-w.tx*TS-TS),dz=Math.max(0,w.tz*TS-z,z-w.tz*TS-TS),q=Math.hypot(dx,dz);if(q<m)m=q}m=Math.max(360,m);ATF.r+=Math.max(-420*dt,Math.min(110*dt,m-ATF.r))}
 const WQM=NEVE?7e5+1:2.2e6,WQ=[];WQ.z=0; // z: how many bytes this frame has handed over so far
 // the snow's firs come up out of the haze from the time bt on: written before their data are handed over (dl: how long that may take)
@@ -7768,15 +7774,15 @@ function warmer(grp,mx=7e5){const L=[];grp.traverse(o=>{if(o.geometry&&(o.isMesh
     WARM.position.set(cam.position.x+Math.sin(P.h)*30,cam.position.y,cam.position.z+Math.cos(P.h)*30);
     let z=mx>7e5?WQ.z:0;for(;i<L.length&&z<mx;i++){const o=L[i],g=o.geometry;V.push([o,o.parent,o.frustumCulled,o.visible]);o.frustumCulled=false;o.visible=true;WARM.add(o);if(!seen.has(g)&&!g.userData.on){seen.add(g);if(g.index)z+=g.index.array.byteLength;for(const k in g.attributes){const a=g.attributes[k];z+=(a.data||a).array.byteLength}}}
     if(mx>7e5)WQ.z=z;return false}}
-const warmed=function*(it){const v=yield* it;if(DES&&v.isObject3D&&!MENU.busy){const w=warmer(v);while(!w())yield 'f'}return v}; // 'f': the rest at the next frame
+const warmed=function*(it){const v=yield* it;if((DES||VUL)&&v.isObject3D&&!MENU.busy){const w=warmer(v);while(!w())yield 'f'}return v}; // 'f': the rest at the next frame
 function updTiles(x,z,budget,fx=0,fz=0){FIRT.value=performance.now()/1e3;if(NEVE||WET||!ISL)for(const t of tiles.values()){const l=t.grp.userData.lod;if(l)for(const L of l)firLod(L)}
   
   // work is only re-planned when the car enters a new tile, so nothing is allocated on ordinary frames
   const cx=Math.floor(x/TS),cz=Math.floor(z/TS),cell=cx+','+cz;if(CITY)HILL.to(x,z);
-  if(cell!==tCell){tCell=cell;tIdle=false;tWant.length=0;if(!ISL)updButtes(cx,cz);
-    for(let a=-TR;a<=TR;a++)for(let b=-TR;b<=TR;b++){const cd=Math.max(Math.abs(a),Math.abs(b));tWant.push({tx:cx+a,tz:cz+b,cd,k:(cx+a)+','+(cz+b),pr:Math.hypot(a,b)-.8*(a*fx+b*fz)})}
+  if(cell!==tCell){tCell=cell;tIdle=false;tWant.length=0;if(!ISL)updButtes(cx,cz);const TRn=VUL?VIS.n:TR;
+    for(let a=-TRn;a<=TRn;a++)for(let b=-TRn;b<=TRn;b++){const cd=Math.max(Math.abs(a),Math.abs(b));tWant.push({tx:cx+a,tz:cz+b,cd,k:(cx+a)+','+(cz+b),pr:Math.hypot(a,b)-.8*(a*fx+b*fz)})}
     tWant.sort((p,q)=>p.pr-q.pr);
-    for(const [k,t] of tiles)if(Math.abs(t.tx-cx)>TR+1||Math.abs(t.tz-cz)>TR+1){scene.remove(t.grp);t.grp.traverse(o=>{if(o.geometry)o.geometry.dispose()});tiles.delete(k)}}
+    for(const [k,t] of tiles)if(Math.abs(t.tx-cx)>TRn+1||Math.abs(t.tz-cz)>TRn+1){scene.remove(t.grp);t.grp.traverse(o=>{if(o.geometry)o.geometry.dispose()});tiles.delete(k)}}
   WQ.z=0;for(let i=0;i<WQ.length&&WQ.z<WQM;){const e=WQ[i];if(e[2]()){WQ.splice(i,1);tileIn(e[0],e[1])}else i++}
   if(WQ.length>9)return;
   if(tIdle&&!tJob)return;
@@ -7845,7 +7851,8 @@ const ATEDGE=`float atHs(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+
 // Road and lines lie in front of the ground by a fixed share of the distance. The card's own polygon offset grows with the slant of each triangle: far off it
 // lifted the flooded stretches out of the water, and they sank back piece by piece as the car came near
 const NEARER=(m,sh,k)=>{m.polygonOffset=false;sh.vertexShader=sh.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>\ngl_Position.z+=projectionMatrix[3][2]*${k};`)};
-function atoRoad(r){r.polygonOffset=false;r.customProgramCacheKey=()=>'atoroad';r.onBeforeCompile=sh=>{atoRoadW(sh);NEARER(r,sh,'.0008');Object.assign(sh.uniforms,LAND.ATU(),{ptm:PTM,rnA:ATR,rnW:ATW,ngl:NGLU});
+function atoVis(sh){if(FAR)return;sh.uniforms.visL=VIS.l;sh.fragmentShader='uniform float visL;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n'+VISF)}
+function atoRoad(r){r.polygonOffset=false;r.customProgramCacheKey=()=>'atoroad';r.onBeforeCompile=sh=>{atoVis(sh);atoRoadW(sh);NEARER(r,sh,'.0008');Object.assign(sh.uniforms,LAND.ATU(),{ptm:PTM,rnA:ATR,rnW:ATW,ngl:NGLU});
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWp;attribute float lv,lat,du;varying float vLv,vLat,vDu;').replace('#include <uv_vertex>',`#include <uv_vertex>\nvUv.x=clamp(lat/${(HALF*2).toFixed(1)}+.5,0.,1.);`).replace('#include <begin_vertex>','#include <begin_vertex>\nvWp=(modelMatrix*vec4(position,1.)).xyz;vLv=lv;vLat=lat;vDu=du;');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
     varying vec3 vWp;varying float vLv,vLat,vDu;uniform float ptm,rnA,rnW,ngl;${LAND.ATG}
@@ -7868,7 +7875,7 @@ function atoRoad(r){r.polygonOffset=false;r.customProgramCacheKey=()=>'atoroad';
   .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n {vec2 rg=-sG;if(pp>.01&&rnA>.02&&vWp.y>'+(SEA_Y-.12).toFixed(2)+')rg+=ripW(mod(vWp.xz,4096.))*.16*pp*rnA;normal=normalize(normal+(viewMatrix*vec4(rg.x,0.,rg.y,0.)).xyz);}')
   .replace('#include <lights_fragment_end>','// the sand on it is lit like the sand beside it: no light from the mirrored sky\n iblIrradiance*=1.-sE;radiance*=1.-sE;\n#include <lights_fragment_end>\n reflectedLight.indirectSpecular=mix(vec3(dot(reflectedLight.indirectSpecular,vec3(.3,.59,.11))),reflectedLight.indirectSpecular,'+(FAR?'.08*(.45+.4*pp))*(vec3(.62,.70,.76)/(1.+2.2*dot(reflectedLight.indirectSpecular,vec3(.333))))':'.45+.4*pp)')+'*mix(vec3(1.),vec3(1.55,.62,.80),smoothstep(.0,.4,fogColor.r-fogColor.b));reflectedLight.indirectSpecular*=(.12+.88*pd)*(1.+.4*pp)*(1.-.8*sE*(1.-pd));reflectedLight.directSpecular*=mix(mix(.12,.5,pd)*(1.-.12*ngl),sW,sE)'+(FAR?'*0.':'')+';'+(FAR?'':'/* the sun on the road: a soft gleam that never burns white, and a quieter sky; the moon as it was */{float dq=ngl*(1.-sE);reflectedLight.directSpecular/=1.+.65*dq*max(reflectedLight.directSpecular.r,reflectedLight.directSpecular.g);reflectedLight.indirectSpecular*=1.-.17*dq;}'))}}
 function atoRoadW(sh){if(FAR)sh.fragmentShader=sh.fragmentShader.replace('#include <fog_fragment>','{float gz=1.-abs(normalize(cameraPosition-vWp).y);gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor*.94,wM*(1.-.8*sE)*(.10+.80*pow(gz,6.)));}\n#include <fog_fragment>')}
-function atoLine(m){m.polygonOffset=false;m.customProgramCacheKey=()=>'atoline';m.onBeforeCompile=sh=>{NEARER(m,sh,'.0018');sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float lat;varying float vLat;varying vec2 vWq;').replace('#include <begin_vertex>','#include <begin_vertex>\nvLat=lat;vWq=mod((modelMatrix*vec4(position,1.)).xz,4096.);');
+function atoLine(m){m.polygonOffset=false;m.customProgramCacheKey=()=>'atoline';m.onBeforeCompile=sh=>{atoVis(sh);NEARER(m,sh,'.0018');sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float lat;varying float vLat;varying vec2 vWq;').replace('#include <begin_vertex>','#include <begin_vertex>\nvLat=lat;vWq=mod((modelMatrix*vec4(position,1.)).xz,4096.);');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vLat;varying vec2 vWq;'+ATEDGE).replace('#include <map_fragment>','#include <map_fragment>\n if(atE(vWq,abs(vLat))>.12||vnW(vWq*5.)*.6+vnW(vWq*17.)*.4>.80)discard;')}}
 let RAIN=null;const RNI={value:1};
 if(WET){
@@ -9512,7 +9519,7 @@ if(FAR&&FLY.k<.15)for(const [x,z] of STORM.HUTS){const a=P.x-x,b=P.z-z,q=Math.hy
   if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').style.opacity=0}
   if(run&&!demo){P.odo+=P.v*dt;const mi=P.odo/1609;if(Math.floor(mi/10)>lastTen){lastTen=Math.floor(mi/10);say(lastTen*10+' miglia!',1.6)}if(mi>best)best=mi}
   if(ISL){const [g,d,v,f]=zoneW(P.x,P.z);if(WET){const b=ATO?0:COL?croll(P.x,P.z):Math.max(0,isleH(P.x,P.z))-(OLW?135*Math.max(CY.c,.5*CY.d*NGL):0);FGB=FGB===null?b:FGB+(b-FGB)*.03;if(!TOS||COL)CLOUD.F.fy.value=Math.max(-20,cam.position.y-FGB);CLOUD.fo.position.copy(cam.position)}scene.fog.density=COL?Math.floor((Math.max(-35,FGB)+40)*8)+.9*COLT.mist():ATO?Math.floor(ATF.r)+100*(.00040+.0006*ATR.value+(FAR?.0006*(1-.9*STM.c.value)+.0100*STM.m.value*STM.m.value*(.45+.55*NGL):0))*(1-.3*duskE):(COL?0:WET?FGB*1e-6:0)+(CITY?.0012:NEVE?.0011+.0006*duskE:WET?ISFOG:.0022)*(WET?1:1-.5*v);M.shoulder.color.copy(SHZ[0]).lerp(SHZ[1],v);}
-  if(ATO&&!FAR)LAND.lavaTick(P.s);updChunks(P.s);{road(Math.max(0,P.s+(RBACK?-300:300)),tmpF);const dx=tmpF.x-P.x,dz=tmpF.z-P.z,dl=Math.hypot(dx,dz)||1;updTiles(P.x,P.z,MENU.busy?(MENU.pend?8:60):tiles.size<tWant.length?5:2,dx/dl,dz/dl);if(ATO)rimTick(P.x,P.z,dt)}
+  if(ATO&&!FAR)LAND.lavaTick(P.s);updChunks(P.s);{road(Math.max(0,P.s+(RBACK?-300:300)),tmpF);const dx=tmpF.x-P.x,dz=tmpF.z-P.z,dl=Math.hypot(dx,dz)||1;updTiles(P.x,P.z,MENU.busy?(MENU.pend?8:60):tiles.size<tWant.length?5:2,dx/dl,dz/dl);if(ATO)rimTick(P.x,P.z,dt);if(VUL)visTick(dt)}
 }
 
 /* ---------- draw ---------- */
