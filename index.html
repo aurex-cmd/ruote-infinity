@@ -4079,7 +4079,8 @@ R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.
   .replace('vec3 ACESFilmicToneMapping( vec3 color ) {','vec3 ACESFilmicToneMapping0( vec3 color ) {')
   .replace('vec3 CustomToneMapping','vec3 ACESFilmicToneMapping( vec3 color ) {\n\tvec3 c = ACESFilmicToneMapping0( color );\n\tfloat k = '+G+' * clamp( ( toneMappingExposure - 1.0 ) * 10.0, 0.0, 1.0 );\n\tfloat l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );\n\tc = saturate( mix( vec3( l ), c, 1.0 + k ) );\n\tc = mix( c, c * c * ( 3.0 - 2.0 * c ), k * '+CT+' );\n\treturn saturate( c );\n}\nvec3 CustomToneMapping')}
 const HA=1.35;
-const HILL=SCN==='deserto'||NEVE?(()=>{const S0=()=>NEVE?SANTA0:STOP0,SP=()=>NEVE?SANTAP:STOPP,S=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)},
+const CARP={p:{s:30,x:0,z:0}}; // where the car is, also while the first stretch is being built
+const HILL=SCN==='deserto'||NEVE||CITY?(()=>{const S0=()=>NEVE?SANTA0:STOP0,SP=()=>NEVE?SANTAP:STOPP,S=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)},
   // the height of the road, s metres from the start: long climbs and descents about 800 m each, never two alike; level by the motel
   y0=s=>HA*(20*Math.cos(s/255+.55*Math.sin(s/2300))+5.5*Math.sin(s/101+.9*Math.sin(s/1700+1))*(.45+.55*Math.sin(s/790+1)**2)),
   // the salt flats are old lake beds, and the snow's lakes are lakes: level, and at the bottom of everything; the road comes down to them over some 900 m and climbs out again
@@ -4093,17 +4094,23 @@ const HILL=SCN==='deserto'||NEVE?(()=>{const S0=()=>NEVE?SANTA0:STOP0,SP=()=>NEV
     if(A&&n<=A.b)v=[1,A.y];else{const da=A?n-A.b:1e9,db=B?B.a-n:1e9,d=Math.min(da,db),t=A&&B?S(0,1,da/(da+db)):A?0:1;v=NEVE&&A&&B&&da+db<44?[1,A.y+(B.y-A.y)*t+Math.min(27,(da+db)*1.75)*Math.sin(Math.PI*da/(da+db))**2]:[d<RP?1-S(1,RP,d):0,A&&B?A.y+(B.y-A.y)*t:A?A.y:B?B.y:0]}SW.set(n,v)}return v},
   sw=s=>{const x=s/40,n=Math.floor(x+.5);let v=0,l=0,b=0;for(let k=-4;k<=4;k++){const d=(x-n-k)/4,w=Math.abs(d)<1?(1-d*d)**2:0,q=sm(n+k);v+=w*q[0];l+=w*q[1];b+=w}swv[0]=v/b;swv[1]=l/b;return swv},
   ys=s=>{const q=sw(s),e=q[0];return e?y0(s)*(1-e)+q[1]*e:y0(s)},
-  yr=s=>{const k=Math.round((s-S0())/SP());if(k<0)return ys(s);const m=S0()+k*SP(),e=1-S(70,480,Math.abs(s-m));return e?ys(s)+(ys(m)-ys(s))*e:ys(s)},
+  // the city: low along the shore, over long hills where the sea keeps away; never below the level of the sea front
+  cq=s=>{let v=0;for(let k=-6;k<=6;k++)v+=(coastAt(Math.max(0,s+k*70))-150)/600*(7-Math.abs(k));return v/49},
+  yc=s=>(11+29*cq(s))*(.5-.5*Math.cos(s/255+.5*Math.sin(s/2300)))+2.2*(.5-.5*Math.cos(s/118)),
+  yr=CITY?yc:s=>{const k=Math.round((s-S0())/SP());if(k<0)return ys(s);const m=S0()+k*SP(),e=1-S(70,480,Math.abs(s-m));return e?ys(s)+(ys(m)-ys(s))*e:ys(s)},
   // the land takes the height of the road near it: kept at points 12.5 m apart, 256 x 256 round the car, every one at its place modulo 256
   N=256,D=12.5,A=new Float32Array(N*N),B=new Float32Array(N*N*4),T=new THREE.DataTexture(B,N,N,THREE.RGBAFormat,THREE.FloatType),
-  u=new Float32Array(4),gv=new Float32Array([0,0,-1e6]),o={};T.internalFormat='RGBA32F';T.minFilter=T.magFilter=THREE.NearestFilter;T.generateMipmaps=false;T.clone=()=>T;
-  const G=`uniform vec4 hil;uniform vec3 hig;uniform highp sampler2D hiT;
+  u=new Float32Array(4),uq=new Float32Array(4),ur=new Float32Array(4),gv=new Float32Array([0,0,-1e6]),o={};T.internalFormat='RGBA32F';T.minFilter=T.magFilter=THREE.NearestFilter;T.generateMipmaps=false;T.clone=()=>T;
+  const G=CITY?`uniform vec4 hil,hiq,hir;uniform vec3 hig;
+  // the city: what is built knows its own height (hy); what moves is always near the car, where a curved patch says how high the land is
+  float hilS(vec2 p,float d){if(d>=1480.)return 0.;vec2 e=p-hiq.xy;float a=dot(e,hir.zw);return max(hiq.z+dot(e,hir.xy)+hiq.w*a*a-hil.w,dot(hig.xy,p)+hig.z);}
+  vec3 hilV(vec2 p,float d){return hil.xyz*hilS(p,d);}`:`uniform vec4 hil;uniform vec3 hig;uniform highp sampler2D hiT;
   float hilW(vec2 p){p=p/${D}+.5;vec2 i=floor(p),f=p-i;vec3 a=vec3(.5*(1.-f.x)*(1.-f.x),.5+f.x*(1.-f.x),.5*f.x*f.x),b=vec3(.5*(1.-f.y)*(1.-f.y),.5+f.y*(1.-f.y),.5*f.y*f.y);ivec2 k=ivec2(i);
    #define HF(X,Y) texelFetch(hiT,(k+ivec2(X,Y))&${N-1},0)
    vec4 q=HF(-1,-1),r=HF(0,-1),s=HF(-1,0),t=HF(0,0); // each holds a point and its next three
    return dot(b,vec3(dot(a,vec3(q.xy,r.y)),dot(a,vec3(s.xy,t.y)),dot(a,vec3(s.zw,t.w))));}
   vec3 hilV(vec2 p,float d){return d<1480.?hil.xyz*(max(hilW(p)-hil.w,dot(hig.xy,p)+hig.z)*(1.-smoothstep(900.,1480.,d))):vec3(0.);}`,
-  C=THREE.ShaderChunk;C.common+='\n#ifdef HILV\n'+G+'\n#endif\n';
+  C=THREE.ShaderChunk;C.common+='\n#ifdef HILV\n'+G+(CITY?'\nattribute vec2 hy;':'')+'\n#endif\n';
   C.project_vertex+=`
 #ifdef HILV
 if(projectionMatrix[2][3]<-.5){vec4 hw=vec4(transformed,1.);
@@ -4113,8 +4120,10 @@ hw=instanceMatrix*hw;
 hw=modelMatrix*hw;float hd=length(mvPosition.xyz);
 #ifdef HILP
 hw=mvPosition+vec4(hil.xyz*((${(-29*HA).toFixed(1)}-hil.w)*(1.-smoothstep(900.,1480.,hd))),0.);  // the plain that fills the distance: its triangles are huge, so it stays down at the level of the deepest dips
+#elif defined(HILF)
+hw=mvPosition-vec4(hil.xyz*hil.w,0.);  // what lies level at the foot of the hills
 #else
-hw=mvPosition+vec4(hilV(hw.xz,hd),0.);
+${CITY?`hw=mvPosition+vec4(hil.xyz*(hy.y>.5?max(hy.x*(1.-smoothstep(900.,1480.,hd))-hil.w,dot(hig.xy,hw.xz)+hig.z):hilS(hw.xz,hd)),0.);`:`hw=mvPosition+vec4(hilV(hw.xz,hd),0.);`}
 #endif
 #ifdef HILS
 hw.xyz*=1.+min(.03,10./hd);  // the sand's triangles are larger than the road's: held a hair behind it, so that they never come through in a dip
@@ -4123,28 +4132,32 @@ gl_Position=projectionMatrix*hw;}
 #endif
 `;
   for(const k in THREE.ShaderLib){const L=THREE.ShaderLib[k];if(!/project_vertex|gl_Position = projectionMatrix \* mvPosition;/.test(L.vertexShader)||!/<common>/.test(L.vertexShader))continue;
-    L.uniforms.hil={value:u};L.uniforms.hiT={value:T};L.uniforms.hig={value:gv};L.vertexShader='#define HILV\n'+L.vertexShader.replace('gl_Position = projectionMatrix * mvPosition;','gl_Position=projectionMatrix*(mvPosition+vec4(projectionMatrix[2][3]<-.5?hilV(modelMatrix[3].xz,length(mvPosition.xyz)):vec3(0.),0.));')}
+    L.uniforms.hil={value:u};L.uniforms.hiT={value:T};L.uniforms.hig={value:gv};if(CITY){delete L.uniforms.hiT;L.uniforms.hiq={value:uq};L.uniforms.hir={value:ur}}L.vertexShader='#define HILV\n'+L.vertexShader.replace('gl_Position = projectionMatrix * mvPosition;','gl_Position=projectionMatrix*(mvPosition+vec4(projectionMatrix[2][3]<-.5?hilV(modelMatrix[3].xz,length(mvPosition.xyz)):vec3(0.),0.));')}
   // what may be in view once bent
   const p=new THREE.Vector3(),I=THREE.Frustum.prototype.intersectsSphere,t=new THREE.Sphere();
-  const HGT=(x,z)=>h(x,z);THREE.Frustum.prototype.intersectsSphere=function(o){const P=this.planes;if(P[0].normal.dot(P[1].normal)<-.999)return I.call(this,o);t.center.copy(o.center);t.radius=o.radius;const d=p.distanceTo(o.center);if(d<1480+o.radius){const e=1-S(900,1480,d);if(d<1480)t.center.y+=(HGT(o.center.x,o.center.z)-u[3])*e;t.radius+=Math.min(60,o.radius*.2+(d>900-o.radius?30:0))}return I.call(this,t)};
-  const at=(i,j)=>A[(j&N-1)*N+(i&N-1)],h=(x,z)=>{x=x/D+.5;z=z/D+.5;const i=Math.floor(x),j=Math.floor(z),f=x-i,g=z-j,a=[.5*(1-f)*(1-f),.5+f*(1-f),.5*f*f],b=[.5*(1-g)*(1-g),.5+g*(1-g),.5*g*g];let y=0;for(let n=0;n<3;n++)for(let m=0;m<3;m++)y+=a[m]*b[n]*at(i+m-1,j+n-1);return y};
+  const HGT=(x,z)=>h(x,z);THREE.Frustum.prototype.intersectsSphere=function(o){const P=this.planes;if(P[0].normal.dot(P[1].normal)<-.999)return I.call(this,o);t.center.copy(o.center);t.radius=o.radius;const d=p.distanceTo(o.center);if(d<1480+o.radius){const e=1-S(900,1480,d);if(d<1480)t.center.y+=CITY?HGT(o.center.x,o.center.z)*e-u[3]:(HGT(o.center.x,o.center.z)-u[3])*e;t.radius+=Math.min(60,o.radius*.2+(d>900-o.radius?30:0))}return I.call(this,t)};
+  const at=(i,j)=>A[(j&N-1)*N+(i&N-1)],h=(x,z)=>{x=x/D+.5;z=z/D+.5;const i=Math.floor(x),j=Math.floor(z),f=x-i,g=z-j,a0=.5*(1-f)*(1-f),a1=.5+f*(1-f),a2=.5*f*f,i0=i-1&N-1,i1=i&N-1,i2=i+1&N-1,j0=(j-1&N-1)*N,j1=(j&N-1)*N,j2=(j+1&N-1)*N;return .5*(1-g)*(1-g)*(a0*A[j0+i0]+a1*A[j0+i1]+a2*A[j0+i2])+(.5+g*(1-g))*(a0*A[j1+i0]+a1*A[j1+i1]+a2*A[j1+i2])+.5*g*g*(a0*A[j2+i0]+a1*A[j2+i1]+a2*A[j2+i2])};
   const mn=new THREE.Vector3(),mq=new THREE.Vector3(),md=new THREE.Vector3(),mu=new THREE.Vector3(),ms=new THREE.Matrix4(),us=new Float32Array(4);let ci=1e9,cj=1e9;const Q=new THREE.Quaternion(),X=[],Z=[],Y=[],GX=[],GZ=[],K=new Map();
   // the height at a point of the grid, from the road near it
-  const H=N/2,M=N-1,cell=(i,j)=>{const px=i*D,pz=j*D;let a=0,b=0;for(let k=0;k<X.length;k++){const dx=X[k]-px,dz=Z[k]-pz,q=dx*dx+dz*dz,w=1/((q+330)*(q+330)),f=1/(1+q*q*4e-8);a+=w*(Y[k]-(GX[k]*dx+GZ[k]*dz)*f);b+=w}A[(j&M)*N+(i&M)]=a/b},
+  const H=N/2,M=N-1,val=(i,j)=>{const px=i*D,pz=j*D;let a=0,b=0;for(let k=0;k<X.length;k++){const dx=X[k]-px,dz=Z[k]-pz,q=dx*dx+dz*dz,w=1/((q+330)*(q+330)),f=1/(1+q*q*4e-8);a+=w*(Y[k]-(GX[k]*dx+GZ[k]*dz)*f);b+=w}a/=b;if(CITY){a=Math.max(0,a);const [r_,sd,jj]=roadNear(px,pz);if(sd<0&&r_<1e4){const ic=cityIC(px,pz,coastAt(jj*STEP));a*=1-ss((r_-22)/Math.max(38,ic-34))}}return a},cell=(i,j)=>{A[(j&M)*N+(i&M)]=val(i,j)},FARV=new Map(),far=(i,j)=>{const k=i+','+j;let v=FARV.get(k);if(v===undefined){if(FARV.size>4000)FARV.clear();near_();FARV.set(k,v=val(i,j))}return v},
+   hb=(x,z)=>{const u=x/D+.5,w=z/D+.5,i=Math.floor(u),j=Math.floor(w);if(i>ci-H+3&&i<ci+H-4&&j>cj-H+3&&j<cj+H-4)return h(x,z);const f=u-i,g=w-j,a=[.5*(1-f)*(1-f),.5+f*(1-f),.5*f*f],b=[.5*(1-g)*(1-g),.5+g*(1-g),.5*g*g];let y=0;for(let n=0;n<3;n++)for(let m=0;m<3;m++)y+=a[m]*b[n]*far(i+m-1,j+n-1);return y},
    pack=(i,j)=>{const k=((j&M)*N+(i&M))*4,i1=i+1&M,j0=(j&M)*N,j1=(j+1&M)*N;B[k]=A[j0+(i&M)];B[k+1]=A[j0+i1];B[k+2]=A[j1+(i&M)];B[k+3]=A[j1+i1]},
    row=new THREE.DataTexture(new Float32Array(N*4),N,1,THREE.RGBAFormat,THREE.FloatType),col=new THREE.DataTexture(new Float32Array(N*4),1,N,THREE.RGBAFormat,THREE.FloatType),at2=new THREE.Vector2();
   let sk=-1;
-  function near_(){const q=Math.floor(P.s/24);if(q===sk)return;sk=q;X.length=Z.length=Y.length=GX.length=GZ.length=0;for(let s=Math.max(0,q*24-3408);s<P.s+4600;s+=24){let e=K.get(s);if(!e){place(s,0,o);e=[o.x,o.z,yr(s),0,0];{const g=(yr(s+3)-yr(s-3))/6;place(s+3,0,o);const ax=o.x,az=o.z;place(Math.max(0,s-3),0,o);const l=Math.hypot(ax-o.x,az-o.z)||1;e[3]=(ax-o.x)/l*g;e[4]=(az-o.z)/l*g}K.set(s,e);if(K.size>1400)K.delete(K.keys().next().value)}X.push(e[0]);Z.push(e[1]);Y.push(e[2]);GX.push(e[3]);GZ.push(e[4])}}
+  function near_(){const P=CARP.p,q=Math.floor(P.s/24);if(q===sk)return;sk=q;X.length=Z.length=Y.length=GX.length=GZ.length=0;for(let s=Math.max(0,q*24-3408);s<P.s+4600;s+=24){let e=K.get(s);if(!e){place(s,0,o);e=[o.x,o.z,yr(s),0,0];{const g=(yr(s+3)-yr(s-3))/6;place(s+3,0,o);const ax=o.x,az=o.z;place(Math.max(0,s-3),0,o);const l=Math.hypot(ax-o.x,az-o.z)||1;e[3]=(ax-o.x)/l*g;e[4]=(az-o.z)/l*g}K.set(s,e);if(K.size>1400)K.delete(K.keys().next().value)}X.push(e[0]);Z.push(e[1]);Y.push(e[2]);GX.push(e[3]);GZ.push(e[4])}}
   // one more row or column of the grid, and only that is sent to the graphics card: a few KB, never the whole
-  function rowOf(j,js){for(let i=ci-H;i<ci+H;i++)cell(i,j);for(const m of js){for(let i=ci-H;i<ci+H;i++)pack(i,m);const o=(m&M)*N*4;row.image.data.set(B.subarray(o,o+N*4));R.copyTextureToTexture(at2.set(0,m&M),row,T)}}
-  function colOf(i,is){for(let j=cj-H;j<cj+H;j++)cell(i,j);for(const m of is){const d=col.image.data;for(let j=cj-H;j<cj+H;j++){pack(m,j);const k=((j&M)*N+(m&M))*4;d.set(B.subarray(k,k+4),(j&M)*4)}R.copyTextureToTexture(at2.set(m&M,0),col,T)}}
+  function rowOf(j,js){for(let i=ci-H;i<ci+H;i++)cell(i,j);if(!CITY)for(const m of js){for(let i=ci-H;i<ci+H;i++)pack(i,m);const o=(m&M)*N*4;row.image.data.set(B.subarray(o,o+N*4));R.copyTextureToTexture(at2.set(0,m&M),row,T)}}
+  function colOf(i,is){for(let j=cj-H;j<cj+H;j++)cell(i,j);if(!CITY)for(const m of is){const d=col.image.data;for(let j=cj-H;j<cj+H;j++){pack(m,j);const k=((j&M)*N+(m&M))*4;d.set(B.subarray(k,k+4),(j&M)*4)}R.copyTextureToTexture(at2.set(m&M,0),col,T)}}
   function roll(x,z){const i0=Math.round(x/D),j0=Math.round(z/D),di=i0-ci,dj=j0-cj;if(!di&&!dj)return;near_();
-    if(Math.abs(di)>20||Math.abs(dj)>20){ci=i0;cj=j0;for(let j=cj-H;j<cj+H;j++)for(let i=ci-H;i<ci+H;i++)cell(i,j);for(let j=cj-H;j<cj+H;j++)for(let i=ci-H;i<ci+H;i++)pack(i,j);T.needsUpdate=true;return}
+    if(Math.abs(di)>20||Math.abs(dj)>20){ci=i0;cj=j0;for(let j=cj-H;j<cj+H;j++)for(let i=ci-H;i<ci+H;i++)cell(i,j);if(CITY)return;for(let j=cj-H;j<cj+H;j++)for(let i=ci-H;i<ci+H;i++)pack(i,j);T.needsUpdate=true;return}
     if(dj){if(dj>0){cj++;rowOf(cj+H-1,[cj+H-2,cj+H-1])}else{cj--;rowOf(cj-H,[cj-H])}}
     else if(di>0){ci++;colOf(ci+H-1,[ci+H-2,ci+H-1])}else{ci--;colOf(ci-H,[ci-H])}}
-  return {G,U:{hil:{value:u},hiT:{value:T},hig:{value:gv}},h,yr,g:0,
+  return {G,U:CITY?{hil:{value:u},hig:{value:gv},hiq:{value:uq},hir:{value:ur}}:{hil:{value:u},hiT:{value:T},hig:{value:gv}},h,hb,yr,g:0,
+    // the city: the grid is made ready round x, z before anything is built there; then every point of what stands still is given its height, once and for all
+    to(x,z){if(Math.abs(x-ci*D)>300||Math.abs(z-cj*D)>300){ci=1e9;roll(x,z)}},
+    bake(o){o.traverse(e=>{const g=e.geometry;if(!g||g.attributes.hy)return;const p=g.attributes.position,a=p.array,n=p.count,b=new Float32Array(n*2);let x=NaN,z=NaN,y=0;for(let i=0;i<n;i++){const s=a[i*3],t=a[i*3+2];if(s!==x||t!==z){x=s;z=t;y=hb(x,z)}b[i*2]=y;b[i*2+1]=1}g.setAttribute('hy',new THREE.BufferAttribute(b,2))})},
     // before the picture: how high the land is here, and the camera leans a little with the road
-    on(c,fly){p.copy(c.position);if(!this.r){this.r=1;for(let n=0;n<3;n++){ci=1e9;roll(p.x,p.z)}for(let n=1;n<30;n++)roll(p.x+n*D,p.z-n*D);ci=1e9}roll(p.x,p.z);const e=c.matrixWorld.elements;Q.copy(c.quaternion);c.updateMatrixWorld();let fx=-e[8],fz=-e[10];const n=Math.hypot(fx,fz)||1;fx/=n;fz/=n;const a=h(p.x,p.z);
+    on(c,fly){p.copy(c.position);if(!this.r&&!CITY){this.r=1;for(let n=0;n<3;n++){ci=1e9;roll(p.x,p.z)}for(let n=1;n<30;n++)roll(p.x+n*D,p.z-n*D);ci=1e9}roll(p.x,p.z);if(CITY){mts.position.y=-h(p.x,p.z);const x=P.x,z=P.z,e=9,y=h(x,z),fx=-Math.sin(P.h),fz=-Math.cos(P.h),a=h(x+fx*e,z+fz*e),b=h(x-fx*e,z-fz*e);uq[0]=x;uq[1]=z;uq[2]=y;uq[3]=(a+b-2*y)/(2*e*e);ur[0]=(h(x+e,z)-h(x-e,z))/(2*e);ur[1]=(h(x,z+e)-h(x,z-e))/(2*e);ur[2]=fx;ur[3]=fz}const e=c.matrixWorld.elements;Q.copy(c.quaternion);c.updateMatrixWorld();let fx=-e[8],fz=-e[10];const n=Math.hypot(fx,fz)||1;fx/=n;fz/=n;const a=h(p.x,p.z);
       this.g=(h(p.x+fx*26,p.z+fz*26)-a)/26;c.rotateX(Math.atan(this.g)*(VW===2?1:VW===1?.5:.35)*(1-.6*fly));c.updateMatrixWorld();const v=c.matrixWorldInverse.elements;u[0]=v[4];u[1]=v[5];u[2]=v[6];u[3]=a},
     // the mirror of the wet road leans as the road does: the camera c is turned over in the plane of the road under the car, and the matrix m, that
     // finds a point of the flat road in the mirror picture, first lifts it onto that plane
@@ -4886,7 +4899,7 @@ const firFade=m=>{hazeFar(m);const prev=m.onBeforeCompile,pk=m.customProgramCach
 const airy=(m,k,mx,al)=>{m.customProgramCacheKey=()=>'airy'+k;m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <fog_fragment>',`#ifdef USE_FOG
  float aq=fogDepth/${k}.;float aF=${mx}*(1.-exp(-aq*aq));gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,aF);${al?'gl_FragColor.a*=1.-smoothstep(70.,330.,fogDepth);':''}
 #endif`)};return m};
-const sandMat=ISL?new THREE.MeshStandardMaterial({map:SAND,normalMap:SANDN,normalScale:new THREE.Vector2(NEVE||CITY?.12:.55,NEVE||CITY?.12:.55),roughness:NEVE?.85:1,vertexColors:true,emissive:CITY?'#14141c':NEVE?'#283048':'#2c241c',emissiveIntensity:.55})
+const sandMat=ISL?new THREE.MeshStandardMaterial({map:SAND,normalMap:CITY?null:SANDN,normalScale:new THREE.Vector2(NEVE||CITY?.12:.55,NEVE||CITY?.12:.55),roughness:NEVE?.85:1,vertexColors:true,emissive:CITY?'#14141c':NEVE?'#283048':'#2c241c',emissiveIntensity:.55})
   :new THREE.MeshStandardMaterial({map:SAND,normalMap:SANDN,normalScale:new THREE.Vector2(.55,.55),roughness:1,color:DSC,emissive:'#54301c',emissiveIntensity:.55});
 // desert: the salt flats are white, with a faint crust of polygonal cracks
 const HLK={value:0}; // desert: how much the headlights are on. Their low light would leave the back of every ripple black, so the ripples soften
@@ -4924,7 +4937,7 @@ const LVGL=`float lvH(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.
       float rv=1.-smoothstep(.18,.55,lvD(lvN(w),p)),rv2=max(1.-smoothstep(.08,.3,lvD(lvN(w*2.3+9.),p)),1.-smoothstep(.06,.24,lvD(lvN(w*3.7+2.),p)));
       float ck=1.-smoothstep(.006,.026,lvC(p*.07+vec2(lvN(p*.04),lvN(p*.04+3.))*1.6));float pu=.75+.25*sin(t*1.3+lvN(p*.05)*12.);
       return max(rv,max(rv2*.75,ck*.8*smoothstep(.3,.55,lvN(p*.02+3.))))*pu;}`;
-if(WET)sandMat.defines.LAND='';if(HILL)sandMat.defines.HILS='';
+if(WET)sandMat.defines.LAND='';if(HILL&&!CITY)sandMat.defines.HILS='';
 // Snow ground. snowTile: a seamless square drawn once, the slopes (red, green), height (blue) and grain (alpha) of a crust combed by the wind;
 // it is laid at three sizes over the land. TRK: the tracks of the wheels, a square map of the ground round the car that wraps on itself
 function snowTile(){const t=new THREE.WebGLRenderTarget(1024,1024,{depthBuffer:false,stencilBuffer:false,wrapS:THREE.RepeatWrapping,wrapT:THREE.RepeatWrapping,minFilter:THREE.LinearMipmapLinearFilter,magFilter:THREE.LinearFilter,generateMipmaps:true});t.texture.anisotropy=8;
@@ -5084,7 +5097,7 @@ if(ISL)sandMat.onBeforeCompile=sh=>{
   if(WET)sh.fragmentShader=sh.fragmentShader.replace('bk*.75);','bk*.75*(1.-LGv));').replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n reflectedLight.directSpecular*=1.-vLv;reflectedLight.indirectSpecular*=1.-vLv;')};
 const gMap=SAND.clone();gMap.needsUpdate=true;gMap.repeat.set(ISL?800:2400,ISL?800:2400);const gN=SANDN.clone();gN.needsUpdate=true;gN.repeat.set(ISL?800:2400,ISL?800:2400);
 const GRW=ISL?4000:12000,ground=new THREE.Mesh(new THREE.PlaneGeometry(GRW,GRW,ISL?1:40,ISL?1:40).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({map:gMap,normalMap:gN,normalScale:new THREE.Vector2(.55,.55),roughness:1,color:ISL?'#ffffff':DSC,emissive:ISL?'#5e2416':'#54301c',emissiveIntensity:.55}));
-ground.position.y=ISL?SEA_Y-8:-2.2;if(HILL)(ground.material.defines=ground.material.defines||{}).HILP='';ground.receiveShadow=true;ground.renderOrder=2;if(!WET&&!NEVE)scene.add(ground); // on the snow it would lie under the ice, never seen
+ground.position.y=ISL?SEA_Y-8:-2.2;if(HILL)(ground.material.defines=ground.material.defines||{})[CITY?'HILF':'HILP']='';ground.receiveShadow=true;ground.renderOrder=2;if(!WET&&!NEVE)scene.add(ground); // on the snow it would lie under the ice, never seen
 const rTex=asphaltTex();
 // the frozen lake (snow): two scrolling normal maps, sky reflection with Fresnel, a glitter path under the sun.
 // the island's sea (SEA2): long swells computed in the shader + fine ripples from the normal map, colour by the
@@ -5139,14 +5152,14 @@ function SEA2(){
   return new THREE.ShaderMaterial({fog:true,transparent:true,depthWrite:false,
   uniforms:THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{t:{value:0},sun:{value:new THREE.Vector3()},hor:{value:new THREE.Vector3()},zen:{value:new THREE.Vector3()},deep:{value:new THREE.Color()},sc:{value:new THREE.Color()},au:{value:new THREE.Color(0,0,0)},glint:{value:1},
     dc:{value:new THREE.Vector3(1e9,1e9,1/640)},shal:{value:new THREE.Color()},wb:{value:new THREE.Vector4(1,1,-1,-1)}}]),
-  vertexShader:`varying vec3 vW;
+  vertexShader:`${CITY?'uniform vec4 hil;':''}varying vec3 vW;
     #include <fog_pars_vertex>
     ${FAR?'#define OCQ(u) textureLod(oc,u,1.)\n':''}${ATO?'uniform float t;uniform sampler2D dm;uniform vec3 dc;uniform vec4 wb;varying float vD;'+SWASH+WAVG:''}
     void main(){vec4 w=modelMatrix*vec4(position,1.);
     ${ATO?`{vec2 p=w.xz,dd=(p-dc.xy)*dc.z+.5;float D=length(p-cameraPosition.xz),eg=min(min(p.x-wb.x,wb.z-p.x),min(p.y-wb.y,wb.w-p.y))/900.,dep=8.,lag=0.;
       if(eg>0.){dep=mix(8.,dq(dd),smoothstep(0.,.15,eg));lag=texture2D(dm,dd).g*smoothstep(0.,.1,eg);${FAR?'RKP=textureLod(dm,dd,0.).b*smoothstep(0.,.1,eg);':''}}${FAR?'RKP=max(RKP,lhK(p));':''}
       if(D<${FAR?'460.':'800.'}){float c=smoothstep(.02,${FAR?'5.4':'3.6'},dep)*(1.-lag);float hh=swl(p,D).z;${FAR?'/* against the rocks it climbs, and never lays bare their foot */hh=mix(hh,max(hh,-3.)+max(hh,0.)*.35,RKP);/* a wave cannot stand taller than the water it runs in */hh=min(hh,.12+dep*.62);':''}w.y+=c${FAR?'*(1.-smoothstep(170.,460.,D))':''}*hh+(${FAR?'D<240.&&dep<4.6':'D<130.&&dep<2.3'}?brk(p,dep).x*(1.-lag)*(1.-smoothstep(${FAR?'130.,240.':'60.,130.'},D))${FAR?'*hbK(p)':''}:0.);}vD=dep;}`:''}
-    vW=w.xyz;vec4 mvPosition=viewMatrix*w;gl_Position=projectionMatrix*mvPosition;
+    vW=w.xyz;vec4 mvPosition=viewMatrix*w;${CITY?'mvPosition.xyz-=hil.xyz*hil.w;':''}gl_Position=projectionMatrix*mvPosition;
     #include <fog_vertex>
     }`,
   fragmentShader:`${FAR?'#define OCQ(u) texture(oc,u)\n':''}${ATO?'#define NORIM\n#ifdef GRD\n#define TX(t,u,a,b) textureGrad(t,u,a,b)\n#else\n#define TX(t,u,a,b) texture2D(t,u)\n#endif\n':''}uniform float t,glint;${ATO?'uniform vec4 wb;':''}uniform sampler2D nm,dm;uniform vec3 sun,hor,zen,deep,sc,au,shal,dc;uniform sampler2D grT;varying vec3 vW;
@@ -5253,7 +5266,7 @@ function waveNormal(){
 }
 const seaMat=NEVE?new THREE.ShaderMaterial({fog:true,
   uniforms:THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{t:{value:0},sun:{value:new THREE.Vector3()},hor:{value:new THREE.Vector3()},zen:{value:new THREE.Vector3()},deep:{value:new THREE.Color()},sc:{value:new THREE.Color()},au:{value:new THREE.Color(0,0,0)},glint:{value:1}}]),
-  vertexShader:`varying vec3 vW;
+  vertexShader:`${CITY?'uniform vec4 hil;':''}varying vec3 vW;
     #include <fog_pars_vertex>
     ${HILL?HILL.G:''}
     void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vec4 mvPosition=viewMatrix*w,hw=mvPosition;${HILL?'float hd=length(hw.xyz);hw.xyz+=hilV(w.xz,hd);hw.xyz*=1.+min(.01,4./hd);':''}gl_Position=projectionMatrix*hw;
@@ -5305,7 +5318,7 @@ if(ISL){seaMat.uniforms.nm={value:waveNormal()};if(!NEVE)seaMat.uniforms.dm={val
     const P=[0,0,0],I=[];for(let k=1;k<Q.length;k++)for(let i=0;i<N;i++){const a=(i+(k&1)*.5)/N*6.283185;P.push(Math.cos(a)*Q[k],0,Math.sin(a)*Q[k])}
     /* the farthest rings first, the nearest last: a wave close by covers those behind it */for(let k=Q.length-2;k>0;k--)for(let i=0;i<N;i++){const a=1+(k-1)*N+i,b=1+(k-1)*N+(i+1)%N,c=a+N,d=b+N;k&1?I.push(a,d,c,a,b,d):I.push(a,b,c,b,d,c)}for(let i=0;i<N;i++)I.push(0,1+(i+1)%N,1+i);
     sea.geometry.dispose();const g=sea.geometry=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(P),3));g.setIndex(I);sea.frustumCulled=false}
-  if(HILL){Object.assign(seaMat.uniforms,HILL.U);const N=64,Q=[],I=[];for(let k=0;k<=N;k++){const a=k-N/2;Q.push(Math.abs(a)<31?a*50:Math.sign(a)*(Math.abs(a)<32?2600:4500))}const V=[];for(const z of Q)for(const x of Q)V.push(x,0,z);for(let j=0;j<N;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i,b=a+N+1;I.push(a,b,a+1,a+1,b,b+1)}sea.geometry.dispose();const g=sea.geometry=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(V),3));g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(V.length).map((v,i)=>i%3===1?1:0),3));g.setIndex(I);sea.frustumCulled=false}sea.position.y=SEA_Y;sea.visible=!TOS;sea.renderOrder=NEVE?1:-.5;/* the ice after the land, so that nothing is spent on what the snow covers */scene.add(sea)}
+  if(HILL)Object.assign(seaMat.uniforms,HILL.U);if(NEVE){const N=64,Q=[],I=[];for(let k=0;k<=N;k++){const a=k-N/2;Q.push(Math.abs(a)<31?a*50:Math.sign(a)*(Math.abs(a)<32?2600:4500))}const V=[];for(const z of Q)for(const x of Q)V.push(x,0,z);for(let j=0;j<N;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i,b=a+N+1;I.push(a,b,a+1,a+1,b,b+1)}sea.geometry.dispose();const g=sea.geometry=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(V),3));g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(V.length).map((v,i)=>i%3===1?1:0),3));g.setIndex(I);sea.frustumCulled=false}sea.position.y=SEA_Y;sea.visible=!TOS;sea.renderOrder=NEVE?1:-.5;/* the ice after the land, so that nothing is spent on what the snow covers */scene.add(sea)}
 // the sea lies over whatever part of the car is under it: near the car its surface is first drawn into the depth alone, after the land and before the car,
 // so that the car's parts below it are not drawn at all. In the thin film on a wet road the wheels stay in sight
 const UNDER=ATO&&sea?(()=>{const g=new THREE.BufferGeometry(),q=sea.geometry;g.setAttribute('position',q.attributes.position);g.setIndex(new THREE.BufferAttribute(q.index.array.slice(-(216*3+216*6*19)),1));
@@ -5369,11 +5382,12 @@ function santaC(k){let c=SANTAC.get(k);if(!c){const o=place(SANTA0+k*SANTAP,42,{
 function santaD(x,z){if(!NEVE)return 1e9;roadDist(x,z);const k=Math.round((RDJ*STEP-SANTA0)/SANTAP);if(k<0)return 1e9;const c=santaC(k);return Math.hypot(x-c.x,z-c.z)}
 function islandY0(x,z){const y=islandYb(x,z);if(!NEVE)return y;const k=Math.round((ROADJ*STEP-SANTA0)/SANTAP);if(k<0)return y;const c=santaC(k),d=Math.hypot(x-c.x,z-c.z);
   return d>60?y:y+(.2-y)*(1-ss((d-32)/28))*ss((IR-10)/16)}
+const cityIC=(x,z,c)=>Math.max(70,c+150*(noise2(x/420+3,z/420+8)-.5)+60*(noise2(x/120+11,z/120)-.5)+18*(noise2(x/35,z/35+5)-.5));
 function islandYb(x,z){
   const [r,sd,j]=roadNear(x,z);IR=r;ISD=sd;ROADJ=j;[ZG,ZD,ZV,ZF]=zoneW(x,z);
   if(CITY){NZ=0;IC=coastAt(j*STEP);if(r<1e4&&sd<0){
     // a ragged shoreline: bays, headlands and small coves instead of a line parallel to the motorway
-    const ic=Math.max(70,IC+150*(noise2(x/420+3,z/420+8)-.5)+60*(noise2(x/120+11,z/120)-.5)+18*(noise2(x/35,z/35+5)-.5));if(r>ic)return CITY_G+(SEA_Y-4-CITY_G)*ss((r-ic)/10)}return CITY_G}
+    const ic=cityIC(x,z,IC);if(r>ic)return CITY_G+(SEA_Y-4-CITY_G)*ss((r-ic)/10)}return CITY_G}
   if(WET){const c=r<115?HR(x,z,j):0;if(r<=14){HB=c;IC=1e4;IL=wetL(x,z);NZ=ZD+ZV;return c}const f=ss((r-14)/100);HB=f<1?c+(EL(x,z)-c)*f:EL(x,z)}
   else if(r<=14){IC=coastAt(j*STEP);return 0}
   const fine=noise2(x/23+9,z/19)*.3*ss((r-14)/16); // from nothing at the roadside: a step there would throw the cars into the air
@@ -5847,7 +5861,7 @@ function facadeMat(far){if(far){facadeMat();if(!FAC.sky){const a=FAC.mat,k=FAC.s
     {const N=256,q=document.createElement('canvas');q.width=4*N;q.height=2*N;const x=q.getContext('2d');x.drawImage(c,0,0);const A=x.getImageData(0,0,4*N,2*N).data,D=new Uint8Array(N*N*4*8);for(let k=0;k<8;k++)for(let y=0;y<N;y++){const o=(((k>>2)*N+N-1-y)*4*N+(k&3)*N)*4;D.set(A.subarray(o,o+N*4),(k*N+y)*N*4)}const old=FAC.rl.value;FAC.rl.value=mk(D,N,true);old.dispose()}}).catch(e=>console.warn('palazzi',e));
   const m=FAC.mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.9});
   m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{fTx:FAC.tx,fRl:FAC.rl,fNt:FAC.nt,fFl:FAC.fl,fHo:FAC.hor,fZe:FAC.zen});
-    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 fu;attribute vec2 fs;varying vec3 vFu,vFw,vFn;varying vec2 vFs;\n#ifdef FAR_\nattribute vec4 fo1,fo2;varying vec4 vO1,vO2;varying vec3 vFp;\n#endif').replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef FAR_\nvO1=fo1;vO2=fo2;vFp=position;\n#endif\nvFu=fu;vFs=fs;vFn=normal;vFw=(modelMatrix*vec4(position,1.)).xyz;');
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 fu;attribute vec2 fs;varying vec3 vFu,vFw,vFn;varying vec2 vFs;\n#ifdef FAR_\nattribute vec4 fo1,fo2;varying vec4 vO1,vO2;varying vec3 vFp;\n#endif').replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef FAR_\nvO1=fo1;vO2=fo2;vFp=position;\n#endif\nvFu=fu;vFs=fs;vFn=normal;vFw=(modelMatrix*vec4(position,1.)).xyz;\n#ifdef FAR_\nvFw.y=position.y;\n#endif');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
 #ifdef FAR_
 #define PJ .008
@@ -5862,7 +5876,7 @@ uniform highp sampler2DArray fTx,fRl;uniform float fNt,fFl;vec3 fR=vec3(1.);unif
 ${STLG}
 float fh(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}`)
     .replace('#include <color_fragment>',`#include <color_fragment>
-{float ly=floor(vFu.z+.5);vec2 q=vec2(vFu.x,ly>5.5?vFu.y*.5:vFu.y);vec2 fwq=fwidth(vFu.xy);float fw=max(fwq.x,ly>5.5?fwq.y*.5:fwq.y);vec3 wall=diffuseColor.rgb;float gl=0.;
+{float ly=floor(vFu.z+.5);vec2 q=vec2(vFu.x,ly>5.5?vFu.y*.5:vFu.y);vec2 fwq=fwidth(vFu.xy);float fw=max(fwq.x,ly>5.5?fwq.y*.5:fwq.y);vec3 wall=diffuseColor.rgb;float gl=0.;if(ly>5.5&&ly<6.5&&vFu.y<0.){ly=-1.;wall=vec3(.20,.19,.18);}
 if(ly>-.5){
 #ifndef FAR_
 fR=texture(fRl,vec3(vFu.xy*.5,ly)).rgb;
@@ -5924,18 +5938,19 @@ vec3 S_=inverseTransformDirection(directionalLights[0].direction,viewMatrix),N_=
 // collects the faces of many buildings into one mesh. fu: bay, floor, layer (-1 plain trim); fs: seed; colours tint the walls
 // buffers are typed and reused from one tile to the next: no garbage while driving
 const FPOOL=[];
-function facadeBuf(){const T=FPOOL.pop()||{cap:6000,P:new Float32Array(18000),N:new Float32Array(18000),U:new Float32Array(18000),K:new Float32Array(18000),S:new Float32Array(12000)},O1=[],O2=[];let n_=0;
-  const grow=()=>{T.cap*=2;for(const [k,z] of [['P',3],['N',3],['U',3],['K',3],['S',2]]){const a=new Float32Array(T.cap*z);a.set(T[k]);T[k]=a}};
-  const put=(q,n,u,v,ly,sq,k)=>{const i=n_*3;T.P[i]=q[0];T.P[i+1]=q[1];T.P[i+2]=q[2];T.N[i]=n[0];T.N[i+1]=n[1];T.N[i+2]=n[2];T.U[i]=u;T.U[i+1]=v;T.U[i+2]=ly;T.K[i]=k[0];T.K[i+1]=k[1];T.K[i+2]=k[2];T.S[n_*2]=sq;T.S[n_*2+1]=0;n_++};
-  const B={o1:null,o2:null,n:()=>n_,
+function facadeBuf(){const T=FPOOL.pop()||{cap:6000,P:new Float32Array(18000),N:new Float32Array(18000),U:new Float32Array(18000),K:new Float32Array(18000),S:new Float32Array(12000),H:new Float32Array(12000),I:new Uint32Array(9000)},O1=[],O2=[];let n_=0,q_=0;
+  const grow=()=>{T.cap*=2;for(const [k,z] of [['P',3],['N',3],['U',3],['K',3],['S',2],['H',2]]){const a=new Float32Array(T.cap*z);a.set(T[k]);T[k]=a}};
+  const put=(q,n,u,v,ly,sq,k)=>{const i=n_*3;T.P[i]=q[0];T.P[i+1]=q[1];T.P[i+2]=q[2];T.N[i]=n[0];T.N[i+1]=n[1];T.N[i+2]=n[2];T.U[i]=u;T.U[i+1]=v;T.U[i+2]=ly;T.K[i]=k[0];T.K[i+1]=k[1];T.K[i+2]=k[2];T.S[n_*2]=sq;T.S[n_*2+1]=0;T.H[n_*2+1]=B.o1?0:1;if(B.o1)T.H[n_*2]=0;else if(B.ax===null)T.H[n_*2]=HILL.hb(q[0],q[2]);else if(q[1]<CITY_G-.1){/* a building stands upright; only the foot of its walls goes down (or up) to the ground before it */const y=HILL.hb(q[0],q[2]);T.H[n_*2]=y;T.U[i+1]+=(y-B.ay-.3)/(ly>5.5?2.1:3.5)}else T.H[n_*2]=B.ay;n_++};
+  const ix=k=>{if(q_===T.I.length){const a=new Uint32Array(q_*2);a.set(T.I);T.I=a}T.I[q_++]=k};
+  const B={o1:null,o2:null,ax:null,ay:0,stand(x,z){B.ax=x;B.ay=HILL.hb(x,z)},n:()=>n_,
   quad(a,b,c,d,n,u,ly,sd,k){if(n_+6>T.cap)grow();const sq=Math.round((sd-Math.floor(sd))*1024)/1024;
-    put(a,n,u[0][0],u[0][1],ly,sq,k);put(b,n,u[1][0],u[1][1],ly,sq,k);put(c,n,u[2][0],u[2][1],ly,sq,k);put(a,n,u[0][0],u[0][1],ly,sq,k);put(c,n,u[2][0],u[2][1],ly,sq,k);put(d,n,u[3][0],u[3][1],ly,sq,k);
-    if(B.o1)for(let i=0;i<6;i++){O1.push(...B.o1);O2.push(...B.o2)}},
+    {const o=n_;ix(o);ix(o+1);ix(o+2);ix(o);ix(o+2);ix(o+3)}put(a,n,u[0][0],u[0][1],ly,sq,k);put(b,n,u[1][0],u[1][1],ly,sq,k);put(c,n,u[2][0],u[2][1],ly,sq,k);put(d,n,u[3][0],u[3][1],ly,sq,k);
+    if(B.o1)for(let i=0;i<4;i++){O1.push(...B.o1);O2.push(...B.o2)}},
   // any small model in one plain colour (trees, car parks, sign boards)
   geo(g,m,k){const p=g.attributes.position,q=g.attributes.normal,v=new THREE.Vector3(),w=new THREE.Vector3(),nm=new THREE.Matrix3().getNormalMatrix(m);while(n_+p.count>T.cap)grow();
-    for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(m);w.fromBufferAttribute(q,i).applyMatrix3(nm).normalize();put([v.x,v.y,v.z],[w.x,w.y,w.z],0,0,-1,0,k)}},
+    for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(m);w.fromBufferAttribute(q,i).applyMatrix3(nm).normalize();ix(n_);put([v.x,v.y,v.z],[w.x,w.y,w.z],0,0,-1,0,k)}},
   // four walls standing on x,z between two heights; uw, ud: bays across, v0..v1 floors
-  walls(x,z,w,d,y0,y1,uw,ud,v0,v1,ly,sd,k){const a=x-w/2,b=x+w/2,e=z-d/2,f=z+d/2,uv=(n,o)=>[[o,v0],[o+n,v0],[o+n,v1],[o,v1]];
+  walls(x,z,w,d,y0,y1,uw,ud,v0,v1,ly,sd,k){if(B.ax!==null&&y0===CITY_G)y0-=.3;const a=x-w/2,b=x+w/2,e=z-d/2,f=z+d/2,uv=(n,o)=>[[o,v0],[o+n,v0],[o+n,v1],[o,v1]];
     B.quad([a,y0,f],[b,y0,f],[b,y1,f],[a,y1,f],[0,0,1],uv(uw,0),ly,sd,k);B.quad([b,y0,f],[b,y0,e],[b,y1,e],[b,y1,f],[1,0,0],uv(ud,40),ly,sd,k);
     B.quad([b,y0,e],[a,y0,e],[a,y1,e],[b,y1,e],[0,0,-1],uv(uw,80),ly,sd,k);B.quad([a,y0,e],[a,y0,f],[a,y1,f],[a,y1,e],[-1,0,0],uv(ud,120),ly,sd,k)},
   flat(x,z,w,d,y,ly,sd,k,dn){const a=x-w/2,b=x+w/2,e=z-d/2,f=z+d/2,u=[[a/7,f/7],[b/7,f/7],[b/7,e/7],[a/7,e/7]];dn?B.quad([a,y,e],[b,y,e],[b,y,f],[a,y,f],[0,-1,0],u,ly,sd,k):B.quad([a,y,f],[b,y,f],[b,y,e],[a,y,e],[0,1,0],u,ly,sd,k)},
@@ -5950,7 +5965,7 @@ function facadeBuf(){const T=FPOOL.pop()||{cap:6000,P:new Float32Array(18000),N:
     for(let i=0;i<n;i++){const p=ring(i+1,r_),q=ring(i,r_),a=(i+.5)/n*Math.PI*2,c=Math.cos(a),s=Math.sin(a),e=.86+.14*((i*7)%3);B.quad([p[0],y0,p[1]],[q[0],y0,q[1]],[q[0],y0+h,q[1]],[p[0],y0+h,p[1]],[c,0,s],u,-1,0,k.map(v=>v*e));
       const l=ring(i+1,r_*1.1),m=ring(i,r_*1.1);B.quad([l[0],y0+h,l[1]],[m[0],y0+h,m[1]],[x,y0+h+r_*.55,z],[x,y0+h+r_*.55,z],[c*.5,.86,s*.5],u,-1,0,k.map(v=>v*.6))}
     for(const [a,b] of [[1,1],[1,-1],[-1,1],[-1,-1]])B.walls(x+a*r_*.62,z+b*r_*.62,.16,.16,y,y0,1,1,0,1,-1,0,[.04,.04,.045])},
-  mesh(far){const g=new THREE.BufferGeometry(),A=(k,a,n)=>g.setAttribute(k,new THREE.BufferAttribute(a instanceof Float32Array?a.slice(0,n_*n):new Float32Array(a),n));A('position',T.P,3);A('normal',T.N,3);A('color',T.K,3);A('fu',T.U,3);A('fs',T.S,2);if(far){A('fo1',O1,4);A('fo2',O2,4)}FPOOL.push(T);const m=new THREE.Mesh(g,facadeMat(far));m.castShadow=m.receiveShadow=!far;return m}};return B}
+  mesh(far){const g=new THREE.BufferGeometry(),A=(k,a,n)=>g.setAttribute(k,new THREE.BufferAttribute(a instanceof Float32Array?a.slice(0,n_*n):new Float32Array(a),n));A('position',T.P,3);A('normal',T.N,3);A('color',T.K,3);A('fu',T.U,3);A('fs',T.S,2);A('hy',T.H,2);g.setIndex(new THREE.BufferAttribute(n_>65535?T.I.slice(0,q_):new Uint16Array(T.I.subarray(0,q_)),1));if(far){A('fo1',O1,4);A('fo2',O2,4)}FPOOL.push(T);const m=new THREE.Mesh(g,facadeMat(far));m.castShadow=m.receiveShadow=!far;return m}};return B}
 // wall tints per kind of front (linear), and the colour of its cornices
 const FTINT=[[[1,1,1],[1.15,.95,.85],[.72,.74,.8],[1.2,1.05,.8]],[[.8,.78,.74],[.68,.6,.54],[.85,.74,.6]],[[1,1,1],[.85,.88,.95],[1.1,1,.85]],[[1,1,1],[.8,1,1.05]],[[.8,.77,.72],[.85,.6,.42],[.56,.66,.74],[.86,.5,.42],[.72,.76,.58]],[[1,1,1],[1.35,1.1,.95],[.75,.75,.8]]];
 const FTRIM=[[.24,.19,.14],[.29,.24,.18],[.2,.19,.18],[.12,.13,.15],[.3,.25,.19],[.08,.075,.07]];
@@ -6046,9 +6061,9 @@ function cityDeck(i0,i1,add,grp){const C=cityMats();
   const bb=[],bk=[];
   for(let i=Math.ceil(i0/22)*22;i<i1;i+=22){if(hash(i*.37)<.45||!neonStrip(i*STEP))continue;const sg=hash(i*.91)<.5?-1:1,k=hash(i*1.3)*8|0,W=14+hash(i*2.1)*8,H=W/7.4,y=5+hash(i*3.7)*5;
     place(i*STEP,sg*(HALF+5.4+hash(i*4.3)*6),tmp);const t=tmp.t,g=ni(new THREE.PlaneGeometry(W,H)),u=g.attributes.uv;for(let q=0;q<u.count;q++)u.setY(q,1-(k+1-u.getY(q))/8);
-    bb.push([g,mat4(tmp.x,y,tmp.z,t)]);bk.push([ni(new THREE.BoxGeometry(W+.8,H+.8,.3)),mat4(tmp.x-Math.sin(t)*.25,y,tmp.z-Math.cos(t)*.25,t)]);
+    bb.push([g,mat4(tmp.x,y,tmp.z,t),tmp.x,tmp.z]);bk.push([ni(new THREE.BoxGeometry(W+.8,H+.8,.3)),mat4(tmp.x-Math.sin(t)*.25,y,tmp.z-Math.cos(t)*.25,t)]);
     for(const o of [-W/3,W/3])bk.push([ni(new THREE.CylinderGeometry(.18,.22,y-CITY_G,6)),mat4(tmp.x+Math.cos(t)*o-Math.sin(t)*.3,(y+CITY_G)/2,tmp.z-Math.sin(t)*o-Math.cos(t)*.3,t)])}
-  if(bb.length){add(merge(bk),C.board,true);const me=new THREE.Mesh(merge(bb,true),C.neon);grp.add(shine(me))}
+  if(bb.length){add(merge(bk),C.board,true);const me=new THREE.Mesh(anchor(merge(bb,true),bb),C.neon);grp.add(shine(me))}
 }
 // city blocks on a 50 m grid: lots of offices and flats, towers downtown, neon signs on the facades that face the motorway,
 // and the street lights of the grid below
@@ -6068,14 +6083,16 @@ function cityTrees(L){if(!CTM){const map=new THREE.TextureLoader().load(CTREE);m
       .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.6,.28)*ntU*.34*(1.-fract(vUv.y)*.75);')};m.customProgramCacheKey=()=>k+'|citytree';
     CTM={g,m};linDone.add(m)}
   const o=new THREE.Mesh(merge(L.map(e=>[CTM.g,e]),true),CTM.m);o.receiveShadow=true;return o}
+// each piece of a merged mesh takes the height of one place
+function anchor(g,L){const a=new Float32Array(g.attributes.position.count*2);let i=0;for(const [q,,x,z] of L){const y=HILL.hb(x,z);for(let n=q.attributes.position.count;n--;){a[i++]=y;a[i++]=1}}g.setAttribute('hy',new THREE.BufferAttribute(a,2));return g}
 function* cityBlocks(tx,tz,grp){const CT=[];const C=cityMats(),x0=tx*TS,z0=tz*TS,out=[],FB=facadeBuf(),SP=[],SB=[],signs=[],edges=[[],[],[]],BS=50,PB=[],SPL_={p:[],c:[]},open={grass:[],pave:[],lot:[],leaf:[],trunk:[],lines:[]};
-  const UB=ni(new THREE.BoxGeometry(1,1,1)),TR=ni(new THREE.CylinderGeometry(.25,.35,1,6)),CR=ni(new THREE.IcosahedronGeometry(1,0));
+  const UB=ni(new THREE.BoxGeometry(1,1,1)),UG=ni(new THREE.BoxGeometry(1,1,1,4,1,4)),UL=ni(new THREE.BoxGeometry(1,1,1,1,1,4)),TR=ni(new THREE.CylinderGeometry(.25,.35,1,6)),CR=ni(new THREE.IcosahedronGeometry(1,0));
   for(let bx=0;bx<4;bx++)for(let bz=0;bz<4;bz++){const cx=x0+bx*BS+BS/2,cz=z0+bz*BS+BS/2,sd=tx*977.3+tz*1531.7+bx*31.1+bz*7.3;
     if([[1,1],[1,-1],[-1,1],[-1,-1],[0,0]].some(([a,b])=>gy(cx+a*29,cz+b*29)<CITY_G-.5))continue;const dt=zoneW(cx,cz)[3],sp=hash(sd),split=sp<.35?1:sp<.7?2:4;
     // about one block in four is left open: a park, a paved square or a car park (fewer in the downtown core)
     const ob=hash(sd+91.7);if(ob<.27-.12*dt&&roadDist(cx,cz)>24){const kind=ob<.13?'park':ob<.2?'square':'lot',S=44;
-      open[kind==='park'?'grass':kind==='square'?'pave':'lot'].push([UB,new THREE.Matrix4().compose(new THREE.Vector3(cx,CITY_G+.06,cz),new THREE.Quaternion(),new THREE.Vector3(S,.12,S))]);
-      if(kind==='lot')for(let r=-3;r<=3;r++)open.lines.push([UB,new THREE.Matrix4().compose(new THREE.Vector3(cx+r*5.5,CITY_G+.14,cz),new THREE.Quaternion(),new THREE.Vector3(.15,.02,S*.8))]);
+      open[kind==='park'?'grass':kind==='square'?'pave':'lot'].push([UG,new THREE.Matrix4().compose(new THREE.Vector3(cx,CITY_G+.06,cz),new THREE.Quaternion(),new THREE.Vector3(S,.12,S))]);
+      if(kind==='lot')for(let r=-3;r<=3;r++)open.lines.push([UL,new THREE.Matrix4().compose(new THREE.Vector3(cx+r*5.5,CITY_G+.14,cz),new THREE.Quaternion(),new THREE.Vector3(.15,.02,S*.8))]);
       const nT=kind==='park'?9+hash(sd+3)*6|0:kind==='square'?4:0;
       for(let t=0;t<nT;t++){const a=hash(sd+t*7.7),b=hash(sd+t*3.1),px=kind==='square'?cx+((t&1)?15:-15):cx+(a-.5)*36,pz=kind==='square'?cz+((t&2)?15:-15):cz+(b-.5)*36,th=2.2+hash(sd+t*5.3)*1.6,cr=2.2+hash(sd+t*9.1)*1.6;
         // the crowns reach higher than the motorway's deck: none under it, or the tips would come out of the asphalt
@@ -6092,25 +6109,25 @@ function* cityBlocks(tx,tz,grp){const CT=[];const C=cityMats(),x0=tx*TS,z0=tz*TS
       // the skyline is the same all along the motorway: towers everywhere in the far ring, whatever the district
       let h=low*(1-far)+(30+Math.pow(q,1.3)*170)*far;if(rr<1e5)h=Math.min(h,rr<90?10+q*12:18+(rr-90)*.45);
       const st=h>60?3:hoodStyle(x,z,sd+l*11);
-      if(h>60&&hash(sd+l*67)<.85){const vi=hash(sd+l*71)*TKIND.length|0;tower(FB,vi,x,CITY_G,z,h,Math.min(ww,dd)*.8,(hash(sd+l*73)*4|0)*Math.PI/2,sd+l*13,1.25);out.push([x,z,ww/2,dd/2,0]);continue}
-      {CSPL=rr<480?SPL_:null;const top=facadeHouse(FB,x,z,ww,dd,h,st,sd+l*13,rr<210?1:rr<480?2:0);CSPL=null;
-        if(h>55&&hash(sd+l*19)<.6)facadeHouse(FB,x,z,ww*.62,dd*.62,h*1.25,3,sd+l*17,false);h=top-CITY_G}
+      if(h>60&&hash(sd+l*67)<.85){const vi=hash(sd+l*71)*TKIND.length|0;FB.stand(x,z);tower(FB,vi,x,CITY_G-.3,z,h,Math.min(ww,dd)*.8,(hash(sd+l*73)*4|0)*Math.PI/2,sd+l*13,1.25);FB.ax=null;out.push([x,z,ww/2,dd/2,0]);continue}
+      {FB.stand(x,z);CSPL=rr<480?SPL_:null;const top=facadeHouse(FB,x,z,ww,dd,h,st,sd+l*13,rr<210?1:rr<480?2:0);CSPL=null;
+        if(h>55&&hash(sd+l*19)<.6)facadeHouse(FB,x,z,ww*.62,dd*.62,h*1.25,3,sd+l*17,false);FB.ax=null;h=top-CITY_G}
       out.push([x,z,ww/2,dd/2,0]);
       if(rr<1e5&&hash(sd+l*47)<.1){const k=hash(sd+l*53)*3|0,yt=CITY_G+h-.6,B=ni(new THREE.BoxGeometry(1,1,1));
-        for(const [a,b,sx,sz] of [[0,dd/2+.55,ww+1,.3],[0,-dd/2-.55,ww+1,.3],[ww/2+.55,0,.3,dd+1],[-ww/2-.55,0,.3,dd+1]])edges[k].push([B,new THREE.Matrix4().compose(new THREE.Vector3(x+a,yt,z+b),new THREE.Quaternion(),new THREE.Vector3(sx+.3,.3,sz+.3))])}
+        for(const [a,b,sx,sz] of [[0,dd/2+.55,ww+1,.3],[0,-dd/2-.55,ww+1,.3],[ww/2+.55,0,.3,dd+1],[-ww/2-.55,0,.3,dd+1]])edges[k].push([B,new THREE.Matrix4().compose(new THREE.Vector3(x+a,yt,z+b),new THREE.Quaternion(),new THREE.Vector3(sx+.3,.3,sz+.3)),x,z])}
       // a neon sign on the side facing the motorway
       if(rr<1e5&&rr<260&&hash(sd+l*29)<.7&&neonStrip(roadNear(x,z)[2]*STEP)){const [,,j]=roadNear(x,z),vx=RX[j]-x,vz=RZ[j]-z,ax=Math.abs(vx)>Math.abs(vz),sg=Math.sign(ax?vx:vz),fw=ax?dd:ww,k=hash(sd+l*31)*8|0,W=Math.min(fw*.9,12+hash(sd+l*37)*14);
         const g=ni(new THREE.PlaneGeometry(W,W/7.4)),u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setY(i,1-(k+1-u.getY(i))/8);
         const roof=h<34&&hash(sd+l*43)<.6,yy=roof?CITY_G+h+W/14+.6:CITY_G+Math.min(h-W/14-1,13+hash(sd+l*41)*16);
         const off=roof?0:W/2+.3,px=ax?x+sg*(ww/2+off):x,pz=ax?z:z+sg*(dd/2+off);
         // never two signs close together: seen in line, their light would add up to a white blot
-        if(!SP.some(q=>Math.hypot(q[0]-px,q[1]-pz)<58)){SP.push([px,pz]);signs.push([g,mat4(px,yy,pz,RT[j])]);
-          const t=RT[j];SB.push([ni(new THREE.BoxGeometry(W*.9,W/7.4,.3)),mat4(px-Math.sin(t)*.22,yy,pz-Math.cos(t)*.22,t)])}}}}
+        if(!SP.some(q=>Math.hypot(q[0]-px,q[1]-pz)<58)){SP.push([px,pz]);signs.push([g,mat4(px,yy,pz,RT[j]),x,z]);
+          const t=RT[j];SB.push([ni(new THREE.BoxGeometry(W*.9,W/7.4,.3)),mat4(px-Math.sin(t)*.22,yy,pz-Math.cos(t)*.22,t),x,z])}}}}
   // parks, squares, car parks, trees and sign boards go into the same mesh as the buildings: one draw for the whole tile
-  yield;for(const k in open){const c=C[k].color,t=[c.r,c.g,c.b];for(const [g,m] of open[k])FB.geo(g,m,t)}{const c=C.board.color,t=[c.r,c.g,c.b];for(const [g,m] of SB)FB.geo(g,m,t)}
+  yield;for(const k in open){const c=C[k].color,t=[c.r,c.g,c.b];for(const [g,m] of open[k])FB.geo(g,m,t)}{const c=C.board.color,t=[c.r,c.g,c.b];for(const [g,m,x,z] of SB){FB.stand(x,z);FB.geo(g,m,t)}FB.ax=null}
   yield;if(FB.n())grp.add(FB.mesh());yield;
-  if(signs.length)grp.add(shine(new THREE.Mesh(merge(signs,true),C.neon)));
-  {const L=[];edges.forEach((e,i)=>{if(!e.length)return;const g=merge(e),k=new THREE.Color(['#ff4fb8','#3ce8ff','#a46bff'][i]),a=new Float32Array(g.attributes.position.count*3);for(let j=0;j<a.length;j+=3){a[j]=k.r;a[j+1]=k.g;a[j+2]=k.b}g.setAttribute('color',new THREE.BufferAttribute(a,3));L.push(g)});if(L.length)grp.add(shine(new THREE.Mesh(fuse(L),C.edge)))}
+  if(signs.length)grp.add(shine(new THREE.Mesh(anchor(merge(signs,true),signs),C.neon)));
+  {const L=[];edges.forEach((e,i)=>{if(!e.length)return;const g=merge(e),k=new THREE.Color(['#ff4fb8','#3ce8ff','#a46bff'][i]),a=new Float32Array(g.attributes.position.count*3);for(let j=0;j<a.length;j+=3){a[j]=k.r;a[j+1]=k.g;a[j+2]=k.b}g.setAttribute('color',new THREE.BufferAttribute(a,3));L.push(g)});if(L.length)grp.add(shine(new THREE.Mesh(anchor(fuse(L),edges.flat()),C.edge)))}
   if(CT.length)grp.add(cityTrees(CT));
   // street lights by the kerbs of the grid, on slim posts
   const sp=[],pk=[.05,.05,.055];for(let i=0;i<4;i++)for(let k=0;k<4;k++)for(const u of [12.5,37.5])for(const v of [3.6,46.4])for(let a=0;a<2;a++){const px=x0+i*BS+(a?u:v),pz=z0+k*BS+(a?v:u);if(gy(px,pz)<CITY_G-.5)continue;sp.push(px,CITY_G+6,pz);
@@ -6118,7 +6135,7 @@ function* cityBlocks(tx,tz,grp){const CT=[];const C=cityMats(),x0=tx*TS,z0=tz*TS
   if(sp.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));grp.add(new THREE.Points(g,C.st))}
   if(PB.length)grp.add(new THREE.Mesh(merge(PB),C.post));
   if(SPL_.p.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(SPL_.p,3));g.setAttribute('color',new THREE.Float32BufferAttribute(SPL_.c,3));const o=new THREE.Mesh(g,C.spill);o.renderOrder=.3;grp.add(o)}
-  return out}
+  yield;HILL.bake(grp);return out}
 // skyscrapers drawn in code, with the same fronts as the other buildings: ten kinds, after the great towers of the real cities.
 // Every kind is a few stacked prisms (straight, tapered, twisted), so a whole tower costs some hundred triangles
 const TGL=[[.55,.75,1],[.5,.85,.95],[.75,.8,.9],[.9,.72,.5],[.6,.7,.72]];
@@ -6308,7 +6325,7 @@ function buildChunk(c){
   }
   if(poles.length)add(merge(poles),M.tpole,true);
   if(wires.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(wires,3));grp.add(new THREE.LineSegments(g,M.wire))}
-  if(WET)grp.traverse(o=>{if(o.geometry)lift(o.geometry)});
+  if(WET)grp.traverse(o=>{if(o.geometry)lift(o.geometry)});if(CITY){HILL.to(CARP.p.x,CARP.p.z);HILL.bake(grp)}
   scene.add(grp);chunks.set(c,{grp,obs});
 }
 function route66(k,grp,ch){
@@ -6557,9 +6574,9 @@ function glance(nx,nz){const fx=-Math.sin(P.h),fz=-Math.cos(P.h),vn=fx*nx+fz*nz;
   if(imp>.3&&P.v>8)bump();P.v*=1-Math.min(.18,imp*.22);P.slip*=.7}
 /* ---------- endless desert tiles ---------- */
 const CGD={value:0};
-if(CITY){const f=sandMat.onBeforeCompile;sandMat.onBeforeCompile=(sh,re)=>{f.call(sandMat,sh,re);sh.uniforms.cgd=CGD;sh.uniforms.ntU=NT_;sh.fragmentShader='uniform float cgd,ntU;float gOn=0.;vec3 gK=vec3(0.);\n'+STLG+'\n'+sh.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+if(CITY){const f=sandMat.onBeforeCompile;sandMat.onBeforeCompile=(sh,re)=>{f.call(sandMat,sh,re);sh.uniforms.cgd=CGD;sh.uniforms.ntU=NT_;sh.fragmentShader='uniform float cgd,ntU;float gOn=0.;vec3 gK=vec3(0.);vec4 cG,dG;\n'+STLG+'\n'+sh.fragmentShader.replace('#include <map_fragment>','cG=texture2D(map,vWp.xz*.11);dG=texture2D(map,vWp.zx*.017+.3);diffuseColor*=mapTexelToLinear(cG);').replace(/float w=vWp\.y-[\s\S]*?clamp\(fo,0\.,1\.\)\*\.85\);/,'float w=vWp.y-('+SEA_Y.toFixed(2)+'),bk=0.;diffuseColor.rgb*=mix(.6,1.,smoothstep(.2,1.4,w));').replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
   if(max(cgd,ntU)>.004){float on=(1.-smoothstep(.25,.6,abs(vWp.y-(${CITY_G.toFixed(1)}))));vec2 q=abs(mod(vWp.xz,50.)-25.),i=floor(vWp.xz/50.);float m=max(q.x,q.y),n=min(q.x,q.y),e=fwidth(m)+.02;
-    vec4 c=texture2D(map,vWp.xz*.11),d=texture2D(map,vWp.zx*.017+.3);float g=dot(c.rgb,vec3(.33))*.9+dot(d.rgb,vec3(.33))*.5;
+    float g=dot(cG.rgb,vec3(.33))*.9+.5*dot(dG.rgb,vec3(.33));
     vec3 as=vec3(.072,.067,.066)*(.55+.7*g),pv=mix(vec3(.155,.135,.115),vec3(.185,.158,.13),fract(sin(dot(i,vec2(12.9,78.2)))*437.5))*(.6+.62*g);
     // joints of the paving slabs, fading with distance
     vec2 j=abs(fract(vWp.xz/1.5)-.5),jw=fwidth(vWp.xz/1.5);float jf=1.-smoothstep(.15,.5,max(jw.x,jw.y));pv*=1.-.28*jf*smoothstep(.47,.49,max(j.x,j.y));
@@ -6717,7 +6734,7 @@ function butteKinds(){
         // light haze, as on the canyon walls, so they keep their red like the mesas on the horizon
         BUT.m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <fog_fragment>','#ifdef USE_FOG\n float fogFactor=1.0-exp(-fogDensity*fogDensity*0.12*fogDepth*fogDepth);\n gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,fogFactor);\n#endif')}}}
 function* tileJob(tx,tz,seg){const seg0=seg;if(WET)return yield* LAND.isleTile(tx,tz,seg);
-  if(CITY){let flat=true;for(let a=0;a<=8&&flat;a++)for(let b=0;b<=8;b++)if(gy((tx+a/8)*TS,(tz+b/8)*TS)<CITY_G-.01){flat=false;break}if(flat)seg=8;yield}
+  if(CITY){let flat=true;for(let a=0;a<=8&&flat;a++)for(let b=0;b<=8;b++)if(gy((tx+a/8)*TS,(tz+b/8)*TS)<CITY_G-.01){flat=false;break}if(flat)seg=16;yield}
   const grp=new THREE.Group(),x0=tx*TS,z0=tz*TS,n=seg+1,st=TS/seg,pos=new Float32Array(n*n*3),uv=new Float32Array(n*n*2),idx=[];
   const col=ISL?new Float32Array(n*n*3):null,nzA=ISL?new Float32Array(n*n):null,lvA=WET?new Float32Array(n*n):null,slt=ISL?null:new Float32Array(n*n);
   for(let j=0;j<n;j++){for(let i=0;i<n;i++){const x=x0+i*st,z=z0+j*st,k=j*n+i,y=gy(x,z);pos[k*3]=x;pos[k*3+1]=y-(WET&&seg<50&&IR<40?.08+(seg<14?.8:seg<25?.45:.2)*(1-ss((IR-16)/22)):.08);pos[k*3+2]=z;uv[k*2]=x/6;uv[k*2+1]=z/6;if(col){islandCol(x,z,y,col,k*3);nzA[k]=(WET?Math.max(NZ,BCH)*(.42+.58*ss((IR-10)/26)):NZ)*ss((IPD-5)/16);if(lvA){lvA[k]=zoneW(x,z)[4]*ss((y-SEA_Y-.3)/.6);nzA[k]*=1-lvA[k]}}if(slt)slt[k]=DZ(x,z)[0]}yield}
@@ -7755,7 +7772,7 @@ const warmed=function*(it){const v=yield* it;if(DES&&v.isObject3D&&!MENU.busy){c
 function updTiles(x,z,budget,fx=0,fz=0){FIRT.value=performance.now()/1e3;if(NEVE||WET||!ISL)for(const t of tiles.values()){const l=t.grp.userData.lod;if(l)for(const L of l)firLod(L)}
   
   // work is only re-planned when the car enters a new tile, so nothing is allocated on ordinary frames
-  const cx=Math.floor(x/TS),cz=Math.floor(z/TS),cell=cx+','+cz;
+  const cx=Math.floor(x/TS),cz=Math.floor(z/TS),cell=cx+','+cz;if(CITY)HILL.to(x,z);
   if(cell!==tCell){tCell=cell;tIdle=false;tWant.length=0;if(!ISL)updButtes(cx,cz);
     for(let a=-TR;a<=TR;a++)for(let b=-TR;b<=TR;b++){const cd=Math.max(Math.abs(a),Math.abs(b));tWant.push({tx:cx+a,tz:cz+b,cd,k:(cx+a)+','+(cz+b),pr:Math.hypot(a,b)-.8*(a*fx+b*fz)})}
     tWant.sort((p,q)=>p.pr-q.pr);
@@ -8332,7 +8349,7 @@ let carPaint=null;
     headL.position.set(0,.75,-2.3);heads.forEach((h,i)=>h.position.set((i?1:-1)*.72,.66,-2.28));
     loadModel('corvette',onCar,e2=>{console.warn('car',e2);showOld()})});
 })();
-const P={s:30,s0:30,d:LANE,v:0,steer:0,yaw:0,x:0,z:0,h:0,y:0,pit:0,rol:0,vy:0,air:false,odo:0,bo:0,bv:0,dr:0,slip:0};
+const P={s:30,s0:30,d:LANE,v:0,steer:0,yaw:0,x:0,z:0,h:0,y:0,pit:0,rol:0,vy:0,air:false,odo:0,bo:0,bv:0,dr:0,slip:0};CARP.p=P;
 {const o=place(30,LANE,{});P.x=o.x;P.z=o.z;P.h=o.t}
 // DeLorean: it can fly. on = the wish, k = 0 on the road .. 1 in the air (it takes a couple of seconds either way)
 const FLY={on:false,k:0,H:PLANE?150:SLEIGH?120:CAR==='delorean'?65:110,glow:null,prop:null,pa:0,deer:null,gal:0,sp:null};
@@ -9806,7 +9823,7 @@ function cityMirror(){const k=NEVE||ATO?1:NT_.value;REFL_.k.value=k*(1-.6*FLY.k)
 const wv=new THREE.Vector3();
 /* ---------- colours: authored in sRGB, rendered in linear space ---------- */
 function linMat(m){if(!m||linDone.has(m))return;linDone.add(m);for(const k of ['color','emissive'])if(m[k]&&m[k].isColor&&!(m.vertexColors&&k==='color'))m[k].convertSRGBToLinear();if(m.map)m.map.encoding=THREE.sRGBEncoding;m.needsUpdate=true}
-if(CITY){const C=cityMats();for(const m of [C.neon,C.conc,C.concP,C.steel,C.head,C.board,C.grass,C.pave,C.lot,C.leaf,C.trunk,C.lines])linMat(m)}
+if(CITY){const C=cityMats();for(const m of [C.neon,C.conc,C.concP,C.steel,C.head,C.board,C.grass,C.pave,C.lot,C.leaf,C.trunk,C.lines,C.post,C.st])linMat(m)}
 function linAll(){scene.traverse(o=>{if(o.material)[].concat(o.material).forEach(linMat);if(o.isLight&&!linDone.has(o)){linDone.add(o);o.color.convertSRGBToLinear();if(o.groundColor)o.groundColor.convertSRGBToLinear()}})}
 if(WET){boulderT.value=ILT.rk.value;LAND.isleFar()}ensure(1200);updTiles(P.x,P.z,30);
 linAll();
