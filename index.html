@@ -6625,7 +6625,7 @@ const VIS={r:{value:960},l:{value:1720},n:5,b:1600},VISF=`{float q=length(vFw.xz
 function updChunks(s){
   const cy=Math.cos(P.yaw||0);if(RBACK?cy>.25:cy<-.05)RBACK=!RBACK;chT++;
   const c0=Math.floor((s-(RBACK?1600:800))/CLEN),c1=Math.floor((s+(RBACK?800:1600))/CLEN),B=VIS.b,m=Math.floor(s/CLEN),a=Math.floor((s-(RBACK?B:80))/CLEN),b=Math.floor((s+(RBACK?80:B))/CLEN);
-  for(let i=0;i<=9;i++)for(const c of RBACK?[m-i,m+i]:[m+i,m-i])if(c>=Math.max(0,a)&&c<=b&&!chunks.has(c)){if(i>3&&chT%3)return;buildChunk(c);chunks.get(c).grp.traverse(o=>{if(o.material)linMat(o.material)});return}
+  for(let i=0;i<=9;i++)for(const c of RBACK?[m-i,m+i]:[m+i,m-i])if(c>=Math.max(0,a)&&c<=b&&!chunks.has(c)){if(i>3&&chT%3)return;buildChunk(c);chunks.get(c).grp.traverse(o=>{if(o.material)linMat(o.material)});if(CITY){CHB=true;still(chunks.get(c).grp)}return}
   for(const [c,ch] of chunks)if(c<c0||c>c1){scene.remove(ch.grp);ch.grp.traverse(o=>{if(o.geometry)o.geometry.dispose()});chunks.delete(c);if(SANTAT.length)SANTAT=SANTAT.filter(e=>e.ch!==c);if(STOPT.length)STOPT=STOPT.filter(e=>e.ch!==c)}
 }
 for(let c=0;c<10;c++)buildChunk(c);
@@ -6803,6 +6803,11 @@ function butteKinds(){
         m:new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true})};linMat(BUT.m);
         // light haze, as on the canyon walls, so they keep their red like the mesas on the horizon
         BUT.m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <fog_fragment>','#ifdef USE_FOG\n float fogFactor=1.0-exp(-fogDensity*fogDensity*0.12*fogDepth*fogDepth);\n gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,fogFactor);\n#endif')}}}
+// what is built and never moves again: its place is worked out once, not at every picture
+const still=g=>{g.updateMatrixWorld(true);g.updateMatrixWorld=()=>{}};
+/* the city: how long the building of the blocks to come may take in this frame. Short where the reflections are drawn or a stretch of road was just built,
+   longer in the light frames between; only if a block right by the car is missing does it take what it needs */
+let CHB=false;const cityMs=()=>{const b=CHB;CHB=false;let n=9;for(const w of tWant)if(w.cd<n&&!tiles.has(w.k))n=w.cd;if(n<4)return 5;const m=n<5?1.6:1;return b?.1:m*(NT_.value<.02?1.3:MIRR&&MIRR.f?.5:2)};
 function* tileJob(tx,tz,seg){const seg0=seg;if(WET)return yield* LAND.isleTile(tx,tz,seg);
   if(CITY){let flat=true;for(let a=0;a<=8&&flat;a++)for(let b=0;b<=8;b++)if(gy((tx+a/8)*TS,(tz+b/8)*TS)<CITY_G-.01){flat=false;break}if(flat)seg=16;yield}
   const grp=new THREE.Group(),x0=tx*TS,z0=tz*TS,n=seg+1,st=TS/seg,pos=new Float32Array(n*n*3),uv=new Float32Array(n*n*2),idx=[];
@@ -7837,7 +7842,7 @@ const WQM=NEVE?7e5+1:2.2e6,WQ=[];WQ.z=0; // z: how many bytes this frame has han
 // the snow's firs come up out of the haze from the time bt on: written before their data are handed over (dl: how long that may take)
 function tileFz(J,st,dl=0){J.fz=true;const t=tiles.get(J.k);if(NEVE&&TPACK){const bt=t?t.bt:tiles.size<tWant.length*.6?-9:performance.now()/1e3+dl;st.value.bt=bt;if(bt>0)st.value.grp.traverse(o=>{const a=o.geometry&&o.geometry.attributes.fz;if(a)for(let i=2;i<a.array.length;i+=3)a.array[i]=bt})}}
 function tileIn(J,st){const t=tiles.get(J.k);if(!J.fz)tileFz(J,st);if(NEVE)st.value.grp.traverse(o=>{if(o.isMesh&&(o.material===sandMat||o.geometry.attributes.fk&&o.material!==SHONLY&&!(TPACK&&o.geometry.attributes.fk.getX(0)>.5)))o.layers.enable(1)});if(t){const kp=st.value.grp.userData.fg;scene.remove(t.grp);t.grp.traverse(o=>{if(o.geometry&&o.geometry!==kp)o.geometry.dispose()})}
-      st.value.tx=J.tx;st.value.tz=J.tz;scene.add(st.value.grp);tiles.set(J.k,st.value);if(FINS)FINS.D=true;CIN.D=true}
+      st.value.tx=J.tx;st.value.tz=J.tz;scene.add(st.value.grp);if(CITY)still(st.value.grp);tiles.set(J.k,st.value);if(FINS)FINS.D=true;CIN.D=true}
 let tCell='',tWant=[],tIdle=false;
 // new meshes are drawn once behind the camera, too small to matter and less than a megabyte per frame, before they take their place: their data then reach the graphics card without a hitch
 const WARM=new THREE.Group();WARM.scale.setScalar(1e-5);scene.add(WARM);
@@ -7846,7 +7851,7 @@ function warmer(grp,mx=7e5){const L=[];grp.traverse(o=>{if(o.geometry&&(o.isMesh
     WARM.position.set(cam.position.x+Math.sin(P.h)*30,cam.position.y,cam.position.z+Math.cos(P.h)*30);
     let z=mx>7e5?WQ.z:0;for(;i<L.length&&z<mx;i++){const o=L[i],g=o.geometry;V.push([o,o.parent,o.frustumCulled,o.visible]);o.frustumCulled=false;o.visible=true;WARM.add(o);if(!seen.has(g)&&!g.userData.on){seen.add(g);if(g.index)z+=g.index.array.byteLength;for(const k in g.attributes){const a=g.attributes[k];z+=(a.data||a).array.byteLength}}}
     if(mx>7e5)WQ.z=z;return false}}
-const warmed=function*(it){const v=yield* it;if((DES||VUL)&&v.isObject3D&&!MENU.busy){const w=warmer(v);while(!w())yield 'f'}return v}; // 'f': the rest at the next frame
+const warmed=function*(it){const v=yield* it;if(((DES||VUL)&&v.isObject3D||CITY)&&!MENU.busy){const w=warmer(v.grp||v);while(!w())yield 'f'}return v}; // 'f': the rest at the next frame
 function updTiles(x,z,budget,fx=0,fz=0){FIRT.value=performance.now()/1e3;if(NEVE||WET||!ISL)for(const t of tiles.values()){const l=t.grp.userData.lod;if(l)for(const L of l)firLod(L)}
   
   // work is only re-planned when the car enters a new tile, so nothing is allocated on ordinary frames
@@ -9592,7 +9597,7 @@ if(FAR&&FLY.k<.15)for(const [x,z] of STORM.HUTS){const a=P.x-x,b=P.z-z,q=Math.hy
   if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').style.opacity=0}
   if(run&&!demo){P.odo+=P.v*dt;const mi=P.odo/1609;if(Math.floor(mi/10)>lastTen){lastTen=Math.floor(mi/10);say(lastTen*10+' miglia!',1.6)}if(mi>best)best=mi}
   if(ISL){const [g,d,v,f]=zoneW(P.x,P.z);if(WET){const b=ATO?0:COL?croll(P.x,P.z):Math.max(0,isleH(P.x,P.z))-(OLW?135*Math.max(CY.c,.5*CY.d*NGL):0);FGB=FGB===null?b:FGB+(b-FGB)*.03;if(!TOS||COL)CLOUD.F.fy.value=Math.max(-20,cam.position.y-FGB);CLOUD.fo.position.copy(cam.position)}scene.fog.density=COL?Math.floor((Math.max(-35,FGB)+40)*8)+.9*COLT.mist():ATO?Math.floor(ATF.r)+100*(.00040+.0006*ATR.value+(FAR?.0006*(1-.9*STM.c.value)+.0100*STM.m.value*STM.m.value*(.45+.55*NGL):0))*(1-.3*duskE):(COL?0:WET?FGB*1e-6:0)+(CITY?.0012:NEVE?.0011+.0006*duskE:WET?ISFOG:.0022)*(WET?1:1-.5*v);M.shoulder.color.copy(SHZ[0]).lerp(SHZ[1],v);}
-  if(ATO&&!FAR)LAND.lavaTick(P.s);updChunks(P.s);{road(Math.max(0,P.s+(RBACK?-300:300)),tmpF);const dx=tmpF.x-P.x,dz=tmpF.z-P.z,dl=Math.hypot(dx,dz)||1;updTiles(P.x,P.z,MENU.busy?(MENU.pend?8:60):tiles.size<tWant.length?5:2,dx/dl,dz/dl);if(ATO)rimTick(P.x,P.z,dt);if(VUL)visTick(dt)}
+  if(ATO&&!FAR)LAND.lavaTick(P.s);updChunks(P.s);{road(Math.max(0,P.s+(RBACK?-300:300)),tmpF);const dx=tmpF.x-P.x,dz=tmpF.z-P.z,dl=Math.hypot(dx,dz)||1;updTiles(P.x,P.z,MENU.busy?(MENU.pend?8:60):CITY?cityMs():tiles.size<tWant.length?5:2,dx/dl,dz/dl);if(ATO)rimTick(P.x,P.z,dt);if(VUL)visTick(dt)}
 }
 
 /* ---------- draw ---------- */
@@ -9887,7 +9892,7 @@ function draw(dt){
 
 // the mirror image for the wet asphalt: only what shines, at under half size, and only when there is night enough to see it
 let MIRR=null;
-function cityMirror(){const k=NEVE||ATO?1:NT_.value;REFL_.k.value=k*(1-.6*FLY.k)*(FAR?.3*(1-STM.t.value):1);if(k<.02||(FAR||NEVE||VUL)&&MIRR&&(MIRR.f=!MIRR.f))return;
+function cityMirror(){const k=NEVE||ATO?1:NT_.value;REFL_.k.value=k*(1-.6*FLY.k)*(FAR?.3*(1-STM.t.value):1);if(k<.02||(FAR||NEVE||VUL||CITY)&&MIRR&&(MIRR.f=!MIRR.f))return;
   if(!MIRR){const c=new THREE.PerspectiveCamera();c.layers.set(1);MIRR={c,t:new THREE.WebGLRenderTarget(4,4,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,stencilBuffer:false}),B:new THREE.Matrix4().set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1),p:new THREE.Vector3(),d:new THREE.Vector3(),u:new THREE.Vector3()};
     REFL_.tx.value=MIRR.t.texture;scene.traverse(o=>{if(o.isLight)o.layers.enable(1)});shine(sky);if(MOON){shine(MOON.m);shine(MOON.h)}
     if(ATO)for(const o of [sunGlow,sunDisc,CLOUD.o,CLOUD.fo,VOL&&VOL.g,DSTAR])if(o)o.traverse(shine);
