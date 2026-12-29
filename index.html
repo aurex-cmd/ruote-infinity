@@ -7076,7 +7076,9 @@ const ATG=`vec2 gX=vec2(0.),gY=vec2(0.);vec2 r1(vec2 v){return vec2(dot(v,vec2(.
   // by night the moon and the stars light the ground a little by themselves, but not the black rock, which stays black: v how much rock
   vec3 moonL(vec3 c,float v,float n){return c*vec3(.72,.86,1.30)*(1.-ngl)*mix(${FAR?'.045':'.10'},0.,v)*(.8+.4*n);}`;
 const ATU=()=>({...(VUL?{bsT:BST,bgT:BGT}:{}),saT:ILT.sa,saN:ILT.saN,coT:ILT.co,coN:ILT.coN,roT:ILT.rk,roN:ILT.rkN,grT:{value:GRT()},dkR:CLOUD.U.dusk});
-const mkISM=far=>{const m=new THREE.MeshStandardMaterial({roughness:1,color:'#ffffff',transparent:!!far});linDone.add(m);m.defines.NORIM=1;m.customProgramCacheKey=()=>'ato'+far;
+// a square of land that is all sand does not read the pictures of the rock, one all of rock not those of the sand, one that lies high above the sea not those of the
+// foam (on Direct3D a reading inside a branch is made for every pixel, whether the branch is taken or not). Kind: s sand, r rock, d dry
+const mkISM=(far,kd='')=>{const kS=kd.includes('s'),kR=kd.includes('r'),kD=kd.includes('d'),m=new THREE.MeshStandardMaterial({roughness:1,color:'#ffffff',transparent:!!far});linDone.add(m);m.defines.NORIM=1;m.customProgramCacheKey=()=>'ato'+far+kd;
   m.onBeforeCompile=sh=>{sh.uniforms.visR=VIS.r;Object.assign(sh.uniforms,ATU(),{foT:FOAM,uT:waterT,ngl:NGLU,trT:TRK.uT,trC:TRK.uC,hor:seaMat.uniforms.hor,rnW:ATW});
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 zo;attribute float rd;varying float vRd;varying vec4 vZo;varying vec3 vWp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvZo=zo;vRd=rd;vWp=transformed;');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
@@ -7087,17 +7089,17 @@ const mkISM=far=>{const m=new THREE.MeshStandardMaterial({roughness:1,color:'#ff
     .replace('#include <normal_fragment_maps>',`{vec2 p=vWp.xz;gX=dFdx(p);gY=dFdy(p);float D=length(vWp-cameraPosition),w=vWp.y-(${SEA_Y.toFixed(2)});vec3 gN=normalize((vec4(normal,0.)*viewMatrix).xyz);
       float n2=texture2D(grT,p/61.).a,n3=texture2D(grT,p.yx/173.+.3).a,n4=texture2D(grT,p/17.+.6).a,sl=1.-gN.y;
       float v=smoothstep(.36,.64,vZo.x+(n2-.5)*.9+(n4-.5)*.5);vec2 g1=vec2(0.),g2=vec2(0.),sG;vec3 c=vec3(0.);
-      DUN=vZo.w;float bd=smoothstep(-1.5,-2.3,w);if(v<1.){vec3 b0=${FAR?'vec3(1.62,1.68,1.88)*mix(1.,1.25,smoothstep(.5,.66,dkR))*':''}mix(vec3(.56,.415,.255),vec3(.635,.525,.385),max(DUN,0.))*mix(vec3(1.),vec3(.265,.275,.315),max(-DUN,0.))*(.84+.32*n2);if(bd<1.)b0=mix(SD(p,n2,D,g1),b0,bd);g1*=1.-bd;c=b0*(1.-v);}
+      DUN=vZo.w;float bd=smoothstep(-1.5,-2.3,w);if(v<1.){vec3 b0=${FAR?'vec3(1.62,1.68,1.88)*mix(1.,1.25,smoothstep(.5,.66,dkR))*':''}mix(vec3(.56,.415,.255),vec3(.635,.525,.385),max(DUN,0.))*mix(vec3(1.),vec3(.265,.275,.315),max(-DUN,0.))*(.84+.32*n2);${kR?'':'if(bd<1.)b0=mix(SD(p,n2,D,g1),b0,bd);g1*=1.-bd;'}c=b0*(1.-v);}
       // between the blocks of rock lies fine black sand
-      if(v>0.){vec3 r=RCK(p,n2,n3,D,g2);float f=smoothstep(.5,.72,n4+.4*(n2-.5)-sl*1.6);r=mix(r,vec3(.026,.024,.026)*(.75+.5*n2),${VUL?'.55':'.75'}*f);g2*=1.-.8*f;${FAR?'r=mix(r*1.15,mix(vec3(.036,.041,.022),vec3(.055,.048,.030),n3)*(.7+.6*n4),smoothstep(.10,.03,sl)*smoothstep(.35,.6,n2+.2)*.55);':''}c+=r*v*blk();}
+      if(v>0.){vec3 r=${kS?'vec3(.0115,.0109,.0116)':'RCK(p,n2,n3,D,g2)'};float f=smoothstep(.5,.72,n4+.4*(n2-.5)-sl*1.6);r=mix(r,vec3(.026,.024,.026)*(.75+.5*n2),${VUL?'.55':'.75'}*f);g2*=1.-.8*f;${FAR?'r=mix(r*1.15,mix(vec3(.036,.041,.022),vec3(.055,.048,.030),n3)*(.7+.6*n4),smoothstep(.10,.03,sl)*smoothstep(.35,.6,n2+.2)*.55);':''}c+=r*v*blk();}
       sG=mix(g1,g2,v)*.62;
       // wet by the sea: dark and shining, with a lace of foam where the waves run up (not on the still side)
       float sn=smoothstep(1.9,.7,w+.8*(n2-.5))*(1.-smoothstep(.12,.3,sl))*(1.-.7*v);
       if(sn>.01){float op=1.-vZo.z,wl=op>.5&&w<.7&&w>-1.6?swL(p,uT):-9.;wS=sn*(1.-smoothstep(mix(.1,.4,op),mix(.42,1.1,op),w));c*=mix(vec3(1.),vec3(.40,.36,.33),wS);sG*=1.-.55*wS;
-        if(w<wl+.05&&w>-1.6){float dl=wl-w,la=TX(foT,p/9.+vec2(uT*.006,0.),gX/9.,gY/9.).r*.62+TX(foT,p/4.1-vec2(0.,uT*.008),gX/4.1,gY/4.1).r*.38,fl=smoothstep(.0,.015,dl);
+        ${kD?'':`if(w<wl+.05&&w>-1.6){float dl=wl-w,la=TX(foT,p/9.+vec2(uT*.006,0.),gX/9.,gY/9.).r*.62+TX(foT,p/4.1-vec2(0.,uT*.008),gX/4.1,gY/4.1).r*.38,fl=smoothstep(.0,.015,dl);
           // thick at the lip, a torn web behind it
           float cov=fl*clamp(.95*(1.-smoothstep(.012,.06,dl))+.62*(1.-smoothstep(.05,.42,dl)),0.,1.);
-          wF=smoothstep(1.-cov,1.-cov+.3,la*.86+.1)*min(1.,cov*1.6)*sn;c=mix(c,vec3(.9,.92,.92),wF);wS=max(wS,fl*sn);}}
+          wF=smoothstep(1.-cov,1.-cov+.3,la*.86+.1)*min(1.,cov*1.6)*sn;c=mix(c,vec3(.9,.92,.92),wF);wS=max(wS,fl*sn);}`}}
       // the rain darkens everything a little
       c*=1.-.28*rnW*(1.-wS);
       if(trC.z>.5&&D<60.&&w>-2.3){vec2 u=p/120.,dd=abs(p-trC.xy)/120.;float k=(1.-smoothstep(.34,.45,max(dd.x,dd.y)))*(1.-smoothstep(35.,60.,D))*(1.-.75*v);
@@ -7107,7 +7109,7 @@ const mkISM=far=>{const m=new THREE.MeshStandardMaterial({roughness:1,color:'#ff
       normal=normalize((viewMatrix*vec4(normalize(gN-vec3(sG.x,0.,sG.y)*(1.-.4*sl)),0.)).xyz);
       roughnessFactor=mix(1.,.36,wS*(1.-wF));
       float fr=pow(1.-max(dot(normal,normalize(vViewPosition)),0.),4.);skW=hor*fr*(wS*(1.-wF)*.55+.06*v*rnW)*(.25+.75*ngl);
-      hotW=${VUL?'dot(c,vec3(.333))*vec3(21.,2.5,.2)':'c*vec3(30.,5.2,.5)'}*vZo.y*vZo.y*mix(${VUL?'.13,.035':'1.5,.55'},ngl)*(.6+.8*n4)+moonL(c,v,n2);${VUL?`/* melt shows through the cracks only beside the road, and only by night */if(vRd>.01&&ngl<.98){float k=smoothstep(.57,.70,texture2D(grT,p/83.+.17).a+.35*vZo.y)*smoothstep(.55,.8,vZo.x)*vRd*(1.-ngl);if(k>.004){float g=TX(bgT,r2(p)/19.,r2(gX)/19.,r2(gY)/19.).r;k*=.45+.55*smoothstep(.25,.6,n4);
+      hotW=${VUL?'dot(c,vec3(.333))*vec3(21.,2.5,.2)':'c*vec3(30.,5.2,.5)'}*vZo.y*vZo.y*mix(${VUL?'.13,.035':'1.5,.55'},ngl)*(.6+.8*n4)+moonL(c,v,n2);${VUL&&!kS?`/* melt shows through the cracks only beside the road, and only by night */if(vRd>.01&&ngl<.98){float k=smoothstep(.57,.70,texture2D(grT,p/83.+.17).a+.35*vZo.y)*smoothstep(.55,.8,vZo.x)*vRd*(1.-ngl);if(k>.004){float g=TX(bgT,r2(p)/19.,r2(gX)/19.,r2(gY)/19.).r;k*=.45+.55*smoothstep(.25,.6,n4);
         g=smoothstep(.12,.95,g*(1.+D*.012))*k*(.82+.18*sin(uT*.9+n4*21.+p.x*.11));hotW+=(vec3(.85,.045,.002)*g+vec3(.75,.26,.02)*g*g*g)*1.48*mix(1.,.3,smoothstep(350.,1000.,D));}}`:''}}
       totalEmissiveRadiance+=skW+hotW;`)
     .replace('#include <emissivemap_fragment>','')
@@ -7115,7 +7117,7 @@ const mkISM=far=>{const m=new THREE.MeshStandardMaterial({roughness:1,color:'#ff
     .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n reflectedLight.directSpecular*=wS;reflectedLight.indirectSpecular*=wS;');
     {Object.assign(sh.uniforms,{lhP:STM.lb,mst:STM.m,flK:STM.fk});sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec4 lhP;uniform float mst,flK;')
       .replace('#include <clipping_planes_fragment>','float hD=length(vWp.xz-cameraPosition.xz);{float dt=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))),k=smoothstep('+(FAR?'700.,960.':'visR*.73,visR')+',hD);'+(far&&!FAR?`if(smoothstep(visR*.646,visR*.73,hD)<=.999*dt+.001||hD>3000.||vWp.y<${(SEA_Y+.1).toFixed(2)})discard;`:far?`if(k<=.999*dt+.001||hD>3000.||mst>.98||vWp.y<${(SEA_Y+.1).toFixed(2)})discard;`:'if(k>.999*dt+.001)discard;')+'}')
-      .replace('#include <fog_fragment>',(far&&FAR?'gl_FragColor.rgb=min(gl_FragColor.rgb,vec3(1.));{vec3 b0=gl_FragColor.rgb;\n#include <fog_fragment>\ngl_FragColor.rgb=mix(b0,gl_FragColor.rgb,flK);}':FAR?'#include <fog_fragment>':'{vec3 b0=gl_FragColor.rgb;\n#include <fog_fragment>\ngl_FragColor.rgb=mix(b0,gl_FragColor.rgb,1.-.86*smoothstep(.35,.8,vZo.x));}')+(FAR?'\n{gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor*.80,.70*smoothstep(560.,1900.,hD));':'\n{')+(far&&!FAR?'gl_FragColor.a=1.-smoothstep(mix(1700.,2720.,smoothstep(.35,.8,vZo.x)),2980.,hD);':far?`/* nothing takes shape behind the lighthouse: it stands alone against the sky */vec2 a=normalize(vWp.xz-cameraPosition.xz),b=normalize(lhP.xy-cameraPosition.xz);gl_FragColor.a=(1.-smoothstep(1900.,3000.,hD))*mix(1.,1.-smoothstep(.9880,.9950,dot(a,b)),smoothstep(850.,1250.,hD)*(1.-flK))*(1.-mst);`:'')+'}')}};return m},ISM=mkISM(0);
+      .replace('#include <fog_fragment>',(far&&FAR?'gl_FragColor.rgb=min(gl_FragColor.rgb,vec3(1.));{vec3 b0=gl_FragColor.rgb;\n#include <fog_fragment>\ngl_FragColor.rgb=mix(b0,gl_FragColor.rgb,flK);}':FAR?'#include <fog_fragment>':'{vec3 b0=gl_FragColor.rgb;\n#include <fog_fragment>\ngl_FragColor.rgb=mix(b0,gl_FragColor.rgb,1.-.86*smoothstep(.35,.8,vZo.x));}')+(FAR?'\n{gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor*.80,.70*smoothstep(560.,1900.,hD));':'\n{')+(far&&!FAR?'gl_FragColor.a=1.-smoothstep(mix(1700.,2720.,smoothstep(.35,.8,vZo.x)),2980.,hD);':far?`/* nothing takes shape behind the lighthouse: it stands alone against the sky */vec2 a=normalize(vWp.xz-cameraPosition.xz),b=normalize(lhP.xy-cameraPosition.xz);gl_FragColor.a=(1.-smoothstep(1900.,3000.,hD))*mix(1.,1.-smoothstep(.9880,.9950,dot(a,b)),smoothstep(850.,1250.,hD)*(1.-flK))*(1.-mst);`:'')+'}')}};return m},ISM=mkISM(0),ISK=VUL?Object.fromEntries(['s','sd','r','rd','d'].map(k=>[k,mkISM(0,k)])):{};
 const FL={M:new Map(),J:null,m:null,c:''};
 function* farTile(tx,tz){const S=800,n=20,st=S/n,m=n+3,Y=new Float32Array(m*m),Z=new Float32Array(m*m*4);let top=-99;
   for(let j=0;j<m;j++){for(let i=0;i<m;i++){const k=j*m+i;let y=gy(tx*S+(i-1)*st,tz*S+(j-1)*st);if(IR<44)y=ARY(ROADJ*STEP)-7;Y[k]=y;top=Math.max(top,y);Z[k*4]=ATZ[0];Z[k*4+2]=ATZ[1];Z[k*4+3]=ATZ[3]}if(j%3===2)yield}
@@ -7177,7 +7179,8 @@ function* isleTile(tx,tz,seg){const grp=new THREE.Group(),x0=tx*TS,z0=tz*TS,n=se
       const nx=(Y[q-1]-Y[q+1])/(2*st),nz=(Y[q-m]-Y[q+m])/(2*st),l=Math.hypot(nx,1,nz);N[k*3]=nx/l;N[k*3+1]=1/l;N[k*3+2]=nz/l}
     for(let j=0;j<m-1;j++)for(let i=0;i<m-1;i++){const k=j*m+i;I.push(k,k+m,k+1,k+1,k+m,k+m+1)}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setAttribute('zo',new THREE.BufferAttribute(ZO,4));if(VUL)g.setAttribute('rd',new THREE.BufferAttribute(RD,1));g.setIndex(I);
-    const o=new THREE.Mesh(g,ISM);o.renderOrder=-1.5;o.receiveShadow=true;o.matrixAutoUpdate=false;grp.add(o)}yield;
+    let mt=ISM;if(VUL){let a=9,b=-9,lo=1e9,h=0;for(let k=0;k<ZO.length;k+=4){const v=ZO[k];if(v<a)a=v;if(v>b)b=v;if(ZO[k+1]>h)h=ZO[k+1]}for(let k=1;k<P.length;k+=3)if(P[k]<lo)lo=P[k];const kd=(b<.004?'s':a>.996?'r':'')+(lo>SEA_Y+2.35?'d':'');mt=ISK[kd]||ISM;grp.userData.kd=kd}
+    const o=new THREE.Mesh(g,mt);o.renderOrder=-1.5;o.receiveShadow=true;o.matrixAutoUpdate=false;grp.add(o)}yield;
   if(!vo&&!sa)return {grp,seg};
   const near=seg>=50,mid=seg>=25,PQ=plants(),rk=[],rf=[],ag=AGS.map(()=>[]),tu=[],tv=[];
   // rocks: many on the black ground, in all sizes, some at the water's edge
@@ -7278,7 +7281,7 @@ let LFJ=null;const LFC=k=>LVS(k)+ALW/2;
 function lavaTick(s){if(LFJ){const t0=performance.now();while(performance.now()-t0<2){const r=LFJ.it.next();if(r.done){LFD.set(LFJ.k,r.value);LFJ=null;break}if(r.value==='f')break;}}
   else for(const [,,k] of [...FLAY(ALP(s-2300)).lava,...FLAY(ALP(s+2300)).lava]){if(LFD.has(k)||Math.abs(s-LFC(k))>2300)continue;LFJ={k,it:lavaField(k)};break}
   for(const [k,g] of LFD)if(Math.abs(s-LFC(k))>2700){scene.remove(g);g.traverse(o=>{if(o.geometry)o.geometry.dispose()});LFD.delete(k)}}
-return {ISM,ILT,ATU,ATG,isleTile,isleFar(){},lavaTick,farLand,FL}
+return {ISM,ISK,ILT,ATU,ATG,isleTile,isleFar(){},lavaTick,farLand,FL}
 })():!TOS?(()=>{
 /* ---------- the island: one real cone-shaped island, with its volcano in the middle ----------
    Everything that does not change was worked out beforehand (models/isola.json): the relief, worn by water into ravines (IW.H, a height every 10 m), the
@@ -10192,8 +10195,9 @@ if(DES||NEVE){const pp=MENU.prep;MENU.prep=async tick=>{await pp(tick);let L=[..
 // what is in the world but still hidden (stars, moon, lightning, aurora, the lamps of the night) is drawn once too, as a speck behind the loading picture: the
 // graphics card prepares each kind of surface the first time it meets it, and that must not happen in the middle of a bend
 {const pp=MENU.prep;MENU.prep=async tick=>{if(pp)await pp(tick);
-  const L=[],K=new Set(),T=new Set();let own=null;for(const t of tiles.values())T.add(t.grp);
+  const L=[],K=new Set(),T=new Set();let own=null,own2=null;for(const t of tiles.values())T.add(t.grp);
   (function go(o,v){if(T.has(o)||o===WARM)return;v=v&&o.visible;if(!v&&o.material&&!Array.isArray(o.material)&&(o.isSprite||o.geometry)){const k=o.material.uuid+(o.isInstancedMesh?1:0)+(o.receiveShadow?1:0)+o.type;if(!K.has(k)){K.add(k);L.push(o)}}for(const c of o.children)go(c,v)})(scene,true);
+  if(VUL)try{const g=new THREE.Group(),a=[...tiles.values()].map(t=>t.grp.children[0]).find(o=>o&&o.geometry&&o.geometry.attributes.zo);g.visible=false;if(a)for(const m of [LAND.ISM,...Object.values(LAND.ISK)]){const o=new THREE.Mesh(a.geometry,m);o.receiveShadow=true;g.add(o);L.unshift(o)}while(g.children.length%3)g.add(new THREE.Object3D()),L.splice(g.children.length-1,0,g.children[g.children.length-1]);scene.add(g);own2=g}catch(e){console.warn('prep',e)}
   const W=new THREE.Group(),rt=CITY||NEVE||ATO?new THREE.WebGLRenderTarget(4,4):null;if(rt&&!CITY)rt.texture.encoding=THREE.GammaEncoding;
   if(NEVE&&aurUpdate)try{const k=AUR.k.value;AUR.k.value=.5;aurUpdate(0);AUR.k.value=k;await tick()}catch(e){console.warn('prep',e)}
   if(DES&&MPACK)try{const g=new THREE.Group();g.visible=false;for(const m of new Set([].concat(MPACK.N)))if(m&&m.isMaterial){const o=new THREE.Mesh(MPACK.G[0],m);o.castShadow=o.receiveShadow=true;g.add(o);L.push(o)}scene.add(g);own=g}catch(e){console.warn('prep',e)}
@@ -10203,11 +10207,11 @@ if(DES||NEVE){const pp=MENU.prep;MENU.prep=async tick=>{await pp(tick);let L=[..
     for(const o of scene.children)if(!o.isLight&&o.visible&&!o.children.some(c=>c.isLight)){H.push(o);o.visible=false}
     for(const o of L.splice(0,3)){const p=o.parent;if(!p)continue;V.push([o,p,p.children.indexOf(o),o.visible,o.frustumCulled]);o.visible=true;o.frustumCulled=false;W.add(o)}
     scene.add(W);
-    try{R.render(scene,cam);if(rt){R.setRenderTarget(rt);R.render(scene,cam)}}catch(e){console.warn('prep',e)}
+    try{R.render(scene,cam);if(rt&&!V.some(q=>q[1]===own2)){R.setRenderTarget(rt);R.render(scene,cam)}}catch(e){console.warn('prep',e)}
     R.setRenderTarget(t0);scene.remove(W);
     for(const [o,p,i,v,f] of V.reverse()){W.remove(o);o.parent=p;p.children.splice(i,0,o);o.visible=v;o.frustumCulled=f}
     for(const o of H)o.visible=true;R.shadowMap.autoUpdate=au;await tick()}
-  if(rt)rt.dispose();if(own){scene.remove(own);if(VUL)own.children[0].geometry.dispose()}}}
+  if(rt)rt.dispose();if(own2)scene.remove(own2);if(own){scene.remove(own);if(VUL)own.children[0].geometry.dispose()}}}
 MENU.start=start;MENU.radio=Radio;MENU.tiles=()=>tIdle&&!tJob?1:Math.min(.98,tiles.size/Math.max(1,tWant.length));
 $('snd').addEventListener('click',()=>{audioInit();setMute(!muted)});
 $('pz').addEventListener('click',()=>setPause(!paused));
