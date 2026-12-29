@@ -177,7 +177,7 @@ const MENU=(()=>{
   M.go=async()=>{if(M.busy)return;if(M.built){M.start();return}M.busy=true;clearTimeout(preT);const b=$('go'),t0=performance.now();
     try{M.AC=new (window.AudioContext||window.webkitAudioContext)();M.AC.resume().catch(()=>{})}catch(_){}
     b.classList.add('ld');b.innerHTML='<i></i>Preparo la strada…';const bar=M.bar(b.firstChild);$('scnSel').disabled=$('carSel').disabled=true;await bar.on();
-    try{if(typeof GAME==='undefined')throw new Error('gioco mancante');if(M.scn==='isola'&&!M.isl)M.isl=await (await M.fetch('models/isola.json')).json();if((M.scn==='vulcano'||M.scn==='faro')&&!M.ato)M.ato=await (await M.fetch('models/ato.json')).json();if(M.scn==='colli'&&!M.col)M.col=await (await M.fetch('models/colli.json')).json();if(M.scn==='toscana'&&!M.tos)M.tos=await (await M.fetch('models/toscana.json')).json();M.built=true;GAME()}catch(e){console.error(e);b.textContent='Errore: ricarica la pagina';return}
+    try{if(typeof GAME==='undefined')throw new Error('gioco mancante');if(M.scn==='isola'&&!M.isl)M.isl=await (await M.fetch('models/isola.json')).json();if((M.scn==='vulcano'||M.scn==='faro')&&!M.ato)M.ato=await (await M.fetch('models/ato.json')).json();if(M.scn==='colli'&&!M.col)M.col=await (await M.fetch('models/colli.json')).json();if(M.scn==='toscana'&&!M.tos)M.tos=await (await M.fetch('models/toscana.json')).json();M.built=true;GAME()}catch(e){console.error(e);b.classList.remove('ld');b.textContent='Errore: tocca per ricaricare';b.addEventListener('click',()=>location.reload());return}
     M.quiet=0;
     while(performance.now()-t0<45000){await tick();M.quiet++;if(M.pend===0&&M.quiet>12&&M.tiles()===1)break}
     if(M.prep)try{await M.prep(tick)}catch(e){console.warn(e)}
@@ -4010,7 +4010,7 @@ function faroY(x,z){const [r,sd,j]=roadNear(x,z);IR=r;ISD=sd;ROADJ=j;ATZ[2]=99;A
   let y=0;const n1=noise2(x/85+61,z/85+4),deep=SEA_Y-5;
   if(w[0]>.001){let h;
     // the storm on both sides of the tongue of sand: the beach goes down without a flat step, so that the waves keep their strength up to the sand; on the right it is wider, so that one can leave the road and race on it
-    {const tg=ss((noise2((x*.8+z*.6)/330+(R_?41:7),(z*.8-x*.6)/150+3)-.46)/.20)*(1-ss((r-(R_?250:230))/160));as=ss((ASUB(s)-.15)/.55);h=c+(deep-c)*(R_?ss((r-20+8.5*as)/(190-142*as)):ss((r-14+2.5*as)/(130-82*as)));/* where the road is awash a still pool lies on it, left there by an earlier wave, and the storm licks its edges */const t=SEA_Y-5+6.1*tg*(1-as*(1-ss((r-70)/60))),e=.5,q=Math.max(0,Math.min(1,.5+.5*(t-h)/e));h=h+(t-h)*q+e*q*(1-q);if(!R_&&r>13&&r<130){const b=WHB(s);if(b<80){const q=c+(deep-c)*ss((r-13)/50);h+=(Math.min(h,q)-h)*(1-ss((b-26)/54))}}if(!R_&&r>19&&r<190){const b=PHB(s);if(b<75){const k=(1-ss((b-32)/40))*ss((r-20)/8)*(1-ss((r-100)/80)),t=SEA_Y-2.4;if(h>t)h+=(t-h)*k}}}
+    {const tg=ss((noise2((x*.8+z*.6)/330+(R_?41:7),(z*.8-x*.6)/150+3)-.46)/.20)*(1-ss((r-(R_?250:230))/160)),as=ss((ASUB(s)-.15)/.55);h=c+(deep-c)*(R_?ss((r-20+8.5*as)/(190-142*as)):ss((r-14+2.5*as)/(130-82*as)));/* where the road is awash a still pool lies on it, left there by an earlier wave, and the storm licks its edges */const t=SEA_Y-5+6.1*tg*(1-as*(1-ss((r-70)/60))),e=.5,q=Math.max(0,Math.min(1,.5+.5*(t-h)/e));h=h+(t-h)*q+e*q*(1-q);if(!R_&&r>13&&r<130){const b=WHB(s);if(b<80){const q=c+(deep-c)*ss((r-13)/50);h+=(Math.min(h,q)-h)*(1-ss((b-26)/54))}}if(!R_&&r>19&&r<190){const b=PHB(s);if(b<75){const k=(1-ss((b-32)/40))*ss((r-20)/8)*(1-ss((r-100)/80)),t=SEA_Y-2.4;if(h>t)h+=(t-h)*k}}}
     y+=w[0]*h}
   if(k>.001){let h;if(R_){const W=WHT(s),e1=ss((r-430-120*n1)/120);h=c+(W+1)*ss((r-26)/7)+ss((r-30)/180)*(9+17*noise2(x/150+5,z/140))*ss(W/14)+(noise2(x/48,z/44)-.5)*1.5*ss((r-26)/12);h+=(deep-h)*e1}
     else h=c+(deep-c)*ss((r-9.2)/3.5);y+=k*h}
@@ -10130,19 +10130,22 @@ function hud(){const s=Math.round(P.v*2.237),mi=(P.odo/1609).toFixed(1),b=best.t
 function saveBest(){try{localStorage.setItem('route-infinita-best',String(best))}catch(e){}}
 let last=performance.now(),saveT=0,pxL=last;
 function frame(now){
+  requestAnimationFrame(frame); // first of all: should this one go wrong, the next still comes
   const dt=Math.max(0,Math.min(1/30,(now-last)/1000));/* never backwards: a slow picture just before would send the springs mad */last=now;
   if(!paused){update(dt);if(run&&!demo&&!MENU.busy)pxTick(now-pxL)}pxL=now;
   draw(paused?0:dt);
   if(run&&!paused){if(CYW){duskT+=dt;if(duskT>=CY.T){duskT-=CY.T;CY.n++}}else duskT=Math.min(DUSK_T+(CITY?NIGHT_T:0),duskT+dt);setDusk(timeU())}else if(!run&&CITY)setDusk(1);
   if(run){hud();audioTick(Math.min(1.3,P.v/VMAX));saveT+=dt;if(saveT>3){saveT=0;saveBest()}}else audioTick(0);
-  requestAnimationFrame(frame);
 }
+// the graphics card may drop the page (a phone left in a pocket, a driver that restarts). Part of the world is painted only once and would not come back: the record is kept and the page starts afresh, on the same choice
+R.domElement.addEventListener('webglcontextlost',()=>{saveBest();if(run){setPause(true);$('rz').classList.remove('on')}say('Riavvio la grafica…',1e9);
+  const go=()=>{if(document.hidden)document.addEventListener('visibilitychange',go,{once:true});else setTimeout(()=>location.reload(),1200)};go()});
 requestAnimationFrame(frame);
 
 /* ---------- input ---------- */
 // the big play button in the middle of the screen while paused (not while the back-to-menu question is open)
 const rzUpd=()=>$('rz').classList.toggle('on',run&&paused&&$('cf').classList.contains('hidden'));
-function setPause(p){if(!run)return;paused=p;rzUpd();$('pz').classList.toggle('off',p);$('pz').setAttribute('aria-label',p?'Riprendi':'Pausa');if(p){say('Pausa',1e9);saveBest()}else{$('msg').style.opacity=0;msgT=0}}
+function setPause(p){if(!run)return;paused=p;if(!p&&AC&&AC.state!=='running')AC.resume().catch(()=>{});rzUpd();$('pz').classList.toggle('off',p);$('pz').setAttribute('aria-label',p?'Riprendi':'Pausa');if(p){say('Pausa',1e9);saveBest()}else{$('msg').style.opacity=0;msgT=0}}
 // back to the start screen without leaving the page: the run ends (the record is kept), the car goes back to driving itself
 let cfWas=false;
 function askMenu(){if(!run||!$('cf').classList.contains('hidden'))return;cfWas=paused;setPause(true);$('msg').style.opacity=0;$('cf').classList.remove('hidden');rzUpd();$('cfN').focus()}
@@ -10186,6 +10189,8 @@ $('cfY').addEventListener('click',()=>closeAsk(true));$('cfN').addEventListener(
 let tapT=0,dnF=false;const KM={ArrowLeft:'l',a:'l',A:'l',ArrowRight:'r',d:'r',D:'r',ArrowDown:'b',s:'b',S:'b',' ':'b'};
 addEventListener('keydown',e=>{
   if(!$('cf').classList.contains('hidden')){if(e.key==='Escape'){e.preventDefault();closeAsk(false)}else if(e.key==='Enter'&&document.activeElement!==$('cfN')&&document.activeElement!==$('cfY')){e.preventDefault();closeAsk(true)}return}
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  if(!run){const a=document.activeElement;if(e.key==='Enter'&&!e.repeat&&!MENU.busy&&$('cr').classList.contains('hidden')&&!(a&&/^(SELECT|BUTTON|INPUT|A)$/.test(a.tagName)))start();return}
   // flyers: arrow up takes off, arrow down lands (on the ground arrow down still brakes)
   if(CANFLY&&run&&!demo&&(e.key==='ArrowUp'||(e.key==='ArrowDown'&&(FLY.on||FLY.k>0)))){e.preventDefault();if(paused)return;const U=e.key==='ArrowUp';
     // the DeLorean: once in the air the arrows choose the height, and two quick taps on down land it
@@ -10193,13 +10198,13 @@ addEventListener('keydown',e=>{
     if(U){if(!FLY.on){PCK=true;setFly(true)}}else if(FLY.on)setFly(false);return}
   if(dnF&&e.repeat&&e.key==='ArrowDown'){e.preventDefault();return}
   if(KM[e.key]){keys[KM[e.key]]=true;e.preventDefault()}
+  else if(e.repeat)return;
   else if(e.key==='p'||e.key==='P'||e.key==='Escape')setPause(!paused);
   else if(e.key==='m'||e.key==='M')setMute(!muted);
   else if((e.key==='q'||e.key==='Q')&&run)askMenu();
   else if((e.key==='c'||e.key==='C')&&run)setView([2,0,1][VW]);
   else if((e.key==='f'||e.key==='F'||e.key==='v'||e.key==='V')&&run&&CANFLY)setFly(!FLY.on);
   else if((e.key==='f'||e.key==='F'||e.key==='l'||e.key==='L')&&run&&POLICE)setSiren(!POL.on);
-  else if(e.key==='Enter'&&!run)start();
 });
 $('fly').addEventListener('click',e=>{e.preventDefault();if(paused)setPause(false);if(POLICE)setSiren(!POL.on);else setFly(!FLY.on);$('fly').blur()});
 addEventListener('keyup',e=>{if(e.key==='ArrowUp')keys.u=false;else if(e.key==='ArrowDown')keys.n=dnF=false;if(KM[e.key]){keys[KM[e.key]]=false;e.preventDefault()}});
