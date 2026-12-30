@@ -7735,16 +7735,18 @@ function instTick(){const {f,w,m,s,L}=CIN,sc=sunL.shadow.camera;
   for(const o of L){if(!o.count&&MENU.busy){m.makeScale(1e-5,1e-5,1e-5).setPosition(X,-50,Z);o.setMatrixAt(0,m);o.count=1;o.h=1}o.visible=o.count>0;if(o.count&&(o.h!==o.h0||o.count!==o.n0)){o.h0=o.h;o.n0=o.count;o.instanceMatrix.updateRange.count=o.count*16;o.instanceMatrix.needsUpdate=true}}}
 // the snow's detailed firs, and the plain ones that throw their shadow: copies of the four trees, those within reach and in view, the nearest first, so that what they hide costs nothing
 let FINS=null;
-function firTick(){if(!TPACK)return;const {f,m,s}=CIN;if(!FINS)FINS=FIRS.map((T,i)=>{const o=instMesh(fkSmall(T[1].clone(),1),M.fir,96,false);CIN.L.pop();const c=FIRL[i][1].clone();c.setDrawRange(0,6);const w=instMesh(c,SHONLY,64,true);CIN.L.pop();w.customDepthMaterial=FIRSH;w.receiveShadow=false;w.renderOrder=-1;o.renderOrder=-.55;return {o,w,g:T[1],L:[],S:[]}});
+function firTick(){if(!TPACK)return;const {f,m,s}=CIN;if(!FINS)FINS=FIRS.map((T,i)=>{const o=instMesh(fkSmall(T[1].clone(),1),M.fir,96,false);CIN.L.pop();const c=FIRL[i][1].clone();const w=instMesh(c,SHONLY,64,true);CIN.L.pop();w.customDepthMaterial=FIRSH;w.receiveShadow=false;w.renderOrder=-1;o.renderOrder=-.55;return {o,w,g:T[1],L:[],S:[]}});
   const X=cam.position.x,Z=cam.position.z,R1=FIRB+9,lh=Math.hypot(LDIR.x,LDIR.z),lx=LDIR.x/lh,lz=LDIR.z/lh,ry=(CIN.y=CIN.y||new THREE.Matrix4()).makeRotationY(Math.atan2(LDIR.x,LDIR.z)),sl=lh/Math.max(.05,LDIR.y);
   // the lists are made anew only when the camera has moved a little: writing them at every frame makes some graphics cards wait
   {const K=FINS.K||(FINS.K=[]),q=cam.quaternion,B=MENU.busy;if(!B&&!K.b&&!FINS.D&&(X-K[0])**2+(Z-K[1])**2+(cam.position.y-K[2])**2<4&&Math.abs(q.dot(K.q))>.99985&&Math.abs(cam.fov-K[3])<1&&Math.abs(LDIR.x-K[4])+Math.abs(LDIR.z-K[5])<.02)return;
     K[0]=X;K[1]=Z;K[2]=cam.position.y;K[3]=cam.fov;K[4]=LDIR.x;K[5]=LDIR.z;K.b=B;K.q=(K.q||new THREE.Quaternion()).copy(q);FINS.D=false}
   cam.updateMatrixWorld();f.setFromProjectionMatrix(m.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));for(const F of FINS)F.L.length=F.S.length=0;
+  // the wedge of land in sight, seen from above: fx,fz where the camera looks, tw how much it opens on either side (9: all round, when it looks steeply down)
+  const ce=cam.matrixWorld.elements,fl=Math.hypot(ce[8],ce[10])||1,fx=-ce[8]/fl,fz=-ce[10]/fl,tv=Math.tan(cam.fov*Math.PI/360),dn=fl-tv*Math.abs(ce[9]),tw=dn>.35?tv*cam.aspect/dn+.09:9,cw=Math.hypot(1,tw);
   for(const t of tiles.values()){const L=t.grp.userData.fn;if(!L||Math.abs(t.tx*TS+TS/2-X)>TS/2+130||Math.abs(t.tz*TS+TS/2-Z)>TS/2+130)continue;
     for(const e of L){const E=e[1].elements,d=(E[12]-X)**2+(E[14]-Z)**2;const h=E[5]*17;
       // its shadow lies on the snow from its foot away from the sun, one and a half times as long where the ground falls: it counts only if it comes within the 46 m where shadows are seen
-      {const a=(E[12]-X)*lx+(E[14]-Z)*lz,b=(E[14]-Z)*lx-(E[12]-X)*lz,q=a-Math.max(0,Math.min(h*sl*1.5,a));if(q*q+b*b<3136){e.a=-a;for(const F of FINS)if(F.g===e[0]){F.S.push(e);break}}}
+      {const a=(E[12]-X)*lx+(E[14]-Z)*lz,b=(E[14]-Z)*lx-(E[12]-X)*lz,q=a-Math.max(0,Math.min(h*sl*1.5,a));const px=E[12]-X,pz=E[14]-Z,f0=px*fx+pz*fz,c0=px*fz-pz*fx,f1=lx*fx+lz*fz,c1=lx*fz-lz*fx,T=h*sl*1.5,W=t=>Math.abs(c0-c1*t)-tw*(f0-f1*t);if(q*q+b*b<3136&&(tw>8||Math.min(W(0),W(T),W(Math.max(0,Math.min(T,c0/(c1||1e-6)))))<(h*.32+4)*cw)){e.a=-a;for(const F of FINS)if(F.g===e[0]){F.S.push(e);break}}}
       if(d>R1*R1)continue;s.center.set(E[12],E[13]+h/2,E[14]);s.radius=h*.62+2.5+Math.sqrt(d)*.06;if(!f.intersectsSphere(s))continue;e.d=d;for(const F of FINS)if(F.g===e[0]){F.L.push(e);break}}}
   const sg=L=>{let h=L.length;for(const e of L)h+=e.id||(e.id=Math.random()+1);return h},mv=(X-(FINS.x||1e9))**2+(Z-(FINS.z||1e9))**2>64;if(mv){FINS.x=X;FINS.z=Z}
   for(const F of FINS){const {o,w,L,S}=F,g0=sg(S),g1=sg(L);if(F.g0!==g0||mv&&Math.abs(LDIR.x-(F.lx||9))>.01){F.g0=g0;F.lx=LDIR.x;S.sort((a,b)=>a.a-b.a);const k=w.count=Math.min(64,S.length);for(let i=0;i<k;i++){const E=S[i][1].elements;m.makeScale(E[5],E[5],E[5]).premultiply(CIN.y).setPosition(E[12],E[13],E[14]);w.setMatrixAt(i,m)}w.visible=k>0;if(k)w.instanceMatrix.needsUpdate=true}
@@ -7771,6 +7773,8 @@ if(NEVE)fetch('models/rock.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.st
 let TPACK=false,FIRSH=null;
 // a fir from drawn boughs: whorls of drooping branches round a dark heart, each a sagging roof-shaped card seen from above and an upright one with the
 // twigs that hang below; hv: how many of them carry a heavy load of snow. Returns position, normal and uv in the sheet of boughs
+// FCUT: the outline of the boughs in the sheet (b: large ones, s: small ones; 0 plain, 1 laden): where it bends, how far it goes to the left and to the right; the same for the upright card, from above and from below
+const FCUT={"b0":[[0,0.3,0.5,0.7,1],[0.658,0.827,0.775,0.57,0.167],[0.494,1.0,0.789,0.696,0.078],[0,0.1,0.5,0.9,1],[0.189,0.112,0.237,0.261,0.353],[0.608,0.8,0.932,0.538,0.322]],"s0":[[0,0.4,1],[0.655,0.892,0.207],[0.564,0.997,0.367],[0,0.5,1],[0.103,0.227,0.269],[0.743,0.941,0.432]],"b1":[[0,0.15,0.5,0.65,1],[0.636,0.789,0.885,0.551,0.147],[0.653,0.827,0.77,0.703,0.102],[0,0.15,0.5,0.85,1],[0.175,0.067,0.164,0.248,0.248],[0.617,0.793,0.988,0.597,0.346]],"s1":[[0,0.5,1],[0.761,0.872,0.121],[0.726,0.961,0.102],[0,0.5,1],[0.067,0.151,0.261],[0.709,0.989,0.427]]};
 function firTree({H,R:rad,wh,n0,drop,hv,seed,base,pow}){const P=[],N=[],U=[];let q=seed;const rn=()=>(q=hash(q*91.7+13.1),q);
   const v=(x,y,z,u,w)=>{P.push(x,y,z);const l=Math.hypot(x,z)||1,k=Math.min(1,l/(rad*.45)),a=x/l*k,b=z/l*k,m=Math.hypot(a,.55,b);N.push(a/m,.55/m,b/m);U.push(u,w)},
     tri=(a,b,c)=>{v(...a);v(...b);v(...c)},quad=(a,b,c,d)=>{tri(a,b,c);tri(a,c,d)};
@@ -7780,10 +7784,11 @@ function firTree({H,R:rad,wh,n0,drop,hv,seed,base,pow}){const P=[],N=[],U=[];let
     for(let b=0;b<n;b++){const f=tw+(b+rn()*.45)/n*6.2832,L=L0*(.84+.3*rn()),dr=drop*(1-.45*t)*(.85+.3*rn()),hy=rn()<hv?1:0,c=Math.cos(f),s=Math.sin(f),yy=y+(rn()-.5)*H/wh*.45,W=L*.58+.07*rad,u0=hy*.5+.004,u1=hy*.5+.496,um=hy*.5+.25;
       // height along the bough: it sags, and the tip lifts a little
       const h=g=>yy+L*(.06-dr*(g*1.25-.27*g*g*g)),p=(g,w,u,o)=>[c*L*g-s*w,h(g)-o,s*L*g+c*w,u,.004+g*.49],o=W*.34;
-      for(const [w,u] of [[-W,u0],[W,u1]]){if(t>.5){quad(p(.02,0,um,0),p(.02,w,u,o),p(1,w,u,o),p(1,0,um,0));continue}quad(p(.02,0,um,0),p(.02,w,u,o),p(.5,w,u,o),p(.5,0,um,0));quad(p(.5,0,um,0),p(.5,w,u,o),p(1,w,u,o),p(1,0,um,0))}
+      const Q=FCUT[(t>.5?'s':'b')+hy],lin=(f,g)=>{const a=t>.5?.02:g<=.5?.02:.5,b=t>.5?1:g<=.5?.5:1,k=(g-a)/(b-a),A=f(a),B=f(b);return A.map((v,i)=>v+(B[i]-v)*k)}/* the bough's folds stay where they were */;
+      [[-W,u0],[W,u1]].forEach(([w,u],e)=>{const K=Q[0].map((g,i)=>{g=Math.max(.02,g);const c=Q[1+e][i];return [lin(g=>p(g,0,um,0),g),lin(g=>p(g,w*c,um+(u-um)*c,o*c),g)]});for(let i=1;i<K.length;i++)quad(K[i-1][0],K[i-1][1],K[i][1],K[i][0])});
       // the upright card follows the same sag: its stem runs from .24 to .42 of the way down
       const e=(g,k)=>[c*L*g,h(g)+L*(.12+.09*g)-k*L*.72,s*L*g,hy*.5+.004+g*.49,.508+k*.232];
-      if(t>.5)quad(e(0,0),e(0,1),e(1,1),e(1,0));else{quad(e(0,0),e(0,1),e(.5,1),e(.5,0));quad(e(.5,0),e(.5,1),e(1,1),e(1,0))}}}
+      {const l2=(g,k)=>{const a=t>.5||g<=.5?0:.5,b=t>.5||g>.5?1:.5,z=(g-a)/(b-a),A=e(a,k),B=e(b,k);return A.map((v,i)=>v+(B[i]-v)*z)},K=Q[3].map((g,i)=>[l2(g,Q[4][i]),l2(g,Q[5][i])]);for(let i=1;i<K.length;i++)quad(K[i-1][0],K[i-1][1],K[i][1],K[i][0])}}}
   // the leader
   for(const f of [0,1.57]){const c=Math.cos(f),s=Math.sin(f),w=.09*rad+.22,y0=H*.86,y1=H*.995;quad([-c*w,y0,-s*w,.02,.4],[c*w,y0,s*w,.48,.4],[c*w,y1,s*w,.48,.492],[-c*w,y1,-s*w,.02,.492])}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));return g}
@@ -7799,19 +7804,25 @@ function firShots(map){const W=FV*FCW,H=4*FCH,t=new (R.capabilities.isWebGL2?THR
     for(let v=0;v<FV;v++){const a=v/FV*Math.PI*2;c.position.set(Math.sin(a)*50,0,Math.cos(a)*50);c.lookAt(0,0,0);c.updateMatrixWorld();t.viewport.set(v*FCW,i*FCH,FCW,FCH);t.scissor.copy(t.viewport);t.scissorTest=true;R.setRenderTarget(t);R.render(S,c)}}
   R.setRenderTarget(null);R.autoClear=ac;R.shadowMap.autoUpdate=au;R.setClearColor(cc,ca);m.dispose();return t.texture}
 // position: foot of the tree; fc: corner of the card (-1..1, 0..1), kind, turn; fz: half width and height, and when its tile was born (updTiles)
+// FOUT: per kind, the crown's outline as a share of its picture: [height, half width], bulging everywhere, so nothing sticks out; t: the far card's half width at the foot and at the top
+const FOUT=[];
+function firOut(g,i){const [w,h]=FBOX[i],a=g.attributes.position.array,L=[];for(let k=0;k<a.length;k+=3)L.push([a[k+1]/h,Math.hypot(a[k],a[k+2])/w]);L.sort((a,b)=>a[0]-b[0]||b[1]-a[1]);const o=[];
+  for(const p of L){while(o.length>1){const [A,B]=o.slice(-2);if((B[0]-A[0])*(p[1]-A[1])>=(B[1]-A[1])*(p[0]-A[0]))o.pop();else break}o.push(p)}
+  let t=[1,1];const T=(a,b)=>{const f=[a[1]+(b[1]-a[1])*(0-a[0])/(b[0]-a[0])+.08,a[1]+(b[1]-a[1])*(1-a[0])/(b[0]-a[0])+.08];if(f[0]>1.0001||f[1]<0||f[0]+f[1]>=t[0]+t[1])return;for(const p of o)if(p[1]+.07>f[0]+(f[1]-f[0])*p[0])return;t=f};
+  for(let k=1;k<o.length;k++)T(o[k-1],o[k]);for(const p of o)T([0,.92],p);o.t=t;FOUT[i]=o}
 function firFar(L){const n=L.length,P=new Float32Array(n*36),N=new Float32Array(n*36),C=new Float32Array(n*48),Z=new Float32Array(n*36),B=new THREE.Box3(),v=new THREE.Vector3();let o=0;
   for(const [g,m] of L){const e=m.elements,s=Math.hypot(e[0],e[2]),yaw=Math.atan2(e[8],e[0]),[w,h]=FBOX[g.kind];B.expandByPoint(v.set(e[12]-w*s,e[13],e[14]-w*s));B.expandByPoint(v.set(e[12]+w*s,e[13]+h*s,e[14]+w*s));
-    for(const [x,y] of [[-1,0],[0,0],[0,1],[-1,0],[0,1],[-1,1],[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){P[o*3]=e[12];P[o*3+1]=e[13];P[o*3+2]=e[14];N[o*3+1]=1;C[o*4]=x;C[o*4+1]=y;C[o*4+2]=g.kind;C[o*4+3]=yaw;Z[o*3]=w*s;Z[o*3+1]=h*s;Z[o*3+2]=-9;o++}}
+    const [ta,tb]=FOUT[g.kind].t;for(const [x,y] of [[-ta,0],[0,0],[0,1],[-ta,0],[0,1],[-tb,1],[0,0],[ta,0],[tb,1],[0,0],[tb,1],[0,1]]){P[o*3]=e[12];P[o*3+1]=e[13];P[o*3+2]=e[14];N[o*3+1]=1;C[o*4]=x;C[o*4+1]=y;C[o*4+2]=g.kind;C[o*4+3]=yaw;Z[o*3]=w*s;Z[o*3+1]=h*s;Z[o*3+2]=-9;o++}}
   const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(P,3));G.setAttribute('normal',new THREE.BufferAttribute(N,3));G.setAttribute('fc',new THREE.BufferAttribute(C,4));G.setAttribute('fz',new THREE.BufferAttribute(Z,3));
   G.boundingBox=B;G.boundingSphere=B.getBoundingSphere(new THREE.Sphere());return G}
-// three crossed cards with the first picture: they only throw the shadow of the near firs
-const firCard=i=>{const [w,h]=FBOX[i],P=[],N=[],U=[];for(let k=0;k<3;k++){const a=k*Math.PI/3,c=Math.cos(a),s=Math.sin(a);
-    for(const [x,y] of [[-1,0],[1,0],[1,1],[-1,0],[1,1],[-1,1]]){P.push(x*w*c,y*h,x*w*s);N.push(0,1,0);U.push((.5+x*.49)/FV,(i+y*.99+.005)/4)}}
+// one card with the first picture, cut to the crown's outline: it only throws the shadow of the near firs
+const firCard=i=>{const [w,h]=FBOX[i],P=[],N=[],U=[],O=FOUT[i],v=(x,y)=>{P.push(x*w,y*h,0);N.push(0,1,0);U.push((.5+x*.49)/FV,(i+y*.99+.005)/4)};
+  for(let k=1;k<O.length;k++){const [a,p]=O[k-1],[b,q]=O[k];if(b-a<1e-4)continue;v(-p,a);v(p,a);v(q,b);v(-p,a);v(q,b);v(-q,b)}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.kind=i;return g};
 if(NEVE)fetch('models/trees.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(J=>{
   const img=u=>new Promise((ok,ko)=>{const t=new THREE.TextureLoader().load(u,()=>ok(t),undefined,ko);t.flipY=false;t.encoding=THREE.sRGBEncoding;t.anisotropy=8});
   return img(J.boughs).then(bt=>{
-    FKIND.forEach((k,i)=>{FIRS[i]=[null,firTree(k),null];FIRL[i]=[null,firCard(i)]});const ft=firShots(bt);
+    FKIND.forEach((k,i)=>{FIRS[i]=[null,firTree(k),null];firOut(FIRS[i][1],i);FIRL[i]=[null,firCard(i)]});const ft=firShots(bt);
     // lit at the corners of the cards (their normals are the crown's, so nothing is lost) and not at every point: they overlap a great deal
     for(const [n,t] of [['fir',bt],['fsnow',ft]]){M[n].map.dispose();const m=M[n]=firFade(new THREE.MeshLambertMaterial({map:t,alphaTest:.3,side:THREE.DoubleSide}));linDone.add(m);m.alphaToCoverage=true;const far=n==='fsnow';if(far)m.color.setRGB(.87,.9,.86);
       const f=m.onBeforeCompile,k=m.customProgramCacheKey();m.onBeforeCompile=(sh,R)=>{f.call(m,sh,R);sh.vertexShader='#undef DOUBLE_SIDED\n'+sh.vertexShader;
