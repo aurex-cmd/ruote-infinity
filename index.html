@@ -4958,13 +4958,14 @@ const hazeFar=m=>{const prev=m.onBeforeCompile,pk=m.customProgramCacheKey?m.cust
 // firs: between FIRA and FIRB metres the detailed trees dissolve, tuft by tuft, into the coarse ones; the desert's cacti pixel by pixel, since clumps would show as holes in them (attribute fk: 1 detailed, -1 coarse, 0 always drawn)
 const FIRA=WET?62:NEVE?58:ISL?130:95,FIRB=WET?92:NEVE?88:ISL?178:130;
 const FCAP=23; // snow: the most firs in a square of 100 m; the hidden ones, deep in the wood, are the first to go
+const PHONE=/iPhone|iPad|iPod|Android/.test(navigator.userAgent)||/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;
 const FMIR={value:0}; // 1 while the wet road's reflection is drawn: there the light firs stand in for the detailed ones at every distance
 const firFade=m=>{hazeFar(m);const prev=m.onBeforeCompile,pk=m.customProgramCacheKey();m.customProgramCacheKey=()=>pk+'|fade';m.onBeforeCompile=(sh,r)=>{prev.call(m,sh,r);sh.uniforms.fmU=FMIR;if(NEVE){sh.uniforms.nglF=NGLU;// the same glow, fainter, on the firs: rose on the snow that takes the light, violet in the dark of the boughs, turning to warm orange with the distance
     sh.fragmentShader='uniform float nglF;\n'+sh.fragmentShader.replace('#include <encodings_fragment>',`#include <encodings_fragment>
     {vec3 g=gl_FragColor.rgb;float fd=smoothstep(50.,190.,vFw.w),l=smoothstep(.3,.85,dot(g,vec3(.3,.55,.15)));gl_FragColor.rgb=mix(g,mix(mix(g*vec3(1.08,.9,1.2)+vec3(.02,.0,.035),g*vec3(1.3,.98,.84)+vec3(.05,.015,.0),fd),min(g*vec3(1.2,.97,.9)+vec3(.03,.005,.0),vec3(1.,.88,.84)),l),(.55+.3*fd)*nglF);}`)}
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float fk;varying float vFk;varying vec4 vFw;varying vec3 vFd;').replace('#include <project_vertex>','#include <project_vertex>\nvFk=fk;vFw=vec4((modelMatrix*vec4(transformed,1.)).xyz,length(mvPosition.xyz));vFd=mvPosition.xyz*mat3(viewMatrix);');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float fmU;varying float vFk;varying vec4 vFw;varying vec3 vFd;').replace('#include <alphatest_fragment>',`#include <alphatest_fragment>
-    if(abs(vFk)>.5){float t=${NEVE?`vFk>0.&&vUv.y<.76?clamp((vFw.w-${(FIRA+FIRB)/2}.)/${(FIRB-FIRA)/2}.,0.,1.):clamp((vFw.w-${FIRA}.)/${(FIRB-FIRA)/2}.,0.,1.)`:`clamp((vFw.w-${FIRA}.)/${FIRB-FIRA}.,0.,1.)`};t=max(t,fmU);vec3 c=mod(floor(${NEVE?'normalize(vFd)*230.':'vFw.xyz*2.5'}),289.);float n=.002+.996*${ISL?'fract(sin(dot(c,vec3(12.9898,78.233,37.719)))*43758.5453)':'fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))'};if(vFk>0.?n<t:${ISL?'n>=t':'t<=0.'})discard;}${NEVE?'if(vFk<.5)diffuseColor.a*=1.-smoothstep(1200.,1500.,vFw.w);':''}`)};return m};
+    if(abs(vFk)>.5){float t=${NEVE?`vFk>0.&&vUv.y<.76?clamp((vFw.w-${(FIRA+FIRB)/2}.)/${(FIRB-FIRA)/2}.,0.,1.):clamp((vFw.w-${FIRA}.)/${(FIRB-FIRA)/2}.,0.,1.)`:`clamp((vFw.w-${FIRA}.)/${FIRB-FIRA}.,0.,1.)`};t=max(t,fmU);vec3 c=mod(floor(${NEVE?'normalize(vFd)*230.':'vFw.xyz*2.5'}),289.);float n=.002+.996*${ISL?'fract(sin(dot(c,vec3(12.9898,78.233,37.719)))*43758.5453)':'fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))'};if(vFk>0.?n<t:${ISL?'n>=t':'t<=0.'})discard;}${NEVE?'if(vFk<.5)diffuseColor.a*=1.-smoothstep('+(PHONE?'780.,980.':'1200.,1500.')+',vFw.w);':''}`)};return m};
 // a stronger veil of air than the fog's: k metres to be two thirds gone, at most mx; thin things also fade out altogether (al)
 const airy=(m,k,mx,al)=>{m.customProgramCacheKey=()=>'airy'+k;m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <fog_fragment>',`#ifdef USE_FOG
  float aq=fogDepth/${k}.;float aF=${mx}*(1.-exp(-aq*aq));gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,aF);${al?'gl_FragColor.a*=1.-smoothstep(70.,330.,fogDepth);':''}
@@ -6623,7 +6624,7 @@ const WHM=[],CBM=[];
 // whitens the faces that look up (roofs, sills, the balcony), with a little noise so the edge of the snow is not a straight line
 const HFAR=`#include <clipping_planes_fragment>
 #ifdef USE_FOG
-if(fogDepth>800.&&(fogDepth-800.)/250.>.002+.996*fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))))discard;
+if(fogDepth>${PHONE?'530.':'800.'}&&(fogDepth-${PHONE?'530.':'800.'})/${PHONE?'200.':'250.'}>.002+.996*fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))))discard;
 #endif`;
 function snowify(m,amt,lo=.3,hi=.55,ab=false){const prev=m.onBeforeCompile,pk=m.customProgramCacheKey?m.customProgramCacheKey():'';m.customProgramCacheKey=()=>pk+'|snow'+amt+lo+hi+ab;
   m.onBeforeCompile=(sh,r)=>{if(prev)prev.call(m,sh,r);
@@ -7913,9 +7914,9 @@ function updTiles(x,z,budget,fx=0,fz=0){FIRT.value=performance.now()/1e3;if(NEVE
   if(cell!==tCell){tCell=cell;tIdle=false;tWant.length=0;if(!ISL)updButtes(cx,cz);const TRn=VUL?VIS.n:TR;
     for(let a=-TRn;a<=TRn;a++)for(let b=-TRn;b<=TRn;b++){const cd=Math.max(Math.abs(a),Math.abs(b));tWant.push({tx:cx+a,tz:cz+b,cd,k:(cx+a)+','+(cz+b),pr:Math.hypot(a,b)-.8*(a*fx+b*fz)})}
     // the snow, seen from its climbs and descents: four more rows of land, only where the road is going, the last to be made
-    if(NEVE)for(let a=-9;a<=9;a++)for(let b=-9;b<=9;b++){const cd=Math.max(Math.abs(a),Math.abs(b)),h=Math.hypot(a,b);if(cd>TRn&&h<9.3&&a*fx+b*fz>h*.6)tWant.push({tx:cx+a,tz:cz+b,cd,k:(cx+a)+','+(cz+b),pr:h-.8*(a*fx+b*fz)+20})}
+    if(NEVE&&!PHONE)for(let a=-9;a<=9;a++)for(let b=-9;b<=9;b++){const cd=Math.max(Math.abs(a),Math.abs(b)),h=Math.hypot(a,b);if(cd>TRn&&h<9.3&&a*fx+b*fz>h*.6)tWant.push({tx:cx+a,tz:cz+b,cd,k:(cx+a)+','+(cz+b),pr:h-.8*(a*fx+b*fz)+20})}
     tWant.sort((p,q)=>p.pr-q.pr);
-    for(const [k,t] of tiles)if(Math.abs(t.tx-cx)>TRn+(NEVE?4:1)||Math.abs(t.tz-cz)>TRn+(NEVE?4:1)){scene.remove(t.grp);t.grp.traverse(o=>{if(o.geometry)o.geometry.dispose()});tiles.delete(k)}}
+    for(const [k,t] of tiles)if(Math.abs(t.tx-cx)>TRn+(NEVE&&!PHONE?4:1)||Math.abs(t.tz-cz)>TRn+(NEVE&&!PHONE?4:1)){scene.remove(t.grp);t.grp.traverse(o=>{if(o.geometry)o.geometry.dispose()});tiles.delete(k)}}
   WQ.z=0;for(let i=0;i<WQ.length&&WQ.z<WQM;){const e=WQ[i];if(e[2]()){WQ.splice(i,1);tileIn(e[0],e[1])}else i++}
   if(WQ.length>9)return;
   if(tIdle&&!tJob)return;
@@ -10047,7 +10048,10 @@ function cityMirror(){const k=NEVE||ATO?1:NT_.value;REFL_.k.value=k*(1-.6*FLY.k)
   c.position.set(p.x,-p.y,p.z);c.up.set(u.x,-u.y,u.z);c.lookAt(p.x+d.x,-(p.y+d.y),p.z+d.z);c.near=cam.near;c.far=cam.far;c.projectionMatrix.copy(cam.projectionMatrix);c.projectionMatrixInverse.copy(cam.projectionMatrixInverse);c.updateMatrixWorld();c.matrixWorldInverse.copy(c.matrixWorld).invert();if(HILL)HILL.mir(c,cam);
   REFL_.m.value.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse).premultiply(MIRR.B);if(HILL)REFL_.m.value.multiply(HILL.ms);
   if(!CITY){t.texture.encoding=THREE.GammaEncoding}FMIR.value=NEVE&&TPACK?1:0;REFL_.car.value.set(P.x+Math.sin(P.h)*3.6,P.z+Math.cos(P.h)*3.6,FLY.k>.05?0:1);
-  if(ATO&&VOL&&!VOL.sh&&VOL.cone){VOL.sh=true;VOL.g.traverse(shine)}const g=CITY?CM_.gl:{size:1},gs=g.size,au=R.shadowMap.autoUpdate;g.size=gs*h/cv.height*1.3;R.shadowMap.autoUpdate=false;R.setRenderTarget(t);R.clear();R.render(scene,c);R.setRenderTarget(null);R.shadowMap.autoUpdate=au;g.size=gs;FMIR.value=0;if(HILL)HILL.mirOff()}
+  if(ATO&&VOL&&!VOL.sh&&VOL.cone){VOL.sh=true;VOL.g.traverse(shine)}const g=CITY?CM_.gl:{size:1},gs=g.size,au=R.shadowMap.autoUpdate;g.size=gs*h/cv.height*1.3;const far=[];
+  // what is far off shows in the wet road only as a hair's breadth under the horizon: the mirror leaves it out
+  if(NEVE)for(const t of tiles.values())if(t.grp.visible&&Math.hypot((t.tx+.5)*TS-P.x,(t.tz+.5)*TS-P.z)>520){t.grp.visible=false;far.push(t.grp)}
+  R.shadowMap.autoUpdate=false;R.setRenderTarget(t);R.clear();R.render(scene,c);R.setRenderTarget(null);R.shadowMap.autoUpdate=au;g.size=gs;FMIR.value=0;for(const o of far)o.visible=true;if(HILL)HILL.mirOff()}
 
 const wv=new THREE.Vector3();
 /* ---------- colours: authored in sRGB, rendered in linear space ---------- */
