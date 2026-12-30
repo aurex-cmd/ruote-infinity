@@ -9675,7 +9675,7 @@ function update(dt){
     let e=P.h-want;e=Math.atan2(Math.sin(e),Math.cos(e));
     u=Math.max(-1,Math.min(1,e*5-(rate>0?k*P.v/rate:0)));
   }
-  {const sa=Math.abs(P.d)>HALF+.6&&!onTrail;P.steer+=(u-P.steer)*(1-Math.exp(-dt*(u===0?(sa?NEVE?3.2:2.5:4):(sa?NEVE?2.2:1.6:2.6))))
+  {const sa=Math.abs(P.d)>HALF+.6&&!onTrail;P.steer+=(u-P.steer)*(1-Math.exp(-dt*(u===0?(sa?NEVE?3.2:DES?2.8:2.5:4):(sa?NEVE?2.2:DES?1.9:1.6:2.6))))
    // drift: brake + steer at speed on the asphalt makes the tail slide out
    // on snow, sand and dirt it slides sooner, wider and longer, and a full lock at speed is enough to make it start
    const sf=SOFT.k,fly=FLY.k>.03,want=demo||P.air||fly||u===0?0:B&&P.v>(sf>.5?10:22)&&(!sa||sf>.5)?1:sf>.5&&P.v>17&&Math.abs(P.steer)>.7?.5:0;
@@ -9697,7 +9697,7 @@ function update(dt){
     if(!L){L=FLY.L={w:-P.steer*rate,t};if(Math.abs(P.d)>120){const [q,,j]=roadNear(P.x,P.z);if(q*q<P.d*P.d*.8){P.s=j*STEP;project(true);L.t=ah()}}}
     const T=ah(),ff=wr(T-L.t)/Math.max(dt,1e-3);L.t=T;if(P.v>46)P.v-=(11+16*ss((P.v-46)/20))*dt;const want=T+1.05*Math.tanh((P.d-LANE)*Math.min(.04,.75/Math.max(P.v,10))),w=Math.max(-.85,Math.min(.85,ff+2.6*wr(want-P.h)));
     L.w+=(w-L.w)*(1-Math.exp(-dt*8));P.h+=L.w*dt;P.steer=Math.max(-1,Math.min(1,-L.w*1.1))}
-  else{FLY.L=null;P.h-=P.steer*rate*(FLY.k>.15?1:P.air?.25:offroad&&!onIce?NEVE?.85:.7:1)*(1+(.35+.4*SOFT.k)*P.dr)*dt}
+  else{FLY.L=null;P.h-=P.steer*rate*(FLY.k>.15?1:P.air?.25:offroad&&!onIce?NEVE?.85:DES?.8:.7:1)*(1+(.35+.4*SOFT.k)*P.dr)*dt}
   P.x-=Math.sin(P.h)*P.v*dt;P.z-=Math.cos(P.h)*P.v*dt;URT.step(dt);
   project();trailsUpdate();
   if(CITY&&FLY.k<.15&&Math.abs(P.d)>HALF+.15-URT.side(Math.sign(P.d))){const sg=Math.sign(P.d),HW=HALF+.15-URT.side(sg),o=place(P.s,sg*HW,{});P.x=o.x;P.z=o.z;P.d=sg*HW;glance(-sg*Math.cos(o.t),sg*Math.sin(o.t))}
