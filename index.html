@@ -8483,6 +8483,13 @@ let carPaint=null;
         if(CAR==='delorean'&&m.name==='TimeBTTF_TimeMachine1_1985Window_Material1'){m.color.setRGB(.035,.045,.06);m.opacity=1;m.transparent=false;m.depthWrite=true;m.side=THREE.DoubleSide;m.metalness=.4;m.roughness=.04;m.envMapIntensity=2.2}
         // Fiat 500: its panes were so clear that they did not show; a light tint that catches the sky, the cabin still in view
         if(m.name==='fiorino'||m.name==='panda4x4'||m.name==='wrangler'){if(m.map)m.map.anisotropy=4;carPaint=m}
+        // Wrangler: a clear coat over the paint alone (told by its roughness): sharper sun, and the sky with its horizon mirrored at a slant
+        if(m.name==='wrangler'){const b0=m.onBeforeCompile;m.onBeforeCompile=(s,r)=>{b0.call(m,s,r);s.fragmentShader=s.fragmentShader.replace('#include <lights_physical_fragment>',`#include <lights_physical_fragment>
+          float ccK=(1.-smoothstep(.46,.58,roughnessFactor))*(1.-metalnessFactor);material.specularRoughness=mix(material.specularRoughness,.26,ccK);`).replace('#include <lights_fragment_maps>',`#include <lights_fragment_maps>
+          #if defined(RE_IndirectSpecular)&&defined(USE_ENVMAP)
+          {float nv=saturate(dot(geometry.normal,geometry.viewDir)),h=inverseTransformDirection(reflect(-geometry.viewDir,geometry.normal),viewMatrix).y,q=1.-nv;
+          reflectedLight.indirectSpecular+=ccK*(.045+.50*q*q*q)*(.1+.9*smoothstep(-.10,.08,h)+.8*exp(-pow((h-.12)/.12,2.)))*getLightProbeIndirectRadiance(geometry.viewDir,geometry.normal,.22,maxMipLevel);}
+          #endif`)};m.customProgramCacheKey=()=>'coat'}
         if(CAR==='f500'&&m.name==='acmat_17'){m.map=null;m.color.setRGB(.05,.07,.085);m.opacity=.42;m.transparent=true;m.depthWrite=false;m.side=THREE.DoubleSide;m.metalness=.55;m.roughness=.04;m.envMapIntensity=2.6}
         if(CAR==='t1'&&m.name==='glass'){m.color.setRGB(.035,.045,.06);m.opacity=1;m.transparent=false;m.depthWrite=true;m.side=THREE.DoubleSide;m.metalness=.4;m.roughness=.04;m.envMapIntensity=2.2}
         m.needsUpdate=true}});
