@@ -143,7 +143,7 @@ const MENU=(()=>{
   const pick=(L,k,d)=>HT.find(h=>L.includes(h))||(L.includes(get(k))?get(k):d);
   const M={scn:pick(SC,'route-infinita-scn','deserto'),car:pick(CARS,'route-infinita-car','corvette'),CARS,built:false,busy:false,pend:0,done:0,quiet:0};
   const SUB={colli:'Una strada senza fine tra colli e boschi d\'autunno.',deserto:'Una strada senza fine nel deserto, al tramonto.',isola:'Una strada senza fine tra boschi e foschia, attorno al vulcano.',vulcano:'Una strada senza fine tra mare, sabbia e lava, verso il vulcano.',faro:'Una strada senza fine a picco sul mare in tempesta, verso il faro.',neve:'Una strada senza fine nella neve, verso la notte e l\'aurora boreale.',citta:'Una superstrada senza fine sopra la città, dalla notte tra le luci al neon fino all’alba.'};
-  const FILES={colli:['colli'],deserto:['mesas','cactus','cactusfar'],isola:['isola','smoke'],vulcano:['ato','vulcano','smoke'],faro:['ato','faro','scoglio'],neve:['neve_monti','trees','rock','cabin1','redcabin'],citta:['palazzi']},
+  const FILES={colli:['colli'],deserto:['mesas','cactus','cactusfar'],isola:['isola','smoke'],vulcano:['ato','vulcano','smoke'],faro:['ato','faro','scoglio'],neve:['mountain','trees','rock','cabin1','redcabin'],citta:['palazzi']},
     SONG={deserto:'banjo-fever',isola:'transition',vulcano:'transition',faro:'helios',neve:'valhalla',citta:'lucid-dreaming'},CF={lambo:'aventador',lambog:'aventador-gialla'};
   const keys0=$('keysHint').textContent,wing=c=>c==='camel'||c==='baron';
   /* the picture */
@@ -4320,8 +4320,8 @@ else if(TOS){const C=THREE.ShaderChunk;
  gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor*(1.+vec3(.2,.09,-.1)*fs),1.-exp(-pow(od,1.2)));}
 #endif`}
 const FOGC=CITY?new THREE.Color(.82,.6,.62):NEVE?new THREE.Color(.69,.7,.89):COL?new THREE.Color(.735,.70,.655):TOS?new THREE.Color(.84,.68,.56):ATO?new THREE.Color(.72,.84,.92):ISL?new THREE.Color(.69,.725,.735):new THREE.Color(.96,.6,.4);
-// the snow's own distance: the colour the feet of the mountains have at each hour (e: 0 day, 1 night), as measured on them
-const SNH=new THREE.Color(),SNHT=[[0,217,206,238],[.154,203,193,224],[.377,183,173,201],[.574,162,153,180],[.784,168,163,195],[.923,170,180,218],[1,148,160,206]],
+// the snow's own distance: close to the feet of the mountains at each hour (e: 0 day, 1 night)
+const SNH=new THREE.Color(),SNHT=[[0,217,206,238],[.154,203,193,224],[.377,183,173,201],[.574,162,153,180],[.784,142,138,170],[.923,132,140,176],[1,114,124,163]],
   snhAt=e=>{let i=1;while(i<6&&SNHT[i][0]<e)i++;const a=SNHT[i-1],b=SNHT[i],k=Math.max(0,Math.min(1,(e-a[0])/(b[0]-a[0])));SNH.setRGB((a[1]+(b[1]-a[1])*k)/255,(a[2]+(b[2]-a[2])*k)/255,(a[3]+(b[3]-a[3])*k)/255)},
   snowAir=m=>{const f=m.onBeforeCompile;m.onBeforeCompile=(sh,q)=>{if(f)f.call(m,sh,q);sh.uniforms.snH={value:SNH};sh.fragmentShader='uniform vec3 snH;\n'+sh.fragmentShader.replace('#include <fog_fragment>',THREE.ShaderChunk.fog_fragment.replace('fogColor','snH'))}};
 scene.background=FOGC;scene.fog=new THREE.FogExp2(FOGC,WET?ISFOG:ISL?.0022:.0012);
@@ -4611,7 +4611,7 @@ function mtLook(m){const ct=cragTex();m.onBeforeCompile=sh=>{sh.uniforms.ngl=NGL
      g=mix(g,mix(hz*1.25,hz*vec3(.98,.98,1.03),ngl),air*mix(.6,1.,ngl));
      g=mix(g,hz*vec3(1.02,1.,.98),.42*ngl*(1.-smoothstep(0.,300.,y)));
      gl_FragColor.rgb=g;}`)}}
-const MNT0=()=>{// only if the mountains made in Blender (below) cannot be loaded: sculpted mountains from one detailed model (Sketchfab), reused all round: every copy turned, stretched, scaled and
+if(NEVE){// sculpted mountains from one detailed model (Sketchfab), reused all round: every copy turned, stretched, scaled and
   // sometimes mirrored differently, so from the road they read as different peaks. Two rings: nearer ones, and taller ones behind.
   // Each lies along its ring (front or back face towards the road), so neighbours meet only at their low, tapering ends, never flank to flank
   const SP=[];for(let k=0;k<11;k++)SP.push([k/11*Math.PI*2+hash(k+3)*.2,2000+hash(k+40)*350,0]);
@@ -4620,48 +4620,9 @@ const MNT0=()=>{// only if the mountains made in Blender (below) cannot be loade
     try{window.createImageBitmap=undefined;new THREE.GLTFLoader().parse(t,'models/',G=>{const src=G.scene;src.traverse(o=>{if(o.isMesh){o.material.fog=false;mtLook(o.material);o.frustumCulled=false}});
       SP.forEach(([a,dist,far],i)=>{const m=src.clone(),sc=(far?2.1:1.5)*(.85+.35*hash(i*3.7+1)),ys=(.8+.55*hash(i*5.3+2))*(far?1.2:1),fl=hash(i*7.1+3)<.5?-1:1;
         m.scale.set(sc*fl*(.8+.4*hash(i*2.2+4)),sc*ys,sc*(.8+.4*hash(i*9.1+6)));m.rotation.y=-a+(hash(i*4.4+5)<.5?0:Math.PI)+(hash(i*6.6+7)-.5)*.5;
-        m.position.set(Math.cos(a)*dist,SEA_Y-4-(far?26:14)-6*sc,Math.sin(a)*dist);mts.add(m)})},e=>console.warn('mountain',e))}finally{window.createImageBitmap=cib}}).catch(e=>console.warn('mountain',e))};
+        m.position.set(Math.cos(a)*dist,SEA_Y-4-(far?26:14)-6*sc,Math.sin(a)*dist);mts.add(m)})},e=>console.warn('mountain',e))}finally{window.createImageBitmap=cib}}).catch(e=>console.warn('mountain',e))}
 
-// the mountains remade in Blender (models/neve_monti.json): the outline of those above, flanks carved by running water, great shadows from one to the next,
-// the cracks of the rock and the ledges of snow sculpted in. Always seen from the middle, so they lie on one band all round; the light of the hour stays the game's
-if(NEVE)fetch('models/neve_monti.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(async J=>{
-  const u16=t=>{const q=atob(t),d=new Uint8Array(q.length);for(let i=0;i<d.length;i++)d[i]=q.charCodeAt(i);return new Uint16Array(d.buffer)},rest=()=>new Promise(f=>setTimeout(f,0));
-  // a grey picture with the channels one under the other becomes one texture; piece by piece, so that nothing stops
-  const tex=async(b,w,h,n)=>{const im=new Image();im.src='data:image/webp;base64,'+b;await im.decode();const D=new Uint8Array(w*h*4).fill(255),c=document.createElement('canvas'),st=64;c.width=w;c.height=st;const x=c.getContext('2d',{willReadFrequently:true});
-    for(let k=0;k<n;k++)for(let y=0;y<h;y+=st){x.drawImage(im,0,k*h+y,w,st,0,0,w,st);const q=x.getImageData(0,0,w,st).data,o=y*w*4+k;for(let i=0,l=q.length;i<l;i+=4)D[o+i]=q[i];if(y%128===64)await rest()}
-    const t=new THREE.DataTexture(D,w,h,THREE.RGBAFormat);t.wrapS=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;await rest();R.initTexture(t);t.image={data:null,width:w,height:h};return t};
-  const A=await tex(J.a,J.W,J.H,4),B=await tex(J.b,J.W/2,J.H/2,1),e=u16(J.e),RD=u16(J.r),N=e.length,E0=-1.5*Math.PI/180,E1=24*Math.PI/180,EY=16,RW=3,SC=8,G=new THREE.Group();
-  const m=new THREE.MeshStandardMaterial({color:'#ffffff',roughness:.95,metalness:0,fog:false,side:THREE.FrontSide});mtLook(m);const old=m.onBeforeCompile,CT=cragTex();CT.anisotropy=2;
-  m.onBeforeCompile=sh=>{old(sh);sh.uniforms.mA={value:A};sh.uniforms.mB={value:B};sh.uniforms.ct={value:CT};
-    const put=(t,a,b)=>{if(!t.includes(a))throw new Error('monti '+a);return t.replace(a,()=>b)},cut=(t,a,b,n)=>{const i=t.indexOf(a),j=t.indexOf(b,i);if(i<0||j<0)throw new Error('monti '+a);return t.slice(0,i)+n+t.slice(j+b.length)};
-    // the band stands at one distance: each point goes back to its own, for the air and the glow
-    sh.vertexShader='varying vec2 vQ;\n'+put(sh.vertexShader,'#include <project_vertex>','#include <project_vertex>\nvQ=uv;');
-    let f='varying vec2 vQ;uniform sampler2D mA,mB;vec4 mQ;vec3 mN,vWr;\n'+sh.fragmentShader;
-    f=cut(f,'{vec3 q=vWm-mo,n=','vec3(.7,.72,.76),sn);}',`{mQ=texture2D(mA,vQ);float D0=texture2D(mB,vQ).r;vec3 C=vec3(mo.x,16.,mo.z),d=vWm-C;float D=length(d.xz);vec2 o=d.xz/D;vWr=C+d*((1400.+2900.*D0)/D);
-      // the rock's own grain, once more and finer, for the eye that looks closely
-      vec3 g=texture2D(ct,vec2(vQ.x*64.,vQ.y*3.9)).rgb;
-      float sm=mQ.b+(.5-g.r)*.10,e=clamp(fwidth(sm)*.8,.05,.16),sn=smoothstep(.62-e,.62+e,sm),tn=min(mQ.b/.42,1.)*2.1;RK=1.-sn;CW=.30+.22*tn+.3*(g.r-.45);
-      float t=mQ.r*2.-1.+(g.g-.5)*.55*RK,u=mQ.g*2.-1.+(g.b-.5)*.55*RK,w=sqrt(max(.02,1.-t*t-u*u));mN=normalize(vec3(-o.y*t-o.x*w,u,o.x*t-o.y*w));
-      diffuseColor.rgb=mix(vec3(.066)*tn*(.72+.62*g.r),vec3(.7,.72,.76),sn);}`);
-    f=cut(f,'normal=normalize(normal+(viewMatrix*vec4(CG*','.xyz);','normal=normalize((viewMatrix*vec4(mN,0.)).xyz);');
-    // only the sky and the sun or moon reach them: the car's lamps and the sheen of the full reckoning are left out
-    f=put(f,'#include <lights_fragment_begin>',`vec3 lI=ambientLightColor;
-    #if NUM_HEMI_LIGHTS>0
-     for(int i=0;i<NUM_HEMI_LIGHTS;i++)lI+=mix(hemisphereLights[i].groundColor,hemisphereLights[i].skyColor,.5*dot(normal,hemisphereLights[i].direction)+.5);
-    #endif
-    reflectedLight.indirectDiffuse=lI*diffuseColor.rgb;
-    #if NUM_DIR_LIGHTS>0
-     for(int i=0;i<NUM_DIR_LIGHTS;i++)reflectedLight.directDiffuse+=directionalLights[i].color*max(dot(normal,directionalLights[i].direction),0.)*diffuseColor.rgb;
-    #endif`);f=put(f,'#include <lights_fragment_maps>','');
-    f=put(f,'#include <lights_fragment_end>','reflectedLight.indirectDiffuse*=mQ.a*1.4;reflectedLight.directDiffuse*=mQ.a*1.4;');
-    const i=f.indexOf('{vec3 g=gl_FragColor.rgb,wn=');f=f.slice(0,i)+f.slice(i).split('vWm').join('vWr');
-    f=put(f,'// the air in between','// the shadows hold in the glow too, a little colder than the light\n     g*=mix(mix(vec3(.66,.71,.96),vec3(.70,.70,.80),RK),vec3(1.04,1.035,1.03),smoothstep(.4,1.12,mQ.a*1.4));\n     // the air in between');
-    f=put(f,'*(1.-smoothstep(0.,300.,y)));','*(1.-smoothstep(0.,300.,y)));\n     // by night the moon takes the ribs and leaves the clefts black\n     {float z=mQ.a*1.4;g=mix(g,g*mix(.5,1.08,smoothstep(.45,1.05,z))+vec3(.055,.078,.135)*smoothstep(.7,1.32,z)*mix(.35,1.,RK),1.-ngl);}');
-    sh.fragmentShader=f};m.customProgramCacheKey=()=>'monti';
-  for(let q=0;q<SC;q++){const n=N/SC,P=[],U=[],I=[],nr=[];for(let i=0;i<=n;i++){const k=(q*n+i)%N,a=(q*n+i)/N*Math.PI*2,E=e[k]/20000,ra=RD[k];for(let j=0;j<=RW;j++){const el=E0+(E-E0)*j/RW;P.push(Math.cos(a)*ra,EY+Math.tan(el)*ra,Math.sin(a)*ra);U.push((q*n+i)/N,(el-E0)/(E1-E0));nr.push(0,1,0);if(i<n&&j<RW){const v=i*(RW+1)+j;I.push(v,v+RW+1,v+1,v+1,v+RW+1,v+RW+2)}}if(i%256===255)await rest()}
-    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nr,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(I);const o=new THREE.Mesh(g,m);o.renderOrder=6;/* after the land: nothing is spent on what trees and road cover */G.add(o)}
-  mts.add(G)}).catch(e=>{console.warn('monti',e);MNT0()});
-if(NEVE||CITY){}else if(WET){}
+else if(CITY){}else if(WET){}
 else if(ISL)for(let k=0;k<13;k++){const m=isle(k*4.3+2),a=k/13*Math.PI*2+hash(k+3)*.35,dist=1700+hash(k+40)*900;m.position.x=Math.cos(a)*dist;m.position.z=Math.sin(a)*dist;mts.add(m)}
 else for(let k=0;k<16;k++){const ty=hash(k+70)<.45?0:1,m=mesa(k*3.7+1,ty),a=k/16*Math.PI*2+hash(k)*.3,dist=1500+hash(k+40)*800;m.position.x=Math.cos(a)*dist;m.position.z=Math.sin(a)*dist;mts.add(m);
   if(hash(k+90)<.5){const sp=mesa(k*5.1+2,2),o=a+(hash(k+91)-.5)*.14,dd=dist+(hash(k+92)-.5)*300;sp.position.set(Math.cos(o)*dd,-25,Math.sin(o)*dd);mts.add(sp)}}
