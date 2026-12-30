@@ -5630,7 +5630,7 @@ function iceTile(){const t=new THREE.WebGLRenderTarget(1024,1024,{depthBuffer:fa
 const ROSU={value:0}; // snow: towards sunset the sun's gleam on the wet road leans to rose
 function snowRoad(m){m.roughness=.62;m.onBeforeCompile=sh=>{sh.uniforms.rosU=ROSU;sh.uniforms.ngl=NGLU;sh.uniforms.rTx=REFL_.tx;sh.uniforms.rM=REFL_.m;sh.uniforms.rK=REFL_.k;
   sh.uniforms.sT=FIRT;sh.vertexShader=sh.vertexShader.replace('#include <common>',SNV[0]).replace('#include <begin_vertex>',SNV[1]);
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>',SNF+'\nuniform sampler2D rTx;uniform mat4 rM;uniform float rK,rosU,ngl;float wPd,wDk;').replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nreflectedLight.directSpecular*=mix(vec3(1.),vec3(1.,.955,1.27),rosU)*(1.-.35*ngl);reflectedLight.directSpecular/=1.+1.2*ngl*max(reflectedLight.directSpecular.r,reflectedLight.directSpecular.g);')
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>',SNF+'\nuniform sampler2D rTx;uniform mat4 rM;uniform float rK,rosU,ngl;float wPd,wDk;').replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nreflectedLight.directSpecular*=mix(vec3(1.),vec3(1.,.955,1.27),rosU)*(1.-.82*ngl);reflectedLight.directSpecular/=1.+1.2*ngl*max(reflectedLight.directSpecular.r,reflectedLight.directSpecular.g);')
   .replace('#include <map_fragment>',`#include <map_fragment>
     {vec2 w=mod(vWr.xz,2048.);float n=rN(w*.11)*.55+rN(w*.34+7.)*.3+rN(w*1.3+3.)*.15;wPd=smoothstep(.5,.6,n);wDk=smoothstep(.25,.5,n);diffuseColor.rgb*=mix(.8,.5,max(wPd,wDk*.6));}`+SNM)
   .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.95,wSn);').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(.02,.03,.065)*.3*wSn;')
@@ -5639,7 +5639,7 @@ function snowRoad(m){m.roughness=.62;m.onBeforeCompile=sh=>{sh.uniforms.rosU=ROS
       float gr=(rN(w*7.)-.5)*(1.-smoothstep(6.,45.,D));u+=vec2(.006,.012)*gr*(1.-.75*wPd);
       vec3 c=vec3(0.);float W=0.,s=mix(.034,.004,wPd);for(int i=-3;i<=3;i++){float o=float(i)/3.,k=exp(-o*o*1.6);vec3 t=texture2D(rTx,clamp(u+vec2(0.,o*s),.002,.998)).rgb;c+=t*t*k;W+=k;}
       c/=W;c*=1.-.3*ngl*smoothstep(.6,1.,dot(c,vec3(.33)));
-      gl_FragColor.rgb=mix(gl_FragColor.rgb,c,rK*(.03+.8*f)*mix(.38+.3*wDk,1.,wPd)*(1.-wSn)*(1.-wSn));}`)};m.customProgramCacheKey=()=>'snowroad'}
+      gl_FragColor.rgb=mix(gl_FragColor.rgb,c,rK*(.02+.38*f)*mix(.38+.3*wDk,1.,wPd)*(1.-wSn)*(1.-wSn));}`)};m.customProgramCacheKey=()=>'snowroad'}
 // concrete of the motorway's walls (Poly Haven, CC0): cast in 4 m lengths with open joints, rain streaks from the top, dirt and tyre rubber low down
 function cityConc(m){m.onBeforeCompile=sh=>{sh.uniforms.ccT={value:CCT};sh.uniforms.ntU=NT_;
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 cw;varying vec3 vCw;').replace('#include <begin_vertex>','#include <begin_vertex>\nvCw=cw;');
