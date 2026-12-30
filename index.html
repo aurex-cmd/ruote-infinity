@@ -6664,13 +6664,6 @@ for(let c=0;c<10;c++)buildChunk(c);
 const rockTex=(()=>{const t=new THREE.DataTexture(new Uint8Array([128,128,128,255]),1,1,THREE.RGBAFormat);t.needsUpdate=true;return t})();
 const cinU={value:0},cin=0;
 {const q=EDGEQ;EDGEQ=null;if(!ISL)for(const f of q)f()}
-// hitting a wall or a barrier at an angle: the car glances off. (nx,nz) is the wall's outward normal, towards the car.
-// Only the part of the motion into the wall is taken away: the heading turns along the wall, a touch away from it, and
-// the speed drops by how square the hit was, once; scraping along it costs almost nothing, so the car drives on.
-function glance(nx,nz){const fx=-Math.sin(P.h),fz=-Math.cos(P.h),vn=fx*nx+fz*nz;if(vn>=0)return;
-  const h0=P.h,imp=-vn;let gx=fx-vn*nx+nx*.07,gz=fz-vn*nz+nz*.07;const l=Math.hypot(gx,gz)||1;gx/=l;gz/=l;P.h=Math.atan2(-gx,-gz);{const q=Math.atan2(Math.sin(h0-P.h),Math.cos(h0-P.h));if(Math.abs(q)>.03)CN.g=Math.max(-.9,Math.min(.9,CN.g+q))}
-  // only houses (and the city's buildings) are solid, and the car slides along them easily: a light knock, a little speed lost
-  if(imp>.3&&P.v>8)bump();P.v*=1-Math.min(.18,imp*.22);P.slip*=.7}
 /* ---------- endless desert tiles ---------- */
 const CGD={value:0};
 if(CITY){const f=sandMat.onBeforeCompile;sandMat.onBeforeCompile=(sh,re)=>{f.call(sandMat,sh,re);sh.uniforms.cgd=CGD;sh.uniforms.ntU=NT_;sh.fragmentShader='uniform float cgd,ntU;float gOn=0.;vec3 gK=vec3(0.);vec4 cG,dG;\n'+STLG+'\n'+sh.fragmentShader.replace('#include <map_fragment>','cG=texture2D(map,vWp.xz*.11);dG=texture2D(map,vWp.zx*.017+.3);diffuseColor*=mapTexelToLinear(cG);').replace(/float w=vWp\.y-[\s\S]*?clamp\(fo,0\.,1\.\)\*\.85\);/,'float w=vWp.y-('+SEA_Y.toFixed(2)+'),bk=0.;diffuseColor.rgb*=mix(.6,1.,smoothstep(.2,1.4,w));').replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
@@ -9436,6 +9429,83 @@ const GULL=ATO&&!FAR?(()=>{
     S_.g.gain.setTargetAtTime(on?.42*lv:0,t,on?.45:.12);S_.lp.frequency.setTargetAtTime(2200+6800*lv,t,.4);if(S_.p.pan)S_.p.pan.setTargetAtTime(Math.max(-.8,Math.min(.8,(x*Math.cos(P.h)-z*Math.sin(P.h))/Math.max(d,14))),t,.4);
     if(t-far>3){S_.s.stop();S_.p.disconnect();S_=null}}
   return {tick,sound,get S(){return S_},M,B,G};})():null;
+/* ---------- the blow of the car against something ----------
+   J: how fast, in metres a second, the car goes INTO the thing. From it comes everything: the speed lost, the rebound, the swing of the tail, the dip of the
+   suspension, the jolt of the camera, sparks, dust and chips, and the noise. y: how far the body is still turned from its course; p,r: its nod and its roll;
+   kx,kz: the rebound; c*: the camera; st: how stunned the engine is; sc: scraping along */
+const URT=(()=>{
+  const S={t:9,J:0,y:0,yv:0,w:8,p:0,pv:0,r:0,rv:0,kx:0,kz:0,cx:0,cz:0,cu:0,cw:0,sh:0,st:0,sc:0,ph:0,T:0,end:0,nx:1,nz:0},
+    K=CITY||typeof PNT!=='undefined'&&PNT?[1,.45,.4,[.42,.41,.40]]:FAR?[.8,.55,1,[.36,.36,.36]]:NEVE?[.08,1.3,.7,[.92,.95,1.]]:SCN==='deserto'?[.12,1.1,.8,[.80,.58,.40]]:[.15,.9,.8,[.62,.58,.52]];
+  S.L={kart:.5,f10:1.2,f500:.75,panda:.8,tank:1.7,santa:1.8,t1:1.1,camel:1.4,baron:1.4,gmc:1.3,ambulanza:1.5}[CAR]||1.1;
+  // how much farther than its side the nose reaches towards a thing whose outward normal is (nx,nz)
+  S.reach=(nx,nz)=>{const h=P.h+P.slip+S.y;return S.L*Math.max(0,Math.sin(h)*nx+Math.cos(h)*nz)};
+  S.side=sg=>{const t=road(P.s,cp).t;return S.reach(-sg*Math.cos(t),sg*Math.sin(t))};
+  // ---- sparks, dust and chips: born here, and from then on worked out on the graphics card
+  const N=240,G=new THREE.InstancedBufferGeometry(),A=[0,1,2].map(i=>{const a=new THREE.InstancedBufferAttribute(new Float32Array(N*4),4);a.setUsage(THREE.DynamicDrawUsage);G.setAttribute('abc'[i]+'i',a);return a});let n=0;
+  G.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));G.setIndex([0,1,2,0,2,3]);G.instanceCount=0;
+  const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,fog:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,uniforms:{T:{value:0},fc:{value:FOGC},tn:{value:new THREE.Vector3(...K[3])},...(HILL?HILL.U:{})},
+    vertexShader:(HILL?HILL.G:'')+`attribute vec4 ai,bi,ci;uniform float T;varying vec2 vU;varying vec3 vK;void main(){float t=T-ai.w,u=t/bi.w;vU=position.xy;vK=vec3(ci.y,u,ci.z);if(u<0.||u>1.){gl_Position=vec4(2.,2.,2.,1.);return;}
+      float dr=ci.y<.5?1.2:ci.y<1.5?3.4:.5,e=(1.-exp(-dr*t))/dr;vec3 v=bi.xyz*exp(-dr*t),w=ai.xyz+bi.xyz*e;if(ci.y<.5||ci.y>1.5){v.y-=9.8*t;w.y-=4.9*t*t;/* a bounce or two on the ground, then it lies still */float g=ci.w+.02;if(w.y<g){w.y=g+abs(sin(t*9.+ci.z*6.))*.16*(1.-u)*(1.-u);v.y*=-.2;}}
+      vec4 q=viewMatrix*vec4(w,1.);${HILL?'q.xyz+=hilV(w.xz,length(q.xyz));':''}
+      if(ci.y<.5){vec2 d=(viewMatrix*vec4(v,0.)).xy;float l=length(d);d=l>.01?d/l:vec2(1.,0.);float px=max(.011,-q.z*.0011);q.xy+=d*position.x*(ci.x+l*.013)+vec2(-d.y,d.x)*position.y*px;}
+      else if(ci.y<1.5)q.xy+=position.xy*ci.x*(.35+1.5*sqrt(u));
+      else{float a=ci.z*6.28+t*(9.+14.*ci.z),c=cos(a),s=sin(a);vec2 k=position.xy*vec2(1.,.55*abs(cos(a*.7))+.12);q.xy+=mat2(c,s,-s,c)*k*ci.x;}
+      gl_Position=projectionMatrix*q;}`,
+    fragmentShader:`uniform vec3 fc,tn;varying vec2 vU;varying vec3 vK;void main(){float u=vK.y;vec4 o;
+      if(vK.x<.5){float a=(1.-vU.y*vU.y)*smoothstep(-1.,.5,vU.x)*(1.-smoothstep(.9,1.,vU.x))*(1.-u*u);o=vec4(mix(vec3(3.6,2.1,.75),vec3(2.4,.55,.06),smoothstep(.1,.8,u)),0.);gl_FragColor=vec4(o.rgb,1.);
+        #include <tonemapping_fragment>
+        #include <encodings_fragment>
+        gl_FragColor=vec4(gl_FragColor.rgb*a,a*.35);return;}
+      float a=vK.x<1.5?pow(max(0.,1.-dot(vU,vU)),2.4)*(1.-u)*(1.-u)*smoothstep(0.,.08,u)*.34:1.-smoothstep(.75,1.,u);if(a<.004)discard;
+      gl_FragColor=vec4(tn*(vK.x<1.5?fc*.62+.02:(fc*.55+.01)*(.5+.8*vK.z)),1.);
+      #include <tonemapping_fragment>
+      #include <encodings_fragment>
+      gl_FragColor=vec4(gl_FragColor.rgb*a,a);}`});
+  const M=new THREE.Mesh(G,m);M.frustumCulled=false;M.renderOrder=3.3;scene.add(M);const R_=Math.random;
+  const put=(k,x,y,z,vx,vy,vz,life,sz,g)=>{A[0].setXYZW(n,x,y,z,S.T);A[1].setXYZW(n,vx,vy,vz,life);A[2].setXYZW(n,sz,k,R_(),g);n=(n+1)%N;S.end=Math.max(S.end,S.T+life);G.instanceCount=N};
+  // where it touches: the corner of the nose nearest to the thing (q: how square the blow)
+  S.burst=(J,fx,fz,nx,nz,v,q)=>{const rx=-fz,rz=fx,sd=-Math.sign(rx*nx+rz*nz)||1,g=carY(P.x,P.z),tx=fx+q*nx,tz=fz+q*nz,sev=Math.min(1,J/18);
+    const at=()=>{const a=q>.8?(R_()*2-1)*.8:sd*.85,b=q>.12?1.55+.45*R_():R_()*3.4-1.7;return [P.x+fx*b*Math.min(1,S.L+.1)+rx*a,P.z+fz*b*Math.min(1,S.L+.1)+rz*a]};
+    const go=(c,f)=>{for(let i=Math.floor(c+R_());i-->0;){const [x,z]=at();f(x,g+.25+.5*R_(),z)}};
+    go(Math.min(95,(6+70*sev)*K[0]),(x,y,z)=>{const a=v*(.25+.65*R_()),o=(1+7*R_())*(.4+sev);put(0,x,y,z,tx*a+nx*o+(R_()-.5)*4,(.5+5*R_()*R_())*(.5+sev),tz*a+nz*o+(R_()-.5)*4,.25+.6*R_(),.025,g)});
+    go((3+10*sev)*K[1],(x,y,z)=>{const a=v*(.1+.35*R_()),o=.6+2.2*R_();put(1,x,y+.25,z,tx*a+nx*o+(R_()-.5)*2,.5+1.2*R_(),tz*a+nz*o+(R_()-.5)*2,.7+.8*R_()+.5*sev,.35+.6*R_()+.5*sev,g)});
+    if(sev>.15)go(26*sev*K[2],(x,y,z)=>{const a=v*(.15+.5*R_()),o=(1+4*R_())*(.4+.8*sev);put(2,x,y,z,tx*a+nx*o+(R_()-.5)*3,(1+3.6*R_())*(.5+.6*sev),tz*a+nz*o+(R_()-.5)*3,.8+.7*R_(),.018+.045*R_()*R_()+.012,g)});for(const a of A)a.needsUpdate=true};
+  // ---- the noise: a deep thump, the crumple of sheet metal with its own ringing, bits that rattle down. Three of them, made once while the world loads
+  const SR=44100,WV=[0,1,2].map(k=>{const L=SR*1.05|0,d=new Float32Array(L),h=i=>hash(i*3.17+k*41.3+.5);let ph=0,l=0,l2=0;const ev=[];for(let i=0;i<13;i++)ev.push([i?.006+.17*h(i)*h(i+20):0,.010+.035*h(i+40),i?.25+.6*h(i+60):1]);
+    for(let i=0;i<L*.42;i++){const t=i/SR;ph+=6.2832*(44+78*Math.exp(-t*26))/SR;let e=0;for(const q of ev){const u=t-q[0];if(u>=0)e+=q[2]*Math.exp(-u/q[1])}const w=Math.random()*2-1;l+=(w-l)*.24;l2+=(l-l2)*.02;d[i]=Math.sin(ph)*Math.exp(-t*13)*1.0+(l-l2)*e*1.25}
+    [171,247,338,452,607,803,1120,1495,2130].forEach((f,j)=>{f*=.93+.14*h(j+80);const w=6.2832*f/SR,c=2*Math.cos(w)*Math.exp(-1/(SR*(.17-.012*j))),b=Math.exp(-2/(SR*(.17-.012*j)));let y1=0,y2=0,g=.20/(1+j*.13);const s=Math.sin(w);for(const q of ev.slice(0,5)){y1=y2=0;const o=q[0]*SR|0;for(let i=0;i<SR*.45&&o+i<L;i++){const y=(i?0:g*q[2]*s)+c*y1-b*y2;y2=y1;y1=y;d[o+i]+=y}}});
+    for(let i=0;i<12;i++){const o=(.14+.72*h(i+100)**1.3)*SR|0,f=6.2832*(1900+3600*h(i+120))/SR,g=.16*(1-i/16)*(.4+.6*h(i+140));for(let j=0;j<SR*.05&&o+j<L;j++)d[o+j]+=Math.sin(f*j)*Math.exp(-j/(SR*.007))*g+(Math.random()-.5)*g*Math.exp(-j/(SR*.004))}
+    let m=0;for(let i=0;i<L;i++){d[i]=Math.tanh(d[i]*1.15);m=Math.max(m,Math.abs(d[i]))}for(let i=0;i<L;i++)d[i]*=.92/m*Math.min(1,(L-i)/2000);return d});
+  let BF=null,SN=null,last=-1;
+  S.noise=J=>{if(!AC||muted||demo)return;try{if(!BF)S.ready();const s=AC.createBufferSource(),g=AC.createGain(),f=AC.createBiquadFilter(),v=Math.min(1,J/16);let k;do k=R_()*3|0;while(k===last);last=k;
+    s.buffer=BF[k];s.playbackRate.value=(NEVE||DES?.82:.95)+.16*R_();f.type='lowpass';f.frequency.value=700+9500*v*v+1500*v;g.gain.value=.16+.62*Math.sqrt(v);s.connect(f);f.connect(g);g.connect(SFX);s.start();s.onended=()=>g.disconnect()}catch(e){}};
+  S.ready=()=>{if(!AC||BF)return;BF=WV.map(d=>{const b=AC.createBuffer(1,d.length,SR);b.getChannelData(0).set(d);return b})};
+  // scraping: metal dragged along the wall, for as long as it touches
+  S.sound=dt=>{if(!AC)return;const on=run&&!paused&&!demo&&!muted&&FLY.k<.15?S.sc*Math.min(1,P.v/24):0;if(!BF&&run)S.ready();if(!SN){if(on<.05)return;try{const L=SR*2,b=AC.createBuffer(1,L,SR),d=b.getChannelData(0);let a=0;for(let i=0;i<L;i++){a+=((Math.random()<.02?Math.random()*2.6-1.3:0)-a)*.02;d[i]=(Math.random()*2-1)*(.35+Math.abs(a)*3)}
+      const s=AC.createBufferSource(),g=AC.createGain(),f1=AC.createBiquadFilter(),f2=AC.createBiquadFilter();s.buffer=b;s.loop=true;f1.type='bandpass';f1.frequency.value=2300;f1.Q.value=1.6;f2.type='peaking';f2.frequency.value=780;f2.Q.value=2;f2.gain.value=9;s.connect(f1);f1.connect(f2);f2.connect(g);g.gain.value=0;g.connect(SFX);s.start();SN={g,f1}}catch(e){return}}
+    if(on>.01||SN.on){SN.g.gain.setTargetAtTime(on*.30,AC.currentTime,on>.05?.02:.06);SN.f1.frequency.setTargetAtTime(1500+38*P.v,AC.currentTime,.05);SN.on=on>.01}};
+  // one step of it all
+  S.step=dt=>{const q=Math.min(dt,.05),sp=(x,v,w,z)=>{S[v]+=(-w*w*S[x]-2*z*w*S[v])*q;S[x]+=S[v]*q};S.T+=dt;S.t+=dt;m.uniforms.T.value=S.T;if(S.T>S.end&&G.instanceCount){G.instanceCount=0;if(S.T>600){S.T=0;S.end=0}}
+    sp('y','yv',S.w,.78);sp('p','pv',13,.30);sp('r','rv',11,.30);sp('cx','cu',12,.42);sp('cz','cw',12,.42);
+    S.st*=Math.exp(-dt*2.6);S.sh*=Math.exp(-dt*6.5);S.sc*=Math.exp(-dt*9);if(FLY.k<.15){P.x+=S.kx*dt;P.z+=S.kz*dt}const e=Math.exp(-dt*4.2);S.kx*=e;S.kz*=e;
+    if(S.sc>.25&&P.v>7&&!P.air&&FLY.k<.15&&run&&R_()<dt*(8+P.v*.5)*K[0]){const fx=-Math.sin(P.h),fz=-Math.cos(P.h);S.burst(.4,fx,fz,S.nx,S.nz,P.v,0)}};
+  // the camera is thrown towards the thing and springs back, and trembles for a moment; it never leans
+  S.cam=()=>{if(RM)return;if(Math.abs(S.cx)+Math.abs(S.cz)>.002){cam.position.x+=S.cx;cam.position.z+=S.cz}if(S.sh>.01){const t=S.T*6.2832,a=S.sh;cam.position.y+=.05*a*Math.sin(t*11.3+1);cam.rotateX(.0075*a*(Math.sin(t*13.1)+.5*Math.sin(t*21.7+2)));cam.rotateY(.0055*a*(Math.sin(t*10.7+.7)+.5*Math.sin(t*18.9)))}};
+  return S})();
+// hitting a wall or a barrier: (nx,nz) is the wall's outward normal, towards the car. The motion into the wall is lost, and part of that along it as well, the more the
+// squarer the blow; the course turns along the wall while the body still points into it and swings round after; then the car can drive on
+function glance(nx,nz){const fx=-Math.sin(P.h),fz=-Math.cos(P.h),vn=fx*nx+fz*nz;if(vn>=0)return;
+  const h0=P.h,imp=Math.min(1,-vn),J=P.v*imp,e=.07+.10*imp,fl=FLY.k<.15,hard=fl&&J>1.8&&(URT.t>.25||J>URT.J*1.4);let gx=fx-vn*nx,gz=fz-vn*nz,tl=Math.hypot(gx,gz);/* head on, it turns the way the road goes */if(tl<.25){const t=road(P.s,cp).t,g=-Math.sin(t)*-nz-Math.cos(t)*nx<0?-1:1;gx=-nz*g;gz=nx*g;tl=1}gx=gx/tl+nx*e;gz=gz/tl+nz*e;const l=Math.hypot(gx,gz)||1;gx/=l;gz/=l;P.h=Math.atan2(-gx,-gz);
+  const q=Math.atan2(Math.sin(h0-P.h),Math.cos(h0-P.h));if(Math.abs(q)>.03)CN.g=Math.max(-.9,Math.min(.9,CN.g+q));
+  URT.nx=nx;URT.nz=nz;if(fl)URT.sc=Math.min(1,URT.sc+.5);
+  if(!fl&&J>5&&URT.t>.5){URT.t=0;URT.noise(J*.6)}
+  if(!hard){P.v*=1-Math.min(.18,imp*.22);P.slip*=.7;return}
+  const v0=P.v,rn=-fz*nx+fx*nz,sev=Math.min(1,J/18);
+  P.v=Math.max(Math.min(2.5,v0),v0*Math.sqrt(1-imp*imp)-.45*J);
+  URT.y+=q+P.slip*.75;P.slip*=.25;P.dr*=.3;URT.w=8.5-4*Math.min(1,Math.abs(q)/1.2);URT.yv+=Math.sign(q)*-1.2*sev*(1-imp);
+  const k=Math.min(4.6,.5+.21*J);URT.kx=nx*k;URT.kz=nz*k;URT.pv-=Math.min(1.15,.085*J*imp+.01*J);URT.rv+=rn*Math.min(1.5,.11*J);
+  URT.cu-=nx*Math.min(6.5,.42*J);URT.cw-=nz*Math.min(6.5,.42*J);URT.sh=Math.max(URT.sh,Math.min(1.5,.12+J/13));URT.st=Math.max(URT.st,sev);P.bv=Math.min(P.bv,-1.6*sev);
+  URT.t=0;URT.J=J;URT.burst(J,fx,fz,nx,nz,v0,imp);URT.noise(J)}
 function bump(){shk=Math.max(shk,.5);if(!demo)boom()}
 function hit(){shk=1;if(!demo){boom();say('Ahi!',.8)}}
 function crash(){P.v*=.12;shk=1.2;flash=1;if(!demo){boom();say('Crash!',1)}}
@@ -9531,7 +9601,7 @@ function update(dt){
    const sf=SOFT.k,fly=FLY.k>.03,want=demo||P.air||fly||u===0?0:B&&P.v>(sf>.5?10:22)&&(!sa||sf>.5)?1:sf>.5&&P.v>17&&Math.abs(P.steer)>.7?.5:0;
    P.dr+=(want-P.dr)*(1-Math.exp(-dt*(want>P.dr?4:1.8-.7*sf)));if(P.dr<.002)P.dr=0;
    P.slip+=(-P.steer*(.3+.27*sf)*P.dr-P.slip)*(1-Math.exp(-dt*(5-2.2*sf)))}
-  if(B)P.v-=(24-(12+5*SOFT.k)*P.dr)*dt;else P.v+=11*(CAR==='t1'?.55:1)*(1.06-vn)*(VM>VMAX?Math.min(2.7,1+VM/VMAX):1)*dt;
+  if(B)P.v-=(24-(12+5*SOFT.k)*P.dr)*dt;else P.v+=11*(1-.85*URT.st)*(CAR==='t1'?.55:1)*(1.06-vn)*(VM>VMAX?Math.min(2.7,1+VM/VMAX):1)*dt;
   offroad=Math.abs(P.d)>HALF+.6&&!onTrail&&!HQ.on;
   // frozen lake: smooth ice drives like the road
   const onIce=NEVE&&offroad&&!P.air&&gy(P.x,P.z)<SEA_Y+.05;
@@ -9548,14 +9618,14 @@ function update(dt){
     const T=ah(),ff=wr(T-L.t)/Math.max(dt,1e-3);L.t=T;if(P.v>46)P.v-=(11+16*ss((P.v-46)/20))*dt;const want=T+1.05*Math.tanh((P.d-LANE)*Math.min(.04,.75/Math.max(P.v,10))),w=Math.max(-.85,Math.min(.85,ff+2.6*wr(want-P.h)));
     L.w+=(w-L.w)*(1-Math.exp(-dt*8));P.h+=L.w*dt;P.steer=Math.max(-1,Math.min(1,-L.w*1.1))}
   else{FLY.L=null;P.h-=P.steer*rate*(FLY.k>.15?1:P.air?.25:offroad&&!onIce?.7:1)*(1+(.35+.4*SOFT.k)*P.dr)*dt}
-  P.x-=Math.sin(P.h)*P.v*dt;P.z-=Math.cos(P.h)*P.v*dt;
+  P.x-=Math.sin(P.h)*P.v*dt;P.z-=Math.cos(P.h)*P.v*dt;URT.step(dt);
   project();trailsUpdate();
-  if(CITY&&FLY.k<.15&&Math.abs(P.d)>HALF+.15){const sg=Math.sign(P.d),o=place(P.s,sg*(HALF+.15),{});P.x=o.x;P.z=o.z;P.d=sg*(HALF+.15);glance(-sg*Math.cos(o.t),sg*Math.sin(o.t))}
+  if(CITY&&FLY.k<.15&&Math.abs(P.d)>HALF+.15-URT.side(Math.sign(P.d))){const sg=Math.sign(P.d),HW=HALF+.15-URT.side(sg),o=place(P.s,sg*HW,{});P.x=o.x;P.z=o.z;P.d=sg*HW;glance(-sg*Math.cos(o.t),sg*Math.sin(o.t))}
   if((ISL||STOPT.length)&&Math.abs(P.d)>14&&FLY.k<.15)for(const t of (SANTAT.length||STOPT.length?[...tiles.values(),...SANTAT,...STOPT]:tiles.values())){const H=t.grp.userData.houses;if(H)for(const [hx,hz,w,d,rot] of H){
-    const c=Math.cos(rot),sn=Math.sin(rot),dx=P.x-hx,dz=P.z-hz,lx=dx*c-dz*sn,lz=dx*sn+dz*c,px=w+1.3-Math.abs(lx),pz=d+1.3-Math.abs(lz);
-    if(px>0&&pz>0){let nx=lx,nz=lz,ax=0,az=0;if(px<pz){nx=Math.sign(lx)*(w+1.3);ax=Math.sign(lx)}else{nz=Math.sign(lz)*(d+1.3);az=Math.sign(lz)}P.x=hx+nx*c+nz*sn;P.z=hz-nx*sn+nz*c;glance(ax*c+az*sn,-ax*sn+az*c)}}}
-  if(COLT&&FLY.k<.12&&!P.air)COLT.pass(dt);
-  if(FAR&&(FLY.k<.15&&!P.air||FLY.a===null&&STORM.TUN(P.s)>0&&P.y<ARY(P.s)+6.6)&&(P.d>9.5&&P.d<(CRW||FLY.k>=.15?16:23)&&!(CRW&&P.y>ARY(P.s)+4)||P.d<-7.5&&P.d>-13)&&AW(P.s)[2]>.3){const sg=Math.sign(P.d),l=sg>0?Math.max(9.5,P.d-Math.max(35*dt,P.d<16?9:0)):-7.5,o=place(P.s,l,{});P.x=o.x;P.z=o.z;P.d=l;glance(-sg*Math.cos(o.t),sg*Math.sin(o.t))}
+    const c=Math.cos(rot),sn=Math.sin(rot),dx=P.x-hx,dz=P.z-hz,lx=dx*c-dz*sn,lz=dx*sn+dz*c,ex=1.3+URT.reach(Math.sign(lx)*c,-Math.sign(lx)*sn),ez=1.3+URT.reach(Math.sign(lz)*sn,Math.sign(lz)*c),px=w+ex-Math.abs(lx),pz=d+ez-Math.abs(lz);
+    if(px>0&&pz>0){let nx=lx,nz=lz,ax=0,az=0;if(px<pz){nx=Math.sign(lx)*(w+ex);ax=Math.sign(lx)}else{nz=Math.sign(lz)*(d+ez);az=Math.sign(lz)}P.x=hx+nx*c+nz*sn;P.z=hz-nx*sn+nz*c;glance(ax*c+az*sn,-ax*sn+az*c)}}}
+  if(COLT&&FLY.k<.12&&!P.air)COLT.pass(dt);const NR=FAR&&FLY.k<.15&&!P.air?URT.side(Math.sign(P.d)):0;
+  if(FAR&&(FLY.k<.15&&!P.air||FLY.a===null&&STORM.TUN(P.s)>0&&P.y<ARY(P.s)+6.6)&&(P.d>9.5-NR&&P.d<(CRW||FLY.k>=.15?16:23)&&!(CRW&&P.y>ARY(P.s)+4)||P.d<-7.5+NR&&P.d>-13)&&AW(P.s)[2]>.3){const sg=Math.sign(P.d),l=sg>0?Math.max(9.5-NR,P.d-Math.max(35*dt,P.d<16?9:0)):-7.5+NR,o=place(P.s,l,{});P.x=o.x;P.z=o.z;P.d=l;glance(-sg*Math.cos(o.t),sg*Math.sin(o.t))}
 if(FAR)quayHit();
 // one goes round the wreck, not through it
 if(FAR&&FLY.k<.15)for(const [x,z,a] of STORM.WRK){const c=Math.cos(a),n=Math.sin(a),dx=P.x-x,dz=P.z-z,u=(dx*c-dz*n)/14.2,v=(dx*n+dz*c-1.2)/5.4,q=Math.hypot(u,v);if(q<1&&q>.01){const e=1/q,U=u*e*14.2,W=v*e*5.4+1.2;let nu=u/14.2,nv=v/5.4;const l=Math.hypot(nu,nv);nu/=l;nv/=l;P.x=x+U*c+W*n;P.z=z-U*n+W*c;glance(nu*c+nv*n,nv*c-nu*n)}}
@@ -9841,7 +9911,7 @@ function draw(dt){
     player.ws.forEach(w=>{w.p.rotation.z=(w.p.position.x<0?-1:1)*e*Math.PI/2});
     if(FLY.glow)FLY.glow.forEach((g,i)=>{g.material.opacity=e*(.55+.25*Math.sin(spin*.7+i))})}
   {const br=keys.b&&run&&!demo;LMB.tick(br);if(br!==lastBr){lastBr=br;CM.tail.color.set(br?'#ff3a4c':'#e0142a')}const TB=!!LGT&&LGT[3]===0;for(const g of player.glows){g.visible=!PLANE&&!SLEIGH&&CAR!=='police'&&!(TB&&g===player.glows[1]);g.material.opacity=br?(CITY?.42:.55):.18+(CITY?.0:.08)*duskE*(1-dayUp());g.scale.set((br?1.5:.9)*(TB?1.7:1),(br?1:.6)*(TB?.55:1),1)}}
-  player.root.position.x=P.x;player.root.position.z=P.z;player.root.rotation.y=P.h+P.slip;player.root.position.y=P.y;if((DES||ATO)&&!paused){const g=offroad&&!P.air&&FLY.k===0;spring(CN.vp,g?P.gp:P.pit,g?9:14,dt);spring(CN.vr,g?P.gr:P.rol,g?9:14,dt)}player.root.rotation.x=DES||ATO?CN.vp.x:P.pit;player.root.rotation.z=DES||ATO?CN.vr.x:P.rol;if(TRK&&!paused)TRK.step(P.x,P.z,P.h+P.slip,run&&!P.air&&FLY.k<.03&&P.y-carY(P.x,P.z)<.05&&Math.abs(P.d)>HALF-(NEVE?.8:WET?-1.4:0)&&(NEVE||WET?gy(P.x,P.z)>SEA_Y+(WET?.12:0):DZ(P.x,P.z)[0]<.9),P.v);
+  player.root.position.x=P.x;player.root.position.z=P.z;player.root.rotation.y=P.h+P.slip;player.root.position.y=P.y;if((DES||ATO)&&!paused){const g=offroad&&!P.air&&FLY.k===0;spring(CN.vp,g?P.gp:P.pit,g?9:14,dt);spring(CN.vr,g?P.gr:P.rol,g?9:14,dt)}player.root.rotation.x=DES||ATO?CN.vp.x:P.pit;player.root.rotation.z=DES||ATO?CN.vr.x:P.rol;player.root.rotation.y+=URT.y;player.root.rotation.x+=URT.p;player.root.rotation.z+=URT.r;player.root.position.y+=1.5*Math.abs(URT.p)+.7*Math.abs(URT.r);URT.sound(dt);if(TRK&&!paused)TRK.step(P.x,P.z,P.h+P.slip,run&&!P.air&&FLY.k<.03&&P.y-carY(P.x,P.z)<.05&&Math.abs(P.d)>HALF-(NEVE?.8:WET?-1.4:0)&&(NEVE||WET?gy(P.x,P.z)>SEA_Y+(WET?.12:0):DZ(P.x,P.z)[0]<.9),P.v);
   player.body.position.y=0;
   for(const c of traffic){c.dist=(c.dist||0)+Math.abs(c.v)*dt;poseCar(c.m,c.s,c.d,c.on?Math.PI:0,0,0,c.dist)}
   if(SPRAY&&!paused)SPRAY.step(dt);
@@ -9887,6 +9957,7 @@ function draw(dt){
     else look.set(x-sx*20,y+Math.tan(camP)*20-(SLEIGH?3.2+k:.9+k*4),z-cz*20)}
   cam.lookAt(look);
   const fov=baseFov+(vw===2?4+vn*7:vw===1?vn*8:vn*3),nr=1+(vw===2?0:FLY.k*(vw===1?1:3));if(Math.abs(cam.fov-fov)>.01||Math.abs(cam.near-nr)>.01){cam.fov=fov;cam.near=nr;cam.updateProjectionMatrix()}
+  URT.cam();
   // world followers
   if(WAVY){let u=0;if(FLT.k>.5){const X=cam.position.x,Z=cam.position.z,Y=cam.position.y,T=P.y+.95,w=f=>{const x=P.x+(X-P.x)*f,z=P.z+(Z-P.z)*f;return gy(x,z)<SEA_Y?SEA_Y+WAVY(x,z):-99};
       u=Math.max(0,w(1)+1.1-Y);for(const f of [.4,.6,.8])u=Math.max(u,Math.min(4.5,T+(w(f)+.15-T)/f-Y))}FLT.c+=(u-FLT.c)*(1-Math.exp(-dt*(u>FLT.c?10:2)));if(FLT.c>.01){cam.position.y+=FLT.c;if(VW!==2)cam.lookAt(look)}}
