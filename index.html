@@ -9689,6 +9689,23 @@ function floatTick(dt){const k=(1-ss(FLY.k/.12))*(SEA_Y-gy(P.x,P.z)>.02?1:0),L=2
   FLT.x+=(cl((a-b)/(2*L)*.8)*k-FLT.x)*q;FLT.z+=(cl((c-d)/(2*L)*.8)*k-FLT.z)*q;if(!k&&Math.abs(FLT.h)<.01){FLT.h=FLT.v=0}}
 // the level the sea has under the car, as a slope around it
 const seaLv=(x,z)=>SEA_Y+FLT.h+FLT.x*Math.max(-3,Math.min(3,x-P.x))+FLT.z*Math.max(-3,Math.min(3,z-P.z));
+// ---- Vulcano: the cliffs of lava above the sea ----
+// b how far along the car is in climbing a wall (0..1), g how steep the ground rises ahead of it, m how steep it is at all, (x,z) which way is up
+const CLF={w:0,t:0,b:0,g:0,m:0,x:0,z:0,at(x,z){const e=1.5,a=(gy(x+e,z)-gy(x-e,z))/(2*e),b=(gy(x,z+e)-gy(x,z-e))/(2*e),m=Math.hypot(a,b);this.m=m;this.x=m?a/m:0;this.z=m?b/m:0;return m}};
+// before the car moves: on a wall it turns to face it and creeps up at 35 km/h or so, reckoned along the rock
+function wallTick(dt){const fx=-Math.sin(P.h),fz=-Math.cos(P.h);let on=0;CLF.g=0;
+  if(FLY.k<.02&&!P.air&&!P.fal&&!DIV.on&&Math.abs(P.d)>HALF+3){const m=CLF.at(P.x+fx*1.2,P.z+fz*1.2),up=fx*CLF.x+fz*CLF.z;
+    if(m>.75&&up>.05&&gy(P.x+CLF.x*7,P.z+CLF.z*7)>Math.max(SEA_Y,gy(P.x,P.z))+2.5){on=1;CLF.g=Math.max(0,(gy(P.x+fx*1.2,P.z+fz*1.2)-gy(P.x-fx*1.2,P.z-fz*1.2))/2.4);const w=Math.atan2(-CLF.x,-CLF.z)-P.h;P.h+=Math.sin(w)*Math.min(1,dt*2.6)}}
+  CLF.b+=(on-CLF.b)*(1-Math.exp(-dt*(on?7:4)));
+  if(on){const v=keys.b?0:9.8;P.v+=(v-P.v)*(1-Math.exp(-dt*(P.v>v?4.5:2)))}
+  // coming in from the sea it slows down before the rock, instead of running up it
+  else if(P.v>13&&FLY.k<.02&&!P.air&&!P.fal&&gy(P.x,P.z)<SEA_Y){const q=3+P.v*.75;if(CLF.at(P.x+fx*q,P.z+fz*q)>.75&&fx*CLF.x+fz*CLF.z>.3)P.v+=(12-P.v)*(1-Math.exp(-dt*3.2))}
+  let k=1/Math.sqrt(1+CLF.g*CLF.g);
+  // however uneven the rock, never more than 36 km/h along it
+  if(CLF.b>.02||on){const l=10*dt,n=P.v*dt,y0=carY(P.x,P.z);for(let i=0;i<3;i++){const h=n*k,d=Math.hypot(h,Math.max(0,carY(P.x+fx*h,P.z+fz*h)-y0));if(d>l&&(on||h<d*.8))k*=l/d;else break}}
+  return k}
+// is there a drop right in front of the wheels, down to far below?
+function brink(yc){const fx=-Math.sin(P.h),fz=-Math.cos(P.h);if(P.v<1.5||Math.abs(P.d)<HALF+3)return false;const a=gy(P.x+fx*2.2,P.z+fz*2.2),b=gy(P.x+fx*9,P.z+fz*9);return yc-a>1.3&&yc-b>6}
 let CRW=false;
 const carY=FAR?(x,z)=>{let y=gy(x,z);if(CRW&&ISD>0&&IR>9&&IR<66)y=Math.max(y,STORM.crown(FAS,IR,y));/* where it is deep the car floats with the water up to its doors */const w=seaLv(x,z);return Math.max(y,w-.32-.26*ss((w-.7-y)/.9),QUY(x,z))}:CITY?()=>0:(x,z)=>{const y=gy(x,z);return ATO?Math.max(y,seaLv(x,z)-.32)+(ATZ[2]<0&&ISD>12?(ATK(ISD)-.15)*ss((ISD-12)/6)*ss(-ATZ[2]/7):0):ISL&&y<SEA_Y+.02?SEA_Y+.02:y};
 function update(dt){
@@ -9712,7 +9729,7 @@ function update(dt){
   // frozen lake: smooth ice drives like the road
   const onIce=NEVE&&offroad&&!P.air&&gy(P.x,P.z)<SEA_Y+.05;
   if(onTrail&&P.v>VMAX*.62)P.v-=Math.min(14,(P.v-VMAX*.62)*.8)*dt;
-  if(offroad&&!onIce&&FLY.k<.15&&P.v>Math.min(VOFF,VMAX))P.v-=Math.min(20,(P.v-Math.min(VOFF,VMAX))*1.2)*dt;
+  if(offroad&&!onIce&&FLY.k<.15&&!P.fal&&!(P.air&&CAR==='fiorino')&&P.v>Math.min(VOFF,VMAX))P.v-=Math.min(20,(P.v-Math.min(VOFF,VMAX))*1.2)*dt;
   // after landing the extra speed fades away instead of stopping dead
   if(P.v>VM)P.v-=Math.min(40,(P.v-VM)*1.5)*dt;
   P.v=Math.max(0,Math.min(demo?Math.min(VMAX,111.8)*.6:Math.max(VM,P.v),P.v));
@@ -9723,8 +9740,8 @@ function update(dt){
     if(!L){L=FLY.L={w:-P.steer*rate,t};if(Math.abs(P.d)>120){const [q,,j]=roadNear(P.x,P.z);if(q*q<P.d*P.d*.8){P.s=j*STEP;project(true);L.t=ah()}}}
     const T=ah(),ff=wr(T-L.t)/Math.max(dt,1e-3);L.t=T;if(P.v>46)P.v-=(11+16*ss((P.v-46)/20))*dt;const want=T+1.05*Math.tanh((P.d-LANE)*Math.min(.04,.75/Math.max(P.v,10))),w=Math.max(-.85,Math.min(.85,ff+2.6*wr(want-P.h)));
     L.w+=(w-L.w)*(1-Math.exp(-dt*8));P.h+=L.w*dt;P.steer=Math.max(-1,Math.min(1,-L.w*1.1))}
-  else{FLY.L=null;P.h-=P.steer*rate*(FLY.k>.15?1:P.air?.25:offroad&&!onIce?NEVE?.85:.7:1)*(1+(.35+.4*SOFT.k)*P.dr)*dt}
-  P.x-=Math.sin(P.h)*P.v*dt;P.z-=Math.cos(P.h)*P.v*dt;URT.step(dt);
+  else{FLY.L=null;P.h-=P.steer*rate*(FLY.k>.15?1:P.air?(CAR==='fiorino'?.6:.25):offroad&&!onIce?NEVE?.85:.7:1)*(1+(.35+.4*SOFT.k)*P.dr)*dt}
+  const wk=VUL?wallTick(dt):1;P.x-=Math.sin(P.h)*P.v*wk*dt;P.z-=Math.cos(P.h)*P.v*wk*dt;URT.step(dt);
   project();trailsUpdate();
   if(CITY&&FLY.k<.15&&Math.abs(P.d)>HALF+.15-URT.side(Math.sign(P.d))){const sg=Math.sign(P.d),HW=HALF+.15-URT.side(sg),o=place(P.s,sg*HW,{});P.x=o.x;P.z=o.z;P.d=sg*HW;glance(-sg*Math.cos(o.t),sg*Math.sin(o.t))}
   if((ISL||STOPT.length)&&Math.abs(P.d)>14&&FLY.k<.15)for(const t of (SANTAT.length||STOPT.length?[...tiles.values(),...SANTAT,...STOPT]:tiles.values())){const H=t.grp.userData.houses;if(H)for(const [hx,hz,w,d,rot] of H){
@@ -9773,14 +9790,22 @@ if(FAR&&FLY.k<.15)for(const [x,z] of STORM.HUTS){const a=P.x-x,b=P.z-z,q=Math.hy
      FLY.vy=(FLY.vy||0)+(vy/Math.max(dt,1e-3)-(FLY.vy||0))*Math.min(1,dt*1.5);
      P.pit+=(Math.max(-.2,Math.min(.2,(PLANE||SLEIGH?.02:-.01)*FLY.vy))*(1-FLY.mr)+FLY.mr*Math.max(-.42,Math.min(.42,.8*Math.atan2(FLY.vy,Math.max(18,P.v))))-P.pit)*Math.min(1,dt*(2+2*FLY.mr));P.rol+=(-P.steer*(PLANE?.6:.38)*e-P.rol)*Math.min(1,dt*3);
      if(FLY.k===0&&!up){P.y=yc}}
+   // Vulcano: off the brink with the speed it had, in one long arc down to the water
+   else if(VUL&&!P.fal&&brink(yc)){P.fal=true;P.air=true;P.vy=Math.max(0,Math.min(6,P.vy))+Math.min(2.6,.07*P.v);P.v=Math.max(P.v,11)}
+   else if(VUL&&P.fal){P.air=true;P.vy-=15*dt;P.y+=P.vy*dt;P.pit+=(Math.max(-.85,.62*Math.atan2(P.vy,Math.max(12,P.v)))-P.pit)*Math.min(1,dt*1.8);P.rol*=1-dt*2;
+     // the rock face pushes it outwards: it never lands on the wall
+     if(P.y<yc+.4&&CLF.at(P.x,P.z)>.75&&yc>SEA_Y+.5){const k=Math.min(.6,(yc+.4-P.y)/CLF.m+.02);P.x-=CLF.x*k;P.z-=CLF.z*k;P.y=Math.max(P.y,gy(P.x,P.z))}
+     else if(P.y<=yc){P.fal=false;P.air=false;
+       if(gy(P.x,P.z)<SEA_Y-1.2){DIV.on=true;DIV.wet=true;DIV.t=0;DIV.n=Math.min(420,200-P.vy*6);DIV.vy=Math.max(-9,P.vy*.4);P.y=yc;P.vy=0;if(!demo)plunge()}
+       else{P.bv=Math.max(-3,P.vy*.12);if(!demo)boom();SOFT.hit=1;P.y=yc;P.vy=0}}}
    // over the edge of the cliff: it falls, and is carried clear of the rock face
    else if(FAR&&!P.fal&&!P.air&&P.y-yc>4){P.fal=true;P.vy=Math.min(0,P.vy)}
    else if(FAR&&P.fal){P.air=true;P.vy-=17*dt;P.y+=P.vy*dt;P.pit+=(-.3-P.pit)*Math.min(1,dt*1.4);P.rol*=1-dt*2;const q=gy(P.x,P.z);if(!CRW&&ISD>0&&IR>10&&IR<34){const t=RT[ROADJ],k=Math.min(7,IR-9)*dt*1.6;P.x-=Math.cos(t)*k;P.z+=Math.sin(t)*k}
      if(P.y<=yc){P.fal=false;P.air=false;P.bv=Math.max(-3,P.vy*.12);if(!demo)boom();SOFT.hit=1;P.y=yc;P.vy=0}}
    else if(!P.air){const nvy=(Y(.5,0)-Y(-.5,0))*P.v,curv=(Y(5,0)-2*yc+Y(-5,0))/25;
-     if((offroad||!WET)&&P.v>14&&P.v*P.v*curv<(ATO?-60:-24)&&nvy>(ATO?1.5:-2)){P.air=true;P.vy=ATO?Math.min(nvy,5.5):CAR==='fiorino'?Math.min(nvy,5):nvy;P.y=yc+P.vy*dt}
-     else{P.vy=nvy;P.y=yc;P.pit+=(pit-P.pit)*k2;P.rol+=(rol-P.rol)*k2;P.v-=9.8*Math.sin(P.pit)*dt*.8;if(P.v<0)P.v=0}}
-   else{const gs=ATO?(Y(.5,0)-Y(-.5,0))*P.v:0;/* the island: small hops only; the higher above the ground, the harder the car is drawn back to it */P.vy-=(ATO?20+44*Math.max(0,P.y-yc-.3):CAR==='fiorino'?22+30*Math.max(0,P.y-yc-.8):18)*dt;P.y+=P.vy*dt;if(ATO&&P.y>yc+1)P.y=yc+1+(P.y-yc-1)*Math.exp(-16*dt);if(ATO&&P.y<=yc)P.vy=Math.min(0,P.vy-Math.min(gs,0));P.pit+=(-.12-P.pit)*dt*.8;P.rol*=1-dt*2;
+     if((offroad||!WET)&&P.v>14&&P.v*P.v*curv<(ATO?-60:-24)&&nvy>(ATO?1.5:-2)){P.air=true;P.vy=ATO?Math.min(nvy,5.5):CAR==='fiorino'?Math.min(nvy*1.1,offroad?17:6):nvy;P.y=yc+P.vy*dt}
+     else{P.vy=nvy;P.y=yc;P.pit+=(pit-P.pit)*k2;P.rol+=(rol-P.rol)*k2;P.v-=9.8*Math.sin(P.pit)*dt*.8*(1-CLF.b);if(P.v<0)P.v=0}}
+   else{const gs=ATO?(Y(.5,0)-Y(-.5,0))*P.v:0;/* the island: small hops only; the higher above the ground, the harder the car is drawn back to it */P.vy-=(ATO?20+44*Math.max(0,P.y-yc-.3):CAR==='fiorino'&&offroad?14.5:18)*dt;P.y+=P.vy*dt;if(ATO&&P.y>yc+1)P.y=yc+1+(P.y-yc-1)*Math.exp(-16*dt);if(ATO&&P.y<=yc)P.vy=Math.min(0,P.vy-Math.min(gs,0));P.pit+=(-.12-P.pit)*dt*.8;P.rol*=1-dt*2;
      if(P.y<=yc){if(P.vy<-8){P.bv=DES?Math.max(-1,P.vy*.05):Math.max(-3,P.vy*.12);if(!demo)boom()}SOFT.hit=Math.max(SOFT.hit,Math.min(1,-P.vy/14));P.y=yc;P.air=false;P.vy=0}}
   }
   ensure(Math.floor((P.s+4000)/STEP));
@@ -10050,7 +10075,7 @@ function draw(dt){
     CN.t+=dt;CN.h=ht;spring(CN.c,ht+P.slip*.35*Math.min(1,P.v/12),2.7,dt);spring(CN.k,ht,4.5,dt);
     // the height does not chase the car: it aims at where the car will be in a moment (the ground ahead, or the arc of the jump down to where it lands),
     // exactly as far ahead as the spring trails. So the camera is with the car all through a jump and already slowing its fall when the wheels touch
-    const q=Math.max(dt,1e-3),W=9,ta=2/W,fw=P.v*ta,gA=carY(P.x-Math.sin(ht)*fw,P.z-Math.cos(ht)*fw),wf=CN.w+=((FLY.k>0?1:0)-CN.w)*(1-Math.exp(-dt*5));
+    const q=Math.max(dt,1e-3),W=9,ta=2/W,fw=P.v*ta,gA=(q=>VUL?Math.min(q,P.y+3):q)(carY(P.x-Math.sin(ht)*fw,P.z-Math.cos(ht)*fw)),wf=CN.w+=((FLY.k>0?1:0)-CN.w)*(1-Math.exp(-dt*5));
     CN.vy+=((P.y-CN.py)/q-CN.vy)*(1-Math.exp(-dt*14));CN.py=P.y;
     const road_=Math.max(gA,P.y+P.vy*ta-9*ta*ta);spring(CN.y,road_+(Math.max(gA,P.y+CN.vy*ta)-road_)*wf,W,dt);
     CN.Y=CN.y.x;if(DES){spring(CN.o,Math.max(-.2,Math.min(.35,CN.y.x-P.y)),4,dt);const c=P.y+CN.o.x;CN.Y=c+(CN.y.x-c)*CN.w}spring(CN.d,P.air?Math.min(1,Math.max(0,P.y-carY(P.x,P.z)-.5)/3):0,3,dt);spring(CN.p,Math.max(-.3,Math.min(.3,P.pit)),4,dt);
@@ -10059,7 +10084,7 @@ function draw(dt){
   CN.vw=vw;
   if(!vw)camT+=(ht-camT)*(1-Math.exp(-dt*(offroad?2.2:3.2)));
   if(vw===1)camP=CN.p.x;else camP+=((vw?Math.max(-.3,Math.min(.3,P.pit)):0)-camP)*(1-Math.exp(-dt*6));
-  if(camY===null||!run)camY=P.y;if(DES){spring(CN.q,FLY.k>0?0:Math.max(-.3,Math.min(.3,-P.vy*.1)),4,dt);camY=P.y+CN.q.x}else camY+=(P.y-camY)*(FLY.k>0?1:1-Math.exp(-dt*10));
+  if(camY===null||!run)camY=P.y;if(DES){spring(CN.q,FLY.k>0?0:Math.max(-.3,Math.min(.3,-P.vy*.1)),4,dt);camY=P.y+CN.q.x}else camY+=(P.y-camY)*(FLY.k>0?1:1-Math.exp(-dt*(VUL&&P.fal?24:10)));
   const back=(SLEIGH?12:BIG?11.5:TALL?7.1:6.6)+Math.min(1,vn)*3.5*(1-.6*FLY.k)-FLY.k*(BIG?2.5:1),hgt=(SLEIGH?5.2:BIG?4.2:TALL?2.75:2.3)+FLY.k*(BIG?2.5:1.5);
   P.bv+=(-70*P.bo-9*P.bv)*Math.min(dt,.05);P.bo+=P.bv*Math.min(dt,.05);
   // camera rigidly attached behind the car along the smoothed heading: it does not trail the car's motion
@@ -10071,12 +10096,16 @@ function draw(dt){
       h=vw===1?(SLEIGH?3.7:BIG?2.8:TALL?1.95:1.55)+Math.sin(CN.t*.17)*.12+k*(BIG?1.2:.8):SLEIGH?3.15:Math.max(.85,Math.min(2.1,N.h*.78)),
       x=carX+sx*b,z=carZ+cz*b,Y0=vw===1?CN.Y:camY,y1=h+Y0+(RM?0:P.bo*(vw===2?.6:0))-Math.tan(camP)*b*(vw===1?.7:1);let y=y1;
     // over a crest the camera begins to rise before the sand reaches it, instead of being pushed up all at once
-    {const gy=FAR?carY:gy0;const G=gy(x,z);if(vw===1){const L=10,tl=2/L,fw=P.v*tl;let u=G;for(const q of [.5,1])u=Math.max(u,gy(x-sx*fw*q,z-cz*fw*q)-CN.y.v*tl*q);
+    {const gy=FAR?carY:gy0;const G=gy(x,z);if(vw===1){const L=10,tl=2/L,fw=P.v*tl;let u=G;for(const q of [.5,1])u=Math.max(u,gy(x-sx*fw*q,z-cz*fw*q)-CN.y.v*tl*q);if(VUL)u=Math.min(u,Math.max(G,P.y+1));
       spring(CN.l,Math.max(0,u+.8-y1),L,dt);y=Math.max(y1+CN.l.x,G+.35)}else y=Math.max(y1,FLY.k>.05?-1e9:G+.7)}
     cam.position.set(x,y,z);
     // the film view looks at a point ahead of the car along its own course, so that the frame opens into the bend
     if(vw===1){const f=5.5+vn*3,a=ht+.3*Math.tanh((CN.k.x-ht)/.3),sh=Math.sin(a),ch=Math.cos(a);look.set(carX-sh*f,(BIG?1.9:TALL?1.25:1)+CN.Y+Math.tan(camP)*f*.8-k*(BIG?2.6:2),carZ-ch*f)}
     else look.set(x-sx*20,y+Math.tan(camP)*20-(SLEIGH?3.2+k:.9+k*4),z-cz*20)}
+  if(VUL){const on=CLF.b>(vw===2?.12:.3)&&run&&!demo;CLF.w+=((on?1:0)-CLF.w)*(1-Math.exp(-dt*(vw===2?9:on?3.2:1.6)));CLF.t+=((on?Math.max(.15,Math.min(.95,P.gp||0)):.1)-CLF.t)*(1-Math.exp(-dt*2.6));
+    if(CLF.w>.004){const w=CLF.w*CLF.w*(3-2*CLF.w),c=Math.cos(CLF.t),n=Math.sin(CLF.t),b=BIG?11:TALL?8:7.3,sx=Math.sin(camT),cz=Math.cos(camT),q=b*c+2.3*n,X=carX+sx*q,Z=carZ+cz*q;
+      let Y=Math.max(P.y-b*n+2.6*c+.6,SEA_Y+1.4);Y=Math.max(Y,gy(X,Z)+.8);cam.position.lerp(v3.set(X,Y,Z),w);look.lerp(v3.set(carX-sx*5*c,P.y+1+5*n,carZ-cz*5*c),w);
+      const G=gy(cam.position.x,cam.position.z)+.6;if(cam.position.y<G)cam.position.y=G}}
   cam.lookAt(look);
   const fov=baseFov+(vw===2?4+vn*7:vw===1?vn*8:vn*3),nr=1+(vw===2?0:FLY.k*(vw===1?1:3));if(Math.abs(cam.fov-fov)>.01||Math.abs(cam.near-nr)>.01){cam.fov=fov;cam.near=nr;cam.updateProjectionMatrix()}
   URT.cam();
