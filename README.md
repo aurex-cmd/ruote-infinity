@@ -49,10 +49,10 @@ su computer le frecce.
 - "FIAT Panda 4x4" di Duhyeen (https://sketchfab.com/veedduh), da Sketchfab, licenza Sketchfab Standard —
   alleggerita, riverniciata in bordeaux e convertita in glTF (`models/panda.json`).
   Originale: https://sketchfab.com/3d-models/fiat-panda-4x4-5f4f1ce29e884dd19c4eea5fb13606ae
-- "1985 DeLorean DMC-12 Time Machine BTTF" di Ddiaz Design, da Sketchfab,
-  licenza Creative Commons Attribution-NonCommercial-ShareAlike 4.0 — semplificata, prese d'aria posteriori scurite,
-  convertita in glTF (`models/delorean.json`).
-  Originale: https://sketchfab.com/3d-models/1985-delorean-dmc-12-time-machine-bttf-c6d865257d344523be373f543323ae18
+- "Delorean (highpoly)" di Cristianolop, da Sketchfab, licenza Creative Commons Attribution 4.0 —
+  alleggerita (da 2,3 milioni a 68 mila triangoli), forma, coda, guide laterali e cavi rielaborati,
+  convertita in glTF (`models/delorean3.json`).
+  Originale: https://sketchfab.com/3d-models/delorean-highpoly-18ecd0636aaa4373a903b76f9050c291
 - "Abrams M1A1 [Free]" di DerpDude, da Sketchfab, licenza Creative Commons Attribution 4.0 —
   alleggerito e convertito in glTF (`models/tank.json`).
   Originale: https://sketchfab.com/3d-models/abrams-m1a1-free-1b4a0b196df14e67bce38ed6fef7d944
