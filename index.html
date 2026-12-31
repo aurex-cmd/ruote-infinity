@@ -144,7 +144,7 @@ const MENU=(()=>{
   const M={scn:pick(SC,'route-infinita-scn','deserto'),car:pick(CARS,'route-infinita-car','corvette'),CARS,built:false,busy:false,pend:0,done:0,quiet:0};
   const SUB={colli:'Una strada senza fine tra colli e boschi d\'autunno.',deserto:'Una strada senza fine nel deserto, al tramonto.',isola:'Una strada senza fine tra boschi e foschia, attorno al vulcano.',vulcano:'Una strada senza fine tra mare, sabbia e lava, verso il vulcano.',faro:'Una strada senza fine a picco sul mare in tempesta, verso il faro.',neve:'Una strada senza fine nella neve, verso la notte e l\'aurora boreale.',citta:'Una superstrada senza fine sopra la città, dalla notte tra le luci al neon fino all’alba.'};
   const FILES={colli:['colli'],deserto:['mesas','cactus','cactusfar'],isola:['isola','smoke'],vulcano:['ato','vulcano','smoke','pescatore'],faro:['ato','faro','scoglio'],neve:['mountain','trees','rock','cabin2','redcabin'],citta:['palazzi']},
-    SONG={deserto:'banjo-fever',isola:'transition',vulcano:'transition',faro:'helios',neve:'valhalla',citta:'lucid-dreaming'},CF={lambo:'aventador',lambog:'aventador-gialla'};
+    SONG={deserto:'banjo-fever',isola:'transition',vulcano:'transition',faro:'helios',neve:'valhalla',citta:'lucid-dreaming'},CF={delorean:'delorean3',lambo:'aventador',lambog:'aventador-gialla'};
   const keys0=$('keysHint').textContent,wing=c=>c==='camel'||c==='baron';
   /* the picture */
   const im=$('ph').children,tall=()=>innerHeight>innerWidth,url=(s,c)=>'menu/'+s+'-'+c+(tall()?'-v':'')+'.webp';let cur=0,want='';
