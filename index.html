@@ -4642,8 +4642,8 @@ if(NEVE){// sculpted mountains from one detailed model (Sketchfab), reused all r
 
 else if(CITY){}else if(WET){}
 else if(ISL)for(let k=0;k<13;k++){const m=isle(k*4.3+2),a=k/13*Math.PI*2+hash(k+3)*.35,dist=1700+hash(k+40)*900;m.position.x=Math.cos(a)*dist;m.position.z=Math.sin(a)*dist;mts.add(m)}
-else for(let k=0;k<16;k++){const ty=hash(k+70)<.45?0:1,m=mesa(k*3.7+1,ty),a=k/16*Math.PI*2+hash(k)*.3,dist=1500+hash(k+40)*800;m.position.x=Math.cos(a)*dist;m.position.z=Math.sin(a)*dist;mts.add(m);
-  if(hash(k+90)<.5){const sp=mesa(k*5.1+2,2),o=a+(hash(k+91)-.5)*.14,dd=dist+(hash(k+92)-.5)*300;sp.position.set(Math.cos(o)*dd,-25,Math.sin(o)*dd);mts.add(sp)}}
+else for(let k=0;k<16;k++){const ty=hash(k+70)<.45?0:1,m=mesa(k*3.7+1,ty),a=k/16*Math.PI*2+hash(k)*.3,dist=1500+hash(k+40)*800;m.position.x=Math.cos(a)*dist;m.position.z=Math.sin(a)*dist;if(!DES||k!==9)mts.add(m); // desert: this one and five spires stood hidden behind larger mesas
+  if(hash(k+90)<.5&&!(DES&&[1,2,6,9,11].includes(k))){const sp=mesa(k*5.1+2,2),o=a+(hash(k+91)-.5)*.14,dd=dist+(hash(k+92)-.5)*300;sp.position.set(Math.cos(o)*dd,-25,Math.sin(o)*dd);mts.add(sp)}}
 mts.scale.setScalar(BGK);scene.add(mts);
 // desert: sculpted rock (Sketchfab): a broad, gullied mesa ("Desert Mesa V1") and a tall butte on its talus ("Desert Mesa"). Once
 // loaded they take the place of the drawn mesas, on the horizon and beside the road, each with the size of the one it replaces
@@ -8485,11 +8485,11 @@ let carPaint=null;
         if(m.name==='fiorino'||m.name==='panda4x4'||m.name==='wrangler'){if(m.map)m.map.anisotropy=4;carPaint=m}
         // Wrangler: a clear coat over the paint alone (told by its roughness): sharper sun, and the sky with its horizon mirrored at a slant
         if(m.name==='wrangler'){const b0=m.onBeforeCompile;m.onBeforeCompile=(s,r)=>{b0.call(m,s,r);s.fragmentShader=s.fragmentShader.replace('#include <lights_physical_fragment>',`#include <lights_physical_fragment>
-          float ccK=(1.-smoothstep(.46,.58,roughnessFactor))*(1.-metalnessFactor);material.specularRoughness=mix(material.specularRoughness,.26,ccK);`).replace('#include <lights_fragment_maps>',`#include <lights_fragment_maps>
+          float ccK=(1.-smoothstep(.46,.58,roughnessFactor))*(1.-metalnessFactor);material.specularRoughness=mix(material.specularRoughness,${NEVE?'.46':'.34'},ccK);`).replace('#include <lights_fragment_maps>',`#include <lights_fragment_maps>
           #if defined(RE_IndirectSpecular)&&defined(USE_ENVMAP)
           {float nv=saturate(dot(geometry.normal,geometry.viewDir)),h=inverseTransformDirection(reflect(-geometry.viewDir,geometry.normal),viewMatrix).y,q=1.-nv;
-          reflectedLight.indirectSpecular+=ccK*(.045+.50*q*q*q)*(.1+.9*smoothstep(-.10,.08,h)+.8*exp(-pow((h-.12)/.12,2.)))*getLightProbeIndirectRadiance(geometry.viewDir,geometry.normal,.22,maxMipLevel);}
-          #endif`)};m.customProgramCacheKey=()=>'coat'}
+          reflectedLight.indirectSpecular+=ccK*${NEVE?'.25':'.6'}*(.045+.50*q*q*q)*(.1+.9*smoothstep(-.10,.08,h)+.8*exp(-pow((h-.12)/.12,2.)))*getLightProbeIndirectRadiance(geometry.viewDir,geometry.normal,.22,maxMipLevel);${NEVE?'reflectedLight.directDiffuse*=mix(vec3(1.),vec3(.60,.76,.95),ccK);reflectedLight.directSpecular*=1.-.6*ccK;':''}}
+          #endif`)};m.customProgramCacheKey=()=>'coat'+NEVE}
         if(CAR==='f500'&&m.name==='acmat_17'){m.map=null;m.color.setRGB(.05,.07,.085);m.opacity=.42;m.transparent=true;m.depthWrite=false;m.side=THREE.DoubleSide;m.metalness=.55;m.roughness=.04;m.envMapIntensity=2.6}
         if(CAR==='t1'&&m.name==='glass'){m.color.setRGB(.035,.045,.06);m.opacity=1;m.transparent=false;m.depthWrite=true;m.side=THREE.DoubleSide;m.metalness=.4;m.roughness=.04;m.envMapIntensity=2.2}
         m.needsUpdate=true}});
@@ -10400,7 +10400,7 @@ function setDusk(u){
   if(DES&&CY.c>0)sandMat.emissiveIntensity=DK.gm.emissiveIntensity=sandMat.emissiveIntensity*(1-.45*CY.c);
   if(NEVE){ROSU.value=ss((e-.03)/.3)*(1-ss((e-.5)/.25));snhAt(e);mntSun(e);scene.fog.color.lerp(SNH,.5-.28*e)}/* trees, road and houses go half way to it */
   if(NEVE)M.road.color.setRGB(1-.38*(1-e),1-.31*(1-e),1-.25*(1-e));
-  CM.paint.envMapIntensity=1.2-.8*e;if(carPaint)carPaint.envMapIntensity=CM.paint.envMapIntensity*(JEEP?.45:CAR==='fiorino'?.7:CAR==='wrangler'?.5:CAR==='lambo'||CAR==='stelvio'?.4:1);CM.glass.envMapIntensity=1.6-1.0*e;
+  CM.paint.envMapIntensity=1.2-.8*e;if(carPaint)carPaint.envMapIntensity=CM.paint.envMapIntensity*(JEEP?.45:CAR==='fiorino'?.7:CAR==='wrangler'?(NEVE?.28:.4):CAR==='lambo'||CAR==='stelvio'?.4:1);CM.glass.envMapIntensity=1.6-1.0*e;
   R.toneMappingExposure=1.1-.1*e;duskE=e;
   if(CYW&&CY.d+CY.c>0){const w=CY.d*ss(e/.5);sunL.intensity*=1+(DES?.8:OLW?1.1:.35)*w+(OLW?1.0:DES?-.16:.10)*CY.c;hemiL.intensity*=1+(OLW?.45:.30)*w}
   if((NEVE||CITY||DNT)&&NGL<1)sunL.color.lerp(NMOON,1-NGL);
