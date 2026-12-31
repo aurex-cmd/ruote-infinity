@@ -4642,8 +4642,8 @@ if(NEVE){// sculpted mountains from one detailed model (Sketchfab), reused all r
 
 else if(CITY){}else if(WET){}
 else if(ISL)for(let k=0;k<13;k++){const m=isle(k*4.3+2),a=k/13*Math.PI*2+hash(k+3)*.35,dist=1700+hash(k+40)*900;m.position.x=Math.cos(a)*dist;m.position.z=Math.sin(a)*dist;mts.add(m)}
-else for(let k=0;k<16;k++){const ty=hash(k+70)<.45?0:1,m=mesa(k*3.7+1,ty),a=k/16*Math.PI*2+hash(k)*.3,dist=1500+hash(k+40)*800;m.position.x=Math.cos(a)*dist;m.position.z=Math.sin(a)*dist;if(!DES||k!==9)mts.add(m); // desert: this one and five spires stood hidden behind larger mesas
-  if(hash(k+90)<.5&&!(DES&&[1,2,6,9,11].includes(k))){const sp=mesa(k*5.1+2,2),o=a+(hash(k+91)-.5)*.14,dd=dist+(hash(k+92)-.5)*300;sp.position.set(Math.cos(o)*dd,-25,Math.sin(o)*dd);mts.add(sp)}}
+else for(let k=0;k<16;k++){const ty=hash(k+70)<.45?0:1,m=mesa(k*3.7+1,ty),a=k/16*Math.PI*2+hash(k)*.3,dist=1500+hash(k+40)*800;m.position.x=Math.cos(a)*dist;m.position.z=Math.sin(a)*dist;if(MENU.scn!=='deserto'||k!==9)mts.add(m); // desert: this one and five spires stood hidden behind larger mesas
+  if(hash(k+90)<.5&&!(MENU.scn==='deserto'&&[1,2,6,9,11].includes(k))){const sp=mesa(k*5.1+2,2),o=a+(hash(k+91)-.5)*.14,dd=dist+(hash(k+92)-.5)*300;sp.position.set(Math.cos(o)*dd,-25,Math.sin(o)*dd);mts.add(sp)}}
 mts.scale.setScalar(BGK);scene.add(mts);
 // desert: sculpted rock (Sketchfab): a broad, gullied mesa ("Desert Mesa V1") and a tall butte on its talus ("Desert Mesa"). Once
 // loaded they take the place of the drawn mesas, on the horizon and beside the road, each with the size of the one it replaces
