@@ -5807,6 +5807,8 @@ const BSD=`uniform sampler2D bsT;vec4 bsS(vec2 p){vec4 A=texture2D(bsT,p);vec2 e
 const LVA=VUL?slopeTex(1024,1024,'models/lavacrosta.webp'):null,LVB=VUL?slopeTex(1024,1024,'models/lavaluce.webp'):null;
 let basMat=null;
 // list: [which: boulder 0-5, outcrop 10-16; matrix]
+// Vulcano: is there a wall under this spot, or within q metres of it? Asked last: it changes what gy() leaves behind
+const STP=(x,z,y,q)=>{for(const R of q>2.4?[1.2,q]:[q])for(let i=0;i<8;i++){const a=i*.7854;if(Math.abs(gy(x+Math.cos(a)*R,z+Math.sin(a)*R)-y)>.62*R)return true}return false};
 function vulRocks(L,near,fine){L=L.map(([k,m])=>{gy(m.elements[12],m.elements[14]);return [k,m,Math.exp(-Math.max(0,ATZ[2])/5)]});if(!basMat){basMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.8});linDone.add(basMat);basMat.customProgramCacheKey=()=>'basalt';
     basMat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{bsT:BST,dkR:CLOUD.U.dusk,ngl:NGLU,uT:waterT});
       sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float lg;varying float vLg;varying vec3 vWp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvLg=lg;vWp=(modelMatrix*vec4(transformed,1.)).xyz;');
@@ -7347,19 +7349,19 @@ function* isleTile(tx,tz,seg){const grp=new THREE.Group(),x0=tx*TS,z0=tz*TS,n=se
   const near=seg>=50,mid=seg>=25,PQ=plants(),rk=[],rf=[],ag=AGS.map(()=>[]),tu=[],tv=[];
   // rocks: many on the black ground, in all sizes, some at the water's edge
   if(vo)for(let i=0;i<(mid?VUL?77:230:60);i++){if(i%60===59)yield;const h=q=>hash(seed*.83+i*3.17+q*9.31),x=x0+h(1)*TS,z=z0+h(2)*TS,y=gy(x,z),r=IR,v=ATZ[0],dl=ATZ[2];if(v<.6||r<11.2||y<SEA_Y-.8||dl<1.6)continue;
-    let s=.22+h(4)**3.2*2.7;if(r<17)s=Math.min(s,.8);if(s<.5&&(!near||r>80))continue;if(!mid&&s<1.1)continue;if(FAR&&h(11)>FKP(x,z))continue;(near&&r<34?rk:rf).push([(h(5)*6)|0,mat4(x,y+.05*s,z,h(6)*6.3,(h(8)-.5)*.5,s),.42+.25*h(7)])}
+    let s=.22+h(4)**3.2*2.7;if(r<17)s=Math.min(s,.8);if(s<.5&&(!near||r>80))continue;if(!mid&&s<1.1)continue;if(FAR&&h(11)>FKP(x,z))continue;if(VUL&&STP(x,z,y,1.2+s))continue;(near&&r<34?rk:rf).push([(h(5)*6)|0,mat4(x,y+.05*s,z,h(6)*6.3,(h(8)-.5)*.5,s),.42+.25*h(7)])}
   // outcrops: colonnades of basalt in some places, humps and ridges of old crust in others, cones of spatter by the running lava. The car goes through them: no knocks here
   if(VUL&&vo){const T=[],H=[];grp.userData.houses=[];for(let i=0;i<12;i++){if(i%8===7)yield;const h=q=>hash(seed*.37+i*5.71+q*8.13),x=x0+h(1)*TS,z=z0+h(2)*TS;if(T.some(e=>Math.hypot(e[0]-x,e[1]-z)<e[2]))continue;
       const y=gy(x,z),r=IR,dl=ATZ[2],rt=RT[ROADJ]||0,lf=ISD<0;if(r<15||r>125||ATZ[0]<.8||y<SEA_Y+1.4||r>60&&h(3)<.55)continue;
       const cz=noise2(x/150+3,z/150+7)>.52;let k=dl<34&&h(4)<.45?6:cz?(lf||h(5)<.5?1:h(5)<.78?0:2):h(5)<.38?3:h(5)<.68?4:5,sc=(.8+.55*h(6))*(k<3&&r>34?1.25:1);const [w,d]=[[3.6,2.1],[5.2,2.4],[2.2,1.9],[5,3.1],[4.1,2.7],[7.3,2.1],[2.1,2.1]][k];
       if(r<12.5+(k===5||k===1?d+2.4:Math.max(w,d))*sc||dl<Math.max(w,d)*sc+1.5)continue;const ry=k===5||k===1?rt+Math.PI/2+(h(7)-.5)*.5:h(7)*6.3,c=Math.cos(ry),sn=Math.sin(ry);let y1=y;
-      for(const [a,b] of [[w,0],[-w,0],[0,d],[0,-d]])y1=Math.min(y1,gy(x+(a*c+b*sn)*sc*.8,z+(-a*sn+b*c)*sc*.8)+.25);if(y-y1>2.2)continue;
+      for(const [a,b] of [[w,0],[-w,0],[0,d],[0,-d]])y1=Math.min(y1,gy(x+(a*c+b*sn)*sc*.8,z+(-a*sn+b*c)*sc*.8)+.25);if(y-y1>2.2||STP(x,z,y,Math.max(w,d)*sc+1))continue;
       T.push([x,z,(k<3?9:15)*sc]);H.push([x,z,w*sc*.92,d*sc*.92,ry]);(near&&r<48?rk:rf).push([10+k,mat4(x,y1-.05,z,ry,0,sc)])}yield}
   // agaves: few, in loose groups of two or three, never on the road's edge; the odd one beside the sea road too
   if(sa&&mid)for(let g=0;g<9;g++){const h0=q=>hash(seed*.41+g*11.3+q*7.7),cx=x0+h0(1)*TS,cz=z0+h0(2)*TS;for(let i=0;i<1+(h0(3)*3|0);i++){const h=q=>hash(seed*.59+g*31+i*5.3+q*3.9),x=cx+(h(1)-.5)*13,z=cz+(h(2)-.5)*13,y=gy(x,z);
-    const w=AW(ROADJ*STEP),r=IR;if(VUL&&PES.at(x,z)||ATZ[0]>.4||w[1]<.5&&h0(5)>.25||r<12.6||r>(g<4?190:62)||y<SEA_Y+.75)continue;const k=h(3)<.42?0:h(3)<.86?1:2+(h(7)*6|0);ag[k].push(mat4(x,y-.12,z,h(4)*6.28,(h(8)-.5)*.14,(k>1?1.05:.75)+.6*h(5)))}}
-  if(near&&sa){yield;for(let i=0;i<70;i++){const h=q=>hash(seed*.23+i*6.1+q*4.7),x=x0+h(1)*TS,z=z0+h(2)*TS;if(noise2(x/19+5,z/17)<.56)continue;const y=gy(x,z);if(VUL&&PES.at(x,z)||ATZ[0]>.35||IR<10.6||IR>95||y<SEA_Y+.62)continue;tu.push(mat4(x,y-.06,z,h(3)*6.28,0,.7+.75*h(4)))}}
-  if(near&&vo){yield;for(let i=0;i<9;i++){const h=q=>hash(seed*.29+i*8.3+q*4.1),x=x0+h(1)*TS,z=z0+h(2)*TS,y=gy(x,z);if(ATZ[0]<.6||ATZ[2]<30||IR<11||IR>70||y<SEA_Y+1.5)continue;tv.push(mat4(x,y-.1,z,h(3)*6.28,0,.6+.6*h(4)))}}
+    const w=AW(ROADJ*STEP),r=IR;if(VUL&&PES.at(x,z)||ATZ[0]>.4||w[1]<.5&&h0(5)>.25||r<12.6||r>(g<4?190:62)||y<SEA_Y+.75||VUL&&STP(x,z,y,1.2))continue;const k=h(3)<.42?0:h(3)<.86?1:2+(h(7)*6|0);ag[k].push(mat4(x,y-.12,z,h(4)*6.28,(h(8)-.5)*.14,(k>1?1.05:.75)+.6*h(5)))}}
+  if(near&&sa){yield;for(let i=0;i<70;i++){const h=q=>hash(seed*.23+i*6.1+q*4.7),x=x0+h(1)*TS,z=z0+h(2)*TS;if(noise2(x/19+5,z/17)<.56)continue;const y=gy(x,z);if(VUL&&PES.at(x,z)||ATZ[0]>.35||IR<10.6||IR>95||y<SEA_Y+.62||VUL&&STP(x,z,y,1.2))continue;tu.push(mat4(x,y-.06,z,h(3)*6.28,0,.7+.75*h(4)))}}
+  if(near&&vo){yield;for(let i=0;i<9;i++){const h=q=>hash(seed*.29+i*8.3+q*4.1),x=x0+h(1)*TS,z=z0+h(2)*TS,y=gy(x,z);if(ATZ[0]<.6||ATZ[2]<30||IR<11||IR>70||y<SEA_Y+1.5||VUL&&STP(x,z,y,1.2))continue;tv.push(mat4(x,y-.1,z,h(3)*6.28,0,.6+.6*h(4)))}}
   yield;
   for(let k=0;k<ag.length;k++)if(ag[k].length)grp.add(inst(near?PQ.ag[k]:PQ.af[k],PQ.m,ag[k],near));
   if(tu.length)grp.add(inst(PQ.tu,PQ.m,tu,false));if(tv.length)grp.add(inst(PQ.tv,PQ.m,tv,false));
