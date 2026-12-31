@@ -123,7 +123,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     <p id="sub">Una strada senza fine nel deserto, al tramonto.<br>Guida quanto vuoi.</p>
     <div id="pick">
       <label class="dd"><span>Paesaggio</span><select id="scnSel"><option value="deserto">Deserto</option><option value="neve">Neve</option><option value="citta">Città</option><option value="vulcano">Vulcano</option><option value="faro">Faro</option><option value="isola">Isola</option></select></label>
-      <label class="dd"><span>Auto</span><select id="carSel"><option value="corvette">Corvette</option><option value="jeep">Jeep Renegade</option><option value="stelvio">Stelvio</option><option value="giulia">Giulia</option><option value="kart">Mario Kart</option><option value="lee">General Lee</option><option value="f500">Fiat 500</option><option value="f10">Ferrari F10</option><option value="t1">Volkswagen T1</option><option value="lambo">Lambo nera</option><option value="lambog">Lambo gialla</option><option value="panda">Panda</option><option value="fiorino">Fiat Fiorino</option><option value="wrangler">Jeep Wrangler</option><option value="delorean">DeLorean</option><option value="tank">Carro armato</option><option value="camel">Biplano</option><option value="baron">Barone Rosso</option><option value="santa">Slitta di Babbo Natale</option><option value="police">Polizia '80</option><option value="ambulanza">Ambulanza</option><option value="tumbler">Batmobile Tumbler</option><option value="gmc">Camper GMC</option></select></label>
+      <label class="dd"><span>Auto</span><select id="carSel"><option value="corvette">Corvette</option><option value="jeep">Jeep Renegade</option><option value="stelvio">Stelvio</option><option value="giulia">Giulia</option><option value="kart">Mario Kart</option><option value="lee">General Lee</option><option value="f500">Fiat 500</option><option value="f10">Ferrari F10</option><option value="t1">Volkswagen T1</option><option value="lambo">Lambo nera</option><option value="lambog">Lambo gialla</option><option value="panda">Panda</option><option value="fiorino">Fiat Fiorino</option><option value="wrangler">Jeep Wrangler</option><option value="bigster">Dacia Bigster</option><option value="delorean">DeLorean</option><option value="tank">Carro armato</option><option value="camel">Biplano</option><option value="baron">Barone Rosso</option><option value="santa">Slitta di Babbo Natale</option><option value="police">Polizia '80</option><option value="ambulanza">Ambulanza</option><option value="tumbler">Batmobile Tumbler</option><option value="gmc">Camper GMC</option></select></label>
       <label class="dd" id="dmcMode" style="display:none"><span>Musica</span><select id="dmcSel"><option value="mia">DeLorean</option><option value="pae">Del paesaggio</option></select></label>
       <div class="dd" id="dmcBox" style="display:none"><span>Musica DeLorean</span><label class="dmcb" id="dmcBtn"><span id="dmcTxt">Scegli brano…</span><input type="file" id="dmcFile" style="position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;overflow:hidden"></label></div>
     </div>
@@ -137,7 +137,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 // The start screen. It is only a picture (menu/<landscape>-<car>.webp, a real shot of the game) with the choices on top, so that changing landscape or
 // car is instant; the 3D world is built once, when "Parti" is pressed. Meanwhile the files of the current choice are fetched in the background
 const MENU=(()=>{
-  const $=id=>document.getElementById(id),SC=['deserto','neve','citta','vulcano','faro','isola'],CARS=['corvette','jeep','stelvio','giulia','kart','lee','f500','f10','t1','lambo','lambog','panda','fiorino','wrangler','delorean','tank','camel','baron','santa','police','ambulanza','tumbler','gmc'];
+  const $=id=>document.getElementById(id),SC=['deserto','neve','citta','vulcano','faro','isola'],CARS=['corvette','jeep','stelvio','giulia','kart','lee','f500','f10','t1','lambo','lambog','panda','fiorino','wrangler','bigster','delorean','tank','camel','baron','santa','police','ambulanza','tumbler','gmc'];
   const HT=location.hash.slice(1).split(','),get=k=>{try{return localStorage.getItem(k)}catch(_){return null}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch(_){}};
   // the choices also travel in the address (#isola,jeep): inside Claude's viewer the page may not be allowed to keep localStorage
   const pick=(L,k,d)=>HT.find(h=>L.includes(h))||(L.includes(get(k))?get(k):d);
@@ -3877,7 +3877,7 @@ if(WET)THREE.ShaderChunk.tonemapping_fragment=`#if defined(USE_FOG)&&defined(STA
 #endif
 `+THREE.ShaderChunk.tonemapping_fragment;
 // car: the red Corvette, or a black Jeep Renegade as the alternative; also chosen on the start screen and remembered
-const CAR=MENU.car,JEEP=CAR==='jeep',TALL=JEEP||CAR==='t1'||CAR==='stelvio'||CAR==='panda'||CAR==='fiorino'||CAR==='wrangler'||CAR==='tank'||CAR==='tumbler',PLANE=CAR==='camel'||CAR==='baron',SLEIGH=CAR==='santa',BIG=CAR==='tank'||CAR==='ambulanza'||CAR==='gmc'||PLANE||SLEIGH,CANFLY=CAR==='delorean'||PLANE||SLEIGH,POLICE=CAR==='police'||CAR==='ambulanza';
+const CAR=MENU.car,JEEP=CAR==='jeep',TALL=JEEP||CAR==='t1'||CAR==='stelvio'||CAR==='panda'||CAR==='fiorino'||CAR==='wrangler'||CAR==='bigster'||CAR==='tank'||CAR==='tumbler',PLANE=CAR==='camel'||CAR==='baron',SLEIGH=CAR==='santa',BIG=CAR==='tank'||CAR==='ambulanza'||CAR==='gmc'||PLANE||SLEIGH,CANFLY=CAR==='delorean'||PLANE||SLEIGH,POLICE=CAR==='police'||CAR==='ambulanza';
 const MyTune=MENU.tune;
 const DMCK='route-infinita-dmc',dmcOn=()=>{try{return localStorage.getItem(DMCK)!=='pae'}catch(_){return true}};
 if(POLICE){$('fly').textContent='SIRENA';$('fly').setAttribute('aria-label','Sirena e lampeggianti')}
@@ -3890,7 +3890,7 @@ const noise=x=>{const i=Math.floor(x),t=x-i,s=t*t*(3-2*t),a=hash(i);return a+(ha
 // top speed per car in m/s (90 m/s = 200 mph): Jeep 170 mph, Lamborghini 250 mph, biplane 120 mph, the others 200 mph
 const ROT_T=0;
 // VM: the top speed right now. The DeLorean and the biplane in the air go up to 350 mph (156.5 m/s)
-const VMAX={jeep:76,tank:76,lambo:111.8,lambog:111.8,camel:54,baron:54,santa:80,police:98.3,kart:67,lee:67,f500:40.2,f10:93.9,t1:44.7,delorean:111.4,fiorino:156.5,wrangler:58.2}[CAR]||90,VFLY=CAR==='delorean'?111.4:CANFLY?156.5:VMAX;let VM=VMAX;
+const VMAX={jeep:76,tank:76,lambo:111.8,lambog:111.8,camel:54,baron:54,santa:80,police:98.3,kart:67,lee:67,f500:40.2,f10:93.9,t1:44.7,delorean:111.4,fiorino:156.5,wrangler:58.2,bigster:80.5}[CAR]||90,VFLY=CAR==='delorean'?111.4:CANFLY?156.5:VMAX;let VM=VMAX;
 // top speed on sand: 80 mph, the Lamborghini 120 mph
 const VOFF=CAR==='fiorino'?107.4:CAR==='wrangler'?51.5:CAR==='tumbler'?76:CAR==='lambo'||CAR==='lambog'?53.6:CAR==='delorean'?38.4:35.8; // off the road: 80 mph, 100 for the DeLorean, 120 for the Lambos, 170 for the Tumbler, built for rough ground
 // the city's motorway is wider: 6 lanes, 3 each way
@@ -4339,7 +4339,7 @@ const sunL=new THREE.DirectionalLight(CITY?'#ffc8a0':NEVE?'#ffe4cc':TOS?'#ffc68a
 C.lights_pars_begin=C.lights_pars_begin.replace(a,'float spotEffect = lampBeam(-directLight.direction*lightDistance,-spotLight.direction);').replace(b,`float lamp1(vec3 q){if(q.z<.05)return 0.;float h=q.x/q.z,v=q.y/q.z,c=-.010+.11*clamp(h-.02,0.,.16),n=.5/(q.z+.5),k=h/(.36+n),w=h/(.56+n),e=(c-v);
     return smoothstep(-.022,.034,e)*(LMPH*.62*exp(-k*k-pow((e-.020)/.044,2.))+1.25*exp(-w*w-e*e/.022)+.50*exp(-w*w*.6-e*e/.30))+.035*exp(-w*w-e*e/.03);}
   float lampBeam(vec3 d,vec3 ax){vec3 up=(viewMatrix*vec4(0.,1.,0.,0.)).xyz;up=normalize(up-ax*dot(up,ax));vec3 rt=cross(ax,up);vec3 q=vec3(dot(d,rt),dot(d,up),dot(d,ax));return (lamp1(q-vec3(LMPW,0.,0.))+lamp1(q+vec3(LMPW,0.,0.)))*smoothstep(.585,.93,q.z/length(q));}
-  struct SpotLight {`.replace('LMPH',ATO&&!FAR?'5.':FAR?'.9':CITY?'.45':'2.4').replace(/LMPW/g,({kart:.3,f10:.3,f500:.5,panda:.55,fiorino:.65,wrangler:.6,giulia:.58,tank:1.25,gmc:.78,t1:.75,camel:.35,baron:.3,santa:.5})[MENU.car]||.68))}
+  struct SpotLight {`.replace('LMPH',ATO&&!FAR?'5.':FAR?'.9':CITY?'.45':'2.4').replace(/LMPW/g,({kart:.3,f10:.3,f500:.5,panda:.55,fiorino:.65,wrangler:.6,bigster:.64,giulia:.58,tank:1.25,gmc:.78,t1:.75,camel:.35,baron:.3,santa:.5})[MENU.car]||.68))}
 {const D=NEVE?46:WET||CITY||!ISL?90:125;// how strong the shadow is here comes first: where it has faded out nothing is read from the map
   const P0=THREE.ShaderChunk.shadowmap_pars_fragment,P1=P0.replace(/if\s*\(\s*frustumTest\s*\)\s*\{/,`float sF=${COL?.50:WET&&!TOS&&!ATO?.45:.66}*smoothstep(0.,.08,min(min(shadowCoord.x,1.-shadowCoord.x),min(shadowCoord.y,1.-shadowCoord.y)))*smoothstep(.02,.1,shadowCoord.z);
     #ifdef USE_FOG
@@ -8240,11 +8240,11 @@ function makeCar(){
 const player=makeCar();scene.add(player.root);
 // headlights: a real spot light on the road ahead plus two glows, switched on as the sun goes down 
 // warm bulbs on the old ones, white light on the new ones
-const LMC=({corvette:'#dfe9ff',stelvio:'#e4ecff',giulia:'#e4ecff',lambo:'#dbe6ff',lambog:'#dbe6ff',jeep:'#f4efe6',gmc:'#f4efe6',ambulanza:'#ffe9c8',tumbler:'#e6eeff',f10:'#e6eeff',f500:'#ffd394',t1:'#ffd394',lee:'#ffdcA6',police:'#ffdca6',panda:'#ffe0b0',fiorino:'#ffe4c0',wrangler:'#f4efe6',delorean:'#ffe4ba',kart:'#fff0d2'})[CAR]||'#ffe2b5';
+const LMC=({corvette:'#dfe9ff',stelvio:'#e4ecff',giulia:'#e4ecff',lambo:'#dbe6ff',lambog:'#dbe6ff',jeep:'#f4efe6',gmc:'#f4efe6',ambulanza:'#ffe9c8',tumbler:'#e6eeff',f10:'#e6eeff',f500:'#ffd394',t1:'#ffd394',lee:'#ffdcA6',police:'#ffdca6',panda:'#ffe0b0',fiorino:'#ffe4c0',wrangler:'#f4efe6',bigster:'#e9efff',delorean:'#ffe4ba',kart:'#fff0d2'})[CAR]||'#ffe2b5';
 const headL=new THREE.SpotLight(LMC,0,120,.95,.5,1.2);headL.position.set(0,.75,-2.3);headL.target.position.set(0,.45,-26);player.root.add(headL.target);
 {const g=new THREE.Group();g.add(headL);g.updateMatrixWorld=()=>{g.matrixWorld.copy(player.root.matrixWorld);headL.updateMatrix();headL.matrixWorld.multiplyMatrices(g.matrixWorld,headL.matrix)};scene.add(g)}
 // head- and tail-light places for the cars that are not the Corvette: [head x, head y, head z, tail x, tail y]
-const LGT={jeep:[.65,.98,-2.3,.7,1.02],stelvio:[.7,.86,-2.36,.7,1.05],giulia:[.58,.55,-2.1,.7,.7],kart:[.3,.5,-1.25,.42,.55],lee:[.7,.65,-2.45,.75,.67],f500:[.5,.62,-1.45,.5,.66],f10:[.3,.3,-2.6,0,.42],t1:[.75,1.05,-2.6,.8,.86],lambo:[.72,.62,-2.45,.72,.78],lambog:[.72,.62,-2.45,.72,.78],panda:[.51,.725,-1.68,.67,.83],fiorino:[.665,.885,-1.86,.755,.9],wrangler:[.452,.972,-1.90,.726,.96],delorean:[.53,.67,-2.02,.62,.73],tank:[1.25,1.45,-3.9,1.35,1.4],camel:[.35,1.5,-2.4,.2,1.3],baron:[.3,1.2,-2.3,.2,1.2],santa:[.5,1,-2.3,.5,1],police:[.66,.68,-2.55,.66,.62],gmc:[.78,.62,-3.62,.95,.75],ambulanza:[.78,.88,-2.98,.9,1],tumbler:[.6,.9,-3,0,1.86]}[CAR];
+const LGT={jeep:[.65,.98,-2.3,.7,1.02],stelvio:[.7,.86,-2.36,.7,1.05],giulia:[.58,.55,-2.1,.7,.7],kart:[.3,.5,-1.25,.42,.55],lee:[.7,.65,-2.45,.75,.67],f500:[.5,.62,-1.45,.5,.66],f10:[.3,.3,-2.6,0,.42],t1:[.75,1.05,-2.6,.8,.86],lambo:[.72,.62,-2.45,.72,.78],lambog:[.72,.62,-2.45,.72,.78],panda:[.51,.725,-1.68,.67,.83],fiorino:[.665,.885,-1.86,.755,.9],wrangler:[.452,.972,-1.90,.726,.96],bigster:[.60,.925,-2.21,.70,1.05],delorean:[.53,.67,-2.02,.62,.73],tank:[1.25,1.45,-3.9,1.35,1.4],camel:[.35,1.5,-2.4,.2,1.3],baron:[.3,1.2,-2.3,.2,1.2],santa:[.5,1,-2.3,.5,1],police:[.66,.68,-2.55,.66,.62],gmc:[.78,.62,-3.62,.95,.75],ambulanza:[.78,.88,-2.98,.9,1],tumbler:[.6,.9,-3,0,1.86]}[CAR];
 if(LGT)headL.position.set(0,LGT[1]-.03,LGT[2]-.05);
 const heads=[-.66,.66].map(x=>{const s=glowSprite();s.material.color.set(LMC).lerp(new THREE.Color('#ffffff'),.35);s.material.opacity=0;if(LGT)s.position.set(Math.sign(x)*LGT[0],LGT[1],LGT[2]);else s.position.set(x/.66*.72,.66,-2.28);s.scale.set(.75,.45,1);player.root.add(s);return s});
 const LMB=(()=>{const G=new THREE.Group(),U={k:{value:0},c:{value:new THREE.Color(LMC)},t:{value:0},...(HILL?HILL.U:{})},m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,fog:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,uniforms:U,
@@ -8394,6 +8394,8 @@ let carPaint=null;
     fiorino:{file:'fiorino',wheelRe:/^wheel_(FL|FR|RL|RR)$/},
     // Wrangler: modelled for this game in Blender after the two-door JL, worn, muddy and full of stickers; real size, front +z
     wrangler:{file:'wrangler',wheelRe:/^wheel_(FL|FR|RL|RR)$/},
+    // Bigster: modelled for this game in Blender after the player's own car, real size, front +z
+    bigster:{file:'bigster',wheelRe:/^wheel_(FL|FR|RL|RR)$/},
     // DeLorean: "Delorean (highpoly)" by Cristianolop (Sketchfab, CC BY 4.0), the time machine of the second film, brought from 2.3 million triangles to 70 thousand in Blender; real size, front +z
     delorean:{file:'delorean3',wheelRe:/^wheel_(FL|FR|RL|RR)$/},
     // tank: "Abrams M1A1 [Free]" by DerpDude (CC BY 4.0): one solid body, no wheels to turn
@@ -8481,14 +8483,19 @@ if(m.name==='slitta'){if(m.map)m.map.anisotropy=4;m.envMapIntensity=.8}
         // Fiat 500: its panes were so clear that they did not show; a light tint that catches the sky, the cabin still in view
         if(m.name==='dmc_steel'||m.name==='dmc_fascia')m.shadowSide=THREE.BackSide; // DeLorean: its thin sheets do not stripe themselves with their own shadow
         if(m.name==='dm3_glass'){m.roughness=.04;m.envMapIntensity=2.2}if(m.name==='dmc_rim')m.envMapIntensity=1.5;if(m.name==='dmc_specchio')m.envMapIntensity=1.6;
-        if(m.name==='fiorino'||m.name==='panda4x4'||m.name==='wrangler'||m.name==='ambulanza'){if(m.map)m.map.anisotropy=4;carPaint=m}
+        if(m.name==='fiorino'||m.name==='bigster'||m.name==='panda4x4'||m.name==='wrangler'||m.name==='ambulanza'){if(m.map)m.map.anisotropy=4;carPaint=m}
         // Wrangler: a clear coat over the paint alone (told by its roughness): sharper sun, and the sky with its horizon mirrored at a slant
-        if(m.name==='wrangler'||m.name==='fiorino'||m.name==='ambulanza'){const b0=m.onBeforeCompile;m.onBeforeCompile=(s,r)=>{b0.call(m,s,r);s.fragmentShader=s.fragmentShader.replace('#include <lights_physical_fragment>',`#include <lights_physical_fragment>
-          float ccK=(1.-smoothstep(.46,.58,roughnessFactor))*(1.-metalnessFactor);material.specularRoughness=mix(material.specularRoughness,${NEVE?'.46':'.34'},ccK);`).replace('#include <lights_fragment_maps>',`#include <lights_fragment_maps>
+        if(m.name==='wrangler'||m.name==='bigster'||m.name==='fiorino'||m.name==='ambulanza'){const b0=m.onBeforeCompile;m.onBeforeCompile=(s,r)=>{b0.call(m,s,r);s.fragmentShader=s.fragmentShader.replace('#include <lights_physical_fragment>',`#include <lights_physical_fragment>
+          float ccK=(1.-smoothstep(.46,.58,roughnessFactor))*(1.-metalnessFactor)${m.name==='bigster'?'*smoothstep(.12,.24,metalnessFactor)*.7':''};material.specularRoughness=mix(material.specularRoughness,${NEVE?'.46':'.34'},ccK);`).replace('#include <lights_fragment_maps>',`#include <lights_fragment_maps>
           #if defined(RE_IndirectSpecular)&&defined(USE_ENVMAP)
           {float nv=saturate(dot(geometry.normal,geometry.viewDir)),h=inverseTransformDirection(reflect(-geometry.viewDir,geometry.normal),viewMatrix).y,q=1.-nv;
           reflectedLight.indirectSpecular+=ccK*${NEVE?'.25':'.6'}*(.045+.50*q*q*q)*(.1+.9*smoothstep(-.10,.08,h)+.8*exp(-pow((h-.12)/.12,2.)))*getLightProbeIndirectRadiance(geometry.viewDir,geometry.normal,.22,maxMipLevel);${NEVE?'reflectedLight.directDiffuse*=mix(vec3(1.),vec3(.60,.76,.95),ccK);reflectedLight.directSpecular*=1.-.6*ccK;':''}}
-          #endif`)};m.customProgramCacheKey=()=>'coat'+NEVE}
+          #endif${m.name==='bigster'?`
+          {float nb=1.-smoothstep(.12,.24,metalnessFactor),gz=1.-saturate(dot(geometry.normal,geometry.viewDir));
+          #if defined(RE_IndirectSpecular)
+          radiance*=mix(1.-.35*gz*gz,.36,nb);
+          #endif
+          reflectedLight.directSpecular*=mix(.55,.20,nb);}`:''}`)};m.customProgramCacheKey=()=>'coat'+NEVE+m.name}
         if(CAR==='f500'&&m.name==='acmat_17'){m.map=null;m.color.setRGB(.05,.07,.085);m.opacity=.42;m.transparent=true;m.depthWrite=false;m.side=THREE.DoubleSide;m.metalness=.55;m.roughness=.04;m.envMapIntensity=2.6}
         if(CAR==='t1'&&m.name==='glass'){m.color.setRGB(.035,.045,.06);m.opacity=1;m.transparent=false;m.depthWrite=true;m.side=THREE.DoubleSide;m.metalness=.4;m.roughness=.04;m.envMapIntensity=2.2}
         m.needsUpdate=true}});
@@ -8722,7 +8729,7 @@ let aTick=0;
 // f1 150337 Ears68, lambo 112075 cheesepuff, corvette 712593 Angel_soto, aereo 717440 TRP, t1 365174 marfisa, kart 178666 Hanbaal, campanelli 255104 soundstack, slitta 718116 ilmari_freesound).
 // MOTT: length of the loop, speed of reading at idle and at full revs, loudness, lift (dB) of what is above 450 Hz: a phone's speaker gives nothing of the deep part. Until it has come, or if it doesn't, the made-up engine plays
 const MOTT={"auto":[1.9437,0.85,3.0,0.0992,10],"aereo":[2.35977,0.72,1.25,0.0961,9],"t1":[2.40615,0.95,3.1,0.0694,6],"kart":[2.17036,1.1,3.6,0.1104,0],"campanelli":[5.33329,0.9,1.2,0.1178,0],"slitta":[5.66955,0.8,1.4,0.1054,0],"f1":[1.15721,0.4,1.22,0.1116,0],"lambo":[2.5493,0.5,2.2,0.1426,0],"corvette":[2.29671,0.75,3.1,0.062,7]},
-  MOT={on:false,L:[],k:{police:.88,lee:.86,gmc:.74,jeep:.86,ambulanza:.8,tank:.6,tumbler:.72,panda:1.06,fiorino:.94,wrangler:.80,f500:1.08}[CAR]||1};
+  MOT={on:false,L:[],k:{police:.88,lee:.86,gmc:.74,jeep:.86,ambulanza:.8,tank:.6,tumbler:.72,panda:1.06,fiorino:.94,wrangler:.80,bigster:.90,f500:1.08}[CAR]||1};
 function motorOn(){const N=SLEIGH?(NEVE?['campanelli','slitta']:['campanelli']):[PLANE?'aereo':{f10:'f1',lambo:'lambo',lambog:'lambo',corvette:'corvette',t1:'t1',kart:'kart'}[CAR]||'auto'];
   Promise.all(N.map(n=>fetch('music/motore-'+n+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(a=>new Promise((y,x)=>AC.decodeAudioData(a,y,x))))).then(B=>{
     MOT.L=B.map((b,i)=>{const q=MOTT[N[i]],s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain(),h=AC.createBiquadFilter();h.type='highshelf';h.frequency.value=450;h.gain.value=q[4]&&q[4]+(1-Math.min(1,MOT.k))*22;s.buffer=b;s.loop=true;s.loopStart=.1;s.loopEnd=.1+q[0];f.type='lowpass';f.frequency.value=900;g.gain.value=0;s.connect(h);h.connect(f);f.connect(g);g.connect(SFX);s.start(0,.1);return {s,f,g,q}});
@@ -9873,7 +9880,7 @@ const SPRAY=CITY?null:(()=>{const N=480,T0=256,c=document.createElement('canvas'
       }`});
   const M=new THREE.Mesh(G,m);M.frustumCulled=false;M.renderOrder=2;M.visible=false;scene.add(M);
   // the colour of the ground, as it is in the light
-  const AL=NEVE?[.8,.84,.92]:SANDY?[.66,.34,.19]:TOS?[.4,.29,.18]:ATO?[.55,.42,.27]:[.17,.135,.11],WH=[-1,1].map(s=>s*({kart:.6,f500:.62,tank:1.35,tumbler:1.2,gmc:.95,ambulanza:.88,santa:.6,fiorino:.73}[CAR]||.8)),RZ={fiorino:1.33,wrangler:1.17,ambulanza:1.55,kart:.7,tank:2.4,tumbler:2.2,gmc:1.8,camel:1,baron:1}[CAR]||1.4;
+  const AL=NEVE?[.8,.84,.92]:SANDY?[.66,.34,.19]:TOS?[.4,.29,.18]:ATO?[.55,.42,.27]:[.17,.135,.11],WH=[-1,1].map(s=>s*({kart:.6,f500:.62,tank:1.35,tumbler:1.2,gmc:.95,ambulanza:.88,santa:.6,fiorino:.73}[CAR]||.8)),RZ={fiorino:1.33,wrangler:1.17,bigster:1.27,ambulanza:1.55,kart:.7,tank:2.4,tumbler:2.2,gmc:1.8,camel:1,baron:1}[CAR]||1.4;
   const A0=AL.slice(),SALT=[.78,.72,.68];let i=0,tm=0,last=-9,acc=0,dirty=false;const R_=Math.random;
   const put=(x,y,z,vx,vy,vz,life,s0,s1,al,kind)=>{const o=i*4;A[0].array.set([x,y,z,tm-R_()*.012],o);A[1].array.set([vx,vy,vz,life],o);A[2].array.set([s0,s1,al,kind+R_()*.98],o);i=(i+1)%N;last=tm;dirty=true};
   return {M,step(dt){tm+=dt;if(tm>900&&tm-last>4){tm=0;last=-9;A[0].array.fill(-99);A[0].needsUpdate=true}
@@ -9904,12 +9911,12 @@ function poseCar(m,s,d,yaw,steer,roll,dist){
   for(let i=0;i<m.ws.length;i++){const w=m.ws[i];w.w.rotation.x=-dist/.35;if(i<2)w.p.rotation.y=steer}
 }
 let lastBr=null;
-const SUS=CAR==='wrangler'?{r:0,rv:0,p:0,pv:0,y:0,yv:0,v:0,a:0,air:false,o:0,load:[],step(dt){
+const SUS=CAR==='wrangler'||CAR==='bigster'?{m:CAR==='bigster'?.55:1,c:CAR==='bigster'?1.25:1,r:0,rv:0,p:0,pv:0,y:0,yv:0,v:0,a:0,air:false,o:0,load:[],step(dt){
   if(paused||!(dt>0))return;const off=Math.abs(P.d)>HALF+.6&&!P.air,s=Math.min(1,P.v/20);this.o+=((off?1:0)-this.o)*(1-Math.exp(-dt*4));const o=this.o,q=Math.min(1,P.v/14)*o,g=P.air?0:1;
   const a=Math.max(-12,Math.min(12,(P.v-this.v)/dt));this.v=P.v;this.a+=(a-this.a)*(1-Math.exp(-dt*6));
-  const n=(f,k)=>Math.sin(spin*f+k)*.6+Math.sin(spin*f*1.73+k*2.1)*.4,tr=(P.air?.6:1)*(P.steer*s*s*(.080+.075*o)+q*.022*n(.21,1)),tp=g*(this.a*.0042+q*.013*n(.17,4)),ty=P.air?.07:q*.016*n(.26,2);
-  const land=this.air&&!P.air;if(land){this.yv-=.75;this.pv-=.25}this.air=P.air;
-  for(let i=0,m=Math.ceil(dt*90),h=dt/m;i<m;i++){this.rv+=((tr-this.r)*62-this.rv*6.6)*h;this.r+=this.rv*h;this.pv+=((tp-this.p)*70-this.pv*7.5)*h;this.p+=this.pv*h;this.yv+=((ty-this.y)*95-this.yv*8)*h;this.y+=this.yv*h}
+  let n=(f,k)=>Math.sin(spin*f+k)*.6+Math.sin(spin*f*1.73+k*2.1)*.4,tr=(P.air?.6:1)*(P.steer*s*s*(.080+.075*o)+q*.022*n(.21,1)),tp=g*(this.a*.0042+q*.013*n(.17,4)),ty=P.air?.07:q*.016*n(.26,2);
+  const land=this.air&&!P.air;{const m=this.m;tr*=m;tp*=m;ty*=m;if(land){this.yv-=.75*(.3+.7*m);this.pv-=.25*m}}this.air=P.air;
+  for(let i=0,m=Math.ceil(dt*90),h=dt/m;i<m;i++){this.rv+=((tr-this.r)*62-this.rv*6.6*this.c)*h;this.r+=this.rv*h;this.pv+=((tp-this.p)*70-this.pv*7.5*this.c)*h;this.p+=this.pv*h;this.yv+=((ty-this.y)*95-this.yv*8*this.c)*h;this.y+=this.yv*h}
   this.r=Math.max(-.18,Math.min(.18,this.r));this.p=Math.max(-.07,Math.min(.07,this.p));this.y=Math.max(-.09,Math.min(.08,this.y));
   const b=player.body;b.rotation.z=this.r;b.rotation.x=this.p;b.position.x=.55*Math.sin(this.r);
   for(const L of this.load){// tall cans tip more, the flat bag and boards slide more; they turn on their lower edge, so they never sink into the rack
@@ -10414,7 +10421,7 @@ function setDusk(u){
   if(DES&&CY.c>0)sandMat.emissiveIntensity=DK.gm.emissiveIntensity=sandMat.emissiveIntensity*(1-.45*CY.c);
   if(NEVE){ROSU.value=ss((e-.03)/.3)*(1-ss((e-.5)/.25));snhAt(e);mntSun(e);scene.fog.color.lerp(SNH,.5-.28*e)}/* trees, road and houses go half way to it */
   if(NEVE)M.road.color.setRGB(1-.38*(1-e),1-.31*(1-e),1-.25*(1-e));
-  CM.paint.envMapIntensity=1.2-.8*e;if(carPaint)carPaint.envMapIntensity=CM.paint.envMapIntensity*(JEEP?.45:CAR==='fiorino'||CAR==='ambulanza'?.7:CAR==='wrangler'?(NEVE?.28:.4):CAR==='lambo'||CAR==='stelvio'?.4:1);CM.glass.envMapIntensity=1.6-1.0*e;
+  CM.paint.envMapIntensity=1.2-.8*e;if(carPaint)carPaint.envMapIntensity=CM.paint.envMapIntensity*(JEEP?.45:CAR==='bigster'?(NEVE?.4:.55):CAR==='fiorino'||CAR==='ambulanza'?.7:CAR==='wrangler'?(NEVE?.28:.4):CAR==='lambo'||CAR==='stelvio'?.4:1);CM.glass.envMapIntensity=1.6-1.0*e;
   R.toneMappingExposure=1.1-.1*e;duskE=e;
   if(CYW&&CY.d+CY.c>0){const w=CY.d*ss(e/.5);sunL.intensity*=1+(DES?.8:OLW?1.1:.35)*w+(OLW?1.0:DES?-.16:.10)*CY.c;hemiL.intensity*=1+(OLW?.45:.30)*w}
   if((NEVE||CITY||DNT)&&NGL<1)sunL.color.lerp(NMOON,1-NGL);
