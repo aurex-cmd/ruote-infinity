@@ -5192,7 +5192,7 @@ const WAVG=`${FAR?'uniform vec4 prt;':''}uniform float stK,stW;${FAR?`precision 
     vec3 sw(vec2 p,vec2 d,float L,float A,float sp){float k=6.2832/L,ph=dot(d,p)*k-t*sp*k;float h=exp(1.6*(sin(ph)-1.));return vec3(d*A*k*1.6*h*cos(ph),A*(h-.35));}
     ${FAR?'float hbK(vec2 p){if(prt.z<.5)return 1.;vec2 d=p-prt.xy;float c=cos(prt.w),n=sin(prt.w),u=d.x*c-d.y*n,v=d.x*n+d.y*c;return mix(.20,1.,max(smoothstep(31.,50.,length(d)),max(smoothstep(15.,44.,-u),smoothstep(24.,46.,v))));}float molK(vec2 p){if(prt.z<.5)return 0.;vec2 d=p-prt.xy;float c=cos(prt.w),n=sin(prt.w),u=d.x*c-d.y*n,v=d.x*n+d.y*c,e=(u+22.5-.012*(v+6.)*(v+6.))/6.5;return exp(-e*e)*smoothstep(-34.,-24.,v)*(1.-smoothstep(14.,24.,v));}':''}vec3 swB(vec2 p,vec2 d,float L,float A,float sp){float k=6.2832/L,ph=dot(d,p)*k-t*sp*k,h=exp(2.4*(sin(ph)-1.));return vec3(d*A*k*2.4*h*cos(ph),A*(h-.24));}
     vec3 ${FAR?'swl0':'swl'}(vec2 p,float D){float e1=.72+.28*sin(p.x*.0131-p.y*.0173+t*.05),e2=.7+.3*sin(p.x*.031+p.y*.023-t*.07);
-      return ${FAR?'ocean(p)':`sw(p,vec2(.8,.6),41.,1.05*e1,4.4)*(1.-smoothstep(250.,800.,D))+sw(p,vec2(.552,.834),23.,.52*e2,3.4)*(1.-smoothstep(150.,480.,D))+sw(p,vec2(.968,-.25),13.,.2*e1,2.6)*(1.-smoothstep(80.,260.,D))+sw(p,vec2(.28,.96),7.3,.055*e2,2.)*(1.-smoothstep(40.,130.,D))`}${FAR?'+stW*(swB(p+vec2(.93,.3676)*(10.*sin(dot(p,vec2(-.3676,.93))*.0143+t*.03)+4.*sin(dot(p,vec2(-.3676,.93))*.041-t*.05)),vec2(.93,.3676),95.,11.6*(.70+.30*sin(p.y*.021-t*.06)*sin(p.x*.0083+p.y*.0061+t*.04)),12.)*(1.-.55*smoothstep(150.,480.,D))*(1.-smoothstep(480.,1100.,D))+swB(p+vec2(.985,-.1726)*5.*sin(dot(p,vec2(.1726,.985))*.034+t*.04),vec2(.985,-.1726),52.,3.9*e2,9.)*(1.-smoothstep(200.,600.,D)))':''};}${FAR?'vec3 swl(vec2 p,float D){float q=hbK(p);vec3 r=swl0(p,D);OCF*=q;return q*r;}':''}
+      return ${FAR?'ocean(p)':`(D<800.?sw(p,vec2(.8,.6),41.,1.05*e1,4.4)*(1.-smoothstep(250.,800.,D)):vec3(0.))+(D<480.?sw(p,vec2(.552,.834),23.,.52*e2,3.4)*(1.-smoothstep(150.,480.,D)):vec3(0.))+(D<260.?sw(p,vec2(.968,-.25),13.,.2*e1,2.6)*(1.-smoothstep(80.,260.,D)):vec3(0.))+(D<130.?sw(p,vec2(.28,.96),7.3,.055*e2,2.)*(1.-smoothstep(40.,130.,D)):vec3(0.))`}${FAR?'+stW*(swB(p+vec2(.93,.3676)*(10.*sin(dot(p,vec2(-.3676,.93))*.0143+t*.03)+4.*sin(dot(p,vec2(-.3676,.93))*.041-t*.05)),vec2(.93,.3676),95.,11.6*(.70+.30*sin(p.y*.021-t*.06)*sin(p.x*.0083+p.y*.0061+t*.04)),12.)*(1.-.55*smoothstep(150.,480.,D))*(1.-smoothstep(480.,1100.,D))+swB(p+vec2(.985,-.1726)*5.*sin(dot(p,vec2(.1726,.985))*.034+t*.04),vec2(.985,-.1726),52.,3.9*e2,9.)*(1.-smoothstep(200.,600.,D)))':''};}${FAR?'vec3 swl(vec2 p,float D){float q=hbK(p);vec3 r=swl0(p,D);OCF*=q;return q*r;}':''}
     vec3 brk(vec2 p,float dep){float f=fract((swP(p,t)+dep*${FAR?'3.4':'5.2'})/6.2831853),A=${FAR?'1.25*(1.+.25*stW)*smoothstep(.06,.9,dep)*(1.-smoothstep(2.6,4.6,dep))':'1.25*smoothstep(.06,.6,dep)*(1.-smoothstep(1.2,2.5,dep))'}*(.62+.38*sin(p.x*.047-p.y*.061+t*.13));
       float q=clamp((f-.8)/.2,0.,1.),b=.0743;return vec3(A*(f<.8?exp(-f*3.25):mix(b,1.,q*q*(3.-2.*q))),A*(f<.8?-3.25*exp(-f*3.25):(1.-b)*6.*q*(1.-q)*5.),f);}`;
 // foam, drawn once: a web of torn bubbles (red), fine froth (green), broad patches (blue)
@@ -5203,7 +5203,7 @@ const foamTile=()=>bakeTile(1024,`float vb(vec2 u,vec2 N){vec2 p=u*N,i=floor(p),
 // the island's sea: the still water on the sand mirrors sky, clouds and volcano (REFL_, a small upside-down picture), rain rings, the car's wake
 const SEAX=`${FAR?'uniform vec4 LB;uniform float LK;':''}uniform sampler2D rTx;uniform mat4 rM;uniform float rK,ptm,rnA,carK;uniform vec4 car;uniform sampler2D foT;varying float vD;
     float hsW(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
-    vec2 ripW(vec2 p){vec2 g=vec2(0.),q=p*1.5,i=floor(q),f=fract(q)-.5;for(int a=-1;a<=1;a++)for(int b=-1;b<=1;b++){vec2 o=vec2(a,b),h=vec2(hsW(i+o),hsW(i+o+19.1)),dv=f-o-(h-.5)*.7;
+    vec2 ripW(vec2 p){vec2 g=vec2(0.),q=p*1.5,i=floor(q-.5),f=q-i-.5;/* the four nearest cells: a ring reaches no further */for(int a=0;a<=1;a++)for(int b=0;b<=1;b++){vec2 o=vec2(a,b),h=vec2(hsW(i+o),hsW(i+o+19.1)),dv=f-o-(h-.5)*.7;
       float ph=fract(ptm*(.9+.5*h.x)+h.y),r=length(dv),e=r-ph*.55,w=sin(e*40.)*exp(-e*e*200.)*(1.-ph)*(1.-ph);g+=dv/max(r,1e-3)*w;}return g;}`;
 // lag: still water. car: where the car is and which way it goes; carK how fast
 const SEAN=`rp*=1.-.72*lag;g*=mix(1.,.0,lag);if(rnA>.02&&dist<45.)rp+=ripW(mod(p,2048.))*rnA*1.6*(1.-smoothstep(20.,45.,dist));
@@ -5213,7 +5213,7 @@ const SEAN=`rp*=1.-.72*lag;g*=mix(1.,.0,lag);if(rnA>.02&&dist<45.)rp+=ripW(mod(p
 const SEAC=`{if(eg>0.&&dep<2.6)shore*=mix(.06,1.,smoothstep(.008,.045,length(gd)));
       float e0=smoothstep(-.01,${FAR?'mix(.05,.27,lag)':'.05'},dep),a0=(1.-exp(-(max(dep,0.)${FAR?'+max(vW.y-('+SEA_Y.toFixed(2)+'),0.)*1.1':''})*.9))*e0,Fe=F*e0;vec3 S=toneMapping(sky);
       if(rK>.001){vec3 rr=reflect(-v,n);rr.y=abs(rr.y)+.03*fr*(1.-lag);vec4 u4=rM*vec4(vec3(cameraPosition.x,-cameraPosition.y,cameraPosition.z)+rr*3000.,1.);vec2 u=u4.xy/u4.w;float iq=smoothstep(0.,.06,u.x)*smoothstep(1.,.94,u.x)*smoothstep(0.,.04,u.y)*smoothstep(1.,.94,u.y)*rK;
-        float sm=mix(.012,.002,lag);vec3 m=vec3(0.);for(int i=-1;i<=1;i++){vec3 x=textureLod(rTx,clamp(u+vec2(0.,float(i)*sm),.002,.998),0.).rgb;m+=x*x;}S=mix(S,m/3.,iq);}
+        float sm=mix(.012,.002,lag);vec3 m=vec3(0.);if(lag>.985){vec3 x=textureLod(rTx,clamp(u,.002,.998),0.).rgb;m=x*x*3.;}else for(int i=-1;i<=1;i++){vec3 x=textureLod(rTx,clamp(u+vec2(0.,float(i)*sm),.002,.998),0.).rgb;m+=x*x;}S=mix(S,m/3.,iq);}
       vec3 B=toneMapping(body),sp=toneMapping(sc*(pow(sd,900.)*26.+pow(sd,90.)*.28)*glint*mix(1.,.35,smoothstep(150.,1100.,dist)))*e0*(1.-.4*lag);${FAR?`float le=smoothstep(.04,.30,lag)*(1.-smoothstep(.55,.97,lag))*smoothstep(.05,.3,dep)*(1.-smoothstep(150.,320.,dist));if(le>.01){float lw=texture2D(foT,p/9.+vec2(t*.006,-t*.004)).r*.6+texture2D(foT,p/3.7-vec2(t*.009,0.)).r*.4+.25*sin(swP(p,t)*1.7);le*=smoothstep(.30,.72,lw);}`:'float le=0.;'}float fo=clamp(shore*(1.-lag)+caps*(1.-lag)+le*.85,0.,1.)*.9;
       vec3 C=B*a0*(1.-Fe)+S*Fe+sp;float A=1.-(1.-a0)*(1.-Fe);A=max(A,max(sp.r,sp.g));C=mix(C,toneMapping(vec3(.92,.93,.95)*(sc*.35+hor*.75)),fo);A=mix(A,1.,fo);
       float ff=mix(smoothstep(300.,900.,dist),smoothstep(650.,1000.,dist),lag);C=mix(C,B*(1.-Fe)+S*Fe+sp,ff*(1.-fo));A=mix(A,1.,ff${FAR?'*mix(1.,smoothstep(0.,.27,dep),lag)':''});if(A<.004)discard;
@@ -5249,8 +5249,8 @@ function SEA2(){
       vec2 dd=(p-dc.xy)*dc.z+.5;float eg=${ATO?'min(min(min(p.x-wb.x,wb.z-p.x),min(p.y-wb.y,wb.w-p.y))/900.,(1200.-dist)/3000.)':'min(min(dd.x,1.-dd.x),min(dd.y,1.-dd.y))'};float dep=eg>0.?mix(8.,${ATO?'dq(dd)':'texture2D(dm,clamp(dd,0.,1.)).r*8.'},smoothstep(0.,.15,eg)):8.;
       float calm=smoothstep(0.,2.5,dep)*.7+.3;
       // swells from the open sea, a little crossed; they flatten in the shallows
-      ${ATO?`float lag=eg>0.?textureLod(dm,dd,0.).g*smoothstep(0.,.1,eg):0.;calm=smoothstep(.02,3.6,dep)*(1.-lag);vec3 g=swl(p,dist)*calm,bw=vec3(0.);${FAR?'RKP=max(eg>0.?texture2D(dm,dd).b*smoothstep(0.,.1,eg):0.,max(lhK(p),molK(p)*.8));':''}vec2 gd=vec2(0.);float bf=0.;
-      if(eg>0.&&dep<${FAR?'4.6':'2.6'}){float h4=4.*dc.z;gd=vec2(dq(dd+vec2(h4,0.))-dq(dd-vec2(h4,0.)),dq(dd+vec2(0.,h4))-dq(dd-vec2(0.,h4)))/8.;bf=(1.-lag)*smoothstep(.006,.03,length(gd))*(1.-smoothstep(${FAR?'130.,240.':'60.,130.'},dist))${FAR?'*hbK(p)':''};bw=brk(p,dep);g+=vec3(gd*bw.y*.8276,bw.x)*bf;}`:`vec3 g=(sw(p,vec2(.8,.6),37.,.30,3.7)+sw(p,vec2(.552,.834),21.,.16,2.8)+sw(p,vec2(.968,-.25),12.,.09,2.2))*calm;`}
+      ${ATO?`float lag=eg>0.?textureLod(dm,dd,0.).g*smoothstep(0.,.1,eg):0.;calm=smoothstep(.02,3.6,dep)*(1.-lag);vec3 g=${FAR?'swl(p,dist)*calm':'vec3(0.);if(calm>.004)g=swl(p,dist)*calm;vec3 bw=vec3(0.)'}${FAR?',bw=vec3(0.)':''};${FAR?'RKP=max(eg>0.?texture2D(dm,dd).b*smoothstep(0.,.1,eg):0.,max(lhK(p),molK(p)*.8));':''}vec2 gd=vec2(0.);float bf=0.;
+      if(eg>0.&&dep<${FAR?'4.6':'2.6&&lag<.985'}){float h4=4.*dc.z;gd=vec2(dq(dd+vec2(h4,0.))-dq(dd-vec2(h4,0.)),dq(dd+vec2(0.,h4))-dq(dd-vec2(0.,h4)))/8.;bf=(1.-lag)*smoothstep(.006,.03,length(gd))*(1.-smoothstep(${FAR?'130.,240.':'60.,130.'},dist))${FAR?'*hbK(p)':''};bw=brk(p,dep);g+=vec3(gd*bw.y*.8276,bw.x)*bf;}`:`vec3 g=(sw(p,vec2(.8,.6),37.,.30,3.7)+sw(p,vec2(.552,.834),21.,.16,2.8)+sw(p,vec2(.968,-.25),12.,.09,2.2))*calm;`}
       vec3 ${FAR?'':'a=texture2D(nm,p*.045+vec2(t*.02,t*.012)).xyz*2.-1.,'}b=texture2D(nm,p*.11-vec2(t*.018,-t*.03)).xyz*2.-1.,${FAR?'a=b.yxz,':''}e=texture2D(nm,p*.31+vec2(t*.07,-t*.05)).xyz*2.-1.;
       vec2 rp=(a.xy*.55+b.xy*.45)*mix(.45,1.,fa)+e.xy*.45*fb;
       ${ATO?SEAN:''}
@@ -5260,7 +5260,7 @@ function SEA2(){
       vec3 r=reflect(-v,n);r.y=abs(r.y)+.13*fr;
       vec3 sky=mix(hor,zen,pow(min(r.y,1.),.55))+au*smoothstep(.06,.25,r.y)*(1.-smoothstep(.45,.75,r.y));
       float sd=max(dot(${ATO?'normalize(r)':'r'},sun),0.);
-      float fn=${FAR?'(b.x*.5+.5)':'texture2D(nm,p*.09+vec2(t*.03,0.)).x'}*.5+texture2D(nm,p*.23-vec2(0.,t*.04)).y*.5;
+      float fn=${ATO?'(b.x*.5+.5)':'texture2D(nm,p*.09+vec2(t*.03,0.)).x'}*.5+${ATO?'(e.y*.5+.5)':'texture2D(nm,p*.23-vec2(0.,t*.04)).y'}*.5;
       // water body: dark blue-green in the deep, turquoise over sand; light through the wave crests
       float ab=1.-exp(-(dep${FAR?'+max(vW.y-('+SEA_Y.toFixed(2)+'),0.)*1.3':''})*.42);
       vec3 body=mix(shal,deep,ab)*(1.+.1*(fn-.5));
@@ -5388,13 +5388,15 @@ let sea=null;
 if(ISL){seaMat.uniforms.nm={value:waveNormal()};if(!NEVE)seaMat.uniforms.dm={value:SEAD.tex};if(!NEVE)seaMat.uniforms.grT={value:GRT()};if(ATO)Object.assign(seaMat.uniforms,{LB:STM.lb,LK:STM.lk,rTx:REFL_.tx,rM:REFL_.m,rK:REFL_.k,ptm:PTM,rnA:ATR,car:CARU,carK:RIV,foT:FOAM,stK:STM.k,stW:STM.w,prt:PRT,oc:OCE,lhp:LHP});sea=new THREE.Mesh(new THREE.PlaneGeometry(WET?24000:9000,WET?24000:9000,ATO?24:1,ATO?24:1).rotateX(-Math.PI/2),seaMat);
   // rings round the car, close together near it and wide apart far off: there the waves lift and lower them
   if(ATO){FOAM.value=foamTile();const N=216,Q=[0];for(let r=0;r<12000;){r+=r<(FAR?480:330)?Math.max(.8,r*.03):r*.22;Q.push(Math.min(r,12000))}
-    const P=[0,0,0],I=[];for(let k=1;k<Q.length;k++)for(let i=0;i<N;i++){const a=(i+(k&1)*.5)/N*6.283185;P.push(Math.cos(a)*Q[k],0,Math.sin(a)*Q[k])}
-    /* the farthest rings first, the nearest last: a wave close by covers those behind it */for(let k=Q.length-2;k>0;k--)for(let i=0;i<N;i++){const a=1+(k-1)*N+i,b=1+(k-1)*N+(i+1)%N,c=a+N,d=b+N;k&1?I.push(a,d,c,a,b,d):I.push(a,b,c,b,d,c)}for(let i=0;i<N;i++)I.push(0,1+(i+1)%N,1+i);
-    sea.geometry.dispose();const g=sea.geometry=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(P),3));g.setIndex(I);sea.frustumCulled=false}
+    const P=[0,0,0],I=[],KN=Q.findIndex(q=>q>=30),NS=12;for(let k=1;k<Q.length;k++)for(let i=0;i<N;i++){const a=(i+(k&1)*.5)/N*6.283185;P.push(Math.cos(a)*Q[k],0,Math.sin(a)*Q[k])}
+    /* the farthest rings first, the nearest last: a wave close by covers those behind it */const ring=(I,k,i)=>{const a=1+(k-1)*N+i,b=1+(k-1)*N+(i+1)%N,c=a+N,d=b+N;k&1?I.push(a,d,c,a,b,d):I.push(a,b,c,b,d,c)},J=[];for(let s=0;s<NS*2;s++)for(let k=Q.length-2;k>=KN;k--)for(let i=0;i<N/NS;i++)ring(I,k,s%NS*N/NS+i);for(let k=KN-1;k>0;k--)for(let i=0;i<N;i++)ring(J,k,i);for(let i=0;i<N;i++)J.push(0,1+(i+1)%N,1+i);
+    sea.geometry.dispose();const g=sea.geometry=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(P),3));g.setIndex(I);sea.frustumCulled=false;const h=new THREE.BufferGeometry();h.setAttribute('position',g.attributes.position);h.setIndex(J);const o=new THREE.Mesh(h,seaMat);o.frustumCulled=false;o.renderOrder=-.5;sea.add(o);sea.userData.near=o;
+    const n1=I.length/NS/2,V=new THREE.Vector3();g.setDrawRange(0,n1*NS);sea.userData.look=()=>{cam.updateMatrixWorld();cam.getWorldDirection(V);const f=Math.hypot(V.x,V.z),t=Math.tan(cam.fov*Math.PI/360),e=f-t*Math.abs(V.y),b=Math.hypot(cam.position.x-sea.position.x,cam.position.z-sea.position.z);let a=0,m=NS;
+      if(e>.3&&b<26){const w=Math.atan(t*cam.aspect/e)+Math.asin(b/30)+.12,q=Math.PI*2/NS,c=Math.atan2(V.z,V.x);if(w<Math.PI-q){a=Math.floor((c-w)/q);m=Math.min(NS,Math.floor((c+w)/q)-a+1);a=(a%NS+NS)%NS}}g.setDrawRange(a*n1,m*n1)}}
   if(HILL)Object.assign(seaMat.uniforms,HILL.U);if(NEVE){const N=64,Q=[],I=[];for(let k=0;k<=N;k++){const a=k-N/2;Q.push(Math.abs(a)<31?a*50:Math.sign(a)*(Math.abs(a)<32?2600:4500))}const V=[];for(const z of Q)for(const x of Q)V.push(x,0,z);for(let j=0;j<N;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i,b=a+N+1;I.push(a,b,a+1,a+1,b,b+1)}sea.geometry.dispose();const g=sea.geometry=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(V),3));g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(V.length).map((v,i)=>i%3===1?1:0),3));g.setIndex(I);sea.frustumCulled=false}sea.position.y=SEA_Y;sea.visible=!TOS;sea.renderOrder=NEVE?1:-.5;/* the ice after the land, so that nothing is spent on what the snow covers */scene.add(sea)}
 // the sea lies over whatever part of the car is under it: near the car its surface is first drawn into the depth alone, after the land and before the car,
 // so that the car's parts below it are not drawn at all. In the thin film on a wet road the wheels stay in sight
-const UNDER=ATO&&sea?(()=>{const g=new THREE.BufferGeometry(),q=sea.geometry;g.setAttribute('position',q.attributes.position);g.setIndex(new THREE.BufferAttribute(q.index.array.slice(-(216*3+216*6*19)),1));
+const UNDER=ATO&&sea?(()=>{const g=new THREE.BufferGeometry(),q=sea.geometry;g.setAttribute('position',q.attributes.position);g.setIndex(new THREE.BufferAttribute(sea.userData.near.geometry.index.array.slice(-(216*3+216*6*19)),1));
   const m=new THREE.ShaderMaterial({fog:true,colorWrite:false,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:2,uniforms:seaMat.uniforms,vertexShader:seaMat.vertexShader,
     fragmentShader:'uniform vec4 car;uniform sampler2D dm;uniform vec3 dc;varying vec3 vW;varying float vD;void main(){vec2 q=vW.xz-car.xy;if(dot(q,q)>196.)discard;float l=texture2D(dm,(vW.xz-dc.xy)*dc.z+.5).g;if(smoothstep(mix(.08,.30,l),mix(.16,.60,l),vD)<=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))))discard;gl_FragColor=vec4(0.);}'}),
     o=new THREE.Mesh(g,m);o.frustumCulled=false;o.renderOrder=6.4;o.visible=false;sea.add(o);
@@ -10146,7 +10148,7 @@ function draw(dt){
   // the mirrored palms are drawn only from fairly near
 
   if(FAR&&STORM.TUN(P.s)>-2&&P.y<ARY(P.s)+6.6)cam.position.y=Math.min(cam.position.y,ARY(P.s)+6);
-  if(HILL)HILL.on(cam,FLY.k);if(CITY||NEVE||ATO)cityMirror();
+  if(sea&&sea.userData.look)sea.userData.look();if(HILL)HILL.on(cam,FLY.k);if(CITY||NEVE||ATO)cityMirror();
   if(DES)instTick();if(NEVE)firTick();if(CLOUD&&CLOUD.tick)CLOUD.tick();FILM.go();if(HILL)HILL.off(cam);FILM.draw();
   topTint();
 }
