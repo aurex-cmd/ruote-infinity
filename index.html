@@ -5017,12 +5017,12 @@ const HLK={value:0}; // desert: how much the headlights are on. Their low light 
 // how deep the tyre has pressed (x: bars of the tread, sharp close by, a mean tone far away) and the rim beside it (y)
 const TRG=`vec2 trD(vec2 u){vec3 t=texture2DLodEXT(trT,u,0.).rgb;return vec2(t.r*mix(${SCN==='deserto'?'mix(.90,1.,smoothstep(.25,.75,t.b)),.95':'mix(.83,1.03,smoothstep(.30,.70,t.b)),.94'},smoothstep(12.,30.,length(vViewPosition))),t.g*1.75);}
     `;
-// desert: the waves of the sand, a picture (models/ondeF1.jpg: slopes, height) laid over the drawn tile, whose soft patches (alpha) stay. Until it is read the drawn waves show
+// desert: the waves of the sand, a picture (models/onde2.jpg: slopes, height) laid over the drawn tile, whose soft patches (alpha) stay. Until it is read the drawn waves show
 const DWV={value:null};
 function duneWaves(){const im=new Image();im.onload=()=>{const t=new THREE.WebGLRenderTarget(1024,1024,{depthBuffer:false,stencilBuffer:false,wrapS:THREE.RepeatWrapping,wrapT:THREE.RepeatWrapping,minFilter:THREE.LinearMipmapLinearFilter,magFilter:THREE.LinearFilter,generateMipmaps:true});t.texture.anisotropy=4;
   const S=new THREE.Scene(),x=new THREE.Texture(im);x.generateMipmaps=false;x.minFilter=THREE.LinearFilter;x.needsUpdate=true;
   const m=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:{a:{value:x},o:{value:RIPT}},depthTest:false,depthWrite:false,blending:THREE.NoBlending,vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'varying vec2 v;uniform sampler2D a,o;void main(){gl_FragColor=vec4(texture2D(a,v).rgb,texture2D(o,v).a);}'}));m.frustumCulled=false;S.add(m);
-  const q=R.getRenderTarget(),au=R.shadowMap.autoUpdate;R.shadowMap.autoUpdate=false;R.setRenderTarget(t);R.render(S,new THREE.Camera());R.setRenderTarget(q);R.shadowMap.autoUpdate=au;x.dispose();m.material.dispose();m.geometry.dispose();DWV.value=t.texture};im.src='models/ondeF1.jpg'}
+  const q=R.getRenderTarget(),au=R.shadowMap.autoUpdate;R.shadowMap.autoUpdate=false;R.setRenderTarget(t);R.render(S,new THREE.Camera());R.setRenderTarget(q);R.shadowMap.autoUpdate=au;x.dispose();m.material.dispose();m.geometry.dispose();DWV.value=t.texture};im.src='models/onde2.jpg'}
 // the salt's crust (models/sale.jpg, 23 m a side): plates with raised, broken rims. r,g slopes, b light and dark
 const SALT=ISL?null:{value:(()=>{const t=new THREE.TextureLoader().load('models/sale.jpg');t.flipY=false;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;return t})()};
 if(!ISL)sandMat.onBeforeCompile=sh=>{sh.uniforms.slT=SALT;sh.uniforms.nglS=NGLU;sh.uniforms.hlK=HLK;sh.uniforms.cinK=cinU;if(!DWV.value){DWV.value=RIPT||(RIPT=rippleTile());duneWaves()}sh.uniforms.rpT=DWV;sh.uniforms.trT=TRK.uT;sh.uniforms.trC=TRK.uC;
@@ -5034,13 +5034,16 @@ if(!ISL)sandMat.onBeforeCompile=sh=>{sh.uniforms.slT=SALT;sh.uniforms.nglS=NGLU;
      float wt=smoothstep(.35,.7,vSa.y);vec3 c=mix(vec3(.66,.625,.585),vec3(.79,.76,.715),wt)*(S.b*1.22+.02)*(.72+.35*S2.b);
      sT=((S.xy*2.-1.)*1.9+(S2.xy*2.-1.)*.35)*vSalt;diffuseColor.rgb=mix(diffuseColor.rgb,c,vSalt);}
     // the salt keeps no ripples and no tracks, and pays for none
+    vec2 wdx=dFdx(vWq.xz),wdy=dFdy(vWq.xz);
     if(vSalt<.99){vec2 p=vWq.xz;float D=length(vWq-cameraPosition);
      // two directions of the wind, one giving way to the other from place to place; smooth stretches in between and on the steep faces
-     vec2 a1=vec2(.96,.28),a2=vec2(.80,-.60);float w1=vSa.y,k=smoothstep(.46,.54,vSa.x),am=vSa.z;
+     vec2 a1=vec2(.96,.28),a2=vec2(.80,-.60);float w1=vSa.y,k=smoothstep(.43,.57,vSa.x),am=vSa.z;
+     // one wave dies out before the other begins: laid over each other they make a grid. wa, wb: how much of each, less where its crests come closer than some four pixels
+     vec2 n1=vec2(-a1.y,a1.x),n2=vec2(-a2.y,a2.x);float wa=(1.-smoothstep(.1,.5,k))*(1.-smoothstep(.16,.36,(abs(dot(wdx,n1))+abs(dot(wdy,n1)))*2.53)),wb=smoothstep(.5,.9,k)*(1.-smoothstep(.16,.36,(abs(dot(wdx,n2))+abs(dot(wdy,n2)))*2.29));
      vec2 qa=vec2(dot(p,a1),dot(p,vec2(-a1.y,a1.x))),ua=qa/5.7,ub=vec2(dot(p,a2),dot(p,vec2(-a2.y,a2.x)))/6.3+.4;
-     float nr=1.-smoothstep(30.,130.,D);vec4 A=vec4(.5),B=vec4(.5),C=vec4(.5);float an=am*nr;if(an>0.){if(k<1.)A=texture2D(rpT,ua*.8);if(k>0.)B=texture2D(rpT,ub*.8);}if(D<500.&&am>0.)C=texture2D(rpT,qa/53.+.2);
+     float nr=1.-smoothstep(30.,130.,D);vec4 A=vec4(.5),B=vec4(.5),C=vec4(.5);float an=am*nr;if(an>0.){if(wa>0.)A=texture2D(rpT,ua*.8);if(wb>0.)B=texture2D(rpT,ub*.8);}if(D<500.&&am>0.)C=texture2D(rpT,qa/53.+.2);
      vec2 sa=A.xy*2.-1.,sb=B.xy*2.-1.,sc=C.xy*2.-1.;sa=sa.x*a1+sa.y*vec2(-a1.y,a1.x);sb=sb.x*a2+sb.y*vec2(-a2.y,a2.x);sc=sc.x*a1+sc.y*vec2(-a1.y,a1.x);
-     sG=(sa*(1.-k)+sb*k)*2.46*am*nr+sc*.22*am*(1.-smoothstep(150.,500.,D));float h=(mix(A.b,B.b,k)-.5)*1.9;sG*=1.-.75*hlK;
+     sG=(sa*wa+sb*wb)*2.46*am*nr+sc*.22*am*(1.-smoothstep(150.,500.,D));float h=((A.b-.5)*wa+(B.b-.5)*wb)*1.9;sG*=1.-.75*hlK;
      // between the red walls the sand keeps some of its gold
      diffuseColor.rgb*=mix(vec3(1.),vec3(1.12,1.55,1.5),cinK);
      if(trC.z>.5&&D<60.){vec2 u=p/120.,dd=abs(p-trC.xy)/120.;float q=(1.-smoothstep(.34,.45,max(dd.x,dd.y)))*(1.-smoothstep(35.,60.,D))*(1.-vSalt);
