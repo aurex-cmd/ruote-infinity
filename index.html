@@ -4962,6 +4962,13 @@ function rippleNormal(){
   for(let y=0;y<S;y++)for(let X=0;X<S;X++){const dx=h[y*S+(X+1)%S]-h[y*S+(X-1+S)%S],dy=h[((y+1)%S)*S+X]-h[((y-1+S)%S)*S+X];let nx=-dx*k,ny=-dy*k,nz=1;const l=Math.hypot(nx,ny,nz);const o=(y*S+X)*4;img.data[o]=(nx/l*.5+.5)*255;img.data[o+1]=(ny/l*.5+.5)*255;img.data[o+2]=(nz/l*.5+.5)*255;img.data[o+3]=255}
   x.putImageData(img,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;
 }
+// desert: the fine relief of the sand, without single dots that stand out from their neighbours (with the sun so low each of them made a ragged pixel)
+function grainNormal(){const M=0.50,S=256,n=S-1,L=(x,y,N,o)=>{x=x/S*N;y=y/S*N;const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j,p=u*u*(3-2*u),q=v*v*(3-2*v),H=(a,b)=>hash(((a%N)+N)%N*17.3+((b%N)+N)%N*131.7+o*977)*2-1;return (H(i,j)*(1-p)+H(i+1,j)*p)*(1-q)+(H(i,j+1)*(1-p)+H(i+1,j+1)*p)*q},a=new Float32Array(S*S),h=new Float32Array(S*S);
+  for(let y=0;y<S;y++)for(let x=0;x<S;x++)a[y*S+x]=hash(x*7+y*131)-.5;
+  for(let y=0;y<S;y++)for(let x=0;x<S;x++){let v=0;for(let j=-2;j<3;j++)for(let i=-2;i<3;i++)v+=a[((y+j)&n)*S+((x+i)&n)]*(3-Math.abs(i))*(3-Math.abs(j));const w=Math.sin(x/S*Math.PI*2)*10+Math.sin(x/S*Math.PI*6+1)*4;const e=L(x,y,9,1)*M,d=L(x+70,y,21,2)*M*.45;h[y*S+x]=v/81*0.700+(Math.sin((y+w+e*9+d*6)/S*Math.PI*2*14)+.16*Math.sin((y-w*.5+e*9)/S*Math.PI*2*31))*(1+d*.9)*0.600+d*.10}
+  const c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d'),q=x.createImageData(S,S),k=2.2;
+  for(let y=0;y<S;y++)for(let X=0;X<S;X++){const nx=(h[y*S+((X-1)&n)]-h[y*S+((X+1)&n)])*k,ny=(h[((y-1)&n)*S+X]-h[((y+1)&n)*S+X])*k,l=Math.hypot(nx,ny,1),o=(y*S+X)*4;q.data[o]=(nx/l*.5+.5)*255;q.data[o+1]=(ny/l*.5+.5)*255;q.data[o+2]=(1/l*.5+.5)*255;q.data[o+3]=255}
+  x.putImageData(q,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t}
 function asphaltTex(){
   const W=256,H=1024,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
   x.fillStyle='#3e3a3f';x.fillRect(0,0,W,H);
@@ -4983,7 +4990,7 @@ function grainTex(){
   const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=R.capabilities.getMaxAnisotropy();return t;
 }
 const DSC=new THREE.Color(.93,1.1,1.1); // desert: the sand a little less orange, more golden
-const SAND=ISL?grainTex():sandTex(),SANDN=rippleNormal();if(WET)SANDN.anisotropy=R.capabilities.getMaxAnisotropy();
+const SAND=ISL?grainTex():sandTex(),SANDN=ISL?rippleNormal():grainNormal();if(WET)SANDN.anisotropy=R.capabilities.getMaxAnisotropy();
 const waterT={value:0};
 const hazeFar=m=>{const prev=m.onBeforeCompile,pk=m.customProgramCacheKey?m.customProgramCacheKey():'';m.customProgramCacheKey=()=>pk+'|haze';m.onBeforeCompile=(sh,r)=>{if(prev)prev.call(m,sh,r);sh.fragmentShader=sh.fragmentShader.replace('#include <fog_fragment>','#ifdef USE_FOG\n float fogFactor=1.0-exp(-fogDensity*fogDensity*2.2*fogDepth*fogDepth);\n gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,fogFactor);\n#endif'.replace(/[^]*/,x=>WET?'#include <fog_fragment>':x))};return m};
 // firs: between FIRA and FIRB metres the detailed trees dissolve, tuft by tuft, into the coarse ones; the desert's cacti pixel by pixel, since clumps would show as holes in them (attribute fk: 1 detailed, -1 coarse, 0 always drawn)
@@ -5008,7 +5015,7 @@ const sandMat=ISL?new THREE.MeshStandardMaterial({map:SAND,normalMap:CITY?null:S
 // desert: the salt flats are white, with a faint crust of polygonal cracks
 const HLK={value:0}; // desert: how much the headlights are on. Their low light would leave the back of every ripple black, so the ripples soften
 // how deep the tyre has pressed (x: bars of the tread, sharp close by, a mean tone far away) and the rim beside it (y)
-const TRG=`vec2 trD(vec2 u){vec3 t=texture2DLodEXT(trT,u,0.).rgb;return vec2(t.r*mix(mix(.83,1.03,smoothstep(.30,.70,t.b)),.94,smoothstep(12.,30.,length(vViewPosition))),t.g*1.75);}
+const TRG=`vec2 trD(vec2 u){vec3 t=texture2DLodEXT(trT,u,0.).rgb;return vec2(t.r*mix(${SCN==='deserto'?'mix(.90,1.,smoothstep(.25,.75,t.b)),.95':'mix(.83,1.03,smoothstep(.30,.70,t.b)),.94'},smoothstep(12.,30.,length(vViewPosition))),t.g*1.75);}
     `;
 if(!ISL)sandMat.onBeforeCompile=sh=>{sh.uniforms.nglS=NGLU;sh.uniforms.hlK=HLK;sh.uniforms.cinK=cinU;sh.uniforms.rpT={value:RIPT||(RIPT=rippleTile())};sh.uniforms.trT=TRK.uT;sh.uniforms.trC=TRK.uC;
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float salt;varying float vSalt;varying vec3 vWq,vSa;uniform sampler2D rpT;').replace('#include <begin_vertex>','#include <begin_vertex>\nvSalt=salt;vWq=(modelMatrix*vec4(transformed,1.)).xyz;\n{vec2 p=vWq.xz;float w1=textureLod(rpT,p.yx/97.+.31,3.).a;vSa=vec3(textureLod(rpT,p/173.,3.).a+(w1-.5)*.25,w1,mix(.1,1.,smoothstep(.42,.6,textureLod(rpT,p/61.+.7,3.).a))*mix(.3,1.,smoothstep(.84,.94,normal.y))*(1.-salt));}');
