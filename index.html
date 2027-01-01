@@ -5411,40 +5411,53 @@ const seaMat=NEVE?new THREE.ShaderMaterial({fog:true,
     #include <fog_vertex>
     }`,
   // clear black ice: white cracks that go down into it as sheets, strings of trapped bubbles, snow blown across it, and the mountains mirrored on top.
-  // ic (iceTile): cracks, bubbles, snow, frost. What lies below the surface is looked up where the bent line of sight reaches its depth
-  fragmentShader:`uniform float glint,rK;uniform sampler2D nm,ic,rTx;uniform mat4 rM;uniform vec3 sun,sc,sn;varying vec3 vW;
+  // ga: the nearest fracture, gb: cracks, bubbles, clouds, frost, gc: snow laid by the wind (bl/ghiaccio.py made them). What lies below the surface is looked up where the bent line of sight reaches its depth
+  fragmentShader:`uniform float glint,rK;uniform sampler2D nm,ga,gb,gc,sN,rTx;uniform mat4 rM;uniform vec3 sun,sc,sn;varying vec3 vW;
     #include <fog_pars_fragment>
+    // a fracture is a thin upright wall of white frost that goes down into the clear ice, leaning a little. g: the way from p to the nearest one and how far it is;
+    // the line of sight, bent at the surface (o: how far it goes sideways for each metre down), meets the wall at depth t
+    float wall(vec4 g,vec2 p,vec2 o,float R,float deep,out float t){vec2 a=g.xy*2.-1.,d=a*abs(a)*R;float m=g.z*g.z*R,l=length(d),k=dot(o+vec2(sin(g.w*37.),cos(g.w*29.))*.16,d)/max(l,1e-4);t=l/max(k,1e-3);
+      float D=deep*(.25+.75*g.w);if(k<=.02||t>D)return 0.;vec4 k4=textureLod(gb,(p+o*t)*.13+t*.05,1.5);
+      return smoothstep(D,D*.1,t+(k4.b-.5)*D*.55)*(.22+.55*k4.b+.22*k4.a)*min(1.,.2+g.w)*smoothstep(.62,.85,l/max(m,1e-4))*smoothstep(.06,.38,k);}// seen along its length a wall shows nothing: no teeth
     void main(){vec2 p=vW.xz;vec3 V=cameraPosition-vW;float D=length(V);vec3 v=V/D;vec2 o=-v.xz/sqrt(1.716-dot(v.xz,v.xz));
-      float big=texture2D(ic,p/310.+.37).b*.6+texture2D(ic,p/83.).a*.4;
-      vec4 T=texture2D(ic,p/23.);
-      // body: from almost black to blue-green where the ice is cloudy
-      vec3 col=mix(vec3(.014,.042,.058),vec3(.085,.19,.225),smoothstep(.32,.72,big*.7+texture2D(ic,(p+o*.5)/47.).b*.3));
-      float c=T.r,w=.5,b=0.,C=0.,nr=1.-smoothstep(35.,60.,D);
-      if(nr>0.){for(int i=1;i<5;i++){float d=float(i);c+=texture2D(ic,(p+o*d*.07)/23.).r*w;if(i<4)b+=texture2D(ic,(p+o*(d*.2+.05))/9.7+d*.21).g*(.85-.17*d);w*=.72;}
-        w=1.;for(int i=0;i<5;i++){C+=texture2D(ic,(p+o*float(i)*.15)/104.+.13).r*w;w*=.74;}}
-      // far off the depth no longer shows: one look is enough
-      if(nr<1.){c=mix(T.r*2.2,c,nr);C=mix(texture2D(ic,p/104.+.13).r*3.,C,nr);b*=nr;}
-      float hz=smoothstep(.3,.7,big);
-      // from high up the ice is paler and greyer: snow dust and haze, no longer the clear depth
-      float hh=smoothstep(6.,62.,cameraPosition.y);col=mix(col,mix(vec3(.3,.345,.375),vec3(.44,.475,.495),smoothstep(.3,.7,big)),.8*hh);
-      col=mix(col,mix(vec3(.62,.78,.84),vec3(.66,.7,.72),hh),clamp(c*.3+T.r*.4+C*.38,0.,.88)*(1.-.62*hh));
-      col=mix(col,vec3(.7,.82,.86),clamp(b*hz*.6,0.,.7));
-      // frost, then snow in long tongues lying with the wind
-      vec2 q=vec2(dot(p,vec2(.83,.56)),dot(p,vec2(-.56,.83)));
-      float s=texture2D(ic,q/vec2(210.,74.)).b*.5+texture2D(ic,q/vec2(61.,19.)+.4).b*.3+texture2D(ic,q/vec2(13.,5.)).a*.2;
-      col=mix(col,vec3(.5,.6,.68),.3*smoothstep(.4,.62,s)*(.6+.8*T.a));
-      float e=.012+.03*smoothstep(20.,200.,D),S=smoothstep(.555-e,.585+e,s+.05*(T.a-.5));
-      vec3 L=sn*(.93+.14*texture2D(ic,q/vec2(6.,1.6)).a);
-      col=mix(col*sn,L*.95,S);
-      vec3 a=texture2D(nm,p*.021).xyz*2.-1.,f=texture2D(nm,p*.13).xyz*2.-1.;
-      vec3 n=normalize(vec3((a.x+f.x*.6)*.035+(T.r-.2)*.01,1.,(a.y+f.y*.6)*.035));
-      vec3 rr=reflect(-v,n);rr.y=abs(rr.y);float sd=max(dot(rr,sun),0.),F=(.03+.9*pow(1.-max(dot(n,v),0.),4.2))*(1.-S)+.16*hh*(1.-S);F*=(1.-.35*clamp(c*.3+C*.4,0.,1.));
-      col+=sc*(pow(sd,900.)*9.+pow(sd,60.)*.12)*glint*(1.-.92*S);
+      float nr=1.-smoothstep(28.,70.,D),mid=1.-smoothstep(90.,320.,D);
+      vec2 p2=vec2(dot(p,vec2(.79,.613)),dot(p,vec2(-.613,.79)))/3.9;// the same fractures larger and turned: the great ones that cross the whole lake
+      float lA=texture2D(gb,p/310.+.37).b,lB=texture2D(gb,p/127.+.6).b,big=lA*.5+lB*.5;
+      vec4 T=texture2D(gb,p/16.),G=texture2D(gb,p2/16.+.31);
+      // clear ice over deep water: nearly black, green-blue where it is cloudy
+      float cl=smoothstep(.25,.8,big*.55+texture2D(gb,(p+o*.5)/16.).b*.45);
+      vec3 col=mix(vec3(.0045,.017,.026),vec3(.026,.082,.100),cl);float hh=smoothstep(6.,62.,cameraPosition.y);col=mix(col,vec3(.10,.17,.20),.55*hh);
+      float few=smoothstep(.30,.58,lB);// whole stretches have hardly a small crack
+      float w=0.,b=0.,t=1.,t2=1.,lt=0.;if(D<70.){w=wall(textureLod(ga,p/16.,0.),p,o,.9,.5,t)*.75*few;float w2=wall(textureLod(ga,p2/16.+.31,0.),p2,vec2(dot(o,vec2(.79,.613)),dot(o,vec2(-.613,.79))),.9,.36,t2);if(w2>w)t=t2;w=max(w,w2)*nr;
+        // some are full of white frost, the others stay blue: white at the top, blue further down
+        lt=smoothstep(.40,.60,textureLod(gb,p/61.+.45,1.).b)*(.45+.55*exp(-t*6.));
+        // bubbles of gas, frozen one under the other as the ice grew
+        float y=smoothstep(.45,.68,lB*.55+(1.-lA)*.45);if(y>0.){b=T.g;float lo=clamp(log2(D*.43),0.,6.);b=max(b,textureLod(gb,(p+o*.09)/16.,lo).g*.74);b=max(b,textureLod(gb,(p+o*.20)/16.,lo).g*.5);b=max(b,textureLod(gb,(p+o*.36)/16.,lo).g*.32);b*=y*nr;}}
+      col=mix(col,mix(mix(vec3(.10,.28,.37),vec3(.36,.58,.66),lt),mix(vec3(.30,.56,.68),vec3(.80,.90,.93),lt),min(1.,w*(1.+2.2*lt*w))),min(w*(1.25+2.6*lt*w),.80+.14*lt));
+      col=mix(col,vec3(.50,.66,.71),b*.62);
+      float cr=max(T.r*few,G.r*1.1)*mix(1.,2.1,1.-nr);col=mix(col,vec3(.72,.82,.86),clamp(cr*.85,0.,.9)*mix(.42,1.,mid));
+      // frost: needles and a breath of white, in patches
+      float fz=smoothstep(.45,.8,(1.-lB)*.5+lA*.5+.15),fr=fz*(.15+.85*T.a);col=mix(col,vec3(.40,.51,.57),.24*fr);
+      // the snow lies where the wind left it: tongues with a back and a steep side, thin and torn at their edges, a veil of dust around them
+      vec2 W=vec2(.83,.558),q=vec2(dot(p,W),dot(p,vec2(-W.y,W.x)));vec4 a1=texture2D(gc,q/64.),a2=texture2D(gc,q/vec2(23.,19.)+.37),fn=texture2D(sN,q/6.5);float a3=.5+(lA-.5)*.6;
+      float h=a1.b*.62+a2.b*.30+(a3-.5)*.34+.04,th=.765,gn=(fn.b-.5)*.07*nr+(a1.a-.5)*.03;
+      float e=.018+.03*smoothstep(25.,250.,D),S=smoothstep(th-e,th+e*1.6,h+gn),dust=smoothstep(th-.15,th,h+gn*1.5+(T.a-.4)*.05)*(1.-S);
+      vec2 g=((a1.xy*2.-1.)*1.25+(a2.xy*2.-1.)*.75)*(.55+.45*smoothstep(th,th+.14,h))+(fn.xy*2.-1.)*1.1*nr;
+      vec2 sG=(g.x*W+g.y*vec2(-W.y,W.x));vec2 sd2=normalize(sun.xz);float sl=-dot(sG,sd2);sl=sl/(1.+1.3*abs(sl))*1.25*(.45+.55*nr);
+      vec3 L=sn*.90*mix(vec3(.78,.84,.94),vec3(1.01,1.005,.995),smoothstep(.1,.7,h-th+.35+(fn.b-.5)*.5*nr))*(vec3(1.)+vec3(.95,.84,.66)*min(sl,0.)+vec3(.22,.20,.16)*max(sl,0.));
+      // the drift keeps the low sun off the ice behind it
+      vec2 qs=q+vec2(dot(sd2,W),dot(sd2,vec2(-W.y,W.x)))*.55;float hs=texture2D(gc,qs/64.).b*.62+a2.b*.30+(a3-.5)*.34+.04,shd=smoothstep(th,th+.05,hs+gn)*(1.-S)*mid;
+      col=col*sn*(1.-.5*shd);col=mix(col,L*.72,dust*dust*.62*(.5+.35*T.a+.3*a2.a));col=mix(col,L,S);
+      float ic=(1.-S)*(1.-.75*dust);
+      vec3 a=vec3(a2.x*2.-1.,0.,a2.y*2.-1.);vec3 n=normalize(vec3(a.x*.006+(T.r-.1)*.012+(fr-.3)*.006*(T.a-.4),1.,a.y*.006));
+      vec3 rr=reflect(-v,n);rr.y=abs(rr.y);float sd=max(dot(rr,sun),0.),F=(.022+.93*pow(1.-max(dot(n,v),0.),4.6))*ic*(1.-.45*fr)+.10*hh*ic;F*=1.-.35*min(1.,cr+w*.5);
+      col+=sc*(pow(sd,mix(1400.,260.,fr))*mix(11.,3.,fr)+pow(sd,70.)*.10)*glint*ic*(1.-.6*shd);
+      // a few crystals of the snow flash
       gl_FragColor=vec4(col,1.);
       #include <tonemapping_fragment>
       // the mirror picture is drawn for the road (y=0): seen in the direction of the reflected ray it serves here as well
-      if(rK>.001){vec4 u4=rM*vec4(vec3(cameraPosition.x,-cameraPosition.y,cameraPosition.z)+rr*600.,1.);vec2 u=u4.xy/u4.w;vec3 m=vec3(0.);
-        for(int i=-1;i<=1;i++){vec3 x=texture2D(rTx,clamp(u+vec2(0.,float(i)*.008),.002,.998)).rgb;m+=x*x;}
+      if(rK>.001){vec4 u4=rM*vec4(vec3(cameraPosition.x,-cameraPosition.y,cameraPosition.z)+rr*600.,1.);vec2 u=u4.xy/u4.w;vec3 m=vec3(0.);float k=.0025+.010*fr;
+        for(int i=-1;i<=1;i++){vec3 x=texture2D(rTx,clamp(u+vec2(0.,float(i)*k),.002,.998)).rgb;m+=x*x;}
         gl_FragColor.rgb=mix(gl_FragColor.rgb,m/3.,F*rK);}
       #include <encodings_fragment>
       #include <fog_fragment>
@@ -5692,30 +5705,7 @@ function snowOver(m,k){m.onBeforeCompile=sh=>{sh.uniforms.sT=FIRT;sh.vertexShade
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>',SNF).replace('#include <map_fragment>','#include <map_fragment>'+SNM).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(.02,.03,.065)*.3*wSn;')};m.customProgramCacheKey=()=>'snowover'}
 // The snow's road is wet with melt: the mountains, the sky, the aurora and the firs stand upside down in it, sharp in the puddles and smeared where it is only damp
 if(NEVE){snowAir(sandMat);snowAir(seaMat)}
-if(NEVE){const U=seaMat.uniforms;U.rTx=REFL_.tx;U.rM=REFL_.m;U.rK=REFL_.k;U.sn={value:new THREE.Color(1,1,1)};U.ic={value:iceTile()}}
-// a seamless square of ice, drawn once: red the cracks, green the bubbles, blue and alpha two clouds of noise
-function iceTile(){const t=new THREE.WebGLRenderTarget(1024,1024,{depthBuffer:false,stencilBuffer:false,wrapS:THREE.RepeatWrapping,wrapT:THREE.RepeatWrapping,minFilter:THREE.LinearMipmapLinearFilter,magFilter:THREE.LinearFilter,generateMipmaps:true});t.texture.anisotropy=3;
-  const S=new THREE.Scene(),m=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({depthTest:false,depthWrite:false,blending:THREE.NoBlending,vertexShader:'varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:`varying vec2 vU;
-    vec2 h2(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}
-    float ns(vec2 u,float N){vec2 p=u*N,i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(mod(i,N)+N).x,h2(mod(i+vec2(1,0),N)+N).x,f.x),mix(h2(mod(i+vec2(0,1),N)+N).x,h2(mod(i+vec2(1,1),N)+N).x,f.x),f.y);}
-    float fb(vec2 u,float N){return ns(u,N)*.45+ns(u,N*2.)*.26+ns(u,N*4.)*.16+ns(u,N*8.)*.08+ns(u,N*16.)*.05;}
-    // distance from the border between cells, and a number for that border
-    vec2 vo(vec2 u,float N){vec2 p=u*N,i=floor(p),f=fract(p),mr=vec2(0.),mg=vec2(0.);float md=9.;
-      for(int a=-1;a<=1;a++)for(int b=-1;b<=1;b++){vec2 g=vec2(a,b),o=h2(mod(i+g,N)+N*3.),r=g+o-f;float d=dot(r,r);if(d<md){md=d;mr=r;mg=g;}}
-      vec2 c0=h2(mod(i+mg,N)+N*3.);md=9.;float k=0.;
-      for(int a=-2;a<=2;a++)for(int b=-2;b<=2;b++){vec2 g=mg+vec2(a,b),o=h2(mod(i+g,N)+N*3.),r=g+o-f;if(dot(mr-r,mr-r)>1e-5){float d=dot(.5*(mr+r),normalize(r-mr));if(d<md){md=d;k=fract((o.x+c0.x)*7.31+(o.y+c0.y)*3.17);}}}
-      return vec2(md/N,k);}
-    void main(){vec2 u=vU;vec2 w=vec2(fb(u,5.),fb(u+.37,5.))-.5,z=vec2(ns(u,40.),ns(u+.5,40.))-.5;
-      vec2 A=vo(u+w*.12+z*.004,4.),B=vo(u+w*.07+z*.005,11.),E=vo(u+w*.04+z*.004,29.);
-      float r=exp(-A.x/(.0008+.0022*A.y))*step(.25,A.y)*(.55+.6*ns(u,23.));
-      r+=exp(-B.x/(.0006+.0012*B.y))*step(.5,B.y)*.7*smoothstep(.35,.6,ns(u,7.));
-      r+=exp(-E.x/.0009)*step(.62,E.y)*.5*smoothstep(.5,.72,ns(u+.2,6.));
-      r+=.10*exp(-A.x/.012)*step(.25,A.y)*ns(u,31.);
-      float b=0.;for(int k=0;k<2;k++){float N=k==0?34.:71.;vec2 p=u*N,i=floor(p);for(int a=-1;a<=1;a++)for(int c=-1;c<=1;c++){vec2 g=i+vec2(a,c),o=h2(mod(g,N)+N*2.),q=h2(mod(g,N)+N*5.);float R=.07+.33*q.x*q.x,d=length(g+o-p);
-        b=max(b,step(q.y,.5)*smoothstep(R,R*.72,d)*(.55+.45*smoothstep(R*.2,R*.85,d)));}}
-      b*=smoothstep(.45,.62,fb(u+.6,4.));
-      gl_FragColor=vec4(min(r,1.),b,clamp((fb(u,4.)-.5)*1.7+.5,0.,1.),clamp((fb(u+.3,18.)-.5)*1.6+.5,0.,1.));}`}));m.frustumCulled=false;S.add(m);
-  R.setRenderTarget(t);R.render(S,new THREE.Camera());R.setRenderTarget(null);m.material.dispose();m.geometry.dispose();return t.texture}
+if(NEVE){const U=seaMat.uniforms;U.rTx=REFL_.tx;U.rM=REFL_.m;U.rK=REFL_.k;U.sn={value:new THREE.Color(1,1,1)}}
 const ROSU={value:0}; // snow: towards sunset the sun's gleam on the wet road leans to rose
 function snowRoad(m){m.roughness=.62;m.onBeforeCompile=sh=>{sh.uniforms.rosU=ROSU;sh.uniforms.ngl=NGLU;sh.uniforms.rTx=REFL_.tx;sh.uniforms.rM=REFL_.m;sh.uniforms.rK=REFL_.k;
   sh.uniforms.sT=FIRT;sh.vertexShader=sh.vertexShader.replace('#include <common>',SNV[0]).replace('#include <begin_vertex>',SNV[1]);
@@ -5865,6 +5855,7 @@ const MUD={v:/^wrangler|jeep|bigster|tank|camel|gmc/.test(CAR)?26.8:20.1,D:/^wra
     spring(MUD.y,y,7,dt);spring(MUD.p,p,5.5,dt);spring(MUD.r,r,5.6,dt);MUD.dp=-MUD.y.x/.22;const o=player.root;o.rotation.x+=MUD.p.x;o.rotation.z+=MUD.r.x;o.position.y+=MUD.y.x;o.rotation.y+=MUD.r.x*.18}};
 const slopeTex=(W,H,src)=>{const d=new Uint8Array(W*H*4).fill(128),t=new THREE.DataTexture(d,W,H,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;
       const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});let b=0;const f=()=>{x.drawImage(im,0,-b*H);const q=x.getImageData(0,0,W,H).data;for(let i=0,n=W*H;i<n;i++)d[i*4+b]=q[i*4];if(++b<4)setTimeout(f,30);else t.needsUpdate=true};f()};im.src=src;return {value:t}};
+if(NEVE){const U=seaMat.uniforms;U.ga=slopeTex(1024,1024,'models/ghiaccio.webp');U.gb=slopeTex(2048,2048,'models/ghiaccioC.webp');U.gc=slopeTex(1024,1024,'models/ghiaccioN.webp');U.sN=SNN.u;U.gb.value.anisotropy=U.gc.value.anisotropy=8}
 /* Vulcano: rocks modelled in Blender (IW.J.bas): six angular boulders in three finenesses, seven outcrops in two (three groups of basalt columns, two split humps of old crust, a jagged ridge, a small
    cone of spatter), each corner with the light of the sky it gets. The skin of the ropy lava (models/basalto.webp, 24 m by 24) is laid on them and on the ground */
 const VUL=ATO&&!FAR,BST=VUL?slopeTex(1024,1024,'models/basalto.webp'):null,BGT=VUL?{value:(()=>{const t=new THREE.TextureLoader().load('models/crepe.webp');t.wrapS=t.wrapT=THREE.RepeatWrapping;t.flipY=false;t.anisotropy=8;return t})()}:null; // BGT: where the cracks are, for the melt that shows through them
@@ -9889,10 +9880,10 @@ function update(dt){
    P.slip+=(-P.steer*(.3+.27*sf)*P.dr-P.slip)*(1-Math.exp(-dt*(5-2.2*sf)))}
   if(B)P.v-=(24-(12+5*SOFT.k)*P.dr)*dt;else P.v+=11*(1-.85*URT.st)*(CAR==='t1'?.55:CAR==='fiorino'?1.5:1)*(1.06-vn)*(VM>VMAX?Math.min(2.7,1+VM/VMAX):1)*(DIV.s>0&&FLY.k===0?.52:1)*dt;if(DIV.s>0)DIV.s=DIV.on?6-Math.max(0,DIV.t-.4):DIV.s-dt;
   offroad=Math.abs(P.d)>HALF+.6&&!onTrail&&!HQ.on;
-  // frozen lake: smooth ice drives like the road
+  // frozen lake: the car turns as on the road, but goes no faster than elsewhere off it
   const onIce=NEVE&&offroad&&!P.air&&gy(P.x,P.z)<SEA_Y+.05;
   if(onTrail&&P.v>VMAX*.62)P.v-=Math.min(14,(P.v-VMAX*.62)*.8)*dt;
-  if(offroad&&!onIce&&FLY.k<.15&&!P.fal&&!(P.air&&CAR==='fiorino')&&P.v>Math.min(VOFF,VMAX))P.v-=Math.min(20,(P.v-Math.min(VOFF,VMAX))*1.2)*dt;
+  if(offroad&&FLY.k<.15&&!P.fal&&!(P.air&&CAR==='fiorino')&&P.v>Math.min(VOFF,VMAX))P.v-=Math.min(20,(P.v-Math.min(VOFF,VMAX))*1.2)*dt;
   // after landing the extra speed fades away instead of stopping dead
   if(P.v>VM)P.v-=Math.min(40,(P.v-VM)*1.5)*dt;
   if(ONP){const k=MUD.at();const m=MUD.v*(1-.3*Math.min(1,MUD.dp));if(k>.02&&P.v>m)P.v-=Math.min(17,(P.v-m)*2.4+5*ss((P.v-m)/2))*k*dt}
