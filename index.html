@@ -5863,6 +5863,7 @@ const slopeTex=(W,H,src)=>{const d=new Uint8Array(W*H*4).fill(128),t=new THREE.D
 /* Vulcano: rocks modelled in Blender (IW.J.bas): six angular boulders in three finenesses, seven outcrops in two (three groups of basalt columns, two split humps of old crust, a jagged ridge, a small
    cone of spatter), each corner with the light of the sky it gets. The skin of the ropy lava (models/basalto.webp, 24 m by 24) is laid on them and on the ground */
 const VUL=ATO&&!FAR,BST=VUL?slopeTex(1024,1024,'models/basalto.webp'):null,BGT=VUL?{value:(()=>{const t=new THREE.TextureLoader().load('models/crepe.webp');t.wrapS=t.wrapT=THREE.RepeatWrapping;t.flipY=false;t.anisotropy=8;return t})()}:null; // BGT: where the cracks are, for the melt that shows through them
+const PST=VUL?slopeTex(1024,1024,'models/poro.webp'):null;
 const BSG=!VUL?null:(()=>{const D=e=>{const t=atob(e.d),n=e.n,a=new Uint8Array(t.length);for(let i=0;i<a.length;i++)a[i]=t.charCodeAt(i);const v=new DataView(a.buffer),P=new Float32Array(n*3),N=new Float32Array(n*3),C=new Float32Array(n*3);
     for(let i=0;i<n;i++)for(let k=0;k<3;k++){P[i*3+k]=v.getInt16(i*12+k*2,true)/e.s;N[i*3+k]=v.getInt8(i*12+6+k)/127;C[i*3+k]=a[i*12+9+k]/(k===2?2:255)}
     const g=new THREE.BufferGeometry();for(const [k,q] of [['position',P],['normal',N],['color',C]])g.setAttribute(k,new THREE.BufferAttribute(q,3));return g};
@@ -5873,23 +5874,23 @@ let basMat=null;
 // list: [which: boulder 0-5, outcrop 10-16; matrix]
 // Vulcano: is there a wall under this spot, or within q metres of it? Asked last: it changes what gy() leaves behind
 const STP=(x,z,y,q)=>{for(const R of q>2.4?[1.2,q]:[q])for(let i=0;i<8;i++){const a=i*.7854;if(Math.abs(gy(x+Math.cos(a)*R,z+Math.sin(a)*R)-y)>.62*R)return true}return false};
-function vulRocks(L,near,fine){L=L.map(([k,m])=>{gy(m.elements[12],m.elements[14]);return [k,m,Math.exp(-Math.max(0,ATZ[2])/5)]});if(!basMat){basMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.8});linDone.add(basMat);basMat.customProgramCacheKey=()=>'basalt';
-    basMat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{bsT:BST,dkR:CLOUD.U.dusk,ngl:NGLU,uT:waterT});
+function vulRocks(L,near,fine){L=L.map(([k,m])=>{gy(m.elements[12],m.elements[14]);return [k,m,Math.exp(-Math.max(0,ATZ[2])/5)]});if(!basMat){basMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.97});linDone.add(basMat);basMat.customProgramCacheKey=()=>'basalt';
+    basMat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{bsT:PST,dkR:CLOUD.U.dusk,ngl:NGLU,uT:waterT});
       sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float lg;varying float vLg;varying vec3 vWp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvLg=lg;vWp=(modelMatrix*vec4(transformed,1.)).xyz;');
       sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>\nvarying float vLg;varying vec3 vWp;uniform float dkR,ngl,uT;${BSD}`).replace('#include <normal_fragment_maps>',`{vec3 N=normalize((vec4(normal,0.)*viewMatrix).xyz),w=pow(abs(N),vec3(4.));w/=w.x+w.y+w.z;float sk=vColor.r,tn=vColor.g,k=vColor.b,col=1.-smoothstep(.2,.3,abs(k-.5));
-        vec4 A=bsS(vWp.zy/8.),B=bsS(vWp.xz/9.),C=bsS(vWp.xy/8.+.37);vec3 G=vec3(0.,A.y,A.x)*w.x+vec3(B.x,0.,B.y)*w.y+vec3(C.x,C.y,0.)*w.z;G-=N*dot(G,N);
-        float ao=A.b*w.x+B.b*w.y+C.b*w.z,t=A.a*w.x+B.a*w.y+C.a*w.z;ao=mix(ao,.45+.55*ao,col);normal=normalize((viewMatrix*vec4(normalize(N-G*mix(.75,.28,col)),0.)).xyz);
-        vec3 c=mix(vec3(.008,.0077,.0086),vec3(.033,.0306,.0312),smoothstep(.15,.95,t*.55+tn*.55));
+        vec4 A=bsS(vWp.zy/3.1),B=bsS(vWp.xz/3.3),C=bsS(vWp.xy/3.1+.37);vec3 G=vec3(0.,A.y,A.x)*w.x+vec3(B.x,0.,B.y)*w.y+vec3(C.x,C.y,0.)*w.z;G-=N*dot(G,N);
+        float ao=A.b*w.x+B.b*w.y+C.b*w.z,t=A.a*w.x+B.a*w.y+C.a*w.z;ao=mix(ao,.45+.55*ao,col);normal=normalize((viewMatrix*vec4(normalize(N-G*mix(.95,.42,col)),0.)).xyz);
+        vec3 c=mix(vec3(.0088,.0083,.0086),vec3(.038,.0348,.0340),smoothstep(.15,.95,t*.45+tn*.6));
         // rust where the crust was burnt, a breath of grey lichen on the tops
-        c=mix(c,vec3(.050,.025,.017),.5*smoothstep(.58,.85,t*.6+(1.-tn)*.45)*(1.-col));c=mix(c,vec3(.085,.082,.072),.30*smoothstep(.75,1.,N.y)*smoothstep(.45,.8,t));
+        c=mix(c,vec3(.050,.027,.020),.5*smoothstep(.50,.80,t*.45+(1.-tn)*.6)*(1.-col));c=mix(c,vec3(.115,.112,.098),.55*smoothstep(.35,.9,N.y)*smoothstep(.60,.74,t)*smoothstep(.55,.85,ao));
         // columns: joints across them, at heights of their own
         if(col>.5){float q=fract(vWp.y/(.75+.6*tn)+tn*7.3);c*=(1.-.55*smoothstep(.035,.0,abs(q-.5))*w0(N.y))*(.75+.5*tn);}
-        c*=(.12+1.05*ao)*(.10+1.05*sk);diffuseColor.rgb=c*mix(vec3(1.),vec3(.22,.50,.60),smoothstep(.12,.6,dkR));totalEmissiveRadiance+=vec3(1.,.12,.01)*vLg*(.25+.75*ao)*(1.-.7*N.y)*(.4+.8*t)*mix(.16,.07,ngl);
+        c*=(.16+1.08*ao)*(.08+1.07*sk);diffuseColor.rgb=c*mix(vec3(1.),vec3(.22,.50,.60),smoothstep(.12,.6,dkR));totalEmissiveRadiance+=vec3(1.,.12,.01)*vLg*(.25+.75*ao)*(1.-.7*N.y)*(.4+.8*t)*mix(.16,.07,ngl);
         // the throat of a spatter cone still glows
         if(k>.8)totalEmissiveRadiance+=vec3(1.,.15,.015)*smoothstep(.24,.07,sk)*(1.1+.25*sin(uT*1.9+vWp.x))*mix(1.5,.9,ngl);}`)
-        .replace('#include <color_fragment>','').replace('#include <emissivemap_fragment>','').replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n material.specularColor*=.35;')
+        .replace('#include <color_fragment>','').replace('#include <emissivemap_fragment>','').replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n material.specularColor*=.16;')
         .replace('void main() {','float w0(float y){return 1.-smoothstep(.4,.7,abs(y));}\nvoid main() {')};hazeFar(basMat)}
-  const W=L.map(([k,m,l])=>{const z=Math.hypot(m.elements[0],m.elements[2]);return k>9?[BSG.o[k-10][near?1:0],m,l]:[BSG.b[k%6][!near?(fine&&z>.95?1:0):z>1.5?2:z>.6?1:0],m,l]}),g=merge(W);
+  const W=L.map(([k,m,l])=>{const z=Math.hypot(m.elements[0],m.elements[2]);return k>9?[BSG.o[k-10][near||fine?1:0],m,l]:[BSG.b[k%6][!near?(fine&&z>.95?1:0):z>1.5?2:z>.6?1:0],m,l]}),g=merge(W);
   const A=new Float32Array(g.attributes.position.count*3);let n=0;for(const [q] of W){A.set(q.attributes.color.array,n);n+=q.attributes.color.array.length}g.setAttribute('color',new THREE.BufferAttribute(A,3));{const G=new Float32Array(A.length/3);let n=0;for(const [q,,l] of W){const c=q.attributes.position.count;G.fill(l,n,n+c);n+=c}g.setAttribute('lg',new THREE.BufferAttribute(G,1))}
   const o=new THREE.Mesh(g,basMat);o.castShadow=near;o.receiveShadow=true;return o}
 // irregular lava rocks: an icosphere pushed in and out by noise, flattened underneath, with angular faces
