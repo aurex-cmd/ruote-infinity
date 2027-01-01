@@ -5008,7 +5008,7 @@ const sandMat=ISL?new THREE.MeshStandardMaterial({map:SAND,normalMap:CITY?null:S
 // desert: the salt flats are white, with a faint crust of polygonal cracks
 const HLK={value:0}; // desert: how much the headlights are on. Their low light would leave the back of every ripple black, so the ripples soften
 // how deep the tyre has pressed (x: bars of the tread, sharp close by, a mean tone far away) and the rim beside it (y)
-const TRG=`vec2 trD(vec2 u){vec3 t=texture2DLodEXT(trT,u,0.).rgb;return vec2(t.r*mix(mix(.66,1.12,smoothstep(.34,.66,t.b)),.92,smoothstep(12.,30.,length(vViewPosition))),t.g*1.75);}
+const TRG=`vec2 trD(vec2 u){vec3 t=texture2DLodEXT(trT,u,0.).rgb;return vec2(t.r*mix(mix(.83,1.03,smoothstep(.30,.70,t.b)),.94,smoothstep(12.,30.,length(vViewPosition))),t.g*1.75);}
     `;
 if(!ISL)sandMat.onBeforeCompile=sh=>{sh.uniforms.nglS=NGLU;sh.uniforms.hlK=HLK;sh.uniforms.cinK=cinU;sh.uniforms.rpT={value:RIPT||(RIPT=rippleTile())};sh.uniforms.trT=TRK.uT;sh.uniforms.trC=TRK.uC;
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float salt;varying float vSalt;varying vec3 vWq,vSa;uniform sampler2D rpT;').replace('#include <begin_vertex>','#include <begin_vertex>\nvSalt=salt;vWq=(modelMatrix*vec4(transformed,1.)).xyz;\n{vec2 p=vWq.xz;float w1=textureLod(rpT,p.yx/97.+.31,3.).a;vSa=vec3(textureLod(rpT,p/173.,3.).a+(w1-.5)*.25,w1,mix(.1,1.,smoothstep(.42,.6,textureLod(rpT,p/61.+.7,3.).a))*mix(.3,1.,smoothstep(.84,.94,normal.y))*(1.-salt));}');
