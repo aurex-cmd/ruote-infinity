@@ -3890,7 +3890,7 @@ const noise=x=>{const i=Math.floor(x),t=x-i,s=t*t*(3-2*t),a=hash(i);return a+(ha
 // top speed per car in m/s (90 m/s = 200 mph): Jeep 170 mph, Lamborghini 250 mph, biplane 120 mph, the others 200 mph
 const ROT_T=0;
 // VM: the top speed right now. The DeLorean and the biplane in the air go up to 350 mph (156.5 m/s)
-const VMAX={jeep:76,tank:76,lambo:111.8,lambog:111.8,camel:54,baron:54,santa:80,police:98.3,kart:67,lee:67,f500:40.2,f10:93.9,t1:44.7,delorean:111.4,fiorino:156.5,wrangler:58.2,bigster:80.5}[CAR]||90,VFLY=CAR==='delorean'?111.4:CANFLY?156.5:VMAX;let VM=VMAX;
+const VMAX={jeep:76,tank:76,lambo:111.8,lambog:111.8,camel:54,baron:54,santa:80,police:98.3,kart:67,lee:67,f500:40.2,f10:93.9,t1:44.7,delorean:111.4,fiorino:156.5,wrangler:76,bigster:80.5}[CAR]||90,VFLY=CAR==='delorean'?111.4:CANFLY?156.5:VMAX;let VM=VMAX;
 // top speed on sand: 80 mph, the Lamborghini 120 mph
 const VOFF=CAR==='fiorino'?107.4:CAR==='wrangler'?51.5:CAR==='tumbler'?76:CAR==='lambo'||CAR==='lambog'?53.6:CAR==='delorean'?38.4:35.8; // off the road: 80 mph, 100 for the DeLorean, 120 for the Lambos, 170 for the Tumbler, built for rough ground
 // the city's motorway is wider: 6 lanes, 3 each way
