@@ -5055,6 +5055,7 @@ if(WET)sandMat.defines.LAND='';if(HILL&&!CITY)sandMat.defines.HILS='';
 // Snow ground. snowTile: a seamless square drawn once, the slopes (red, green), height (blue) and grain (alpha) of a crust combed by the wind;
 // it is laid at three sizes over the land. TRK: the tracks of the wheels, a square map of the ground round the car that wraps on itself
 // the snow close to the car: the relief of a real one (snow_02 of Poly Haven, CC0): slopes (red, green), height (blue), and a grain (alpha). Flat until the picture is read
+const SNN={value:null,get u(){if(!this.value)this.value=snowNear();return this}};
 function snowNear(){const t=new THREE.WebGLRenderTarget(1024,1024,{depthBuffer:false,stencilBuffer:false,wrapS:THREE.RepeatWrapping,wrapT:THREE.RepeatWrapping,minFilter:THREE.LinearMipmapLinearFilter,magFilter:THREE.LinearFilter,generateMipmaps:true});t.texture.anisotropy=8;
   const S=new THREE.Scene(),hT={value:null},on={value:0},m=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:{hT,on},depthTest:false,depthWrite:false,blending:THREE.NoBlending,vertexShader:'varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:`varying vec2 vU;uniform sampler2D hT;uniform float on;
     float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
@@ -5200,7 +5201,7 @@ if(ISL)sandMat.onBeforeCompile=sh=>{
     `).replace('float sR=0.,wS=0.,wF=0.;','float sR=0.,wS=0.,wF=0.;vec3 skW=vec3(0.);').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n    totalEmissiveRadiance+=skW;');
     // (the lava's own relief comes after this one)
     }
-  if(NEVE){sh.uniforms.snT={value:snowTile()};sh.uniforms.snN={value:snowNear()};sh.uniforms.trT=TRK.uT;sh.uniforms.trC=TRK.uC;sh.uniforms.snS=seaMat.uniforms.sun;sh.uniforms.snC=seaMat.uniforms.sc;
+  if(NEVE){sh.uniforms.snT={value:snowTile()};sh.uniforms.snN=SNN.u;sh.uniforms.trT=TRK.uT;sh.uniforms.trC=TRK.uC;sh.uniforms.snS=seaMat.uniforms.sun;sh.uniforms.snC=seaMat.uniforms.sc;
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
     uniform sampler2D snT,snN,trT;uniform vec4 trC;uniform vec3 snS,snC;vec2 sG=vec2(0.);float sH=.5,sR=0.,sGl=0.;
     ${TRG}float trH(vec2 u){vec2 t=trD(u);return t.g*.42-t.r;}
@@ -6691,7 +6692,7 @@ const MODELS={
   // snow: the A-frame cabins and, every 5 km by the road, the red cabin; snow settles on their roofs and their windows glow at night (the materials join WHM, lit by setDusk)
   // two fronts, door and windows at either end; its snow is sculpted, and its colour stands in the upper corner of the picture
   cabin1:{url:'models/cabin2.json',w:13.041,y0:.0243,lg:30,on:m=>{cabinMats(m,false,.75,.9);m.traverse(o=>{if(!o.isMesh)return;const q=o.material,f=q.onBeforeCompile,k=q.customProgramCacheKey();q.customProgramCacheKey=()=>k+'|hut2';
-    q.onBeforeCompile=(sh,re)=>{f.call(q,sh,re);sh.fragmentShader=sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nif(vUv.x>.818&&vUv.y>.607)diffuseColor.rgb=mapTexelToLinear(texture2D(map,vUv)).rgb*vec3(.86,.91,.99);')}})}},
+    q.onBeforeCompile=(sh,re)=>{f.call(q,sh,re);sh.fragmentShader=sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nif(vUv.x>.818&&vUv.y>.607)diffuseColor.rgb=mapTexelToLinear(texture2D(map,vUv)).rgb*vec3(.86,.91,.99),SNk=1.;')}})}},
   redcabin:{url:'models/redcabin.json',w:7,lg:30,r:-Math.PI/2,on:m=>{m.traverse(o=>{if(o.isMesh)o.geometry.computeVertexNormals()});cabinMats(m,false,.3,.5,true)}}
 };
 const WHM=[],CBM=[];
@@ -6701,9 +6702,17 @@ const HFAR=`#include <clipping_planes_fragment>
 if(fogDepth>${PHONE?'530.':'800.'}&&(fogDepth-${PHONE?'530.':'800.'})/${PHONE?'200.':'250.'}>.002+.996*fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))))discard;
 #endif`;
 function snowify(m,amt,lo=.3,hi=.55,ab=false){const prev=m.onBeforeCompile,pk=m.customProgramCacheKey?m.customProgramCacheKey():'';m.customProgramCacheKey=()=>pk+'|snow'+amt+lo+hi+ab;
-  m.onBeforeCompile=(sh,r)=>{if(prev)prev.call(m,sh,r);
+  m.onBeforeCompile=(sh,r)=>{if(prev)prev.call(m,sh,r);sh.uniforms.snN=SNN.u;sh.uniforms.snS=seaMat.uniforms.sun;
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vSnN;varying vec3 vSnP;').replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nvSnN=normalize(mat3(modelMatrix)*objectNormal);vSnP=(modelMatrix*vec4(position,1.)).xyz;');
-    sh.fragmentShader=sh.fragmentShader.replace('#include <clipping_planes_fragment>',HFAR).replace('#include <common>','#include <common>\nvarying vec3 vSnN;varying vec3 vSnP;').replace('#include <map_fragment>','#include <map_fragment>\n{float nz=fract(sin(dot(floor(vSnP.xz*2.3),vec2(12.9898,78.233)))*43758.5453);float s=smoothstep('+lo.toFixed(2)+','+hi.toFixed(2)+','+(ab?'abs(normalize(vSnN).y)':'normalize(vSnN).y')+'+.12*(nz-.5))*'+amt.toFixed(2)+';\n#ifdef USE_EMISSIVEMAP\ns*=1.-step(.04,texture2D(emissiveMap,vUv).r);\n#endif\ndiffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.9,.97),s);}')
+    sh.fragmentShader=sh.fragmentShader.replace('#include <clipping_planes_fragment>',HFAR).replace('#include <common>','#include <common>\nvarying vec3 vSnN;varying vec3 vSnP;float SNk=0.;uniform sampler2D snN;uniform vec3 snS;').replace('#include <map_fragment>','#include <map_fragment>\n{float nz=fract(sin(dot(floor(vSnP.xz*2.3),vec2(12.9898,78.233)))*43758.5453);float s=smoothstep('+lo.toFixed(2)+','+hi.toFixed(2)+','+(ab?'abs(normalize(vSnN).y)':'normalize(vSnN).y')+'+.12*(nz-.5))*'+amt.toFixed(2)+';\n#ifdef USE_EMISSIVEMAP\ns*=1.-step(.04,texture2D(emissiveMap,vUv).r);\n#endif\ndiffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.9,.97),s);SNk=s;}')
+    // the same relief as on the ground, seen from above and, where it is steep, from the sides
+    .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+    {vec3 n=normalize(vSnN),w=pow(abs(n),vec3(4.)),p=vSnP;w/=w.x+w.y+w.z;float nr=(1.-smoothstep(18.,70.,length(vViewPosition)))*SNk;
+      vec4 a=texture2D(snN,vec2(dot(p.xz,vec2(.83,.558)),dot(p.xz,vec2(-.558,.83)))/6.5),b=texture2D(snN,p.zy/6.5),c=texture2D(snN,p.xy/6.5+.37);
+      vec2 u=(a.xy*2.-1.)*1.5,v=(b.xy*2.-1.)*1.9,z=(c.xy*2.-1.)*1.9;vec3 g=(vec3(u.x*.83-u.y*.558,0.,u.x*.558+u.y*.83)*w.y+vec3(0.,v.y,v.x)*w.x+vec3(z.x,z.y,0.)*w.z)*nr;
+      float h=dot(vec3(b.b,a.b,c.b),w),k=dot(vec3(b.a,a.a,c.a),w),sl=-dot(g,normalize(snS));sl=sl/(1.+1.1*abs(sl))*1.6;
+      diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.66,.76,.92),vec3(.95,.97,1.),smoothstep(.2,.75,.275+h*.45+(k-.5)*.34)),nr)*(vec3(1.)+vec3(.95,.84,.66)*min(sl,0.)+vec3(.22,.20,.16)*max(sl,0.));
+      normal=normalize(normal-(viewMatrix*vec4(g*.62,0.)).xyz);}`)
     // the farther off, the more the haze lies over the dark wood, as over the firs around; the lit windows still show through it
     .replace('#include <tonemapping_fragment>','{float w=clamp(dot(totalEmissiveRadiance,vec3(1.)),0.,1.);gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor*.85,(.05+.36*smoothstep(15.,220.,fogDepth))*(1.-.7*w));}\n#include <tonemapping_fragment>')};return m}
 function cabinMats(m,glass,lo,hi,ab){m.traverse(o=>{if(!o.isMesh)return;const q=o.material;if(q.userData.cab)return;q.userData.cab=1;q.vertexTangents=false;
