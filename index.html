@@ -4316,7 +4316,9 @@ else if(WET&&!TOS){const C=THREE.ShaderChunk;
  float fk=1.+.45*sin(fp.x*.0061+1.3*sin(fp.y*.0043))*sin(fp.y*.0071+1.1*sin(fp.x*.0052)),od=fL*(exp(-fy)*fq*fk+.07)/250.*mix(.4,1.,smoothstep(.1,.33,fogColor.g));
  float fs=pow(max(dot(vFw.xz/max(length(vFw.xz),.01),vec2(-.196,-.98)),0.),4.);
  od*=1.-.8*smoothstep(100.,460.,vFe.y-(fogDensity-.0022)*1e6+vFw.y);
- gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor*(1.+(vec3(.13,.1,.05)+vec3(.75,.24,-.3)*smoothstep(0.,.2,fogColor.r-fogColor.b))*fs),1.-exp(-pow(od,1.35)));}
+${SCN==='isola'?` // the higher one climbs the volcano, the clearer what stands above, and inside the crater there is no mist; below, the country stays veiled
+ float fb=(fogDensity-.0022)*1e6;if(fb>90.){od*=1.-.93*max(smoothstep(90.,480.,fb)*smoothstep(-.16,.04,vFw.y/max(fL,.01)),smoothstep(420.,640.,fb)*(1.-smoothstep(172.,205.,length(vFe.xz+vFw.xz))));}
+`:''} gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor*(1.+(vec3(.13,.1,.05)+vec3(.75,.24,-.3)*smoothstep(0.,.2,fogColor.r-fogColor.b))*fs),1.-exp(-pow(od,1.35)));}
 #endif`}
 // the evening haze: it fills the valleys and lets the ridges come out one behind the other, paler and paler, golden towards the sun.
 // fogDensity also carries, in its last figures, the height of the ground it rests on
@@ -5839,8 +5841,10 @@ function packCar(holder,ws){const skip=new Set([].concat(FLY.prop||[],FLY.deer||
 /* A thin sheet has to be seen from behind too, but the back of nearly every face of a car is never seen: it is enough to draw the fronts, and a turned copy of the few
    whose back shows (found by looking at the car from all round; the lists come with the model, one bit for each triangle). What shows from neither side is not drawn at all.
    bk: 1 a front, -1 a back whose front never shows, -2 a back beside its own front: the shadow does not need that one */
-function oneSide(A,x){const L=x&&x.retri;if(!L)return;const M=[];let ok=true;for(const q of A)q.traverse(o=>{if(!o.isMesh||M.includes(o)||Array.isArray(o.material)||o.material.transparent||o.material.side!==THREE.DoubleSide)return;if(L[o.name]&&o.geometry.index&&L[o.name][0]===o.geometry.index.count/3)M.push(o);else ok=false});if(!ok)return;
-  for(const o of M){const g=o.geometry,ix=g.index,n=ix.count,b=atob(L[o.name][1]),a=L[o.name][2]?atob(L[o.name][2]):null,V=[],K=[],W=new Map(),I=[],bit=(s,t)=>s.charCodeAt(t>>3)>>(t&7)&1,
+function sheets(A){const S=new Set(),bad=new Set(),skip=new Set([].concat(FLY.prop||[])),w=o=>{if(!o.visible)return;const out=skip.has(o);if(o.isMesh&&!S.has(o)){const m=o.material,g=o.geometry;if(Array.isArray(m))m.forEach(e=>bad.add(e));else if(out||!g.index||o.isSkinnedMesh||Object.keys(g.morphAttributes).length||g.drawRange.start||g.drawRange.count!==Infinity)bad.add(m);else if(!m.transparent&&!(m.alphaTest>0)&&m.side===THREE.DoubleSide&&g.index.count)S.add(o)}for(const c of o.children)if(!out)w(c);else c.traverse(e=>{if(e.isMesh)bad.add(e.material)})};A.forEach(w);return [...S].filter(o=>!bad.has(o.material))}
+/* the lists go by the order of the meshes, or by their names in the cars done first */
+function oneSide(A,x){const L=x&&x.retri;if(!L)return;const M=sheets(A),Q=M.map((o,i)=>Array.isArray(L)?L[i]:L[o.name]);if(!M.length||Array.isArray(L)&&L.length!==M.length||M.some((o,i)=>!Q[i]||Q[i][0]!==o.geometry.index.count/3))return;
+  for(const [i_,o] of M.entries()){const g=o.geometry,ix=g.index,n=ix.count,b=atob(Q[i_][1]),a=Q[i_][2]?atob(Q[i_][2]):null,V=[],K=[],W=new Map(),I=[],bit=(s,t)=>s.charCodeAt(t>>3)>>(t&7)&1,
       put=(i,q)=>{const v=ix.getX(i),k=v*4+q+2;let w=W.get(k);if(w===undefined){W.set(k,w=V.length);V.push(v);K.push(q)}I.push(w)};
     /* each copy beside its own face: where two sheets lie in one place the last drawn wins, as before */
     for(let i=0,t=0;i<n;i+=3,t++){const f=!a||bit(a,t);if(f){put(i,1);put(i+1,1);put(i+2,1)}if(bit(b,t)){const q=f?-2:-1;put(i,q);put(i+2,q);put(i+1,q)}}
@@ -5911,7 +5915,7 @@ const BSG=!VUL&&!ISR?null:(()=>{const D=e=>{const t=atob(e.d),n=e.n,a=new Uint8A
     const g=new THREE.BufferGeometry();for(const [k,q] of [['position',P],['normal',N],['color',C]])g.setAttribute(k,new THREE.BufferAttribute(q,3));return g};
   return {b:IW.J.bas.b.map(e=>e.map(D)),o:IW.J.bas.o.map(e=>e&&e.map(D))}})();
 const BSD=`uniform sampler2D bsT;vec4 bsS(vec2 p){vec4 A=texture2D(bsT,p);vec2 e=A.rg*2.-1.;e*=1.8+1.5*e*e;return vec4(e*min(1.,1.6/max(length(e),.01)),A.b*(.35+.65*A.b),A.a);}`;
-const LVA=VUL?slopeTex(1024,1024,'models/lavacrosta.webp'):null,LVB=VUL?slopeTex(1024,1024,'models/lavaluce.webp'):null;
+const LVA=VUL?slopeTex(1024,1024,'models/lavacrosta.webp'):null,LVB=VUL?slopeTex(1024,1024,'models/lavaluce.webp'):null,LVW=VUL?slopeTex(1024,1024,'models/crosta.webp'):null;
 let basMat=null;
 // list: [which: boulder 0-5, outcrop 10-16; matrix]
 // Vulcano: is there a wall under this spot, or within q metres of it? Asked last: it changes what gy() leaves behind
@@ -7494,11 +7498,13 @@ function* isleTile(tx,tz,seg){const grp=new THREE.Group(),x0=tx*TS,z0=tz*TS,n=se
    One ribbon per flow, laid on the land: thick in the middle, its edges under the ground. The melt is pulled along by the flow, faster in the middle than at the
    sides (two copies of the picture that take turns, so it never tears); rafts of black crust ride on it, closing up towards the sides and the end */
 const LVM=(()=>{const m=new THREE.MeshStandardMaterial({color:'#ffffff',roughness:.8});linDone.add(m);m.customProgramCacheKey=()=>'atolv';
-  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{lvT:ILT.lv,bsT:BST,laT:LVA,lbT:LVB,uT:waterT,ngl:NGLU,dkR:CLOUD.U.dusk});
+  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{lvT:ILT.lv,bsT:BST,laT:LVA,lbT:LVB,lwT:LVW,uT:waterT,ngl:NGLU,dkR:CLOUD.U.dusk});
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 fl;attribute float dd;varying vec4 vFl;varying vec3 vWp;varying float vDd;').replace('#include <begin_vertex>','#include <begin_vertex>\nvFl=fl;vWp=transformed;vDd=dd;');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
-      varying vec4 vFl;varying vec3 vWp;varying float vDd;uniform sampler2D lvT,laT,lbT;uniform float uT,ngl,dkR;${BSD}${LVGL}
-      vec3 heat(float h){vec3 c=mix(vec3(.0),vec3(.30,.005,.0),smoothstep(.04,.26,h));c=mix(c,vec3(.95,.055,.002),smoothstep(.24,.52,h));c=mix(c,vec3(1.,.20,.012),smoothstep(.50,.78,h));return mix(c,vec3(1.,.32,.028),smoothstep(.86,1.2,h));}`)
+      varying vec4 vFl;varying vec3 vWp;varying float vDd;uniform sampler2D lvT,laT,lbT,lwT;uniform float uT,ngl,dkR;${BSD}${LVGL}
+      vec3 heat(float h){vec3 c=mix(vec3(.0),vec3(.30,.005,.0),smoothstep(.04,.26,h));c=mix(c,vec3(.95,.055,.002),smoothstep(.24,.52,h));c=mix(c,vec3(1.,.20,.012),smoothstep(.50,.78,h));return mix(c,vec3(1.,.32,.028),smoothstep(.86,1.2,h));}
+      // the melt of Isola's crater: deep red, with a web of golden veins where the skin tears
+      vec3 melt(float g){return mix(vec3(.30,.006,.0),mix(vec3(1.0,.105,.0),vec3(1.25,.56,.018),smoothstep(.42,1.05,g)),smoothstep(.08,.5,g))*smoothstep(.0,.16,g);}`)
     .replace('#include <normal_fragment_maps>',`{float u=vFl.x,wd=vFl.y,v=vFl.z,tip=vFl.w,D=length(vWp-cameraPosition),a=abs(u),ad=abs(vDd);vec2 p=vec2(u*wd,v);vec3 gN=normalize((vec4(normal,0.)*viewMatrix).xyz);
       // which way across and along the flow lie in the world
       vec3 T,B;{vec3 X=dFdx(vWp),Y=dFdy(vWp);vec2 x=dFdx(p),y=dFdy(p);float d=x.x*y.y-x.y*y.x;d=abs(d)<1e-9?1e-9:d;T=(X*y.y-Y*x.y)/d;B=(Y*x.x-X*y.x)/d;T=normalize(T-gN*dot(T,gN));B=normalize(B-gN*dot(B,gN));}
@@ -7520,7 +7526,8 @@ const LVM=(()=>{const m=new THREE.MeshStandardMaterial({color:'#ffffff',roughnes
       float hot=smoothstep(.05,.22,ht);diffuseColor.rgb=c*(1.-hot);
       float dt_=1.-smoothstep(.10,.5,fw);vec2 s2=mix(sl*(1.-rv),K.yx,mg);normal=normalize((viewMatrix*vec4(normalize(gN-(T*s2.x+B*s2.y)*mix(.35,.95,dt_)*(1.-.8*hot)),0.)).xyz);
       ht*=.95+.05*sin(uT*1.3+n2*40.);
-      totalEmissiveRadiance+=heat(ht)*mix(1.35,1.25,ngl)*(.42+.72*ht)+vec3(1.,.115,.009)*gl*gl*(1.-hot)*(.35+.9*L.b)*mix(.20,.13,ngl);totalEmissiveRadiance+=vec3(1.,.20,.07)*(1.-hot)*(.2+L.b)*sky*(.35+.65*po)*mix(.016,.0,ngl);
+      {vec4 W=texture2D(lwT,vec2(p.x+.5*sin(v*.23),v+uT*.45)/13.);float op=smoothstep(.34,.66,ht),wv=.09+.95*pow(W.z,.85)+.28*(hf-.45)+.15*smoothstep(.62,.80,lvN(vec2(p.x*.32,(v+uT*.45)*.14)+11.));
+        vec3 hA=heat(ht)*mix(1.35,1.25,ngl)*(.42+.72*ht),hB=melt(clamp(mix(ht*1.05,wv,op),.0,1.25))*mix(1.55,1.25,ngl);totalEmissiveRadiance+=mix(hA,hB,1.);}totalEmissiveRadiance+=vec3(1.,.115,.009)*gl*gl*(1.-hot)*(.35+.9*L.b)*mix(.20,.13,ngl);totalEmissiveRadiance+=vec3(1.,.20,.07)*(1.-hot)*(.2+L.b)*sky*(.35+.65*po)*mix(.016,.0,ngl);
       roughnessFactor=1.;}`).replace('#include <aomap_fragment>','reflectedLight.directSpecular*=.10;reflectedLight.indirectSpecular*=.10;').replace('#include <emissivemap_fragment>','')};return m})();
 const LVG=new THREE.ShaderMaterial({transparent:true,depthWrite:false,fog:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,uniforms:{T:waterT,ngl:NGLU,rk:BST||{value:null}},
   vertexShader:'attribute float g;varying float vG;varying vec3 vP;void main(){vG=g;vP=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',
@@ -7544,10 +7551,10 @@ function* lavaField(k){const grp=new THREE.Group(),P=[],F=[],DD=[],I=[],GP=[],GA
     for(let j=0;j<=NS;j++){const [sc,d,w]=cen[j],A_=cen[Math.max(0,j-1)],B_=cen[Math.min(NS,j+1)];if(j)v+=Math.hypot(sc-cen[j-1][0],d-cen[j-1][1]);
       // across the flow, square to its course
       let tx=B_[0]-A_[0],ty=B_[1]-A_[1];const tl=Math.hypot(tx,ty)||1;tx/=tl;ty/=tl;
-      for(let i=0;i<NU;i++){const t0=i/(NU-1)*2-1,u=Math.sign(t0)*(1-Math.pow(1-Math.abs(t0),1.7)),tip=d-f.a,wr=w*(1+Math.min(.30,1.25/w)*u*u*((noise2(v*.42+(u<0?40:0),k+f.w)-.5)*2.2+(noise2(v*1.15+(u<0?70:9),k+f.w)-.5)*.7)),ss_=sc-ty*u*wr,dd=d+tx*u*wr;place(Math.max(0,ss_),dd,o);const on=Math.abs(dd)<9.5,y=gy(o.x,o.z),mr=Math.min((1-Math.abs(u))*wr,tip),q=ss((Math.abs(dd)-10)/4),rd=Math.abs(u*w-w*(.20*Math.sin(-v*.071)+.10*Math.sin(-v*.19+2))),rh=Math.min(2.6,w*.36)*ss((tip-9)/20),nk=Math.min(1,w/6);
-        const th=ATH(dd,mr)-(mr<.05||!j?on?.3:3:0)+q*nk*Math.min(1,mr/1.5)*(.20*(noise2(o.x*.55,o.z*.55)-.5)+.12*(noise2(o.x*1.3+9,o.z*1.3)-.5))-(rh>.2?.10*(1-ss((rd-rh)/1.1))*q*nk:0);
+      for(let i=0;i<NU;i++){const t0=i/(NU-1)*2-1,u=Math.sign(t0)*(1-Math.pow(1-Math.abs(t0),1.7)),tip=d-f.a,wr=w*(1+Math.min(.30,1.25/w)*u*u*((noise2(v*.42+(u<0?40:0),k+f.w)-.5)*2.2+(noise2(v*1.15+(u<0?70:9),k+f.w)-.5)*.7)),bk=(i===0||i===NU-1)&&j&&Math.abs(d+tx*u*wr)>10.5?.95*Math.min(1,w/2)*(.75+.5*noise2(v*.9+(u<0?40:0),k+f.w)):0,U=u*(1+bk/wr),ss_=sc-ty*U*wr,dd=d+tx*U*wr;place(Math.max(0,ss_),dd,o);const on=Math.abs(dd)<9.5,y=gy(o.x,o.z),mr=Math.min((1-Math.abs(u))*wr,tip),q=ss((Math.abs(dd)-10)/4),rd=Math.abs(u*w-w*(.20*Math.sin(-v*.071)+.10*Math.sin(-v*.19+2))),rh=Math.min(2.6,w*.36)*ss((tip-9)/20),nk=Math.min(1,w/6);
+        const th=ATH(dd,mr)-(bk?.55:i===0||i===NU-1||!j||tip<.05?on?.3:3:0)+q*nk*Math.min(1,mr/1.5)*(.20*(noise2(o.x*.55,o.z*.55)-.5)+.12*(noise2(o.x*1.3+9,o.z*1.3)-.5))-(rh>.2?.10*(1-ss((rd-rh)/1.1))*q*nk:0);
         if((i===0||i===NU-1)&&d<30)ED[i?1:0].push([ss_,dd]);
-        P.push(o.x,y+th,o.z);F.push(u,wr,-v,d-f.a);DD.push(dd);
+        P.push(o.x,y+th,o.z);F.push(U,wr,-v,d-f.a);DD.push(dd);
         if(d<150&&hash(P.length*1.7+k)<.011)sm.push([o.x,y+.3,o.z,Math.min(w,7)*.9])}if(j%6===5)yield}
     for(let j=0;j<NS;j++)for(let i=0;i<NU-1;i++){const a=b0+j*NU+i;I.push(a,a+1,a+NU,a+1,a+NU+1,a+NU)}
     // the red light it throws on the road and the ground round about: a ribbon outside its edge
@@ -8670,7 +8677,7 @@ let carPaint=null;
     if(ws.length===4)player.ws=ws.map(o=>({p:o.p,w:o.w}));
     // brake-light glows at the tail
     const cb=new THREE.Box3().setFromObject(holder);player.glows.forEach((gs,i)=>gs.position.set((i?1:-1)*.62,.78,cb.max.z+.04));
-    packCar(holder,ws);player.root.position.copy(rp);player.root.quaternion.copy(rq);
+    oneSide([model,...ws.map(w=>w.p)],g.parser&&g.parser.json.extras);packCar(holder,ws);player.root.position.copy(rp);player.root.quaternion.copy(rq);
     player.root.visible=true;
   };
   // black Jeep Renegade: "2015 Jeep Renegade" by ActsOfDoge (sketchfab.com). Front is -z already, ground at y=-1.035
@@ -8703,7 +8710,7 @@ let carPaint=null;
     ws.sort((a,b)=>(a.z<0?0:2)+(a.x<0?0:1)-((b.z<0?0:2)+(b.x<0?0:1)));
     if(ws.length===4)player.ws=ws.map(o=>({p:o.p,w:o.w}));
     const cb=new THREE.Box3().setFromObject(holder);player.glows.forEach((gs,i)=>gs.position.set((i?1:-1)*.7,1.02,cb.max.z-.12));
-    packCar(holder,ws);player.root.position.copy(rp);player.root.quaternion.copy(rq);
+    oneSide([model,...ws.map(w=>w.p)],g.parser&&g.parser.json.extras);packCar(holder,ws);player.root.position.copy(rp);player.root.quaternion.copy(rq);
     player.root.visible=true;
   };
   // Stelvio ("2017 Alfa Romeo Stelvio Quadrifoglio" by tonielpro520, CC BY 4.0, slimmed down, repainted black) and
