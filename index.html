@@ -7980,24 +7980,27 @@ function instTick(){const {f,w,m,s,L}=CIN,sc=sunL.shadow.camera;
   for(const o of L){if(!o.count&&MENU.busy){m.makeScale(1e-5,1e-5,1e-5).setPosition(X,-50,Z);o.setMatrixAt(0,m);o.count=1;o.h=1}o.visible=o.count>0;if(o.count&&(o.h!==o.h0||o.count!==o.n0)){o.h0=o.h;o.n0=o.count;o.instanceMatrix.updateRange.count=o.count*16;o.instanceMatrix.needsUpdate=true}}}
 // the snow's detailed firs, and the plain ones that throw their shadow: copies of the four trees, those within reach and in view, the nearest first, so that what they hide costs nothing
 let FINS=null;
+// a list for the card goes into a buffer that it has not read for the last two lists: writing into the one in use makes some cards wait
+const ringUp=(o,n)=>{const R=o.rg||(o.rg=[o.instanceMatrix,...[0,1].map(()=>{const a=new THREE.InstancedBufferAttribute(new Float32Array(o.instanceMatrix.array.length),16);a.setUsage(THREE.DynamicDrawUsage);return a})]);
+  o.instanceMatrix.updateRange.count=n*16;o.instanceMatrix.needsUpdate=true;return R},ringNext=o=>{if(o.rg&&!MENU.busy)o.instanceMatrix=o.rg[o.ri=((o.ri||0)+1)%3]};
 function firTick(){if(!TPACK)return;const {f,m,s}=CIN;if(!FINS)FINS=FIRS.map((T,i)=>{const o=instMesh(fkSmall(T[1].clone(),1),M.fir,96,false);CIN.L.pop();const c=FIRL[i][1].clone();const w=instMesh(c,SHONLY,64,true);CIN.L.pop();w.customDepthMaterial=FIRSH;w.receiveShadow=false;w.renderOrder=-1;o.renderOrder=-.55;return {o,w,g:T[1],L:[],S:[]}});
   const X=cam.position.x,Z=cam.position.z,R1=FIRB+9,lh=Math.hypot(LDIR.x,LDIR.z),lx=LDIR.x/lh,lz=LDIR.z/lh,ry=(CIN.y=CIN.y||new THREE.Matrix4()).makeRotationY(Math.atan2(LDIR.x,LDIR.z)),sl=lh/Math.max(.05,LDIR.y);
   // the lists are made anew only when the camera has moved a little: writing them at every frame makes some graphics cards wait
-  {const K=FINS.K||(FINS.K=[]),q=cam.quaternion,B=MENU.busy;if(!B&&!K.b&&!FINS.D&&(X-K[0])**2+(Z-K[1])**2+(cam.position.y-K[2])**2<4&&Math.abs(q.dot(K.q))>.99985&&Math.abs(cam.fov-K[3])<1&&Math.abs(LDIR.x-K[4])+Math.abs(LDIR.z-K[5])<.02)return;
+  {const K=FINS.K||(FINS.K=[]),q=cam.quaternion,B=MENU.busy;if(!B&&!K.b&&!FINS.D&&(X-K[0])**2+(Z-K[1])**2+(cam.position.y-K[2])**2<4&&Math.abs(q.dot(K.q))>.99863&&Math.abs(cam.fov-K[3])<1&&Math.abs(LDIR.x-K[4])+Math.abs(LDIR.z-K[5])<.02)return;
     K[0]=X;K[1]=Z;K[2]=cam.position.y;K[3]=cam.fov;K[4]=LDIR.x;K[5]=LDIR.z;K.b=B;K.q=(K.q||new THREE.Quaternion()).copy(q);FINS.D=false}
   cam.updateMatrixWorld();f.setFromProjectionMatrix(m.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));for(const F of FINS)F.L.length=F.S.length=0;
   // the wedge of land in sight, seen from above: fx,fz where the camera looks, tw how much it opens on either side (9: all round, when it looks steeply down)
-  const ce=cam.matrixWorld.elements,fl=Math.hypot(ce[8],ce[10])||1,fx=-ce[8]/fl,fz=-ce[10]/fl,tv=Math.tan(cam.fov*Math.PI/360),dn=fl-tv*Math.abs(ce[9]),tw=dn>.35?tv*cam.aspect/dn+.09:9,cw=Math.hypot(1,tw);
+  const ce=cam.matrixWorld.elements,fl=Math.hypot(ce[8],ce[10])||1,fx=-ce[8]/fl,fz=-ce[10]/fl,tv=Math.tan(cam.fov*Math.PI/360),dn=fl-tv*Math.abs(ce[9]),tw=dn>.35?tv*cam.aspect/dn+.09+.11*(1+(tv*cam.aspect/dn)**2):9,cw=Math.hypot(1,tw);
   for(const t of tiles.values()){const L=t.grp.userData.fn;if(!L||Math.abs(t.tx*TS+TS/2-X)>TS/2+130||Math.abs(t.tz*TS+TS/2-Z)>TS/2+130)continue;
     for(const e of L){const E=e[1].elements,d=(E[12]-X)**2+(E[14]-Z)**2;const h=E[5]*17;
       // its shadow lies on the snow from its foot away from the sun, one and a half times as long where the ground falls: it counts only if it comes within the 46 m where shadows are seen
       {const a=(E[12]-X)*lx+(E[14]-Z)*lz,b=(E[14]-Z)*lx-(E[12]-X)*lz,q=a-Math.max(0,Math.min(h*sl*1.5,a));const px=E[12]-X,pz=E[14]-Z,f0=px*fx+pz*fz,c0=px*fz-pz*fx,f1=lx*fx+lz*fz,c1=lx*fz-lz*fx,T=h*sl*1.5,W=t=>Math.abs(c0-c1*t)-tw*(f0-f1*t);if(q*q+b*b<3136&&(tw>8||Math.min(W(0),W(T),W(Math.max(0,Math.min(T,c0/(c1||1e-6)))))<(h*.32+4)*cw)){e.a=-a;for(const F of FINS)if(F.g===e[0]){F.S.push(e);break}}}
-      if(d>R1*R1)continue;s.center.set(E[12],E[13]+h/2,E[14]);s.radius=h*.62+2.5+Math.sqrt(d)*.06;if(!f.intersectsSphere(s))continue;e.d=d;for(const F of FINS)if(F.g===e[0]){F.L.push(e);break}}}
+      if(d>R1*R1)continue;s.center.set(E[12],E[13]+h/2,E[14]);s.radius=h*.62+2.5+Math.sqrt(d)*.165;if(!f.intersectsSphere(s))continue;e.d=d;for(const F of FINS)if(F.g===e[0]){F.L.push(e);break}}}
   const sg=L=>{let h=L.length;for(const e of L)h+=e.id||(e.id=Math.random()+1);return h},mv=(X-(FINS.x||1e9))**2+(Z-(FINS.z||1e9))**2>64;if(mv){FINS.x=X;FINS.z=Z}
-  for(const F of FINS){const {o,w,L,S}=F,g0=sg(S),g1=sg(L);if(F.g0!==g0||mv&&Math.abs(LDIR.x-(F.lx||9))>.01){F.g0=g0;F.lx=LDIR.x;S.sort((a,b)=>a.a-b.a);const k=w.count=Math.min(64,S.length);for(let i=0;i<k;i++){const E=S[i][1].elements;m.makeScale(E[5],E[5],E[5]).premultiply(CIN.y).setPosition(E[12],E[13],E[14]);w.setMatrixAt(i,m)}w.visible=k>0;if(k)w.instanceMatrix.needsUpdate=true}
-    if(F.g1===g1&&!mv&&!MENU.busy&&!F.b)continue;F.g1=g1;F.b=MENU.busy;L.sort((a,b)=>a.d-b.d);const n=o.count=Math.min(96,L.length);for(let i=0;i<n;i++)o.setMatrixAt(i,L[i][1]);
+  for(const F of FINS){const {o,w,L,S}=F,g0=sg(S),g1=sg(L);if(F.g0!==g0||mv&&Math.abs(LDIR.x-(F.lx||9))>.01){F.g0=g0;F.lx=LDIR.x;S.sort((a,b)=>a.a-b.a);ringNext(w);const k=w.count=Math.min(64,S.length);for(let i=0;i<k;i++){const E=S[i][1].elements;m.makeScale(E[5],E[5],E[5]).premultiply(CIN.y).setPosition(E[12],E[13],E[14]);w.setMatrixAt(i,m)}w.visible=k>0;if(k)ringUp(w,k)}
+    if(F.g1===g1&&!mv&&!MENU.busy&&!F.b)continue;F.g1=g1;F.b=MENU.busy;L.sort((a,b)=>a.d-b.d);ringNext(o);const n=o.count=Math.min(96,L.length);for(let i=0;i<n;i++)o.setMatrixAt(i,L[i][1]);
     // while the game loads each is drawn once, too small to be seen
-    if(!n&&MENU.busy){m.makeScale(1e-5,1e-5,1e-5).setPosition(X,-50,Z);o.setMatrixAt(0,m);o.count=1}o.visible=o.count>0;if(o.count)o.instanceMatrix.needsUpdate=true}}
+    if(!n&&MENU.busy){m.makeScale(1e-5,1e-5,1e-5).setPosition(X,-50,Z);o.setMatrixAt(0,m);o.count=1}o.visible=o.count>0;if(o.count)ringUp(o,o.count)}}
 function cactusAdd(grp,cs,near){const U=grp.userData;if(U.cact&&U.cact.mesh){grp.remove(U.cact.mesh);U.cact.mesh.geometry.dispose()}
   if(!CPACK){U.cact={cs,near,mesh:null};if(!cs.length)return;const o=new THREE.Mesh(merge(cs),M.cactus);o.castShadow=near;o.receiveShadow=true;grp.add(o);U.cact.mesh=o;return}
   U.cact=null;if(CPACK.F){U.cs=cs;return}const B=CPACK.map(()=>[]);for(const e of cs){const v=(hash(e[1].elements[12]*.13+e[1].elements[14]*.29)*CPACK.length)|0;B[v].push([CPACK[v].g,e[1]])}
@@ -8179,6 +8182,9 @@ function warmer(grp,mx=7e5){const L=[];grp.traverse(o=>{if(o.geometry&&(o.isMesh
     let z=mx>7e5?WQ.z:0;for(;i<L.length&&z<mx;i++){const o=L[i],g=o.geometry;V.push([o,o.parent,o.frustumCulled,o.visible]);o.frustumCulled=false;o.visible=true;WARM.add(o);if(!seen.has(g)&&!g.userData.on){seen.add(g);if(g.index)z+=g.index.array.byteLength;for(const k in g.attributes){const a=g.attributes[k];z+=(a.data||a).array.byteLength}}}
     if(mx>7e5)WQ.z=z;return false}}
 const warmed=function*(it){const v=yield* it;if(((DES||VUL)&&v.isObject3D||CITY)&&!MENU.busy){const w=warmer(v.grp||v);while(!w())yield 'f'}return v}; // 'f': the rest at the next frame
+const CLD={L:[],V:[]};function coldTick(x,z){for(const o of CLD.V)o.frustumCulled=true;CLD.V.length=0;if(WQ.length)return;
+  if(!CLD.L.length){let b=null,bd=-1e9;const s=Math.sin(P.h),c=Math.cos(P.h);for(const t of tiles.values())if(t.cold){const d=-Math.hypot((t.tx+.5)*TS-x,(t.tz+.5)*TS-z);if(d>bd){bd=d;b=t}}if(!b)return;b.cold=false;b.grp.traverse(o=>{if(o.geometry&&(o.isMesh||o.isPoints)&&o.frustumCulled&&o.visible)CLD.L.push(o)})}
+  let n=0;while(CLD.L.length&&n<16e4){const o=CLD.L.pop(),g=o.geometry;if(!o.parent||!o.visible)continue;o.frustumCulled=false;CLD.V.push(o);if(g.index)n+=g.index.array.byteLength;for(const k in g.attributes){const a=g.attributes[k];n+=(a.data||a).array.byteLength}}}
 function updTiles(x,z,budget,fx=0,fz=0){FIRT.value=performance.now()/1e3;if(NEVE||WET||!ISL)for(const t of tiles.values()){const l=t.grp.userData.lod;if(l)for(const L of l)firLod(L)}
   
   // work is only re-planned when the car enters a new tile, so nothing is allocated on ordinary frames
@@ -8190,6 +8196,7 @@ function updTiles(x,z,budget,fx=0,fz=0){FIRT.value=performance.now()/1e3;if(NEVE
     tWant.sort((p,q)=>p.pr-q.pr);
     for(const [k,t] of tiles)if(Math.abs(t.tx-cx)>TRn+(NEVE&&!PHONE?4:1)||Math.abs(t.tz-cz)>TRn+(NEVE&&!PHONE?4:1)){scene.remove(t.grp);t.grp.traverse(o=>{if(o.geometry)o.geometry.dispose()});tiles.delete(k)}}
   WQ.z=0;for(let i=0;i<WQ.length&&WQ.z<WQM;){const e=WQ[i];if(e[2]()){WQ.splice(i,1);tileIn(e[0],e[1])}else i++}
+  if(NEVE&&run&&!demo)coldTick(x,z);
   if(WQ.length>9)return;
   if(tIdle&&!tJob)return;
   const t0=performance.now();
@@ -8200,7 +8207,7 @@ function updTiles(x,z,budget,fx=0,fz=0){FIRT.value=performance.now()/1e3;if(NEVE
       if(!tJob)for(const w of tWant){const seg=tileSeg(w.cd),t=tiles.get(w.k);if(t&&segOk(t,w.cd)||inQ(w.k))continue;tJob={k:w.k,tx:w.tx,tz:w.tz,it:warmed(tileJob(w.tx,w.tz,seg))};break}
       if(!tJob){tIdle=true;break}}
     const st=tJob.it.next();if(st.value==='f')break;
-    if(st.done){const J=tJob;tJob=null;/* what lies well behind the car is not handed over: it will be if it ever comes into view */if((DES||NEVE)&&run&&!demo&&(!tiles.has(J.k)||tiles.get(J.k).seg!==st.value.seg)&&!(NEVE&&((J.tx+.5)*TS-x)*Math.sin(P.h)+((J.tz+.5)*TS-z)*Math.cos(P.h)>240)){tileFz(J,st,.25);WQ.push([J,st,warmer(st.value.grp,WQM)]);if(WQ.length>9)break}else tileIn(J,st)}
+    if(st.done){const J=tJob;tJob=null;/* what lies well behind the car is not handed over: it will be if it ever comes into view */if((DES||NEVE)&&run&&!demo&&(!tiles.has(J.k)||tiles.get(J.k).seg!==st.value.seg)&&!(NEVE&&((J.tx+.5)*TS-x)*Math.sin(P.h)+((J.tz+.5)*TS-z)*Math.cos(P.h)>240)){tileFz(J,st,.25);WQ.push([J,st,warmer(st.value.grp,WQM)]);if(WQ.length>9)break}else{if(NEVE&&run&&!demo)st.value.cold=true;tileIn(J,st)}}
     if(performance.now()-t0>budget)break}
 }
 
@@ -10220,8 +10227,8 @@ const SPRAY=CITY?null:(()=>{const N=480,T0=256,c=document.createElement('canvas'
   // the colour of the ground, as it is in the light
   const AL=NEVE?[.8,.84,.92]:SANDY?[.66,.34,.19]:TOS?[.4,.29,.18]:ATO?[.55,.42,.27]:[.17,.135,.11],WH=[-1,1].map(s=>s*({kart:.6,f500:.62,tank:1.35,tumbler:1.2,gmc:.95,ambulanza:.88,santa:.6,fiorino:.73}[CAR]||.8)),RZ={fiorino:1.33,wrangler:1.17,bigster:1.27,ambulanza:1.55,kart:.7,tank:2.4,tumbler:2.2,gmc:1.8,camel:1,baron:1}[CAR]||1.4;
   const A0=AL.slice(),SALT=[.78,.72,.68];let i=0,tm=0,last=-9,acc=0,dirty=false;const R_=Math.random;
-  const put=(x,y,z,vx,vy,vz,life,s0,s1,al,kind)=>{const o=i*12;PA[o]=x;PA[o+1]=y;PA[o+2]=z;PA[o+3]=tm-R_()*.012;PA[o+4]=vx;PA[o+5]=vy;PA[o+6]=vz;PA[o+7]=life;PA[o+8]=s0;PA[o+9]=s1;PA[o+10]=al;PA[o+11]=kind+R_()*.98;i=(i+1)%N;last=tm;dirty=true};
-  return {M,step(dt){tm+=dt;if(tm>900&&tm-last>4){tm=0;last=-9;gone();PB.needsUpdate=true}
+  const put=(x,y,z,vx,vy,vz,life,s0,s1,al,kind)=>{const o=i*12;PA[o]=x;PA[o+1]=y;PA[o+2]=z;PA[o+3]=tm-R_()*.012;PA[o+4]=vx;PA[o+5]=vy;PA[o+6]=vz;PA[o+7]=life;PA[o+8]=s0;PA[o+9]=s1;PA[o+10]=al;PA[o+11]=kind+R_()*.98;i=(i+1)%N;last=tm;nw++;dirty=true};let nw=0;
+  return {M,step(dt){tm+=dt;if(tm>900&&tm-last>4){tm=0;last=-9;gone();nw=N;dirty=true}
     if(ONP)mudThrow(dt,put,WH,RZ);if(ATO)splash(dt,put,WH,RZ);else if(WETCAR)wetRoad(dt,put,WH,RZ);const sl=P.slip,sa=Math.min(1,Math.abs(sl)/.4),k=SOFT.k*(VUL?1-.65*AW(P.s)[2]:1),go=run&&!demo&&k>.25&&!P.air&&FLY.k<.03&&P.v>4,hit=SOFT.hit;SOFT.hit=0;
     if(go||hit>.25){const sv=Math.min(1,P.v/30),am=go?k*(sv*.3+sa*Math.min(1,P.v/14)*1.5+(keys.b?.35*sv:0)):0;
       const h=P.h+sl,c=Math.cos(h),s=Math.sin(h),fx=-Math.sin(P.h),fz=-Math.cos(P.h),wet=WET&&!TOS?.45:1,sd=Math.sign(sl);
@@ -10231,7 +10238,7 @@ const SPRAY=CITY?null:(()=>{const N=480,T0=256,c=document.createElement('canvas'
           f=P.v*(b?.6+.25*R_():.8+.17*R_()),pw=R_()<(wet<1?.35:DES?.42:NEVE?.46:.5+.08*(1-sa)),q=b?hit:Math.min(1,.35+sa*.8);
         if(pw)put(px,y0+.05,pz,fx*f+c*side*.8,up*.75,fz*f-s*side*.8,(.65+.75*R_())*(NEVE?1.15:1),.2+.15*R_(),(.8+1.1*R_())*(.5+.75*q),(NEVE?.75:DES?.76:SANDY?.6:.5)*q*wet+.05,0);
         else put(px,y0+.08,pz,fx*f*1.03+c*side*1.25,up*1.45,fz*f*1.03-s*side*1.25,.45+.4*R_(),.18+.12*R_(),(.6+.7*R_())*(.55+.6*q),.65+.35*q,1)}}
-    M.visible=tm-last<2.4||!!MENU.busy;/* drawn behind the loading button too, or its shader would be compiled on the road */if(dirty){dirty=false;PB.needsUpdate=true}
+    M.visible=tm-last<2.4||!!MENU.busy;/* drawn behind the loading button too, or its shader would be compiled on the road */if(dirty){dirty=false;const a=i-nw;if(nw>=N||a<0)PB.updateRange.count=-1;else{PB.updateRange.offset=a*12;PB.updateRange.count=nw*12}nw=0;PB.needsUpdate=true}
     if(M.visible){U.tm.value=tm;if(ATO){const v=AW(P.s)[2],K=[.10,.095,.10];for(let c=0;c<3;c++)AL[c]=A0[c]+(K[c]-A0[c])*v;const H=hemiL.color,S=sunL.color,h=hemiL.intensity*.5,q=sunL.intensity*.24;WATC.setRGB(.8*(H.r*h+S.r*q),.86*(H.g*h+S.g*q),.9*(H.b*h+S.b*q))}if(WETCAR){const H=hemiL.color,S=sunL.color,h=hemiL.intensity*.46,q=sunL.intensity*.2;WATC.setRGB(.82*(H.r*h+S.r*q),.87*(H.g*h+S.g*q),.92*(H.b*h+S.b*q))}if(ONP){const K=[.150,.108,.071];for(let c=0;c<3;c++)AL[c]=A0[c]+(K[c]-A0[c])*MDS.k}if(SANDY){const w=DZ(P.x,P.z)[0];for(let c=0;c<3;c++)AL[c]=A0[c]+(SALT[c]-A0[c])*w}const H=hemiL.color,S=sunL.color,h=hemiL.intensity*.62,q=sunL.intensity*(NEVE?.2:.26);U.lit.value.setRGB(AL[0]*(H.r*h+S.r*q),AL[1]*(H.g*h+S.g*q),AL[2]*(H.b*h+S.b*q));
       const b=sunL.intensity*(NEVE?.4:.2)*NGLU.value;U.bk.value.setRGB(Math.sqrt(AL[0])*S.r*b,Math.sqrt(AL[1])*S.g*b,Math.sqrt(AL[2])*S.b*b)}}}})();
 function spring(s,x,w,dt){const e=Math.exp(-w*dt),d=s.x-x,q=(s.v+w*d)*dt;s.v=(s.v-w*q)*e;s.x=x+(d+q)*e}
