@@ -8,11 +8,11 @@ Sei scenari, da scegliere all'avvio:
 - **Neve**: strada tra campi innevati e foreste di abeti, un lago ghiacciato, montagne bianche,
   baite con le finestre accese e neve che cade; col buio compaiono le stelle e l'aurora boreale.
 - **Città**: strada tra i grattacieli, le insegne e i riflessi della sera.
-- **Vulcano**: una strada tra mare e lingue di sabbia, a tratti sommersa dall'acqua, dune con lagune da esplorare, poi
+- **Isola**: una strada tra mare e lingue di sabbia, a tratti sommersa dall'acqua, dune con lagune da esplorare, poi
   rocce nere e colate di lava da attraversare, e dopo dune scure che schiariscono fino a una lunga spiaggia; in fondo il vulcano in eruzione, con il fumo che cresce fino a coprire il sole.
 - **Faro**: una scogliera in tempesta al tramonto, con un faro in fondo: tratti di foschia che riflettono il sole, onde e
   faraglioni, cascate, gallerie nella roccia, poi una spiaggia chiara con un relitto e la casa di un pescatore. Qui non fa mai notte.
-- **Isola**: un'isola con il vulcano al centro, tra boschi, prati e il mare; foschia, pioggia, tratti di strada sterrata
+- **Vulcano**: un'isola con il vulcano al centro, tra boschi, prati e il mare; foschia, pioggia, tratti di strada sterrata
   e un tramonto che arriva presto e accende la nebbia.
 
 Le auto si scelgono all'avvio: Corvette rossa con strisce bianche, Jeep Renegade nera,
@@ -27,7 +27,7 @@ su computer le frecce.
 
 ## Crediti
 - Musica alla radio nel Faro: "Helios" di Scott Buckley (scottbuckley.com.au), licenza Creative Commons Attribution 4.0 — accorciato, inizio un po' più forte.
-- Mondo Vulcano: "Mount Fuji" di arizonaguide (Sketchfab), licenza CC BY 4.0; sabbia, rocce e lava (anche nel Faro) di Poly Haven e ambientCG (CC0).
+- Mondo Isola: "Mount Fuji" di arizonaguide (Sketchfab), licenza CC BY 4.0; sabbia, rocce e lava (anche nel Faro) di Poly Haven e ambientCG (CC0).
 - Musica alla radio: "Bama Country" (deserto), "Island Meet and Greet" (isola) e "Neon Laser Horizon" (città) di Kevin MacLeod (incompetech.com),
   licenza Creative Commons Attribution 4.0 — https://creativecommons.org/licenses/by/4.0/
   (il file è stato equalizzato per suonare come una radio).
@@ -92,5 +92,5 @@ su computer le frecce.
 - "VW T1 style Bus Free" di Libau Media (https://sketchfab.com/robinmikart), da Sketchfab, licenza Creative Commons
   Attribution 4.0 — convertito in glTF (`models/t1.json`).
   Originale: https://sketchfab.com/3d-models/vw-t1-style-bus-free-c6dc0d2275524bb1a43ddc398d2be3bc
-- Isola: alberi, arbusti e terreni di Poly Haven (https://polyhaven.com), licenza CC0.
+- Vulcano: alberi, arbusti e terreni di Poly Haven (https://polyhaven.com), licenza CC0.
 - Three.js (licenza MIT), caricato da cdnjs.
