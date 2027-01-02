@@ -7962,23 +7962,16 @@ let CPACK=null;
 function unIndex(g){const I=g.index,n=I.count,G=new THREE.BufferGeometry();for(const k of ['position','normal','uv']){const A=g.attributes[k];if(!A)continue;const sz=A.itemSize,out=new Float32Array(n*sz);
   for(let i=0;i<n;i++){const j=I.getX(i);out[i*sz]=A.getX(j);out[i*sz+1]=A.getY(j);if(sz>2)out[i*sz+2]=A.getZ(j)}G.setAttribute(k,new THREE.BufferAttribute(out,sz))}return G}
 const cactLamp=m=>{const f=m.onBeforeCompile,k=m.customProgramCacheKey();m.customProgramCacheKey=()=>k+'|cact';m.onBeforeCompile=(sh,r)=>{f.call(m,sh,r);sh.uniforms.hlC=HLK;sh.uniforms.ngC=NGLU;
-  // the foot: bark, reddish brown and fading upwards, the more the taller (older) the cactus. vBk: height on the plant (0-4.4), its age
-  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vBk;').replace('#include <begin_vertex>',`#include <begin_vertex>
+  // only the giants (from 10 m) have a reddish foot, as old cacti do; the others are green down to the ground. vBk: height on the plant (0-4.4), 1 for a giant
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vBk;').replace('#include <begin_vertex>',`#include <begin_vertex>
   #ifdef USE_INSTANCING
-  vBk=vec3(position.y+4.*smoothstep(.75,1.,length(position.xz)),smoothstep(5.,10.5,4.4*length(instanceMatrix[1].xyz)),atan(position.x,position.z+.0001));
+  vBk=vec2(position.y,smoothstep(9.4,9.9,4.4*length(instanceMatrix[1].xyz)));
   #else
-  vBk=vec3(9.,0.,0.);
+  vBk=vec2(9.,1.);
   #endif`);
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vBk;').replace('#include <color_fragment>',`#include <color_fragment>
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vBk;').replace('#include <color_fragment>',`#include <color_fragment>
   
-  #ifdef USE_MAP
-  const vec3 bkC=vec3(.95,.50,.30);
-  #else
-  const vec3 bkC=vec3(1.28,.86,.52);
-  #endif
-  if(vBk.x<2.2){vec3 c=diffuseColor.rgb;float L=dot(c,vec3(.2126,.7152,.0722)),o=clamp((c.r/max(c.g,.001)-.82)*3.2,0.,1.)*(1.-smoothstep(1.2,2.2,vBk.x));
-    c=mix(c,L*vec3(.80,1.13,.18),o*.9);float y=vBk.x+.16*sin(vBk.z*5.+vBk.x*3.)+.10*sin(vBk.z*13.),k=(1.-smoothstep(.05,mix(.45,1.25,vBk.y),y))*mix(.22,.88,vBk.y);
-    diffuseColor.rgb=mix(c,L*bkC,k);}`);
+  if(vBk.x<2.2&&vBk.y<1.){vec3 c=diffuseColor.rgb;float L=dot(c,vec3(.2126,.7152,.0722)),o=clamp((c.r/max(c.g,.001)-.78)*4.5,0.,1.)*(1.-smoothstep(1.5,2.2,vBk.x));diffuseColor.rgb=mix(c,L*vec3(.63,.96,.14),o*(1.-vBk.y));}`);
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float hlC,ngC;').replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
   if(hlC>0.){vec3 q=reflectedLight.directDiffuse;float l=max(q.r,max(q.g,q.b)),T=mix(.085,.6,ngC);reflectedLight.directDiffuse=mix(q,q*vec3(.80,1.,.74)/(1.+l/T),hlC);reflectedLight.directSpecular*=1.-.9*hlC*(1.-ngC);}`)};return m};
 if(!ISL)cactLamp(M.cactus);
