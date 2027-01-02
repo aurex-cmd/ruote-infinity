@@ -79,6 +79,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 @media (pointer:fine){#fly{right:24px;bottom:24px}}
 @media (pointer:coarse){.touch{display:flex}}
 @media (max-width:600px){.tb{gap:6px}.ic{width:42px;height:42px;min-height:42px}.ic svg{width:20px;height:20px}.dash{gap:12px;padding:6px 12px 8px}.sp b{font-size:34px}.od b{font-size:18px}.lab{font-size:12px}}
+.hud{z-index:6}
 #song{position:fixed;left:50%;transform:translateX(-50%);top:calc(max(12px,env(safe-area-inset-top)) + 72px);background:rgba(24,12,28,.55);border-radius:999px;padding:6px 14px;font:600 14px 'Barlow Condensed',system-ui,sans-serif;white-space:nowrap;opacity:0;transition:opacity .6s;pointer-events:none}
 #rz{position:fixed;left:50%;top:52%;transform:translate(-50%,-50%);width:112px;height:112px;min-width:0;padding:0;z-index:20;display:none;background:rgba(40,24,52,.5);border-width:2px}
 #rz.on{display:inline-flex}#rz svg{width:50px;height:50px;margin-left:8px}
@@ -123,7 +124,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <button id="rz" aria-label="Riprendi" title="Riprendi (P)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.5v13l10-6.5z" fill="currentColor"/></svg></button>
 <div id="song"></div>
 
-<div id="cr" class="hidden" role="dialog" aria-modal="true" aria-labelledby="crT"><div class="box"><h2 id="crT">Crediti</h2><ul><li>Sabbia, rocce e lava di Vulcano e Faro: Poly Haven e ambientCG, CC0</li><li>Versi dei gabbiani: genghisattenborough e Joker313 (Freesound), CC0</li><li>Musica: "Banjo Fever", Alexander Nakarada (free-stock-music.com), CC BY 4.0</li><li>"Transition", Alex-Productions (free-stock-music.com), CC BY 3.0</li><li>"Lucid Dreaming", FSM Team x escp (free-stock-music.com), CC BY 4.0</li><li>"Helios", Scott Buckley (scottbuckley.com.au), CC BY 4.0, abbreviato</li><li>"Valhalla", Alexander Nakarada (CreatorChords), CC BY 4.0, accorciata</li><li>Auto: "Chevrolet Corvette Stingray", JUST GAME (Sketchfab), CC BY 4.0</li><li>"2015 Jeep Renegade", ActsOfDoge (Sketchfab), Sketchfab Standard</li><li>"2017 Alfa Romeo Stelvio Quadrifoglio", tonielpro520 e "Lamborghini Aventador", Arion Digital (Sketchfab), CC BY 4.0</li><li>"FIAT Panda 4x4", Duhyeen (Sketchfab), Sketchfab Standard, rielaborata</li><li>"Delorean (highpoly)", Cristianolop (Sketchfab), CC BY 4.0, alleggerita</li><li>"Abrams M1A1 [Free]", DerpDude (Sketchfab), CC BY 4.0</li><li>"2017 Alfa Romeo Giulia Quadrifoglio", adrianaflak09</li><li>"2010 Ferrari F10", Dave Love</li><li>"Fiat Nuova 500F", freeReef</li><li>"VW T1 style Bus Free", Libau Media</li><li>"Mario Kart", TheShibeLord</li><li>"Dodge Charger Dukes Of Hazzard General Lee", zairiq-zairiq-123-pixar-cars-bfdi (Sketchfab), CC BY 4.0</li><li>"Sopwith Camel", bradacvojtech e "The Red Baron", DFS studio (Sketchfab), CC BY 4.0</li><li>"Santa Reindeer", Brian Trepanier (Sketchfab), CC BY 4.0, alleggerita</li><li>"Fairheaven LT '80 Cop Cruiser", Daniel Zhabotinsky (Sketchfab), CC BY 4.0</li><li>"Ambulance", RCC Design (Sketchfab), CC BY 4.0, ridipinta</li><li>"The Batman Begin Tumbler", XGLOL235 (Sketchfab), CC BY 4.0</li><li>Motel: materiali e oggetti di Poly Haven (CC0)</li><li>"Cactus | Pack", Erroratten (Sketchfab), CC BY 4.0</li><li>"Forest cabin low poly", Digital screen official (Sketchfab), CC BY 4.0</li><li>"Red Cabin", Jom (Sketchfab), CC BY 4.0</li><li>"Free GMC Motorhome Reimagined Low Poly", Lionsharp Studios (Sketchfab)</li><li>"Mountain low poly for distant mountains", adventurer</li><li>Isola: alberi e terreni di Poly Haven (CC0)</li><li>"Desert Mesa V1", JayT3D, and "Desert Mesa", xdlolexe (Sketchfab), CC BY 4.0</li><li>"Low Poly Trees Free", Nicholas-3D (Sketchfab), CC BY 4.0</li></ul><button id="crX">Chiudi</button></div></div>
+<div id="cr" class="hidden" role="dialog" aria-modal="true" aria-labelledby="crT"><div class="box"><h2 id="crT">Crediti</h2><ul><li>Sabbia, rocce e lava di Vulcano e Faro: Poly Haven e ambientCG, CC0</li><li>Lago di lava (Kīlauea): e__, CHallSmith, RTB45 e Aegersum (Freesound), CC0</li><li>Versi dei gabbiani: genghisattenborough e Joker313 (Freesound), CC0</li><li>Musica: "Banjo Fever", Alexander Nakarada (free-stock-music.com), CC BY 4.0</li><li>"Transition", Alex-Productions (free-stock-music.com), CC BY 3.0</li><li>"Lucid Dreaming", FSM Team x escp (free-stock-music.com), CC BY 4.0</li><li>"Helios", Scott Buckley (scottbuckley.com.au), CC BY 4.0, abbreviato</li><li>"Valhalla", Alexander Nakarada (CreatorChords), CC BY 4.0, accorciata</li><li>Auto: "Chevrolet Corvette Stingray", JUST GAME (Sketchfab), CC BY 4.0</li><li>"2015 Jeep Renegade", ActsOfDoge (Sketchfab), Sketchfab Standard</li><li>"2017 Alfa Romeo Stelvio Quadrifoglio", tonielpro520 e "Lamborghini Aventador", Arion Digital (Sketchfab), CC BY 4.0</li><li>"FIAT Panda 4x4", Duhyeen (Sketchfab), Sketchfab Standard, rielaborata</li><li>"Delorean (highpoly)", Cristianolop (Sketchfab), CC BY 4.0, alleggerita</li><li>"Abrams M1A1 [Free]", DerpDude (Sketchfab), CC BY 4.0</li><li>"2017 Alfa Romeo Giulia Quadrifoglio", adrianaflak09</li><li>"2010 Ferrari F10", Dave Love</li><li>"Fiat Nuova 500F", freeReef</li><li>"VW T1 style Bus Free", Libau Media</li><li>"Mario Kart", TheShibeLord</li><li>"Dodge Charger Dukes Of Hazzard General Lee", zairiq-zairiq-123-pixar-cars-bfdi (Sketchfab), CC BY 4.0</li><li>"Sopwith Camel", bradacvojtech e "The Red Baron", DFS studio (Sketchfab), CC BY 4.0</li><li>"Santa Reindeer", Brian Trepanier (Sketchfab), CC BY 4.0, alleggerita</li><li>"Fairheaven LT '80 Cop Cruiser", Daniel Zhabotinsky (Sketchfab), CC BY 4.0</li><li>"Ambulance", RCC Design (Sketchfab), CC BY 4.0, ridipinta</li><li>"The Batman Begin Tumbler", XGLOL235 (Sketchfab), CC BY 4.0</li><li>Motel: materiali e oggetti di Poly Haven (CC0)</li><li>"Cactus | Pack", Erroratten (Sketchfab), CC BY 4.0</li><li>"Forest cabin low poly", Digital screen official (Sketchfab), CC BY 4.0</li><li>"Red Cabin", Jom (Sketchfab), CC BY 4.0</li><li>"Free GMC Motorhome Reimagined Low Poly", Lionsharp Studios (Sketchfab)</li><li>"Mountain low poly for distant mountains", adventurer</li><li>Isola: alberi e terreni di Poly Haven (CC0)</li><li>"Desert Mesa V1", JayT3D, and "Desert Mesa", xdlolexe (Sketchfab), CC BY 4.0</li><li>"Low Poly Trees Free", Nicholas-3D (Sketchfab), CC BY 4.0</li></ul><button id="crX">Chiudi</button></div></div>
 <div id="start">
   <div>
     <h1>Endless Road</h1>
@@ -144,11 +145,11 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 // The start screen. It is only a picture (menu/<landscape>-<car>.webp, a real shot of the game) with the choices on top, so that changing landscape or
 // car is instant; the 3D world is built once, when "Parti" is pressed. Meanwhile the files of the current choice are fetched in the background
 const MENU=(()=>{
-  const $=id=>document.getElementById(id),SC=['deserto','neve','citta','vulcano','faro','isola'],CARS=['corvette','jeep','stelvio','giulia','kart','lee','f500','f10','t1','lambo','lambog','panda','fiorino','wrangler','wranglerg','wranglerr','wranglerw','bigster','delorean','tank','camel','baron','santa','police','ambulanza','tumbler','gmc'];
+  const $=id=>document.getElementById(id),SC=['isola'],CARS=['corvette','jeep','stelvio','giulia','kart','lee','f500','f10','t1','lambo','lambog','panda','fiorino','wrangler','wranglerg','wranglerr','wranglerw','bigster','delorean','tank','camel','baron','santa','police','ambulanza','tumbler','gmc'];
   const HT=location.hash.slice(1).split(','),get=k=>{try{return localStorage.getItem(k)}catch(_){return null}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch(_){}};
   // the choices also travel in the address (#isola,jeep): inside Claude's viewer the page may not be allowed to keep localStorage
   const pick=(L,k,d)=>HT.find(h=>L.includes(h))||(L.includes(get(k))?get(k):d);
-  const M={scn:pick(SC,'route-infinita-scn','deserto'),car:pick(CARS,'route-infinita-car','corvette'),CARS,built:false,busy:false,pend:0,done:0,quiet:0};
+  const M={scn:pick(SC,'route-infinita-scn','isola'),car:pick(CARS,'route-infinita-car','wranglerr'),CARS,built:false,busy:false,pend:0,done:0,quiet:0};
   const SUB={colli:'Una strada senza fine tra colli e boschi d\'autunno.',deserto:'Una strada senza fine nel deserto, al tramonto.',isola:'Una strada senza fine tra boschi e foschia, attorno al vulcano.',vulcano:'Una strada senza fine tra mare, sabbia e lava, verso il vulcano.',faro:'Una strada senza fine a picco sul mare in tempesta, verso il faro.',neve:'Una strada senza fine nella neve, verso la notte e l\'aurora boreale.',citta:'Una superstrada senza fine sopra la città, dalla notte tra le luci al neon fino all’alba.'};
   const FILES={colli:['colli'],deserto:['mesas','cactus','cactusfar'],isola:['isola','smoke'],vulcano:['ato','vulcano','smoke','pescatore'],faro:['ato','faro','scoglio'],neve:['mountain','trees','rock','cabin2','redcabin'],citta:['palazzi']},
     SONG={deserto:'banjo-fever',isola:'transition',vulcano:'transition',faro:'helios',neve:'valhalla',citta:'lucid-dreaming'},CF={santa:'slitta',panda:'panda4x4',delorean:'delorean3',lambo:'aventador',lambog:'aventador-gialla'};
@@ -4025,9 +4026,16 @@ function faroY(x,z){const [r,sd,j]=roadNear(x,z);IR=r;ISD=sd;ROADJ=j;ATZ[2]=99;A
 // the island and Tuscany (models/isola.json, models/toscana.json, made beforehand): the road is a closed curve, one point every 4 m, driven lap after lap
 const IW=COL?{J:MENU.col}:ATO?{J:MENU.ato}:WET?(()=>{const J=TOS?MENU.tos:MENU.isl,B=s=>{const t=atob(s),a=new Uint8Array(t.length);for(let i=0;i<a.length;i++)a[i]=t.charCodeAt(i);return a},n=900,D=new Int8Array(B(J.h).buffer),H=new Float32Array(n*n);
   for(let j=0;j<n;j++){let p=0;for(let i=0;i<n;i++){p+=D[j*n+i];H[j*n+i]=p/10}}
+  // the crater, dug deeper: [distance from its middle, height]; what the old bowl had of ups and downs stays on the wall and dies out on the floor
+  if(!TOS){const C=[[0,832],[50,832],[61,842],[78,845],[102,868],[123,890],[136,896],[149,912],[162,929]],M=[864,865,867,872,879,890,904,918,929];
+    for(let j=n/2-18;j<=n/2+18;j++)for(let i=n/2-18;i<=n/2+18;i++){const x=i*10-4500,z=j*10-4500,a=Math.atan2(x,z),R0=Math.hypot(x,z),R=R0+(5*Math.sin(a*3+1)+4*Math.sin(a*5+2.6))*Math.min(1,R0/60)*Math.max(0,Math.min(1,(160-R0)/25));if(R0>=160)continue;
+      let k=0;while(k<7&&R>C[k+1][0])k++;const y=C[k][1]+(C[k+1][1]-C[k][1])*Math.min(1,(R-C[k][0])/(C[k+1][0]-C[k][0])),q=Math.min(7.99,R0/20),m=M[q|0]+(M[(q|0)+1]-M[q|0])*(q%1),w=Math.max(0,Math.min(1,(R0-62)/60));H[j*n+i]=y+(H[j*n+i]-m)*w}}
   const r=new Float32Array(B(J.r).buffer),N=J.n,X=[],Z=[],Y=[],T=[],DI=new Float32Array(N);for(let i=0;i<N;i++){X.push(r[i*3]);Z.push(r[i*3+1]);Y.push(r[i*3+2])}
   for(let i=0;i<N;i++){const a=(i+N-1)%N,b=(i+1)%N;T.push(Math.atan2(-(X[b]-X[a]),-(Z[b]-Z[a])));let s=0;for(let k=-9;k<=9;k++)s+=+J.d[(i+k+N)%N];DI[i]=s/19}
-  const an=J.a&&B(J.a);return {J,n,H,W:4500,m:300,M:B(J.m),AN:an&&an.subarray(0,90000),OL:an&&an.subarray(90000),N,X,Z,Y,T,DI}})():null;
+  // along each unpaved stretch a muddy place of a hundred metres or so, then twice as much firm earth, and so on
+  const MU=new Float32Array(N);if(!TOS&&J.d)for(let i=0;i<N;i++)if(+J.d[i]&&!+J.d[(i+N-1)%N]){let n=0;while(n<N&&+J.d[(i+n)%N])n++;const m=Math.max(1,Math.round(n/72)),c=n/m,f=x=>x-Math.floor(x);
+    for(let k=0;k<m;k++){const h=f(Math.sin(i*.37+k*12.9)*437.5),g=f(Math.sin(i*.71+k*7.3)*91.7),L=12+9*g,o=(k+.5)*c+(h-.5)*(c-L)*.35;for(let q=Math.floor(o-L);q<=o+L;q++){if(q<0||q>=n)continue;const v=Math.max(0,Math.min(1,(L+2-Math.abs(q-o))/5));MU[(i+q)%N]=Math.max(MU[(i+q)%N],v*v*(3-2*v))}}}
+  const an=J.a&&B(J.a);return {J,n,H,W:4500,m:300,M:B(J.m),AN:an&&an.subarray(0,90000),OL:an&&an.subarray(90000),N,X,Z,Y,T,DI,MU}})():null;
 // height of the land (smooth between the points it is known at) and kind of ground: c 0 wood, 1 ash (Tuscany: vineyard), 2 old lava (Tuscany: ploughed field)
 function isleH(x,z){const n=IW.n;let u=(x+IW.W)/10,v=(z+IW.W)/10;if(u<1||v<1||u>n-3||v>n-3)return -20;const i=Math.round(u),j=Math.round(v),a=u-i,b=v-j,H=IW.H,A0=.5*(.5-a)*(.5-a),A1=.75-a*a,A2=.5*(.5+a)*(.5+a),k=j*n+i,R=q=>H[q-1]*A0+H[q]*A1+H[q+1]*A2;
   return R(k-n)*.5*(.5-b)*(.5-b)+R(k)*(.75-b*b)+R(k+n)*.5*(.5+b)*(.5+b)}
@@ -4733,7 +4741,7 @@ if(!ISL)fetch('models/mesas.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.s
     tCell='';tIdle=false})}).catch(e=>console.warn('mesas',e));
 // the island's volcano, far off ahead and to the right of the road: a dark cone with a glowing crater,
 // lava streams down its flanks, a lava fountain and a drifting plume of ash
-let VOL_BH=null,VOL=null,PTM={value:0},NGLU={value:1};const VOLK={value:.4}; // the lift of the volcano's side in shade; it fades away at night
+let IVT=null,VOL_BH=null,VOL=null,PTM={value:0},NGLU={value:1};const VOLK={value:.4}; // the lift of the volcano's side in shade; it fades away at night
 if(ISL&&!TOS&&!NEVE&&!CITY&&!FAR){
   const g=new THREE.Group(),R0=1050,Hv=560,cr=.15,nA=240,nT=80,pos=[],col=[],idx=[],c=new THREE.Color();
   const N=(a,k,o)=>noise2(Math.cos(a)*k+o,Math.sin(a)*k+o*1.7);
@@ -4822,8 +4830,8 @@ if(ISL&&!TOS&&!NEVE&&!CITY&&!FAR){
     const t=new THREE.DataTexture3D(D,N,N,N);t.format=THREE.RedFormat;t.type=THREE.UnsignedByteType;t.minFilter=t.magFilter=THREE.LinearFilter;t.wrapS=t.wrapT=t.wrapR=THREE.RepeatWrapping;t.unpackAlignment=1;t.needsUpdate=true;pU.lb.value=t}
   const pSc=new THREE.Scene(),pCam=new THREE.Camera();{const m=new THREE.Mesh(new THREE.PlaneGeometry(2,2),pMat);m.frustumCulled=false;pSc.add(m)}
   const pShow=new THREE.ShaderMaterial({transparent:true,depthWrite:false,fog:false,uniforms:{a:{value:null},b:{value:null},f:{value:0},op:{value:1},hz:{value:new THREE.Color()},hk:{value:.1}},
-    vertexShader:'varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader:`uniform sampler2D a,b;uniform float f,hk,op;uniform vec3 hz;varying vec2 vU;void main(){vec4 A=texture2D(a,vU),B=texture2D(b,vU);float al=mix(A.a,B.a,f);if(al<.004)discard;
+    vertexShader:'varying vec2 vU;varying float vY;void main(){vU=uv;vY=(modelMatrix*vec4(position,1.)).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:`uniform sampler2D a,b;uniform float f,hk,op;uniform vec3 hz;varying vec2 vU;varying float vY;void main(){vec4 A=texture2D(a,vU),B=texture2D(b,vU);float al=mix(A.a,B.a,f)${ATO?'':'*smoothstep(838.,935.,vY)'};if(al<.004)discard;
       vec3 c=mix(A.rgb*A.a,B.rgb*B.a,f)/al;c*=c;gl_FragColor=linearToOutputTexel(vec4(mix(c,hz,hk),al*op));}`});
   FNM(pShow);const plume=new THREE.Mesh(new THREE.PlaneGeometry(PX1-PX0,PY1-PY0).translate((PX0+PX1)/2,(PY0+PY1)/2-150,0),pShow);plume.position.y=Hv+150;plume.frustumCulled=false;plume.visible=false;g.add(plume);g.userData.volc=true;
   // the last picture of the great cloud is kept as it is: it comes away from the crater, drifts off to the left, stretches, frays and is gone before dawn
@@ -4869,31 +4877,40 @@ if(ISL&&!TOS&&!NEVE&&!CITY&&!FAR){
       return sst(0,.35,u)*(1-sst(d*.5,d,u))*(.86+.24*Math.sin(c*3.1+2))*(1-.3*u/d+.14*Math.sin(u*5+c))},
     HOTC='vec3 heat(float h){return mix(mix(vec3(.3,.012,.0),vec3(1.,.13,.008),smoothstep(0.,.42,h)),vec3(1.,.66,.2),smoothstep(.42,1.05,h));}',
     PRE={transparent:true,depthWrite:false,fog:false,blending:THREE.CustomBlending,blendEquation:THREE.AddEquation,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor};
-  {const JW=190,JH=330,jet=new THREE.Mesh(new THREE.PlaneGeometry(JW,JH).translate(0,JH/2-188,0),new THREE.ShaderMaterial({...PRE,uniforms:{nz:pU.nz,T:fT,dk:fD,qt:QT},
-      vertexShader:'varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader:`precision highp sampler3D;uniform sampler3D nz;uniform float T,dk;varying vec2 vU;${PLS}${HOTC}
+  const NF={value:1};{const JW=190,JH=330,jet=new THREE.Mesh(new THREE.PlaneGeometry(JW,JH).translate(0,JH/2-188,0),new THREE.ShaderMaterial({...PRE,uniforms:{nz:pU.nz,T:fT,dk:fD,qt:QT,nf:NF},
+      vertexShader:'varying vec2 vU;varying float vY;void main(){vU=uv;vY=(modelMatrix*vec4(position,1.)).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader:`precision highp sampler3D;uniform sampler3D nz;uniform float T,dk,nf;varying vec2 vU;varying float vY;${PLS}${HOTC}
         void main(){float x=(vU.x-.5)*2.,y=vU.y,pw=pls(T-y*.7),H=.16+.6*pw;x+=.1*y*y;
           float n=texture(nz,vec3(x*.55+.3,y*.75-T*.23,T*.045)).r*.6+texture(nz,vec3(x*1.5,y*1.7-T*.43,.4+T*.07)).r*.4;
           float w=.13+.3*y,d=1.-abs(x)/w-smoothstep(.2,1.,y/H)*1.5-max(0.,y/H-.8)*4.+(n-.5)*(1.2+2.2*y)-1.6*(1.-smoothstep(.0,.3,pw));
-          d*=smoothstep(1.,.85,y)*smoothstep(1.,.8,abs(x));float a=smoothstep(.02,.5,d);if(a<.01)discard;
-          vec3 c=heat(.25+d*.75-.35*y/H);gl_FragColor=linearToOutputTexel(vec4(c,1.));a*=.95;gl_FragColor=vec4(gl_FragColor.rgb*a,a*mix(.95,.75,dk));}`}));
+          ${ATO?'':'float n3=texture(nz,vec3(x*3.1,y*4.6-T*.9,T*.12)).r*.6+texture(nz,vec3(x*8.,y*12.-T*2.1,.3+T*.2)).r*.4;d+=(n3-.5)*1.5-.12;'}d*=smoothstep(1.,.85,y)*smoothstep(1.,.8,abs(x));float a=smoothstep(.02,.5,d)${ATO?'':'*smoothstep(833.,858.,vY)'};${ATO?'':'a*=nf;'}if(a<.01)discard;
+          vec3 c=heat(.25+d*.75-.35*y/H${ATO?'':'+(n3-.5)*.9-.16'});gl_FragColor=linearToOutputTexel(vec4(c,1.));a*=.95;gl_FragColor=vec4(gl_FragColor.rgb*a,a*mix(.95,.75,dk));}`}));
     jet.position.set(0,Hv+150,22);jet.frustumCulled=false;jet.visible=false;fire.add(jet);fire.jet=jet;
     const NE=1300,q=new THREE.InstancedBufferGeometry(),h=new Float32Array(NE*4);q.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));q.setIndex([0,1,2,0,2,3]);
     for(let i=0;i<h.length;i++)h[i]=hash(i*1.37+11);q.setAttribute('h',new THREE.InstancedBufferAttribute(h,4));q.instanceCount=NE;
-    const em=new THREE.Mesh(q,new THREE.ShaderMaterial({...PRE,uniforms:{T:fT,dk:fD,qt:QT},
-      vertexShader:`attribute vec4 h;uniform float T;varying vec2 vQ;varying float vH,vA,vL;${PLS}float hh(float a){return fract(sin(a*91.17+3.1)*43758.5453);}
+    const em=new THREE.Mesh(q,new THREE.ShaderMaterial({...PRE,uniforms:{T:fT,dk:fD,qt:QT,nf:NF},
+      vertexShader:`attribute vec4 h;uniform float T,nf;varying vec2 vQ;varying float vH,vA,vL;${PLS}float hh(float a){return fract(sin(a*91.17+3.1)*43758.5453);}
         void main(){float life=4.2+3.4*h.x,c=T/life+h.y,k=floor(c),t=(c-k)*life,t0=T-t,b=pls(t0),r1=hh(h.z*7.+k),r2=hh(h.w*9.+k*1.7),r3=hh(h.x*5.+k*2.3+h.z);
           // thrown in jets that lean a little this way and that, a few clots much wider than the rest
           float ln=.16*sin(t0*.9)+.1*sin(t0*2.3),an=r1*6.2831,sp=(.05+.34*r2*r2+.35*step(.9,r3))*(.7+.5*r3),v=(78.+70.*sqrt(r3))*(.45+.62*b);
           vec3 V=vec3(sin(an)*sp+ln,1.,cos(an)*sp)*v;float dr=(1.-exp(-.22*t))/.22;
           vec3 p=vec3(V.x*dr-1.6*t*t,V.y*t-21.*t*t,V.z*dr);vec2 u=vec2(V.x*exp(-.22*t)-3.2*t,V.y-42.*t);
           float s=(1.2+4.2*hh(h.y*13.+k)*hh(h.w+k))*(1.-.35*t/life),L=s+length(u)*.045;vec2 d=normalize(u+vec2(.001));
-          p.xy+=d*position.y*L+vec2(d.y,-d.x)*position.x*s;vQ=position.xy;vL=s/L;vH=1.12-.95*t/life-.18*r2;vA=smoothstep(0.,.12,t)*smoothstep(life,life*.72,t)*smoothstep(.04,.12,b);
+          p.xy+=d*position.y*L+vec2(d.y,-d.x)*position.x*s;vQ=position.xy;vL=s/L;vH=1.12-.95*t/life-.18*r2;vA=smoothstep(0.,.12,t)*smoothstep(life,life*.72,t)*smoothstep(.04,.12,b)*nf;
           gl_Position=projectionMatrix*modelViewMatrix*vec4(p-vec3(0.,172.,0.),1.);}`,
       fragmentShader:`uniform float dk;varying vec2 vQ;varying float vH,vA,vL;${HOTC}
         void main(){float hd=1.-vL,e=vQ.y>hd?length(vec2(vQ.x,(vQ.y-hd)/vL)):abs(vQ.x)/mix(.25,1.,(vQ.y+1.)/(hd+1.)),a=smoothstep(1.,.25,e)*vA*smoothstep(-1.,-.3,vQ.y);if(a<.01)discard;
           gl_FragColor=linearToOutputTexel(vec4(heat(vH+.25*(1.-e)),1.));gl_FragColor=vec4(gl_FragColor.rgb*a,a*mix(.95,.6,dk));}`}));
     em.position.set(0,Hv+150,30);em.frustumCulled=false;fire.add(em)}
+  // the lake boils: clots thrown a few metres up all over it, seen only from near
+  const SPT=ATO?null:(()=>{const N=420,q=new THREE.InstancedBufferGeometry(),h=new Float32Array(N*4);q.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));q.setIndex([0,1,2,0,2,3]);for(let i=0;i<N*4;i++)h[i]=hash(i*2.13+5);q.setAttribute('h',new THREE.InstancedBufferAttribute(h,4));q.instanceCount=N;
+    const o=new THREE.Mesh(q,new THREE.ShaderMaterial({...PRE,uniforms:{T:fT},vertexShader:`attribute vec4 h;uniform float T;varying vec2 vQ;varying float vH,vL;float hh(float a){return fract(sin(a*91.17+3.1)*43758.5453);}
+      void main(){float life=1.5+1.5*h.x,c=T/life+h.y,k=floor(c),t=(c-k)*life,g=floor(h.z*26.),n=floor(T/2.6+g*.37),a=6.2832*hh(g*3.1+n*1.7),d=47.*sqrt(hh(g*7.7+n*2.9));
+        float r1=hh(h.w*9.+k),r2=hh(h.x*17.+k*1.3),an=6.2832*r1,v=life*4.9*(.55+.6*r2);vec3 V=vec3(cos(an)*(1.+4.*r2),v,sin(an)*(1.+4.*r2));
+        vec4 p=viewMatrix*vec4(vec3(cos(a)*d,832.5,sin(a)*d)+V*t-vec3(0.,4.9*t*t,0.),1.);vec3 u=mat3(viewMatrix)*(V-vec3(0.,9.8*t,0.));float s=.16+.62*hh(h.w*5.+k)*hh(h.y*3.+k),L=s+length(u.xy)*.05;vec2 e=normalize(u.xy+vec2(.001));
+        p.xy+=e*position.y*L+vec2(e.y,-e.x)*position.x*s;vQ=position.xy;vH=1.05-.55*t/life;vL=s/L;gl_Position=projectionMatrix*p;}`,
+      fragmentShader:`varying vec2 vQ;varying float vH,vL;${HOTC}void main(){float e=length(vQ),a=smoothstep(1.,.35,e);if(a<.02)discard;gl_FragColor=linearToOutputTexel(vec4(heat(vH+.2*(1.-e))*1.1,1.));gl_FragColor=vec4(gl_FragColor.rgb*a,a*.9);}`}));
+    o.frustumCulled=false;o.visible=false;scene.add(o);return o})();
   let vh=ATO?-.17:0;const VD=5300,VSC=1.62;
   if(ATO){
   // the cone (made in Blender): the profile it always had, its sides carved by running water, old flows, a notched rim, a skirt of rubble in the sea. It is only ever seen from this
@@ -4933,9 +4950,9 @@ if(ISL&&!TOS&&!NEVE&&!CITY&&!FAR){
   VOL={g,
     update(dt,dusk,cx,cz,ct){
     // the smoke and the fire stand in the crater, turned to the eye
-    if(ATO){VOL_BH.value=ss((ACV(Math.max(0,P.s))+cam.position.y-P.y-8)/22);g.position.x=cx-Math.sin(vh)*VD;g.position.z=cz-Math.cos(vh)*VD}else{vh=Math.atan2(cx,cz);plume.rotation.y=fire.rotation.y=vh}
-    fT.value+=dt;fD.value=dusk;QT.value=CY.q;fire.jet.visible=!!pU.nz.value;{const q=pls(fT.value);if(q>.04){if(!fire.on){fire.on=true;volcBoom((.86+.24*Math.sin(Math.floor(fT.value/12)*3.1+2))*(1-.35*QT.value))}}else if(q===0)fire.on=false;fire.pw=Math.max(q,(fire.pw||0)*Math.exp(-dt*.9))}const pw=fire.pw,fl=.5+.7*pw;
-    cGlow.material.opacity=(.35+.6*dusk)*fl*(1-.35*QT.value);cGlow.scale.set(640+360*pw,430+290*pw,1);lavaMat.opacity=.55+.4*dusk;
+    if(ATO){VOL_BH.value=ss((ACV(Math.max(0,P.s))+cam.position.y-P.y-8)/22);g.position.x=cx-Math.sin(vh)*VD;g.position.z=cz-Math.cos(vh)*VD}else{vh=Math.atan2(cx,cz);plume.rotation.y=fire.rotation.y=vh;SPT.visible=cx*cx+cz*cz<36e4;if(SPT.visible&&IVT)IVT();pShow.uniforms.op.value=.42+.58*ss((Math.hypot(cx,cz)-150)/130)}
+    fT.value+=dt;fD.value=dusk;QT.value=CY.q;if(!ATO)NF.value=ss((Math.hypot(P.x,P.z)-185)/130);fire.visible=NF.value>.01;fire.jet.visible=!!pU.nz.value;{const q=pls(fT.value)*NF.value;if(q>.04){if(!fire.on){fire.on=true;if(NF.value>.6)volcBoom((.86+.24*Math.sin(Math.floor(fT.value/12)*3.1+2))*(1-.35*QT.value))}}else if(q===0)fire.on=false;fire.pw=Math.max(q,(fire.pw||0)*Math.exp(-dt*.9))}const pw=fire.pw,fl=.5+.7*pw;
+    cGlow.material.opacity=(.35+.6*dusk)*fl*(1-.35*QT.value)*(ATO?1:.06+.94*ss((Math.hypot(cx,cz)-240)/500));cGlow.scale.set(640+360*pw,430+290*pw,1);lavaMat.opacity=.55+.4*dusk;
     plumeUpdate(dt,dusk,fl);
     // how much of the sun stands behind the smoke
     if(ATO){{// the cloud grows but keeps above the sun, which goes down before it; only when the sunset is full (after some five minutes) does it come down and hide it
@@ -5850,8 +5867,8 @@ const ni=g=>g.index?g.toNonIndexed():g;
 // a picture in four bands one above the other (slope along x and y, light of the sky, tone), put together into one texture
 /* the world with the muddy track through the wood */const ONP=WET&&!ATO&&!COL&&!TOS;
 /* the muddy track of Isola. v: how fast one gets along on it (45 mph, the Wranglers 60). The ground is soft: no knocks. Each side of the car sinks slowly into its own soft places and comes up again; */
-const MUD={v:/^wrangler|jeep|bigster|tank|camel|gmc/.test(CAR)?26.8:20.1,D:/^wrangler|jeep|bigster|tank|camel|gmc|ambul|fiorino|panda|police|stelvio/.test(CAR)?1:.75,p:{x:0,v:0},r:{x:0,v:0},y:{x:0,v:0},dp:0,at(){if(!ONP||P.air||FLY.k>.03||HQ.on||Math.abs(P.d)>HALF+.6)return 0;const n=IW.N;return ss((IW.DI[((Math.round(P.s/STEP)%n)+n)%n]-.35)/.3)},
-  rock(dt){if(paused||!(dt>0))return;const k=run?MUD.at()*Math.min(1,P.v/5):0;let p=0,r=0,y=0;if(k>0||Math.abs(MUD.y.x)>1e-4){const s=P.s,D=MUD.D*k,a=.62+.5*noise2(s/31,4.3),f=Math.sin(s/7.8+5*noise2(s/47,1.7)),g=Math.sin(s/5.6+4*noise2(s/37,8.1));/* it wallows from one side to the other, never twice alike */r=.185*a*D*f*(1.25-.25*f*f);p=.075*D*g*(.5+noise2(s/23,2.9));y=-(.12+.07*Math.sin(s/5.3+4*noise2(s/41,6.2)))*D}
+const MUD={v:/^wrangler|jeep|bigster|tank|camel|gmc/.test(CAR)?26.8:20.1,D:/^wrangler|jeep|bigster|tank|camel|gmc|ambul|fiorino|panda|police|stelvio/.test(CAR)?1:.75,p:{x:0,v:0},r:{x:0,v:0},y:{x:0,v:0},dp:0,at(){MUD.dy=0;if(!ONP||P.air||FLY.k>.03||HQ.on||Math.abs(P.d)>HALF+.6)return 0;const n=IW.N;const i=((Math.round(P.s/STEP)%n)+n)%n,q=ss((IW.DI[i]-.35)/.3);MUD.dy=q*(1-IW.MU[i]);return q*IW.MU[i]},dy:0,
+  rock(dt){if(paused||!(dt>0))return;const k=run?(MUD.at()+.16*MUD.dy)*Math.min(1,P.v/5):0;let p=0,r=0,y=0;if(k>0||Math.abs(MUD.y.x)>1e-4){const s=P.s,D=MUD.D*k,a=.62+.5*noise2(s/31,4.3),f=Math.sin(s/7.8+5*noise2(s/47,1.7)),g=Math.sin(s/5.6+4*noise2(s/37,8.1));/* it wallows from one side to the other, never twice alike */r=.185*a*D*f*(1.25-.25*f*f);p=.075*D*g*(.5+noise2(s/23,2.9));y=-(.12+.07*Math.sin(s/5.3+4*noise2(s/41,6.2)))*D}
     spring(MUD.y,y,7,dt);spring(MUD.p,p,5.5,dt);spring(MUD.r,r,5.6,dt);MUD.dp=-MUD.y.x/.22;const o=player.root;o.rotation.x+=MUD.p.x;o.rotation.z+=MUD.r.x;o.position.y+=MUD.y.x;o.rotation.y+=MUD.r.x*.18}};
 const slopeTex=(W,H,src)=>{const d=new Uint8Array(W*H*4).fill(128),t=new THREE.DataTexture(d,W,H,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;
       const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});let b=0;const f=()=>{x.drawImage(im,0,-b*H);const q=x.getImageData(0,0,W,H).data;for(let i=0,n=W*H;i<n;i++)d[i*4+b]=q[i*4];if(++b<4)setTimeout(f,30);else t.needsUpdate=true};f()};im.src=src;return {value:t}};
@@ -6438,7 +6455,7 @@ if(CITY){
 const chunks=new Map();
 const tmp={x:0,z:0,t:0},tmp2={x:0,z:0,t:0};
 // rainy island: how far into the volcanic zone each vertex of a road strip lies (the road turns to lava there)
-function lvAttr(g){if(NEVE)return snowAttr(g);if(!WET)return g;const p=g.attributes.position,a=new Float32Array(p.count);let du=null;if(COL){for(let i=0;i<p.count;i++)a[i]=CFZ(roadNear(p.getX(i),p.getZ(i))[2]*STEP);g.setAttribute('lv',new THREE.BufferAttribute(a,1));return g}for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i);if(ATO){const q=roadNear(x,z)[2]*STEP,w=AW(q);a[i]=w[2];(du=du||new Float32Array(p.count))[i]=ADU(q,w[1])}else a[i]=-IW.DI[roadNear(x,z)[2]%IW.N]}
+function lvAttr(g){if(NEVE)return snowAttr(g);if(!WET)return g;const p=g.attributes.position,a=new Float32Array(p.count);let du=null;if(COL){for(let i=0;i<p.count;i++)a[i]=CFZ(roadNear(p.getX(i),p.getZ(i))[2]*STEP);g.setAttribute('lv',new THREE.BufferAttribute(a,1));return g}for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i);if(ATO){const q=roadNear(x,z)[2]*STEP,w=AW(q);a[i]=w[2];(du=du||new Float32Array(p.count))[i]=ADU(q,w[1])}else{const q=roadNear(x,z)[2]%IW.N;a[i]=-IW.DI[q];if(ONP)(du=du||new Float32Array(p.count))[i]=IW.MU[q]}}if(ONP&&du)g.setAttribute('mu',new THREE.BufferAttribute(du,1));
   g.setAttribute('lv',new THREE.BufferAttribute(a,1));if(du)g.setAttribute('du',new THREE.BufferAttribute(du,1));return g}
 function strips(i0,i1,list,y,vs){
   const pos=[],uv=[],nor=[],idx=[],lat=[];let base=0;
@@ -7506,7 +7523,7 @@ return {ISM,ISK,ILT,ATU,ATG,isleTile,isleFar(){},lavaTick,farLand,FL}
    kinds of ground (IW.M: wood, ash, lava, every 30 m), its picture from above and the photographs of the trees from eight sides.
    Two things are drawn: the whole island as one light mesh, always there up to the horizon, and round the car the usual tiles, finer, with trees on them */
 const ILT=WET?(()=>{const J=IW.J,L=new THREE.TextureLoader(),t=(k,rep,an)=>{const x=L.load(J[k]);x.wrapS=x.wrapT=rep?THREE.RepeatWrapping:THREE.ClampToEdgeWrapping;x.anisotropy=an||4;x.flipY=false;return {value:x}};
-  const o={map:t('map',0,4),fl:t('fl',1,4),flN:t('flN',1,2),di:t('di',1,4),diN:t('diN',1,2),rk:t('rk',1,2),rkN:t('rkN',1,2),gr:t('gr',1,4),grN:t('grN',1,2),veg:t('veg',0,2),low:t('low',0,2)};
+  const o={map:t('map',0,4),fl:t('fl',1,4),flN:t('flN',1,2),di:t('di',1,4),diN:t('diN',1,2),rk:t('rk',1,2),rkN:t('rkN',1,2),gr:t('gr',1,4),grN:t('grN',1,2)};
   const n=IW.n,A=new Uint8Array(n*n*4),H=IW.H;for(let j=0;j<n;j++)for(let i=0;i<n;i++){const k=j*n+i,a=H[i?k-1:k],b=H[i<n-1?k+1:k],c=H[j?k-n:k],d=H[j<n-1?k+n:k],x=(a-b)/20,z=(c-d)/20,l=Math.hypot(x,1,z);
     A[k*4]=(x/l*.5+.5)*255;A[k*4+1]=(z/l*.5+.5)*255;A[k*4+2]=Math.max(0,Math.min(255,(H[k]+2)*8));A[k*4+3]=255}
   const nt=new THREE.DataTexture(A,n,n,THREE.RGBAFormat);nt.minFilter=THREE.LinearMipmapLinearFilter;nt.magFilter=THREE.LinearFilter;nt.generateMipmaps=true;nt.anisotropy=4;nt.needsUpdate=true;o.nm={value:nt};
@@ -7514,15 +7531,16 @@ const ILT=WET?(()=>{const J=IW.J,L=new THREE.TextureLoader(),t=(k,rep,an)=>{cons
   const mt=new THREE.DataTexture(B,m,m,THREE.RGBAFormat);mt.minFilter=mt.magFilter=THREE.LinearFilter;mt.needsUpdate=true;o.mk={value:mt};o.cp={value:new THREE.Vector3()};return o})():null;
 const ILFOG='#include <fog_fragment>';
 // the ground, near and far: the picture from above gives the tint, photographs of real ground laid on close by give the grain
-function isleMat(far){const m=new THREE.MeshStandardMaterial({roughness:1,color:'#ffffff'});linDone.add(m);m.customProgramCacheKey=()=>'isle'+far;
-  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{mpT:ILT.map,mkT:ILT.mk,nmT:ILT.nm,flT:ILT.fl,flN:ILT.flN,rkT:ILT.rk,rkN:ILT.rkN,gsT:ILT.gr,gsN:ILT.grN,cpU:ILT.cp,uT:waterT,ngl:NGLU,grT:{value:GRT()},trT:TRK.uT,trC:TRK.uC,hor:seaMat.uniforms.hor});
+IVT=()=>CRT.tick();const CRT={c:slopeTex(1024,1024,'models/crosta.webp'),w:slopeTex(2048,1024,'models/roccia.webp'),b:{value:[0,1,2,3,4,5,6].map(()=>new THREE.Vector4())},tick(){const fr=x=>x-Math.floor(x);this.b.value.forEach((v,k)=>{const t=waterT.value*(.23+.05*fr(k*.37))+k*.413,n=Math.floor(t),f=t-n,a=6.2832*fr(Math.sin(n*12.9+k*78.2)*437.5),d=46*Math.sqrt(fr(Math.sin(n*39.3+k*11.1)*91.7));v.set(Math.cos(a)*d,Math.sin(a)*d,f,2+9*Math.sqrt(f))})}};CRT.c.value.anisotropy=2;CRT.w.value.anisotropy=2;let ICM=null;
+function isleMat(far,crt){const m=new THREE.MeshStandardMaterial({roughness:1,color:'#ffffff'});linDone.add(m);m.customProgramCacheKey=()=>'isle'+far+(crt?'c':'');
+  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{crT:CRT.c,...(crt?{wlT:CRT.w,bub:CRT.b}:{}),mpT:ILT.map,mkT:ILT.mk,nmT:ILT.nm,flT:ILT.fl,flN:ILT.flN,rkT:ILT.rk,rkN:ILT.rkN,gsT:ILT.gr,gsN:ILT.grN,cpU:ILT.cp,uT:waterT,ngl:NGLU,grT:{value:GRT()},trT:TRK.uT,trC:TRK.uC,hor:seaMat.uniforms.hor});
     sh.vertexShader=sh.vertexShader.replace('#include <common>',`#include <common>
       varying vec3 vWp;varying float vRw;uniform vec3 cpU;${far?'attribute float fo;':'attribute float rw;'}`).replace('#include <begin_vertex>',`#include <begin_vertex>
       ${far?`{float d=distance(position.xz,cpU.xz);transformed.y+=fo*8.*smoothstep(670.,800.,d)-mix(16.,3.,smoothstep(300.,640.,d))*(1.-smoothstep(760.,900.,d));}vRw=0.;`:'vRw=rw;'}
       vWp=transformed;`);
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
       varying vec3 vWp;varying float vRw;uniform sampler2D mpT,mkT,nmT,flT,flN,rkT,rkN,gsT,gsN,grT,trT;uniform vec4 trC;uniform vec3 hor;uniform float uT,ngl;
-      float shW=0.;vec3 skW=vec3(0.),hotW=vec3(0.);vec2 sG=vec2(0.);float wS=0.,wF=0.;
+      uniform sampler2D crT;${crt?'uniform sampler2D wlT;uniform vec4 bub[7];':''}float shW=0.;vec3 skW=vec3(0.),hotW=vec3(0.);float hotI=0.;vec2 sG=vec2(0.);float wS=0.,wF=0.;
       vec3 li(vec3 c){return pow(c,vec3(2.2));}
       ${TRG}float trH(vec2 u){vec2 t=trD(u);return t.g*.5-t.r;}
       ${LVGL}
@@ -7536,11 +7554,15 @@ function isleMat(far){const m=new THREE.MeshStandardMaterial({roughness:1,color:
       float fo=smoothstep(.12,.42,mk.r+.5*(n2-.5)),far=${far?'1.':'smoothstep(640.,900.,D)'},vo=mk.g,lv=smoothstep(.3,.7,mk.b+.35*(n2-.5));
       // down in the wood the ground is not the crowns that the picture shows, but the litter under them
       vec3 c=mix(mc,mix(vec3(.082,.068,.042),vec3(.085,.1,.042),smoothstep(.3,.7,n3)),fo*(1.-far));
+      // a young volcano's ground is not a meadow: ash and cinders, earth gone red, and grass the colour of straw
+      float ve=0.,dry=0.;{float gr=smoothstep(.74,1.0,mc.g/max(mc.r,.001)),L=dot(mc,vec3(.3,.59,.11));dry=smoothstep(.46,.66,n2*.45+n3*.55+.10*sin(p.x*.004+n3*3.));ve=max(gr,fo*(1.-far))*(1.-vo)*(1.-lv);
+        vec3 so=mix(vec3(.036,.032,.033),vec3(.098,.050,.034),smoothstep(.35,.72,n3*.7+n2*.3)),st=mix(vec3(.150,.116,.052),vec3(.112,.098,.044),n2);
+        c=mix(c,mix(mix(so,st,dry*.85)*(.6+2.6*L),mix(vec3(.046,.032,.024),vec3(.058,.047,.028),smoothstep(.3,.7,n3)),fo*(1.-far)),ve*(1.-.72*fo*far));}
       if(nr>0.){vec2 q=vec2(dot(p,vec2(.93,.37)),dot(p,vec2(-.37,.93)));vec3 gc=vec3(1.);vec2 g=vec2(0.);
         vec3 a=li(texture2D(gsT,q/6.1).rgb)/vec3(.11,.17,.034),b=li(texture2D(gsT,q.yx/19.+.4).rgb)/vec3(.11,.17,.034);gc=mix(a,b,.4);g=(texture2D(gsN,q/6.1).xy*2.-1.)*.8;gc=mix(vec3(dot(gc,vec3(.333))),gc,.45);gc=gc*.85+.15;
         if(fo>.01){vec3 f=li(texture2D(flT,p/3.3).rgb)/vec3(.075,.051,.024);gc=mix(gc,mix(vec3(1.),mix(f,vec3(dot(f,vec3(.333))),.35),.7)*mix(1.05,.8,n2),fo);g=mix(g,texture2D(flN,p/3.3).xy*2.-1.,fo);}
-        float r=max(smoothstep(.12,.34,sl+.2*(n2-.5)),max(vo,lv));
-        if(r>.01){vec3 k=li(texture2D(rkT,q/7.3).rgb)/vec3(.13,.105,.08);gc=mix(gc,mix(k,vec3(dot(k,vec3(.333))),.6),r);g=mix(g,(texture2D(rkN,q/7.3).xy*2.-1.)*1.1,r);}
+        ${crt?'if(dot(p,p)>24600.){':'{'}float r=max(smoothstep(.12,.34,sl+.2*(n2-.5)),max(vo,lv));r=max(r,ve*(1.-dry)*(1.-fo)*.85);
+        if(r>.01){vec3 k=li(texture2D(rkT,q/7.3).rgb)/vec3(.13,.105,.08);gc=mix(gc,mix(k,vec3(dot(k,vec3(.333))),.6),r);g=mix(g,(texture2D(rkN,q/7.3).xy*2.-1.)*1.1,r);}}
         c*=mix(vec3(1.),gc,nr);sG=vec2(g.x*.93-g.y*.37*-1.,-g.y*.93+g.x*.37)*nr*.62;}
       c*=1.-.32*fo*(1.-far);
       ${far?'':`// an old flow, cold for centuries: rough dark blocks, with thick moss on whatever looks up
@@ -7548,20 +7570,61 @@ function isleMat(far){const m=new THREE.MeshStandardMaterial({roughness:1,color:
         vec3 k=li(texture2D(rkT,gq/4.3).rgb)/vec3(.13,.105,.08);vec2 kn=texture2D(rkN,gq/4.3).xy*2.-1.;float kl=dot(k,vec3(.333)),ms=smoothstep(.36,.56,b0+.3*(n2-.5)+.2*(kl-1.));
         vec3 mo=mix(vec3(.082,.09,.032),vec3(.13,.125,.045),n3)*(.6+.55*dot(li(texture2D(gsT,gq/2.3).rgb),vec3(3.)));
         c=mix(c,mix(vec3(.034,.031,.031)*(.5+.7*kl)*(.5+b0),mo,ms),ne);sG=mix(sG,vec2(h1,h2)*1.9+kn*mix(1.1,.35,ms),ne);}`}
-      {float R=length(p),vk=smoothstep(1560.,1040.,R+260.*(n2-.5))*(1.-vRw);if(vk>.01){float fw=max(length(dFdx(p)),length(dFdy(p))),e=3.+fw*.5,h0=glr(p,fw);vec2 dr=p/max(R,1.),tn=vec2(dr.y,-dr.x);
+      {float R=length(p),vk=smoothstep(1560.,1040.,R+260.*(n2-.5))*(1.-vRw)${crt?'*step(157.,R)':''};if(vk>.01){float fw=max(length(dFdx(p)),length(dFdy(p))),e=3.+fw*.5,h0=glr(p,fw);vec2 dr=p/max(R,1.),tn=vec2(dr.y,-dr.x);
         float dt=(glr(p+tn*e,fw)-h0)/e,ed=smoothstep(130.,260.,R),nb=lvN(p/130.)*.6+lvN(p/37.)*.4;
         vec3 k1=li(texture2D(rkT,p/47.).rgb)/vec3(.13,.105,.08),k2=li(texture2D(rkT,p.yx/173.+.3).rgb)/vec3(.13,.105,.08);float kl=dot(k1,vec3(.18))+dot(k2,vec3(.155));vec2 kn=(texture2D(rkN,p/47.).xy*2.-1.)*(1.-smoothstep(6.,22.,fw));
         vec3 roc=mix(vec3(.034,.031,.031),vec3(.066,.056,.05),nb),sc=mix(vec3(.098,.088,.082),vec3(.135,.12,.108),n2),v=mix(sc,roc,smoothstep(.42,.66,h0+.35*(nb-.5)+.22*(kl-1.)));
         v=mix(v,vec3(.135,.052,.03),.75*smoothstep(820.,260.,R+300.*(nb-.5))*smoothstep(.4,.62,lvN(p/95.+7.)*.6+h0*.4));
         v*=clamp(.35+.65*kl,.4,1.7)*(.72+.5*h0);
         c=mix(c,v,vk);sG=mix(sG,sG*.3+tn*dt*46.*ed+vec2(kn.x,-kn.y)*.6,vk);}}
+      ${crt?`// inside the crater
+      {float R=length(p);vec3 gx=dFdx(vWp),gy=dFdy(vWp);vec2 dr=p/max(R,1.),tn=vec2(dr.y,-dr.x);
+      if(R<215.){float an=atan(p.x,p.y),wb=lvN(vec2(an*6.+40.,3.))*.6+lvN(vec2(an*17.+90.,9.))*.4,rim=173.+10.*(wb-.5),ins=smoothstep(rim,rim-9.,R),h=vWp.y;
+      if(ins>0.){float nb=lvN(p/23.)*.6+lvN(p/8.)*.4,steep=smoothstep(.10,.34,sl+.12*(n2-.5));
+        // the wall: rock carved in Blender, in layers that each eruption laid on the one before
+        float kr=1.43239,ku=kr*.15915*8./8.;vec2 wu=vec2(an*1.27324,h/42.);vec2 wx=vec2(dot(gx.xz,tn)/max(R,20.)*1.27324,gx.y/42.),wy=vec2(dot(gy.xz,tn)/max(R,20.)*1.27324,gy.y/42.);
+        vec3 st=vec3(0.),sc=vec3(0.);vec2 ws=vec2(0.),kn=vec2(0.);float kl=1.,sk=.5,l3=.5;bool lake=R<47.;if(!lake){if(steep>.01){
+        vec4 wl=textureGrad(wlT,wu,wx,wy),w2=textureGrad(wlT,wu*3.+.37,wx*3.,wy*3.);ws=(wl.xy*2.-1.)*1.15+(w2.xy*2.-1.)*.8;float wo=wl.z*wl.z*mix(.5,1.,w2.z);
+        float ly=h+7.*(lvN(vec2(an*3.+20.,1.))-.5)+2.2*(lvN(vec2(an*19.+50.,h*.06))-.5)+2.5*(wl.w-.5),l1=lvN(vec2(ly*.21,3.7)),l2=lvN(vec2(ly*.62+9.,8.1));l3=lvN(vec2(ly*1.9,5.3));
+        st=mix(vec3(.040,.036,.036),vec3(.155,.060,.034),smoothstep(.42,.60,l1));st=mix(st,vec3(.150,.098,.062),smoothstep(.62,.78,l2));st=mix(st,vec3(.150,.136,.128),smoothstep(.66,.80,l3)*.8);st=mix(st,vec3(.085,.040,.034),smoothstep(.30,.18,l2)*.8);
+        // stains that run down it, black and rust
+        sk=lvN(vec2(an*46.,h*.035))*.6+lvN(vec2(an*118.,h*.05+4.))*.4;st*=mix(.45,1.25,smoothstep(.28,.66,sk));st*=.35+1.0*wo;}
+        // scree and ash on all that lies flatter
+        vec3 kk=textureGrad(rkT,p/5.3,gx.xz/5.3,gy.xz/5.3).rgb;kk*=kk;kn=textureGrad(rkN,p/5.3,gx.xz/5.3,gy.xz/5.3).xy*2.-1.;kl=dot(kk,vec3(.333))/.11;
+        sc=mix(vec3(.024,.022,.024),vec3(.062,.048,.046),smoothstep(.35,.75,nb))*(.3+.8*kl);}
+        vec3 v=mix(sc,st,steep);vec2 g=mix(vec2(kn.x,-kn.y)*.9,tn*ws.x*1.1+dr*ws.y*1.1,steep);
+        // sulphur round the vents, at the wall's foot and along the bench
+        float su=R<66.||R>146.?0.:smoothstep(.66,.80,lvN(p/15.+31.)*.65+nb*.35+.10*sk)*smoothstep(66.,80.,R)*(1.-smoothstep(128.,146.,R));v=mix(v,mix(vec3(.30,.235,.035),vec3(.36,.33,.17),l3)*(.25+.75*kl),su*.38);
+        // the lake: plates of crust that drift, split by cracks; round it the floor has set, and only some cracks still glow
+        float rl=54.+9.*(lvN(vec2(an*2.5+7.,2.))-.5)+3.*(nb-.5),lk=smoothstep(rl+1.2,rl-1.2,R),fl=1.-smoothstep(72.,90.,R+14.*(nb-.5));float gl=0.;
+        if(fl>0.){vec2 df=vec2(sin(uT*.021),cos(uT*.017))*9.*lk,cu=(p+df)/48.;vec4 cr=textureGrad(crT,cu,gx.xz/48.,gy.xz/48.);float pu=.75+.25*sin(uT*.7+nb*9.),cen=smoothstep(30.,6.,R+9.*(nb-.5));
+          // round it only a few cracks still glow; the lake itself boils: molten, yellow where it wells up, with a skin that forms, tears and sinks
+          float ck=cr.z*smoothstep(.56,.76,nb+.1)*.5*smoothstep(84.,58.,R);gl=ck*ck*(.35+.65*ck)*pu*(1.-lk);
+          if(lk>0.){vec2 w1=vec2(lvN(p/13.+vec2(0.,uT*.16))-.5,lvN(p/13.+vec2(31.,-uT*.13))-.5),q=p+w1*9.;float a1=lvN(q/10.+vec2(uT*.11,5.)),a2=lvN(q/3.6-vec2(uT*.34,uT*.2)),a3=lvN(q/1.25+vec2(-uT*.6,uT*.5));
+            vec4 c2=textureGrad(crT,(q+df*.6)/21.,gx.xz/21.,gy.xz/21.);float cold=smoothstep(.44,.70,lvN(p/31.+vec2(uT*.012,2.))+.34*(a1-.5)-.30*smoothstep(26.,4.,R)-.25*smoothstep(rl-9.,rl,R));
+            float a4=lvN(q/.55+uT*vec2(.9,-.7)),mt=.44+.66*(a1-.42)+.62*(a2-.5)+.55*(a3-.5)*(1.-smoothstep(90.,260.,D))+.40*(a4-.5)*(1.-smoothstep(25.,90.,D))+.30*c2.z-.30*smoothstep(.5,.2,c2.w)+.34*smoothstep(rl-7.,rl-1.,R)*a2;
+            // gas bursts through: a bright dome, then a ring that widens and dims
+            for(int k=0;k<7;k++){float f=bub[k].z,q1=length(p-bub[k].xy+w1*5.),ra=bub[k].w;if(q1>ra+2.3)continue;
+              mt+=(1.-f)*(.75*smoothstep(ra*.8,0.,q1)*(1.-f)+.55*smoothstep(2.2,0.,abs(q1-ra)));}
+            float web=.10+.95*pow(c2.z,.8)+.22*cr.z;gl=max(gl,lk*clamp(mix(mt,web,cold),.05,1.25));}
+          vec3 cc=vec3(.048,.045,.047)*(.35+1.7*cr.w)*mix(1.,.9,lk);v=mix(v,cc,fl*mix(.5,1.,lk));g=mix(g,(cr.xy*2.-1.)*1.3,fl*mix(.7,1.,lk));su*=1.-fl;}
+        c=mix(c,v*.72,ins);sG=mix(sG,g,ins);
+        // what the lava lights: the wall that looks down on it, the underside of everything, more by night
+        vec3 tl=vec3(-p.x*.8,836.-h,-p.y*.8);float dl=length(tl);vec3 n0=normalize(gN-vec3(sG.x,0.,sG.y)*.8);float fc=clamp(dot(n0,tl/max(dl,1.))+.25,0.,1.),fk=.86+.14*sin(uT*2.3)*sin(uT*1.37+1.);
+        vec3 lit=v*vec3(6.5,1.35,.20)*fc*fk/(1.+pow(dl/46.,2.))*mix(1.5,.75,ngl)*(1.-lk);
+        vec3 hot=mix(vec3(.30,.006,.0),mix(vec3(1.0,.105,.0),vec3(1.25,.56,.018),smoothstep(.42,1.05,gl)),smoothstep(.08,.5,gl))*smoothstep(.0,.16,gl)*mix(1.7,1.35,ngl);
+        // fumes: the further off, the more they veil
+        float fu=(1.-exp(-max(0.,D-20.)/620.))*ins;c*=1.-fu;hotW=(lit+hot)*(1.-.6*fu)*ins+fu*mix(vec3(.050,.020,.022),vec3(.105,.078,.098),ngl)*ins;hotI=ins;}}}`:''}
       // where the lava still runs, high up: a net of glowing cracks that thins out down the slope
-      {float R=length(p),h=max(mk.b,.75)*smoothstep(760.,200.,R);if(h>.02){float an=atan(p.x,p.y)+.10*(lvN(p/70.)-.5)+.045*(lvN(p/24.)-.5),st=0.;
+      {float R=length(p),h=max(mk.b,.75)*smoothstep(760.,200.,R);if(h>.02${crt?'&&hotI<.99':''}){float an=atan(p.x,p.y)+.10*(lvN(p/70.)-.5)+.045*(lvN(p/24.)-.5),st=0.;
         // rivulets: each keeps its bearing from the rim down, winding a little, some short and some long
         for(int k=0;k<9;k++){float fk=float(k),b=fk*.698-3.0+.28*sin(fk*5.3),ln=300.+420.*fract(sin(fk*17.7)*43.7),da=abs(mod(an-b+3.1416,6.2832)-3.1416)*R,wd=(9.+7.*fract(fk*.37))*(1.25-R/ln);if(R>ln||da>wd+3.)continue;
           st=max(st,(1.-smoothstep(wd*.35,wd+3.,da))*(1.-smoothstep(ln*.55,ln,R))*(.55+.45*lvN(vec2(R/38.,fk*7.))));}
-        float e=st;hotW=vec3(1.,.17,.012)*e*mix(2.6,1.3,ngl);}
-        hotW+=vec3(1.,.16,.02)*smoothstep(190.,60.,R)*mix(1.6,.8,ngl);}
+        float e=st;// close by it is no smooth ribbon: a skin that breaks up as it runs
+        ${far?'':`if(e>.01&&D<620.){vec2 q=vec2(atan(p.x,p.y)*R,R-uT*.5);vec3 gx=dFdx(vWp),gy=dFdy(vWp);vec4 cr=textureGrad(crT,p/17.-normalize(p)*uT*.03,gx.xz/17.,gy.xz/17.);float k=1.-smoothstep(260.,620.,D),sm=smoothstep(.15,.85,e);
+          float m=clamp(cr.z*1.25+.30*sm*smoothstep(.40,.75,lvN(p/5.)+.25*sm)+.10*sm,0.,1.);e=mix(e,e*m*1.15,k);c=mix(c,vec3(.03,.028,.028)*(.5+1.6*cr.w),k*smoothstep(.05,.4,st));}`}
+        hotW=hotW*hotI+(1.-hotI)*vec3(1.,.17,.012)*e*mix(2.6,1.3,ngl);}
+        hotW+=(1.-hotI)*${far?'1.':'0.'}*vec3(1.,.16,.02)*smoothstep(190.,60.,R)*mix(1.6,.8,ngl);}
       // the beach: wet where the waves reach, with a lace of foam
       ${far?'':`float sn=smoothstep(2.6,1.2,w-1.4+1.2*(n2-.5))*(1.-smoothstep(.1,.25,sl))*(1.-lv)*(1.-vRw*.6);
       if(sn>.01){float wl=w<.7&&w>-1.6?swL(p,uT):-9.;wS=sn*(1.-smoothstep(.45,1.3,w));c*=mix(vec3(1.),vec3(.42,.37,.32),wS);sG*=1.-.7*sn;
@@ -7585,7 +7648,7 @@ function isleMat(far){const m=new THREE.MeshStandardMaterial({roughness:1,color:
     .replace('#include <fog_fragment>',ILFOG)};return m}
 let ISM=null,ISF=null;
 // the whole island: squares of 900 m, finer over the volcano (18 m) than on the plain (45 m), each with an apron that hides the seams
-function isleFar(){ISF=isleMat(1);ISM=isleMat(0);const S=900,Q=Math.round(2*IW.W/S);
+function isleFar(){ISF=isleMat(1);ISM=isleMat(0);ICM=isleMat(0,1);const S=900,Q=Math.round(2*IW.W/S);
   for(let b=0;b<Q;b++)for(let a=0;a<Q;a++){const x0=a*S-IW.W,z0=b*S-IW.W,r=Math.hypot(x0+S/2,z0+S/2),n=r<1700?50:r<2700?30:20,st=S/n,m=n+3,P=new Float32Array(m*m*3),N=new Float32Array(m*m*3),F=new Float32Array(m*m),I=[];let top=-99;
     for(let j=0;j<m;j++)for(let i=0;i<m;i++){const k=j*m+i,ed=!i||!j||i===m-1||j===m-1,x=x0+Math.max(0,Math.min(n,i-1))*st,z=z0+Math.max(0,Math.min(n,j-1))*st,y=isleH(x,z);top=Math.max(top,y);P[k*3]=x;P[k*3+1]=y-(ed?25:0);P[k*3+2]=z;N[k*3+1]=1;F[k]=isleM(x,z,0)}
     if(top<SEA_Y-1.5)continue;
@@ -7616,8 +7679,42 @@ function vegDepth(tx){return new THREE.ShaderMaterial({side:THREE.DoubleSide,uni
     void main(){${VCARD('normalize(su.xz)')}gl_Position=projectionMatrix*modelViewMatrix*vec4(iP.xyz+fr*position.x*fs.x+vec3(0.,position.y*fs.y,0.),1.);}`,
   fragmentShader:`#include <packing>
     uniform sampler2D vT;varying vec3 vFa;varying float vFb;void main(){if(texture2D(vT,vec2(vFa.x,vFb)).a<.45)discard;gl_FragColor=packDepthToRGBA(gl_FragCoord.z);}`})}
+/* the trees again, lit by the game's own sun: beside the colour there is their shape (slopeTex: which way the open sky lies, sideways and up; how much of it; leaf or bark).
+   Sun on the side it falls on, shade inside the crown, and against the sun the leaves let the light through. New sizes, the cards are cut closer */
+const ALB=[{value:null},{value:null},null,null];{const L=new THREE.TextureLoader();['tropici','sottobosco'].forEach((n,i)=>{const t=L.load('models/'+n+'.webp');t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.anisotropy=1;t.flipY=false;ALB[i].value=t;ALB[i+2]=slopeTex(i?1024:2048,i?512:1536,'models/'+n+'F.webp');ALB[i+2].value.anisotropy=1})}
+const NCARD=(dir,k,low)=>VCARD(dir,k).replace('iR.xy*iP.w','NSZ[int(iQ.x+.5)]*iP.w').replace(/float fa=.*?floor\(fa\);/,'float fi=min(7.,floor(iQ.y*1.2732395));').replace('smoothstep(.34,.66,fa-fi)','0.'),NSZG=low=>`const vec2 NSZ[4]=vec2[4](${(low?[[1.17,2.34],[.92,1.68],[.62,.4],[.53,.34]]:[[4.6,9.9],[3.7,6.75],[15.2,21.7],[2.2,7.3]]).map(a=>`vec2(${a[0].toFixed(3)},${a[1].toFixed(3)})`).join(',')});`;
+function vegMat2(low){const m=new THREE.MeshLambertMaterial({color:'#ffffff',side:THREE.DoubleSide});linDone.add(m);m.alphaToCoverage=true;m.customProgramCacheKey=()=>'vegn'+low;
+  m.onBeforeCompile=sh=>{sh.uniforms.vT=ALB[low];sh.uniforms.sT=ALB[low+2];sh.uniforms.cpU=ILT.cp;sh.uniforms.su=VSUN;sh.uniforms.ngl=NGLU;
+    sh.vertexShader='#undef DOUBLE_SIDED\n'+sh.vertexShader.replace('#include <common>',`#include <common>
+      attribute vec4 iP,iQ;attribute vec3 iR;uniform vec3 cpU,su;varying vec3 vFa,vHu,vSd;varying float vFb,vFc,vTr,vAu;varying vec2 vFq;${NSZG(low)}`)
+      // the light comes whole (the card looks at the sun); what of it reaches each leaf is worked out below
+      .replace('#include <beginnormal_vertex>',`${NCARD('normalize(cpU.xz-iP.xz)',1)}vec3 objectNormal=su;vFc=mix(1.,.45+.55*smoothstep(.05,.8,position.y),iQ.w)*iQ.z;vFq=vec2(position.x*.5+.5,position.y);
+        vSd=vec3(dot(fr,su),su.y,dot(vec3(fd.x,0.,fd.y),su));
+        {float h=fract(sin(dot(iP.xz,vec2(12.9898,78.233)))*43758.5),w=.5+.5*sin(iP.x*.013+1.7*sin(iP.z*.011))+.9*(h-.5)+.2;vHu=h<.35?vec3(.62,.36,.20):h<.7?vec3(.70,.50,.24):vec3(.60,.53,.27);
+          if(iQ.x>.5&&iQ.x<1.5)vHu=h<.3?vec3(.52,.36,.36):h<.65?vec3(.55,.47,.50):vec3(.52,.54,.56);vAu=${1?'-9.':'iQ.x<.5?-9.:iQ.x<1.5?-4.:smoothstep(.12,.62,w)*1.5-.35+floor(h*64.)*8.'};}`)
+      .replace('#include <begin_vertex>','vec3 transformed=iP.xyz+fr*position.x*fs.x+vec3(0.,position.y*fs.y,0.);vTr=max(dot(normalize(transformed-cpU),su),0.);')
+      // the whole card lies as far off as its trunk: two neighbours never cut through each other, the nearer one covers
+      .replace('#include <project_vertex>',`#include <project_vertex>
+        {vec4 c=projectionMatrix*viewMatrix*vec4(iP.x,transformed.y,iP.z,1.);if(c.w>1.5)gl_Position.z=c.z/c.w*gl_Position.w;}`);
+    sh.fragmentShader='#undef DOUBLE_SIDED\n'+sh.fragmentShader.replace('#include <common>',`#include <common>
+      uniform sampler2D vT,sT;uniform float ngl;varying vec3 vFa,vHu,vSd;varying float vFb,vFc,vTr,vAu;varying vec2 vFq;vec3 suK=vec3(1.);float skK=1.;`)
+      .replace('#include <map_fragment>',`vec4 vc=texture2D(vT,vec2(vFa.x,vFb)),sp=texture2D(sT,vec2(vFa.x,vFb));
+        {vec2 q=vec2(vFq.x,vFq.y)*float(textureSize(vT,0).y)/4.;float l=max(0.,.5*log2(max(dot(dFdx(q),dFdx(q)),dot(dFdy(q),dFdy(q)))));float a=vc.a*(1.+.2*l);
+        a=clamp((a-.42)/max(fwidth(a)*1.6,.0001)+.5,0.,1.);if(a<.06)discard;
+        vec3 k=vc.rgb*vc.rgb*(.72+.28*vc.rgb),n=vec3(sp.xy*2.-1.,0.);n.z=sqrt(max(0.,1.-dot(n,n)));float L=dot(k,vec3(.3,.59,.11)),lf=sp.a,ao=sp.b;ao=mix(ao,smoothstep(.22,.80,ao),(vAu<-5.?.35:.6)*lf);
+        float nd=vAu<-5.?1.:0.;k=mix(k,mix(vec3(L),k,.8)*mix(vec3(.74,.80,.74),vec3(.74,.84,.70),nd),lf);
+        // the crowns turn from the outside in, here and there first
+        if(vAu>-5.&&vAu<-2.){vec3 c=vc.rgb*vc.rgb*vHu;k=mix(k,mix(vec3(dot(c,vec3(.3,.59,.11))),c,.82)*.92,lf);}
+        if(vAu>-2.){float id=floor((vAu+1.)/8.),au=vAu-id*8.;au+=.35*sin(vFq.x*7.+id)*sin(vFq.y*9.+id*2.3)+.9*(ao-.55);k=mix(k,L*1.75*vHu*mix(vec3(1.1,1.25,.9),vec3(1.),sp.y),lf*smoothstep(.0,.9,au));}
+        k=mix(vec3(dot(k,vec3(.3,.59,.11))),k,mix(1.,.56+.24*ngl,lf))*mix(1.,.86,lf);
+        float f=clamp((dot(n,vSd)+.3)/1.3,0.,1.);skK=(.30+1.05*ao*ao)*(.72+.38*n.y);
+        suK=vec3(f*smoothstep(.05,.75,ao)*1.25)+lf*mix(vec3(.95,.82,.52),vec3(.5,.47,.3),nd)*ao*(.3+.9*ao)*(.2*(1.-f)+1.45*vTr*vTr*vTr)*(.25+.75*ngl);
+        diffuseColor=vec4(k*vFc,a);}`)
+      .replace('#include <lightmap_fragment>','reflectedLight.indirectDiffuse*=skK;').replace('#include <aomap_fragment>','reflectedLight.directDiffuse*=suK;')
+      .replace('#include <fog_fragment>',ILFOG)};return m}
+function vegDepth2(){const m=vegDepth(ALB[0]);m.vertexShader=m.vertexShader.replace('void main(){','void main(){'+NSZG(0)).replace(VCARD('normalize(su.xz)'),NCARD('normalize(su.xz)'));return m}
 // L: [x,y,z,scale,kind,turn,tint,how deep in the wood]
-function vegMesh(L,low,cast,x0,z0){if(!VMT)VMT=[vegMat(ILT.veg),vegMat(ILT.low),vegDepth(ILT.veg)];const n=L.length,P=new Float32Array(n*4),Q=new Float32Array(n*4),Z=new Float32Array(n*3),SZ=low?LSZ:VSZ;let a=1e9,b=-1e9;
+function vegMesh(L,low,cast,x0,z0){if(!VMT)VMT=[vegMat2(0),vegMat2(1),vegDepth2()];const n=L.length,P=new Float32Array(n*4),Q=new Float32Array(n*4),Z=new Float32Array(n*3),SZ=low?LSZ:VSZ;let a=1e9,b=-1e9;
   L.forEach((e,i)=>{P.set([e[0],e[1],e[2],e[3]],i*4);Q.set([e[4],e[5],e[6],e[7]],i*4);Z.set(SZ[e[4]],i*3);Z[i*3+2]=low?20:e[9]||1;a=Math.min(a,e[1]);b=Math.max(b,e[1]+SZ[e[4]][1]*e[3])});
   const g=new THREE.InstancedBufferGeometry();g.setAttribute('position',VQ.attributes.position);g.setAttribute('normal',VQ.attributes.normal);g.setIndex(VQ.index);g.instanceCount=n;
   g.setAttribute('iP',new THREE.InstancedBufferAttribute(P,4));g.setAttribute('iQ',new THREE.InstancedBufferAttribute(Q,4));g.setAttribute('iR',new THREE.InstancedBufferAttribute(Z,3));
@@ -7633,7 +7730,7 @@ function* isleTile(tx,tz,seg){const grp=new THREE.Group(),x0=tx*TS,z0=tz*TS,n=se
       const nx=(Y[q-1]-Y[q+1])/(2*st),nz=(Y[q-m]-Y[q+m])/(2*st),l=Math.hypot(nx,1,nz);N[k*3]=nx/l;N[k*3+1]=1/l;N[k*3+2]=nz/l}
     for(let j=0;j<m-1;j++)for(let i=0;i<m-1;i++){const k=j*m+i;I.push(k,k+m,k+1,k+1,k+m,k+m+1)}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setAttribute('rw',new THREE.BufferAttribute(RW,1));g.setIndex(I);
-    const o=new THREE.Mesh(g,ISM);o.renderOrder=1;o.receiveShadow=true;o.matrixAutoUpdate=false;grp.add(o)}yield;
+    const o=new THREE.Mesh(g,Math.max(Math.abs(x0+TS/2),Math.abs(z0+TS/2))<2*TS?ICM:ISM);o.renderOrder=1;o.receiveShadow=true;o.matrixAutoUpdate=false;grp.add(o)}yield;
   const HS=village(tx,tz,grp,seg);grp.userData.houses=HS;yield;
   const near=seg>=50,mid=seg>=25,T=[],Lw=[],rk=[],free=(x,z,q)=>!HS.some(h=>Math.abs(x-h[0])<h[2]+h[3]+q&&Math.abs(z-h[1])<h[2]+h[3]+q);
   // the wood: a tree every 7 m or so, in drifts of firs and of broad crowns; further off fewer and larger, so that it stays closed
@@ -7653,7 +7750,7 @@ function* isleTile(tx,tz,seg){const grp=new THREE.Group(),x0=tx*TS,z0=tz*TS,n=se
   if(near){for(let i=0;i<520;i++){if(i%130===129)yield;const h=q=>hash(seed*.61+i*7.77+q*3.93),x=x0+h(1)*TS,z=z0+h(2)*TS,F=isleM(x,z,0);if(F<.25||h(3)>.35+.6*F)continue;const r=roadDist(x,z),dj=IW.DI[RDJ%IW.N];if(r>95||r<(dj>.5?5.4:9.2)||!free(x,z,1.5))continue;const y=gy(x,z);if(y<SEA_Y+2.6)continue;
       const f=h(4)<.62;Lw.push([x,y-(f?.06:.1),z,f?1.7+1.5*h(5):.55+.6*h(5),f?(h(6)<.5?2:3):h(6)<.5?0:1,h(7)*6.283,.7+.3*h(8),.35])}if(Lw.length){grp.add(vegMesh(Lw,true,false,x0,z0));yield}}
   // stones: many on the ash and at the lava's edge, some on the steep meadows and along the shore
-  const rf=[];if(mid)for(let i=0;i<150;i++){const h=q=>hash(seed*.83+i*3.17+q*9.31),x=x0+h(1)*TS,z=z0+h(2)*TS,V=isleM(x,z,1),L=isleM(x,z,2),y=gy(x,z),r=IR;if(r<11.5||y<SEA_Y+.2||!free(x,z,2))continue;const sh=y<2?.5:0;
+  const rf=[];if(mid)for(let i=0;i<150;i++){const h=q=>hash(seed*.83+i*3.17+q*9.31),x=x0+h(1)*TS,z=z0+h(2)*TS,V=isleM(x,z,1),L=isleM(x,z,2),y=gy(x,z),r=IR;if(r<11.5||y<SEA_Y+.2||x*x+z*z<5600||!free(x,z,2))continue;const sh=y<2?.5:0;
     if(h(3)>.05+.5*V*(1-L)+.25*L+sh)continue;if(isleM(x,z,0)>.5&&h(9)>.3)continue;const s=.25+h(4)**3*(V>.4?2.2:1.5);if(s<.4&&(!near||r>70))continue;(near&&r<26?rk:rf).push([(h(5)*6)|0,mat4(x,y+.12*s,z,h(6)*6.3,0,s),V>.4||L>.2?.5+.25*h(7):.8+.3*h(7)])}
   if(rk.length){grp.add(boulders(rk,true));yield}
   if(rf.length){grp.add(boulders(rf,false,near?1:0));yield}
@@ -8179,9 +8276,9 @@ if(WET){
     .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n reflectedLight.directDiffuse*=1.-.62*vLv*smoothstep(36.,88.,length(vWp-cameraPosition));reflectedLight.indirectSpecular*=.5;reflectedLight.directSpecular*=1.-.8*vLv;')}};
   if(COL){colRoad(r,'4.6',0);colRoad(M.line,'4.6',1);colRoad(M.shoulder,'4.',2)}else if(ATO){r.color.setScalar(.7);atoRoad(r)}else
   {r.onBeforeCompile=sh=>{if(ONP){sh.uniforms.ptm=PTM;sh.uniforms.rnI=RNI;sh.uniforms.diT=ILT.di;sh.uniforms.diN=ILT.diN;sh.uniforms.flT=ILT.fl;sh.uniforms.ngl=NGLU;sh.uniforms.piT=PIT;sh.uniforms.piR=PIR;sh.uniforms.trT=TRK.uT;sh.uniforms.trC=TRK.uC;
-    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vWp;attribute float lv,lat;varying float vLv,vLat,vS;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWp=(modelMatrix*vec4(position,1.)).xz;vLv=lv;vLat=lat;vS=uv.y*10.;');
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vWp;attribute float lv,lat,mu;varying float vLv,vLat,vS,vMu;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWp=(modelMatrix*vec4(position,1.)).xz;vLv=lv;vLat=lat;vMu=mu;vS=uv.y*10.;');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
-      varying float vLv,vLat,vS;uniform sampler2D diT,diN,flT,piT,piR,trT;uniform vec4 trC;vec2 RG=vec2(0.);float RK=0.,RF=0.;vec2 rtD(vec2 u){vec3 t=texture2DLodEXT(trT,u,0.).rgb;return vec2(t.r*(1.-.06*(1.-t.b)*t.r*t.r*t.r*t.r),t.g);}vec4 PR=vec4(.5,.5,1.,.5);vec2 LD=vec2(1.,0.);uniform float ngl;float dE=0.,ed=0.;float lvE=0.,LGc=0.,OUT=0.;vec4 CSr=vec4(1.);${LVGL}
+      varying float vLv,vLat,vS,vMu;uniform sampler2D diT,diN,flT,piT,piR,trT;uniform vec4 trC;vec2 RG=vec2(0.);float RK=0.,RF=0.;vec2 rtD(vec2 u){vec3 t=texture2DLodEXT(trT,u,0.).rgb;return vec2(t.r*(1.-.06*(1.-t.b)*t.r*t.r*t.r*t.r),t.g);}vec4 PR=vec4(.5,.5,1.,.5);vec2 LD=vec2(1.,0.);uniform float ngl;float dE=0.,ed=0.;float lvE=0.,LGc=0.,OUT=0.;vec4 CSr=vec4(1.);${LVGL}
       varying vec2 vWp;float hsW(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
       float vnW(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hsW(i),hsW(i+vec2(1,0)),f.x),mix(hsW(i+vec2(0,1)),hsW(i+vec2(1,1)),f.x),f.y);}
       uniform float ptm,rnI;
@@ -8200,7 +8297,7 @@ if(WET){
       dE=smoothstep(.3,.7,-vLv+(vnW(wq*.07)*.7+vnW(wq*.4)*.3-.5)*.6);
       // the track through the wood: earth and stones, two ruts, litter between them; at the sides it ends in crumbs and the ground of the wood begins
       if(dE>.01){float al=abs(vLat),e=4.1+(vnW(wq*.09)-.5)*2.2+(vnW(wq*.6)-.5)*.9;ed=smoothstep(e-.7,e+.9,al+(vnW(wq*3.3)-.5)*1.1+(vnW(wq*11.)-.5)*.5);float ru=exp(-pow((abs(abs(vLat)-1.8)-.78)/.3,2.));
-        vec2 pu=vec2(vLat/10.+.5,vS/20.);PR=texture2D(piR,pu);vec3 d=pow(texture2D(piT,pu).rgb,vec3(2.2)),f=pow(texture2D(flT,wq/3.3).rgb,vec3(2.2));
+        vec2 pu=vec2(vLat/10.+.5,vS/20.);PR=texture2D(piR,pu);float mu=smoothstep(.3,.7,vMu+(vnW(wq*.13+4.)*.6+vnW(wq*.7)*.4-.5)*.8);vec3 d=pow(texture2D(piT,pu).rgb,vec3(2.2)),f=pow(texture2D(flT,wq/3.3).rgb,vec3(2.2));
         float al0=al;if(trC.z>.5){float D=length(vViewPosition);vec2 dd=abs(vWp-trC.xy)/120.;RK=(1.-smoothstep(.34,.45,max(dd.x,dd.y)))*(1.-smoothstep(45.,80.,D))*(1.-.75*ed);
           if(RK>.01){vec3 V=(vec4(vViewPosition,0.)*viewMatrix).xyz;vec2 sd=-V.xz/max(V.y,.22*length(V.xz))*.19,u0=vWp/120.,du=sd/120.;float h0=0.,d0=0.;
             /* bare ground ends the search at its first step: only where there is a rut is there more to work out */
@@ -8209,10 +8306,11 @@ if(WET){
             if(c.x+c.y>.004){float lm=.35+2.*vnW(wq*5.1)*PR.a;vec2 a=(rtD(u+e.xy)-rtD(u-e.xy))*.5,g=(rtD(u+e.yx)-rtD(u-e.yx))*.5;
             RG=vec2(a.y*.135*lm-a.x*.19,g.y*.135*lm-g.x*.19)/(120.*e.x)*RK;
             RF=c.x*RK;PR.b=mix(PR.b,1.,.7*RF)*(1.-.52*RF)*(1.+.22*c.y*lm*RK);float wl=vnW(wq*.4+3.);d=mix(d,vec3(.0215,.0140,.0084)*(.8+.8*PR.a),max(.8*RF,.6*c.y*RK));PR.a=mix(PR.a,.02+.34*wl,RF)+.22*c.y*RK*(1.-RF);}}}
-        float bg=vnW(wq*.045+11.)*.6+vnW(wq*.19+2.)*.4,wt=smoothstep(.34,.60,bg),lev=mix(-.10,.50,smoothstep(.40,.72,vnW(wq*.055+21.)*.56+vnW(wq*.27+8.)*.44))-.35*ed;
+        if(mu<.99){/* firm earth: ash and red soil packed hard, two worn paths, small stones left between and beside them */RF*=mu;RG*=mix(.2,1.,mu);vec3 a=pow(texture2D(diT,wq/3.7).rgb,vec3(2.2)),b=pow(texture2D(diT,wq.yx/10.3).rgb,vec3(2.2));a=mix(a,b,.4);float la=dot(a,vec3(.3,.59,.11)),wp=exp(-pow((al-1.75)/.75,2.)),pn=vnW(wq*.11+31.)*.6+vnW(wq*.5+3.)*.4;vec3 k=mix(vec3(la),a,.30)*mix(vec3(.80,.66,.60),vec3(1.0,.70,.52),smoothstep(.3,.7,pn));k*=(.62+.20*wp)*(.82+.36*pn);d=mix(k,d,mu);PR=mix(vec4(.5+(PR.xy-.5)*(.42-.26*wp),mix(1.,PR.b,.45)*.94,max(PR.a,.55)),PR,mu);}
+        float bg=vnW(wq*.045+11.)*.6+vnW(wq*.19+2.)*.4,wt=smoothstep(.34,.60,bg),lev=mix(-.10,.50,smoothstep(.40,.72,vnW(wq*.055+21.)*.56+vnW(wq*.27+8.)*.44))-.35*ed-.7*(1.-mu);
         pp=smoothstep(.0,.045,lev-PR.a);float bk=smoothstep(.16,.0,PR.a-lev);/* soaked earth round the water */
-        d*=(.98+.48*bg)*(.30+.78*PR.b)*mix(1.,.56,max(bk,wt*.55));f=mix(f,vec3(dot(f,vec3(.333))),.2)*.62;
-        d=mix(d,f,ed);vec3 wc=d*.20+vec3(.0045,.0036,.0026);diffuseColor.rgb=mix(diffuseColor.rgb,mix(d,wc,pp),dE);pd=mix(pd,max(pp,max(.62*bk,max(.20+.42*wt,.72*RF))*smoothstep(.78,.25,PR.a)*(1.-ed)),dE);}
+        d*=(.98+.48*bg)*(.30+.78*PR.b)*mix(1.,.56,max(bk,wt*.55*mu));f=mix(f,vec3(dot(f,vec3(.333))),.2)*.62;
+        d=mix(d,f,ed);vec3 wc=d*.20+vec3(.0045,.0036,.0026);diffuseColor.rgb=mix(diffuseColor.rgb,mix(d,wc,pp),dE);pd=mix(pd,max(pp,max(.62*bk,max((.20+.42*wt)*mix(.25,1.,mu),.72*RF))*smoothstep(.78,.25,PR.a)*(1.-ed)),dE);}
       // there the road is gone: a pavement of black-red lava stones (about a metre across), worn darker at their joints,
       // with the molten rock glowing up through the gaps
       vec4 cs=lvS(wq*.85+vec2(vnW(wq*.3),vnW(wq*.3+4.))*.5);CSr=cs;float cj=smoothstep(.0,.3,cs.x);
@@ -8918,6 +9016,7 @@ function audioTick(vn){
   if(cwG)cwG.gain.setTargetAtTime(on?cin*.5:0,t,.4);
   if(SURF)surfTick(t,on);
   if(GULL)GULL.sound(t,on);
+  if(LAV)LAV.tick(t,on);
   Radio.interf(cin,on);
 }
 // VW T1 backfire: a short dull "pop" (a burst of noise through a low band, quick decay)
@@ -8942,6 +9041,13 @@ function volcSound(rate){
 function volcReady(){if(VBUF)return;const d=volcSound(AC.sampleRate);VBUF=AC.createBuffer(1,d.length,AC.sampleRate);VBUF.getChannelData(0).set(d);VB=AC.createGain();
   // loud, but never harsh: the peaks are rounded off below full scale
   const w=AC.createWaveShaper(),k=new Float32Array(1025);for(let i=0;i<1025;i++)k[i]=.85*Math.tanh((i/512-1)*2.6);w.curve=k;VB.connect(w);w.connect(SFX)}
+const LAV=ISL&&!ATO&&!NEVE&&!CITY&&!FAR&&!TOS?(()=>{let A=null,ask=false,S_=null,far=0;
+  const get=(f,cb)=>fetch('music/'+f).then(r=>{if(!r.ok)throw r.status;return r.arrayBuffer()}).then(b=>new Promise((y,n)=>{const p=AC.decodeAudioData(b,y,n);if(p&&p.catch)p.catch(()=>{})})).then(cb).catch(e=>console.info('lava',e));
+  return {get S(){return S_},tick(t,on){const d=Math.hypot(P.x,P.z);if(d>900)return;if(!ask){ask=true;get('lava.mp3',b=>A=b);}if(!A)return;
+    const lv=1/(1+Math.pow(Math.max(0,d-60)/130,2))*(1-ss((d-420)/260));
+    if(!S_){if(lv<.02||!on)return;const s=AC.createBufferSource(),lp=AC.createBiquadFilter(),g=AC.createGain();s.buffer=A;s.loop=true;s.loopStart=.4+.05;s.loopEnd=30.45;lp.type='lowpass';lp.frequency.value=800;g.gain.value=0;s.connect(lp);lp.connect(g);g.connect(AC.destination);s.start(0,.45+Math.random()*25);S_={s,lp,g};far=t}
+    if(lv>.01)far=t;S_.g.gain.setTargetAtTime(on?lv*.62:0,t,on?.25:.1);S_.lp.frequency.setTargetAtTime(500+2600*lv,t,.25);
+    if(t-far>4){S_.s.stop();S_.g.disconnect();S_=null}}}})():null;
 function volcBoom(force){
   if(!AC||muted||!run||demo)return;
   try{volcReady();
@@ -9886,7 +9992,8 @@ function update(dt){
   if(offroad&&FLY.k<.15&&!P.fal&&!(P.air&&CAR==='fiorino')&&P.v>Math.min(VOFF,VMAX))P.v-=Math.min(20,(P.v-Math.min(VOFF,VMAX))*1.2)*dt;
   // after landing the extra speed fades away instead of stopping dead
   if(P.v>VM)P.v-=Math.min(40,(P.v-VM)*1.5)*dt;
-  if(ONP){const k=MUD.at();const m=MUD.v*(1-.3*Math.min(1,MUD.dp));if(k>.02&&P.v>m)P.v-=Math.min(17,(P.v-m)*2.4+5*ss((P.v-m)/2))*k*dt}
+  if(ONP){const k=MUD.at(),y=MUD.dy,w=MUD.v*1.55;/* firm earth: much faster than the mud, not quite the road */if(y>.02&&P.v>w)P.v-=Math.min(9,(P.v-w)*1.2)*y*dt;const m=MUD.v*(1-.3*Math.min(1,MUD.dp));if(k>.02&&P.v>m)P.v-=Math.min(17,(P.v-m)*2.4+5*ss((P.v-m)/2))*k*dt}
+  if(OLW&&offroad&&!P.air&&FLY.k<.03&&P.x*P.x+P.z*P.z<2.4e6){const u=Math.max(0,Math.min(1,(Math.hypot(P.x,P.z)-190)/1360)),m=10.75+(Math.min(VMAX,50)-10.75)*Math.pow(u,1.15);if(P.v>m)P.v=Math.max(m,P.v-Math.max(12,Math.min(26,(P.v-m)*5))*dt)}
   P.v=Math.max(0,Math.min(demo?Math.min(VMAX,111.8)*.6:Math.max(VM,P.v),P.v));
   // the car goes where it points: steering turns it, the road does not
   // the hand that leads it back: it turns towards the road, then along it
@@ -10287,6 +10394,7 @@ function draw(dt){
     if(CLF.w>.004){const w=CLF.w*CLF.w*(3-2*CLF.w),c=Math.cos(CLF.t),n=Math.sin(CLF.t),b=BIG?11:TALL?8:7.3,sx=Math.sin(camT),cz=Math.cos(camT),q=b*c+2.3*n,X=carX+sx*q,Z=carZ+cz*q;
       let Y=Math.max(P.y-b*n+2.6*c+.6,SEA_Y+1.4);Y=Math.max(Y,gy(X,Z)+.8);cam.position.lerp(v3.set(X,Y,Z),w);look.lerp(v3.set(carX-sx*5*c,P.y+1+5*n,carZ-cz*5*c),w);
       const G=gy(cam.position.x,cam.position.z)+.6;if(cam.position.y<G)cam.position.y=G}}
+  if(OLW&&cam.position.x**2+cam.position.z**2<6e4){const c=cam.position,a=Math.cos(camT)*3,b=Math.sin(camT)*3,g=Math.max(gy(c.x,c.z)+1.3,gy(c.x+a,c.z-b)+.5,gy(c.x-a,c.z+b)+.5);if(c.y<g)c.y=g}
   cam.lookAt(look);
   const fov=baseFov+(vw===2?4+vn*7+3*FST:vw===1?vn*8+4*FST:vn*3+7*FST),nr=1+(vw===2?0:FLY.k*(vw===1?1:3));if(Math.abs(cam.fov-fov)>.01||Math.abs(cam.near-nr)>.01){cam.fov=fov;cam.near=nr;cam.updateProjectionMatrix()}
   URT.cam();if(CITY)CLT.tick();
