@@ -5837,18 +5837,20 @@ function packCar(holder,ws){const skip=new Set([].concat(FLY.prop||[],FLY.deer||
 /* Body and wheels that share a material are drawn in one go, each vertex following the part it belongs to (the parts stay in the scene, unseen, and move as before),
    and the shadow of the whole car, that has no colours, is drawn in one go too */
 /* A thin sheet has to be seen from behind too, but the back of nearly every face of a car is never seen: it is enough to draw the fronts, and a turned copy of the few
-   whose back shows (found by looking at the car from all round; the list comes with the model, one bit for each triangle) */
+   whose back shows (found by looking at the car from all round; the lists come with the model, one bit for each triangle). What shows from neither side is not drawn at all.
+   bk: 1 a front, -1 a back whose front never shows, -2 a back beside its own front: the shadow does not need that one */
 function oneSide(A,x){const L=x&&x.retri;if(!L)return;const M=[];let ok=true;for(const q of A)q.traverse(o=>{if(!o.isMesh||M.includes(o)||Array.isArray(o.material)||o.material.transparent||o.material.side!==THREE.DoubleSide)return;if(L[o.name]&&o.geometry.index&&L[o.name][0]===o.geometry.index.count/3)M.push(o);else ok=false});if(!ok)return;
-  for(const o of M){const g=o.geometry,ix=g.index,n=ix.count,N=g.attributes.position.count,b=atob(L[o.name][1]),V=[],W=new Map(),I=[];
-    for(let i=0;i<n;i+=3){I.push(ix.getX(i),ix.getX(i+1),ix.getX(i+2));/* each copy beside its own face: where two sheets lie in one place the last drawn wins, as before */if(b.charCodeAt(i/24|0)>>(i/3&7)&1)for(const k of [0,2,1]){const v=ix.getX(i+k);if(!W.has(v)){W.set(v,N+V.length);V.push(v)}I.push(W.get(v))}}
-    const G=new THREE.BufferGeometry(),X=['getX','getY','getZ','getW'],F={Int8Array:127,Uint8Array:255,Int16Array:32767,Uint16Array:65535};
-    for(const k in g.attributes){const a=g.attributes[k],z=a.itemSize,r=a.isInterleavedBufferAttribute?a.data.array:a.array,f=a.normalized?1/(F[r.constructor.name]||1):1,d=new Float32Array((N+V.length)*z),q=k==='normal'||k==='tangent';
-      for(let i=0;i<N+V.length;i++)for(let e=0;e<z;e++)d[i*z+e]=a[X[e]](i<N?i:V[i-N])*f*(q&&i>=N&&e<3?-1:1);G.setAttribute(k,new THREE.BufferAttribute(d,z))}
-    G.setAttribute('bk',new THREE.BufferAttribute(new Float32Array(N+V.length).map((v,i)=>i<N?1:-1),1));
-    G.setIndex(new THREE.BufferAttribute(new Uint32Array(I),1));o.geometry=G}
+  for(const o of M){const g=o.geometry,ix=g.index,n=ix.count,b=atob(L[o.name][1]),a=L[o.name][2]?atob(L[o.name][2]):null,V=[],K=[],W=new Map(),I=[],bit=(s,t)=>s.charCodeAt(t>>3)>>(t&7)&1,
+      put=(i,q)=>{const v=ix.getX(i),k=v*4+q+2;let w=W.get(k);if(w===undefined){W.set(k,w=V.length);V.push(v);K.push(q)}I.push(w)};
+    /* each copy beside its own face: where two sheets lie in one place the last drawn wins, as before */
+    for(let i=0,t=0;i<n;i+=3,t++){const f=!a||bit(a,t);if(f){put(i,1);put(i+1,1);put(i+2,1)}if(bit(b,t)){const q=f?-2:-1;put(i,q);put(i+2,q);put(i+1,q)}}
+    const N=V.length,G=new THREE.BufferGeometry(),X=['getX','getY','getZ','getW'],F={Int8Array:127,Uint8Array:255,Int16Array:32767,Uint16Array:65535};
+    for(const k in g.attributes){const a=g.attributes[k],z=a.itemSize,r=a.isInterleavedBufferAttribute?a.data.array:a.array,f=a.normalized?1/(F[r.constructor.name]||1):1,d=new Float32Array(N*z),q=k==='normal'||k==='tangent';
+      for(let i=0;i<N;i++)for(let e=0;e<z;e++)d[i*z+e]=a[X[e]](V[i])*f*(q&&K[i]<0&&e<3?-1:1);G.setAttribute(k,new THREE.BufferAttribute(d,z))}
+    G.setAttribute('bk',new THREE.BufferAttribute(new Float32Array(K),1));G.setIndex(new THREE.BufferAttribute(new Uint32Array(I),1));o.geometry=G}
   for(const m of new Set(M.map(o=>o.material))){m.side=THREE.FrontSide;m.shadowSide=THREE.DoubleSide;const f=m.onBeforeCompile,k=m.customProgramCacheKey.call(m);
     m.onBeforeCompile=(s,r)=>{f.call(m,s,r);s.vertexShader=s.vertexShader.replace('void main() {','attribute float bk;varying float vBk;\nvoid main() {vBk=bk;');
-      s.fragmentShader=s.fragmentShader.replace('void main() {','varying float vBk;\nvoid main() {').replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nfaceDirection=vBk;')};m.customProgramCacheKey=()=>'lato'+k;m.needsUpdate=true}}
+      s.fragmentShader=s.fragmentShader.replace('void main() {','varying float vBk;\nvoid main() {').replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nfaceDirection=vBk<0.?-1.:1.;')};m.customProgramCacheKey=()=>'lato'+k;m.needsUpdate=true}}
 function liteCar(holder,ws,skip){player.root.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(holder.matrixWorld).invert(),P=[],bi=[],plain=new THREE.Mesh().onBeforeRender;
   const walk=o=>{if(skip.has(o)||!o.visible||o.isSkinnedMesh||o.isInstancedMesh)return;if(o.isMesh){const g=o.geometry;if(!Array.isArray(o.material)&&!Object.keys(g.morphAttributes).length&&!g.drawRange.start&&g.drawRange.count===Infinity&&!o.customDepthMaterial&&o.material.visible){P.push(o);bi.push(new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld))}}for(const c of o.children)walk(c)};
   walk(holder);for(const w of ws)if(!P.some(o=>{for(let q=o;q;q=q.parent)if(q===w.p)return true}))walk(w.p);if(P.length<2||!R.capabilities.floatVertexTextures||P.length>250)return;
@@ -5864,8 +5866,13 @@ function liteCar(holder,ws,skip){player.root.updateMatrixWorld(true);const inv=n
     for(const k of K)G.setAttribute(k,new THREE.BufferAttribute(A[k],L[0].geometry.attributes[k].itemSize));G.setAttribute('skinIndex',new THREE.BufferAttribute(si,4));G.setAttribute('skinWeight',new THREE.BufferAttribute(sw,4));G.setIndex(new THREE.BufferAttribute(ix,1));return G};
   const mesh=(g,m)=>{const o=new THREE.SkinnedMesh(g,m);o.bindMode='detached';o.bind(sk,new THREE.Matrix4());o.frustumCulled=false;return o};
   // the shadow: which faces throw it depends on the material, so there may be two
+  // corners in one place are one corner for a shadow, and a face needs no copy of its back
+  const bare=L=>{const G=join(L,['position']),p=G.attributes.position.array,si=G.attributes.skinIndex.array,ix=G.index.array,bk=new Float32Array(p.length/3);let b=0;for(const o of L){const a=o.geometry.attributes,c=a.position.count;if(a.bk)for(let i=0;i<c;i++)bk[b+i]=a.bk.getX(i);b+=c}
+    const W=new Map(),to=new Int32Array(bk.length).fill(-1),Q=[],I=[];for(let i=0;i<ix.length;i+=3){if(bk[ix[i]]===-2)continue;const t=[0,1,2].map(k=>{const v=ix[i+k];if(to[v]<0){const q=p[v*3]+'_'+p[v*3+1]+'_'+p[v*3+2]+'_'+si[v*4];let w=W.get(q);if(w===undefined){W.set(q,w=Q.length);Q.push(v)}to[v]=w}return to[v]});if(t[0]!==t[1]&&t[1]!==t[2]&&t[0]!==t[2])I.push(t[0],t[1],t[2])}
+    const n=Q.length,H=new THREE.BufferGeometry(),P2=new Float32Array(n*3),S2=new Uint16Array(n*4),W2=new Uint8Array(n*4);Q.forEach((v,i)=>{for(let e=0;e<3;e++)P2[i*3+e]=p[v*3+e];S2[i*4]=si[v*4];W2[i*4]=1});
+    H.setAttribute('position',new THREE.BufferAttribute(P2,3));H.setAttribute('skinIndex',new THREE.BufferAttribute(S2,4));H.setAttribute('skinWeight',new THREE.BufferAttribute(W2,4));H.setIndex(new THREE.BufferAttribute(new Uint32Array(I),1));return H};
   const SH=[],CS=P.filter(o=>o.castShadow),B=new Map();for(const o of CS){const m=o.material,k=m.shadowSide!==null?m.shadowSide:[1,0,2][m.side];if(!B.has(k))B.set(k,[]);B.get(k).push(o)}
-  if(CS.length>1)for(const [k,L] of B){const o=mesh(join(L,['position']),new THREE.MeshBasicMaterial({skinning:true,shadowSide:k,side:k}));o.castShadow=true;o.visible=false;o.name='ombra';SH.push(o)}
+  if(CS.length>1)for(const [k,L] of B){const o=mesh(bare(L),new THREE.MeshBasicMaterial({skinning:true,shadowSide:k,side:k}));o.castShadow=true;o.visible=false;o.name='ombra';SH.push(o)}
   // the colours
   const NEW=[],E=new Map();for(const o of P){const g=o.geometry.attributes;if(o.material.transparent||o.onBeforeRender!==plain&&o.onBeforeRender!==THREE.Object3D.prototype.onBeforeRender)continue;const k=[o.material.uuid,Object.keys(g).sort().map(n=>n+g[n].itemSize),o.castShadow,o.receiveShadow,o.renderOrder,o.layers.mask].join('|');if(!E.has(k))E.set(k,[]);E.get(k).push(o)}
   const users=new Map();player.root.traverse(o=>{if(o.isMesh)for(const m of [].concat(o.material))users.set(m,(users.get(m)||0)+1)});
