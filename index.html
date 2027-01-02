@@ -5011,7 +5011,7 @@ const SAND=ISL?grainTex():sandTex(),SANDN=ISL?rippleNormal():grainNormal();if(WE
 const waterT={value:0};
 const hazeFar=m=>{const prev=m.onBeforeCompile,pk=m.customProgramCacheKey?m.customProgramCacheKey():'';m.customProgramCacheKey=()=>pk+'|haze';m.onBeforeCompile=(sh,r)=>{if(prev)prev.call(m,sh,r);sh.fragmentShader=sh.fragmentShader.replace('#include <fog_fragment>','#ifdef USE_FOG\n float fogFactor=1.0-exp(-fogDensity*fogDensity*2.2*fogDepth*fogDepth);\n gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,fogFactor);\n#endif'.replace(/[^]*/,x=>WET?'#include <fog_fragment>':x))};return m};
 // firs: between FIRA and FIRB metres the detailed trees dissolve, tuft by tuft, into the coarse ones; the desert's cacti pixel by pixel, since clumps would show as holes in them (attribute fk: 1 detailed, -1 coarse, 0 always drawn)
-const FIRA=WET?62:NEVE?120:ISL?130:95,FIRB=WET?92:NEVE?180:ISL?178:130;
+const FIRA=WET?62:NEVE?70:ISL?130:95,FIRB=WET?92:NEVE?100:ISL?178:130;
 const FCAP=23; // snow: the most firs in a square of 100 m; the hidden ones, deep in the wood, are the first to go
 const PHONE=/iPhone|iPad|iPod|Android/.test(navigator.userAgent)||/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;
 // how much of the thick wood stands at a place: 1 where it is whole, .25 in the clearings that open in it, each some hundreds of metres long, with a soft edge
@@ -8056,12 +8056,12 @@ if(NEVE)fetch('models/trees.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.s
           .replace('#include <beginnormal_vertex>',`vec2 fd=normalize(cpU.xz-position.xz);vec3 fr=vec3(fd.y,0.,-fd.x);vec3 objectNormal=normalize(fr*fc.x+vec3(fd.x,0.,fd.y)*(1.-.8*abs(fc.x))+vec3(0.,.55,0.));
             {float a=fract((atan(fd.x,fd.y)-fc.w)/6.2831853+1.)*${FV}.,i=floor(a);vFa=vec3((vec2(i,mod(i+1.,${FV}.))+.5+fc.x*.5)/${FV}.,smoothstep(.4,.6,a-i));vFb=vec2((fc.z+.003+fc.y*.994)/4.,smoothstep(0.,1.6,ftU-fz.z));}`)
           .replace('#include <begin_vertex>','vec3 transformed=position+fr*fc.x*fz.x+vec3(0.,fc.y*fz.y,0.);');
-          sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vFa;varying vec2 vFb;').replace('#include <map_fragment>','diffuseColor*=mapTexelToLinear(mix(texture2D(map,vec2(vFa.x,vFb.x)),texture2D(map,vec2(vFa.y,vFb.x)),vFa.z));if(fract(vFb.x*4.)>.993)diffuseColor.a=0.;')}
+          sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vFa;varying vec2 vFb;').replace('#include <map_fragment>','{float nt=1.-smoothstep(110.,170.,vFw.w),bi=-.95*nt;diffuseColor*=mapTexelToLinear(mix(texture2D(map,vec2(vFa.x,vFb.x),bi),texture2D(map,vec2(vFa.y,vFb.x),bi),vFa.z));diffuseColor.rgb=max(vec3(0.),mix(diffuseColor.rgb,(diffuseColor.rgb-.30)*1.07+.30,nt))*mix(vec3(1.),vec3(1.045,1.005,.97),nt);}if(fract(vFb.x*4.)>.993)diffuseColor.a=0.;')}
         sh.fragmentShader='#undef DOUBLE_SIDED\n'+sh.fragmentShader
         // soft edges instead of glittering ones; needles do not thin out with the distance
         .replace('#include <alphatest_fragment>',(far?`{vec2 q=vec2(vFa.x*${FV*FCW}.,vFb.x*${4*FCH}.);`:'{vec2 q=vUv*1024.;')+'float l=max(0.,.5*log2(max(dot(dFdx(q),dFdx(q)),dot(dFdy(q),dFdy(q)))));float a=diffuseColor.a*(1.+.22*l);diffuseColor.a=clamp((a-.4)/max(fwidth(a)*1.7,.0001)+.5,0.,1.);'+(far?'diffuseColor.a*=vFb.y*step(fract(vFb.x*4.),.95);':'')/* nothing above the tip: at the card's upper edge the sum above also sees the foot of the next picture, and drew a thin line */+'if(diffuseColor.a<.06)discard;}')
         // air: a veil of the haze's colour, thicker along the outline of the crown, so the firs sit in the same light as the mountains behind them
-        .replace('#include <tonemapping_fragment>',`{float rim=${far?'1.-smoothstep(.2,.85,mix(texture2D(map,vec2(vFa.x,vFb.x),3.5).a,texture2D(map,vec2(vFa.y,vFb.x),3.5).a,vFa.z))':'smoothstep(.55,1.05,vRm)'};gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor*.85,(.04+.06*smoothstep(15.,90.,vFw.w)+${far?'.24':'.2'}*rim)*smoothstep(4.,25.,vFw.w));}
+        .replace('#include <tonemapping_fragment>',`{float rim=${far?'1.-smoothstep(.2,.85,mix(texture2D(map,vec2(vFa.x,vFb.x),3.5).a,texture2D(map,vec2(vFa.y,vFb.x),3.5).a,vFa.z))':'smoothstep(.55,1.05,vRm)'};gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor*.85,(.04+.06*smoothstep(15.,90.,vFw.w)+${far?'mix(.24,.18,1.-smoothstep(110.,170.,vFw.w))':'.2'}*rim)*smoothstep(4.,25.,vFw.w));}
 #include <tonemapping_fragment>`)};
       m.customProgramCacheKey=()=>k+'|bough'+(far?'far':'')}
     FIRSH=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:ft,alphaTest:.4,side:THREE.DoubleSide});
