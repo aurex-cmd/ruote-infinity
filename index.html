@@ -4903,11 +4903,11 @@ if(ISL&&!TOS&&!NEVE&&!CITY&&!FAR){
           gl_FragColor=linearToOutputTexel(vec4(heat(vH+.25*(1.-e)),1.));gl_FragColor=vec4(gl_FragColor.rgb*a,a*mix(.95,.6,dk));}`}));
     em.position.set(0,Hv+150,30);em.frustumCulled=false;fire.add(em)}
   // the lake boils: clots thrown a few metres up all over it, seen only from near
-  const SPT=ATO?null:(()=>{const N=420,q=new THREE.InstancedBufferGeometry(),h=new Float32Array(N*4);q.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));q.setIndex([0,1,2,0,2,3]);for(let i=0;i<N*4;i++)h[i]=hash(i*2.13+5);q.setAttribute('h',new THREE.InstancedBufferAttribute(h,4));q.instanceCount=N;
+  const SPT=ATO?null:(()=>{const N=36,q=new THREE.InstancedBufferGeometry(),h=new Float32Array(N*4);q.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));q.setIndex([0,1,2,0,2,3]);for(let i=0;i<N*4;i++)h[i]=hash(i*2.13+5);q.setAttribute('h',new THREE.InstancedBufferAttribute(h,4));q.instanceCount=N;
     const o=new THREE.Mesh(q,new THREE.ShaderMaterial({...PRE,uniforms:{T:fT},vertexShader:`attribute vec4 h;uniform float T;varying vec2 vQ;varying float vH,vL;float hh(float a){return fract(sin(a*91.17+3.1)*43758.5453);}
       void main(){float life=1.5+1.5*h.x,c=T/life+h.y,k=floor(c),t=(c-k)*life,g=floor(h.z*26.),n=floor(T/2.6+g*.37),a=6.2832*hh(g*3.1+n*1.7),d=47.*sqrt(hh(g*7.7+n*2.9));
-        float r1=hh(h.w*9.+k),r2=hh(h.x*17.+k*1.3),an=6.2832*r1,v=life*4.9*(.55+.6*r2);vec3 V=vec3(cos(an)*(1.+4.*r2),v,sin(an)*(1.+4.*r2));
-        vec4 p=viewMatrix*vec4(vec3(cos(a)*d,832.5,sin(a)*d)+V*t-vec3(0.,4.9*t*t,0.),1.);vec3 u=mat3(viewMatrix)*(V-vec3(0.,9.8*t,0.));float s=.16+.62*hh(h.w*5.+k)*hh(h.y*3.+k),L=s+length(u.xy)*.05;vec2 e=normalize(u.xy+vec2(.001));
+        float r1=hh(h.w*9.+k),r2=hh(h.x*17.+k*1.3),an=6.2832*r1,v=life*4.9*(.30+.38*r2);vec3 V=vec3(cos(an)*(.5+1.6*r2),v,sin(an)*(.5+1.6*r2));
+        vec4 p=viewMatrix*vec4(vec3(cos(a)*d,832.5,sin(a)*d)+V*t-vec3(0.,4.9*t*t,0.),1.);vec3 u=mat3(viewMatrix)*(V-vec3(0.,9.8*t,0.));float s=(.05+.13*hh(h.w*5.+k)*hh(h.y*3.+k))*smoothstep(9.,26.,-p.z),L=s+length(u.xy)*.03;vec2 e=normalize(u.xy+vec2(.001));
         p.xy+=e*position.y*L+vec2(e.y,-e.x)*position.x*s;vQ=position.xy;vH=1.05-.55*t/life;vL=s/L;gl_Position=projectionMatrix*p;}`,
       fragmentShader:`varying vec2 vQ;varying float vH,vL;${HOTC}void main(){float e=length(vQ),a=smoothstep(1.,.35,e);if(a<.02)discard;gl_FragColor=linearToOutputTexel(vec4(heat(vH+.2*(1.-e))*1.1,1.));gl_FragColor=vec4(gl_FragColor.rgb*a,a*.9);}`}));
     o.frustumCulled=false;o.visible=false;scene.add(o);return o})();
@@ -5309,8 +5309,10 @@ function SEA2(){
     dc:{value:new THREE.Vector3(1e9,1e9,1/640)},shal:{value:new THREE.Color()},wb:{value:new THREE.Vector4(1,1,-1,-1)}}]),
   vertexShader:`${CITY?'uniform vec4 hil;':''}varying vec3 vW;
     #include <fog_pars_vertex>
-    ${FAR?'#define OCQ(u) textureLod(oc,u,1.)\n':''}${ATO?'uniform float t;uniform sampler2D dm;uniform vec3 dc;uniform vec4 wb;varying float vD;'+SWASH+WAVG:''}
+    ${FAR?'#define OCQ(u) textureLod(oc,u,1.)\n':''}${ATO?'uniform float t;uniform sampler2D dm;uniform vec3 dc;uniform vec4 wb;varying float vD;'+SWASH+WAVG:OLW?'uniform float t;uniform sampler2D dm;uniform vec3 dc;float sh(vec2 p,vec2 d,float L,float sp){float k=6.2832/L;return exp(1.6*(sin(dot(d,p)*k-t*sp*k)-1.))-.35;}':''}
     void main(){vec4 w=modelMatrix*vec4(position,1.);
+    ${OLW?`{vec2 p=w.xz,dd=(p-dc.xy)*dc.z+.5;float D=length(p-cameraPosition.xz),eg=min(min(dd.x,1.-dd.x),min(dd.y,1.-dd.y));if(D<230.){float dep=eg>0.?mix(8.,textureLod(dm,clamp(dd,0.,1.),0.).r*8.,smoothstep(0.,.15,eg)):8.;
+      w.y+=(.30*sh(p,vec2(.8,.6),37.,3.7)+.16*sh(p,vec2(.552,.834),21.,2.8)+.09*sh(p,vec2(.968,-.25),12.,2.2))*(smoothstep(0.,2.5,dep)*.7+.3)*(1.+1.5*smoothstep(2.,7.,dep))*smoothstep(.1,1.6,dep)*(1.-smoothstep(130.,230.,D));}}`:''}
     ${ATO?`{vec2 p=w.xz,dd=(p-dc.xy)*dc.z+.5;float D=length(p-cameraPosition.xz),eg=min(min(p.x-wb.x,wb.z-p.x),min(p.y-wb.y,wb.w-p.y))/900.,dep=8.,lag=0.;
       if(eg>0.){dep=mix(8.,dq(dd),smoothstep(0.,.15,eg));lag=texture2D(dm,dd).g*smoothstep(0.,.1,eg);${FAR?'RKP=textureLod(dm,dd,0.).b*smoothstep(0.,.1,eg);':''}}${FAR?'RKP=max(RKP,lhK(p));':''}
       if(D<${FAR?'460.':'800.'}){float c=smoothstep(.02,${FAR?'5.4':'3.6'},dep)*(1.-lag);float hh=swl(p,D).z;${FAR?'/* against the rocks it climbs, and never lays bare their foot */hh=mix(hh,max(hh,-3.)+max(hh,0.)*.35,RKP);/* a wave cannot stand taller than the water it runs in */hh=min(hh,.12+dep*.62);':''}w.y+=c${FAR?'*(1.-smoothstep(170.,460.,D))':''}*hh+(${FAR?'D<240.&&dep<4.6':'D<130.&&dep<2.3'}?brk(p,dep).x*(1.-lag)*(1.-smoothstep(${FAR?'130.,240.':'60.,130.'},D))${FAR?'*hbK(p)':''}:0.);}vD=dep;}`:''}
@@ -5320,7 +5322,7 @@ function SEA2(){
   fragmentShader:`${FAR?FNF.G+'#define OCQ(u) texture(oc,u)\n':''}${ATO?'#define NORIM\n#ifdef GRD\n#define TX(t,u,a,b) textureGrad(t,u,a,b)\n#else\n#define TX(t,u,a,b) texture2D(t,u)\n#endif\n':''}uniform float t,glint;${ATO?'uniform vec4 wb;':''}uniform sampler2D nm,dm;uniform vec3 sun,hor,zen,deep,sc,au,shal,dc;uniform sampler2D grT;varying vec3 vW;
     ${SWASH}
     #include <fog_pars_fragment>
-    ${ATO?SEAX+WAVG:''}
+    ${ATO?SEAX+WAVG:OLW?'uniform float carK;uniform vec4 car;':''}
     // one swell: returns (d height/dx, d height/dz, height)
     // smooth, slightly peaked crests and wide troughs: h = A*exp(q*(sin-1))
     ${ATO?'':`vec3 sw(vec2 p,vec2 d,float L,float A,float sp){float k=6.2832/L,ph=dot(d,p)*k-t*sp*k;float h=exp(1.6*(sin(ph)-1.));
@@ -5332,10 +5334,11 @@ function SEA2(){
       float calm=smoothstep(0.,2.5,dep)*.7+.3;
       // swells from the open sea, a little crossed; they flatten in the shallows
       ${ATO?`float lag=eg>0.?textureLod(dm,dd,0.).g*smoothstep(0.,.1,eg):0.;calm=smoothstep(.02,3.6,dep)*(1.-lag);vec3 g=${FAR?'swl(p,dist)*calm':'vec3(0.);if(calm>.004)g=swl(p,dist)*calm;vec3 bw=vec3(0.)'}${FAR?',bw=vec3(0.)':''};${FAR?'RKP=max(eg>0.?texture2D(dm,dd).b*smoothstep(0.,.1,eg):0.,max(lhK(p),molK(p)*.8));':''}vec2 gd=vec2(0.);float bf=0.;
-      if(eg>0.&&dep<${FAR?'4.6':'2.6&&lag<.985'}){float h4=4.*dc.z;gd=vec2(dq(dd+vec2(h4,0.))-dq(dd-vec2(h4,0.)),dq(dd+vec2(0.,h4))-dq(dd-vec2(0.,h4)))/8.;bf=(1.-lag)*smoothstep(.006,.03,length(gd))*(1.-smoothstep(${FAR?'130.,240.':'60.,130.'},dist))${FAR?'*hbK(p)':''};bw=brk(p,dep);g+=vec3(gd*bw.y*.8276,bw.x)*bf;}`:`vec3 g=(sw(p,vec2(.8,.6),37.,.30,3.7)+sw(p,vec2(.552,.834),21.,.16,2.8)+sw(p,vec2(.968,-.25),12.,.09,2.2))*calm;`}
+      if(eg>0.&&dep<${FAR?'4.6':'2.6&&lag<.985'}){float h4=4.*dc.z;gd=vec2(dq(dd+vec2(h4,0.))-dq(dd-vec2(h4,0.)),dq(dd+vec2(0.,h4))-dq(dd-vec2(0.,h4)))/8.;bf=(1.-lag)*smoothstep(.006,.03,length(gd))*(1.-smoothstep(${FAR?'130.,240.':'60.,130.'},dist))${FAR?'*hbK(p)':''};bw=brk(p,dep);g+=vec3(gd*bw.y*.8276,bw.x)*bf;}`:`${OLW?'calm*=1.+1.5*smoothstep(2.,7.,dep);':''}vec3 g=(sw(p,vec2(.8,.6),37.,.30,3.7)+sw(p,vec2(.552,.834),21.,.16,2.8)+sw(p,vec2(.968,-.25),12.,.09,2.2))*calm;`}
       vec3 ${FAR?'':'a=texture2D(nm,p*.045+vec2(t*.02,t*.012)).xyz*2.-1.,'}b=texture2D(nm,p*.11-vec2(t*.018,-t*.03)).xyz*2.-1.,${FAR?'a=b.yxz,':''}e=texture2D(nm,p*.31+vec2(t*.07,-t*.05)).xyz*2.-1.;
       vec2 rp=(a.xy*.55+b.xy*.45)*mix(.45,1.,fa)+e.xy*.45*fb;
-      ${ATO?SEAN:''}
+      ${ATO?SEAN:OLW?`if(carK>.01){vec2 c=p-car.xy;float bk=dot(c,-car.zw),sd=dot(c,vec2(car.w,-car.z)),as=abs(sd);if(bk>-3.&&bk<42.&&as<16.){float wn=as-1.-max(bk,0.)*.24,en=exp(-max(bk,0.)/13.)*carK*smoothstep(-3.,0.,bk);
+        rp+=vec2(car.w,-car.z)*sign(sd)*sin(wn*4.2)*exp(-wn*wn*.55)*2.6*en;}}`:''}
       vec3 n=normalize(vec3(-g.x*${ATO?'1.':'fa*.8'}+rp.x*${FAR?'.10':'.16'},1.,-g.y*${ATO?'1.':'fa*.8'}+rp.y*${FAR?'.10':'.16'}));
       // far away the eye sees the faces of the waves, not a flat mirror: less reflection, and of a higher, bluer part of the sky
       float fr=smoothstep(40.,900.,dist),cs=max(dot(n,v),0.);cs=max(cs,.16*fr);float F=.02+.98*pow(1.-cs,5.);
@@ -5502,7 +5505,11 @@ if(ATO&&!FAR){const a={v:seaMat.vertexShader,f:seaMat.fragmentShader},b={...a},g
   g('f','smoothstep(.93,.995,f)+(1.-smoothstep(.0,.10,f))','smoothstep(.74,.9,f)+(1.-smoothstep(.0,.16,f))');
   g('f','if(cov>.055){','if(rb>.02){float pu=.5+.5*sin(swP(p,t)),rk=smoothstep(.0,.36,rb+.20*(pu-.5)+.34*(pt-.5))*(.86+.24*pu);cov=max(cov*(1.-sq),min(rk,1.06));}if(cov>.055){')
   seaMat.vertexShader=b.v;seaMat.fragmentShader=b.f}
-if(ISL){FNM(seaMat);seaMat.uniforms.nm={value:waveNormal()};if(!NEVE)seaMat.uniforms.dm={value:SEAD.tex};if(!NEVE)seaMat.uniforms.grT={value:GRT()};if(ATO)Object.assign(seaMat.uniforms,{LB:STM.lb,LK:STM.lk,rTx:REFL_.tx,rM:REFL_.m,rK:REFL_.k,ptm:PTM,rnA:ATR,fnf:FNF.k,car:CARU,carK:RIV,foT:FOAM,stK:STM.k,stW:STM.w,prt:PRT,oc:OCE,lhp:LHP});sea=new THREE.Mesh(new THREE.PlaneGeometry(WET?24000:9000,WET?24000:9000,ATO?24:1,ATO?24:1).rotateX(-Math.PI/2),seaMat);
+if(ISL){FNM(seaMat);seaMat.uniforms.nm={value:waveNormal()};if(!NEVE)seaMat.uniforms.dm={value:SEAD.tex};if(!NEVE)seaMat.uniforms.grT={value:GRT()};if(ATO)Object.assign(seaMat.uniforms,{LB:STM.lb,LK:STM.lk,rTx:REFL_.tx,rM:REFL_.m,rK:REFL_.k,ptm:PTM,rnA:ATR,fnf:FNF.k,car:CARU,carK:RIV,foT:FOAM,stK:STM.k,stW:STM.w,prt:PRT,oc:OCE,lhp:LHP});if(OLW)Object.assign(seaMat.uniforms,{car:CARU,carK:RIV});sea=new THREE.Mesh(new THREE.PlaneGeometry(WET?24000:9000,WET?24000:9000,ATO?24:1,ATO?24:1).rotateX(-Math.PI/2),seaMat);
+  // Isola: rings round the car, fine enough for its waves up to 230 m, then wide
+  if(OLW){const N=96,Q=[0];for(let r=0;r<12000;){r+=r<240?Math.max(1.2,r*.05):r*.6;Q.push(Math.min(r,12000))}const P=[0,0,0],I=[];for(let k=1;k<Q.length;k++)for(let i=0;i<N;i++){const a=(i+(k&1)*.5)/N*6.283185;P.push(Math.cos(a)*Q[k],0,Math.sin(a)*Q[k])}
+    for(let k=Q.length-1;k>1;k--)for(let i=0;i<N;i++){const a=1+(k-2)*N+i,b=1+(k-2)*N+(i+1)%N,c=a+N,d=b+N;k-1&1?I.push(a,d,c,a,b,d):I.push(a,b,c,b,d,c)}for(let i=0;i<N;i++)I.push(0,1+(i+1)%N,1+i);
+    sea.geometry.dispose();const g=sea.geometry=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(P),3));g.setIndex(I);sea.frustumCulled=false}
   // rings round the car, close together near it and wide apart far off: there the waves lift and lower them
   if(ATO){FOAM.value=foamTile();const N=216,Q=[0];for(let r=0;r<12000;){r+=r<(FAR?480:330)?Math.max(.8,r*.03):r*.22;Q.push(Math.min(r,12000))}
     const P=[0,0,0],I=[],KN=Q.findIndex(q=>q>=30),NS=12;for(let k=1;k<Q.length;k++)for(let i=0;i<N;i++){const a=(i+(k&1)*.5)/N*6.283185;P.push(Math.cos(a)*Q[k],0,Math.sin(a)*Q[k])}
@@ -7659,7 +7666,7 @@ function isleMat(far,crt){const m=new THREE.MeshStandardMaterial({roughness:1,co
         ${far?'':`if(e>.01&&D<620.){vec2 q=vec2(atan(p.x,p.y)*R,R-uT*.5);vec3 gx=dFdx(vWp),gy=dFdy(vWp);vec4 cr=textureGrad(crT,p/17.-normalize(p)*uT*.03,gx.xz/17.,gy.xz/17.);float k=1.-smoothstep(260.,620.,D),sm=smoothstep(.15,.85,e);
           float m=clamp(cr.z*1.25+.30*sm*smoothstep(.40,.75,lvN(p/5.)+.25*sm)+.10*sm,0.,1.);e=mix(e,e*m*1.15,k);c=mix(c,vec3(.03,.028,.028)*(.5+1.6*cr.w),k*smoothstep(.05,.4,st));}`}
         hotW=hotW*hotI+(1.-hotI)*vec3(1.,.17,.012)*e*mix(2.6,1.3,ngl);}
-        hotW+=(1.-hotI)*${far?'1.':'0.'}*vec3(1.,.16,.02)*smoothstep(190.,60.,R)*mix(1.6,.8,ngl);}
+        hotW+=(1.-hotI)*${far?'1.':'0.'}*vec3(1.,.16,.02)*smoothstep(190.,60.,R)*mix(1.6,.8,ngl)*smoothstep(430.,800.,D);}
       // the beach: wet where the waves reach, with a lace of foam
       ${far?'':`float sn=smoothstep(2.6,1.2,w-1.4+1.2*(n2-.5))*(1.-smoothstep(.1,.25,sl))*(1.-lv)*(1.-vRw*.6);
       if(sn>.01){float wl=w<.7&&w>-1.6?swL(p,uT):-9.;wS=sn*(1.-smoothstep(.45,1.3,w));c*=mix(vec3(1.),vec3(.42,.37,.32),wS);sG*=1.-.7*sn;
@@ -8190,7 +8197,7 @@ function updTiles(x,z,budget,fx=0,fz=0){FIRT.value=performance.now()/1e3;if(NEVE
   // work is only re-planned when the car enters a new tile, so nothing is allocated on ordinary frames
   const cx=Math.floor(x/TS),cz=Math.floor(z/TS),cell=cx+','+cz;if(CITY)HILL.to(x,z);
   if(cell!==tCell){tCell=cell;tIdle=false;tWant.length=0;if(!ISL)updButtes(cx,cz);const TRn=VUL?VIS.n:TR;
-    for(let a=-TRn;a<=TRn;a++)for(let b=-TRn;b<=TRn;b++){const cd=Math.max(Math.abs(a),Math.abs(b));tWant.push({tx:cx+a,tz:cz+b,cd,k:(cx+a)+','+(cz+b),pr:Math.hypot(a,b)-.8*(a*fx+b*fz)})}
+    for(let a=-TRn;a<=TRn;a++)for(let b=-TRn;b<=TRn;b++){const cd=Math.max(Math.abs(a),Math.abs(b));tWant.push({tx:cx+a,tz:cz+b,cd,k:(cx+a)+','+(cz+b),pr:Math.hypot(a,b)-.8*(a*fx+b*fz)-(OLW&&cx+a>-2&&cx+a<1&&cz+b>-2&&cz+b<1?5:0)})}
     // the snow, seen from its climbs and descents: four more rows of land, only where the road is going, the last to be made
     if(NEVE&&!PHONE)for(let a=-9;a<=9;a++)for(let b=-9;b<=9;b++){const cd=Math.max(Math.abs(a),Math.abs(b)),h=Math.hypot(a,b);if(cd>TRn&&h<9.3&&a*fx+b*fz>h*.6)tWant.push({tx:cx+a,tz:cz+b,cd,k:(cx+a)+','+(cz+b),pr:h-.8*(a*fx+b*fz)+20})}
     tWant.sort((p,q)=>p.pr-q.pr);
@@ -9060,7 +9067,7 @@ function audioTick(vn){
   wf.frequency.setTargetAtTime(500+vn*1500+(offroad?-200:0),t,.1);wg.gain.setTargetAtTime(on?(.01+vn*.07)*(offroad?1.5:1)*.4+(FAR?(.05+.025*Math.sin(t*.7)+.02*Math.sin(t*1.9))*(1-.75*STM.c.value)*(1-.8*STM.t.value)*(1-.7*STM.m.value):0):0,t,.15);Radio.level(on?(NEVE?.85:CITY?1.1:FAR?.9:.5):0);
   if(sg)sg.gain.setTargetAtTime(on?P.dr*P.dr*.35*(1-SOFT.k):0,t,.08);
   SFX.gain.setTargetAtTime(on?(FAR?.62:1):0,t,.08);
-  if(RG)RG.gain.setTargetAtTime(muted?0:ATO?.05*ATR.value+(FAR?(.075-.065*STM.c.value)*(1-STM.t.value)-.05*ATR.value*STM.t.value*.9:0)+.16*SPLK.k:.05,t,ATO?.08:.3);if(VB)VB.gain.setTargetAtTime(on?1:0,t,.12);
+  if(RG)RG.gain.setTargetAtTime(muted?0:ATO?.05*ATR.value+(FAR?(.075-.065*STM.c.value)*(1-STM.t.value)-.05*ATR.value*STM.t.value*.9:0)+.16*SPLK.k:.05+(OLW?.16*SPLK.k:0),t,ATO||OLW&&SPLK.k>.01?.08:.3);if(VB)VB.gain.setTargetAtTime(on?1:0,t,.12);
   if(sirG)sirG.gain.setTargetAtTime(on&&POL.on?CAR==='ambulanza'?.2:.03:0,t,.05);
   if(cwG)cwG.gain.setTargetAtTime(on?cin*.5:0,t,.4);
   if(SURF)surfTick(t,on);
@@ -9988,7 +9995,8 @@ const WAVY=ATO?(()=>{const sin=Math.sin,exp=Math.exp,fr=v=>v-Math.floor(v),C=[8,
     h*=ss((dep-.02)/(FAR?5.38:3.58))*(1-lag);
     if(!FAR){h*=1-.45*ss((rk-.1)/.28);h=Math.max(h,-.3*dep*(1-.8*ss((rk-.1)/.28)));if(dep<2.5){const sp=t*.95+1.7*sin(x*.021+z*.017)+.8*sin(x*.071-z*.053)+.35*sin(x*.19+z*.23),f=fr((sp+dep*3.1)/TAU),p=Math.max(0,(f-.66)/.34);h+=.56*ss(dep/1.05)*(1-ss((dep-1.2)/1.3))*(.62+.38*sin(x*.047-z*.061+t*.13))*(f<.66?exp(-f*3.25):.117+.883*p*p*(3-2*p))*(1-lag)*(1-ss((rk-.1)/.28))}}else if(dep<(FAR?4.6:2.3)){const sp=t*.95+1.7*sin(x*.021+z*.017)+.8*sin(x*.071-z*.053)+.35*sin(x*.19+z*.23),f=fr((sp+dep*(FAR?3.4:5.2))/TAU),A=(FAR?1.25*(1+.25*W)*ss((dep-.06)/.84)*(1-ss((dep-2.6)/2)):1.25*ss((dep-.06)/.54)*(1-ss((dep-1.2)/1.3)))*(.62+.38*sin(x*.047-z*.061+t*.13));
       const p=Math.max(0,(f-.8)/.2);h+=A*(f<.8?exp(-f*3.25):.0743+.9257*p*p*(3-2*p))*(1-lag)*q}
-    return h}})():null;
+    return h}})():OLW?(x,z)=>{const d=Math.min(8,SEA_Y-gy(x,z));if(d<=.1)return 0;const t=waterT.value,w=(u,L,A,sp)=>{const k=6.2832/L;return A*(Math.exp(1.6*(Math.sin(u*k-t*sp*k)-1))-.35)};
+    return (w(.8*x+.6*z,37,.30,3.7)+w(.552*x+.834*z,21,.16,2.8)+w(.968*x-.25*z,12,.09,2.2))*(ss(d/2.5)*.7+.3)*(1+1.5*ss((d-2)/5))*ss((d-.1)/1.5)}:null;
 // the car is heavy: it follows the water a little late and leans less than the wave does. h: height above the still sea, x and z: its slope
 const FLT={h:0,x:0,z:0,v:0,k:0,c:0};
 function floatTick(dt){const k=(1-ss(FLY.k/.12))*(SEA_Y-gy(P.x,P.z)>.02?1:0),L=2.3,W=(a,b)=>k?WAVY(P.x+a,P.z+b):0,a=W(L,0),b=W(-L,0),c=W(0,L),d=W(0,-L),e=W(0,0),cl=v=>Math.max(-.36,Math.min(.36,v)),q=1-Math.exp(-dt*5),n=Math.min(dt,.05);
@@ -9996,6 +10004,8 @@ function floatTick(dt){const k=(1-ss(FLY.k/.12))*(SEA_Y-gy(P.x,P.z)>.02?1:0),L=2
   let t=Math.max((a+b+c+d)/4,e);if(k&&P.v>1)for(const s of [.15,.3,.45]){const g=2+(P.v+4)*s;t=Math.max(t,WAVY(P.x-Math.sin(P.h)*g,P.z-Math.cos(P.h)*g)-.6*s)}
   FLT.k=k;FLT.v+=((t*k-FLT.h)*110-FLT.v*19)*n;FLT.h+=FLT.v*n;{const m=Math.max(a,b,c,d,e)*k-.25;if(k>.9&&FLT.h<m){FLT.h=m;FLT.v=Math.max(FLT.v,0)}}
   FLT.x+=(cl((a-b)/(2*L)*.8)*k-FLT.x)*q;FLT.z+=(cl((c-d)/(2*L)*.8)*k-FLT.z)*q;if(!k&&Math.abs(FLT.h)<.01){FLT.h=FLT.v=0}}
+// Isola: how much the camera is lifted above the slope behind the car
+let CLR=0;
 // the level the sea has under the car, as a slope around it
 const seaLv=(x,z)=>SEA_Y+FLT.h+FLT.x*Math.max(-3,Math.min(3,x-P.x))+FLT.z*Math.max(-3,Math.min(3,z-P.z));
 // ---- Vulcano: the cliffs of lava above the sea ----
@@ -10016,7 +10026,7 @@ function wallTick(dt){const fx=-Math.sin(P.h),fz=-Math.cos(P.h);let on=0;CLF.g=0
 // is there a drop right in front of the wheels, down to far below?
 function brink(yc){const fx=-Math.sin(P.h),fz=-Math.cos(P.h);if(P.v<1.5||Math.abs(P.d)<HALF+3)return false;const a=gy(P.x+fx*2.2,P.z+fz*2.2),b=gy(P.x+fx*9,P.z+fz*9);return yc-a>1.3&&yc-b>6}
 let CRW=false;
-const carY=FAR?(x,z)=>{let y=gy(x,z);if(CRW&&ISD>0&&IR>9&&IR<66)y=Math.max(y,STORM.crown(FAS,IR,y));/* where it is deep the car floats with the water up to its doors */const w=seaLv(x,z);return Math.max(y,w-.32-.26*ss((w-.7-y)/.9),QUY(x,z))}:CITY?()=>0:(x,z)=>{const y=gy(x,z);return ATO?Math.max(y,seaLv(x,z)-.32)+(ATZ[2]<0&&ISD>12?(ATK(ISD)-.15)*ss((ISD-12)/6)*ss(-ATZ[2]/7):0):ISL&&y<SEA_Y+.02?SEA_Y+.02:y};
+const carY=FAR?(x,z)=>{let y=gy(x,z);if(CRW&&ISD>0&&IR>9&&IR<66)y=Math.max(y,STORM.crown(FAS,IR,y));/* where it is deep the car floats with the water up to its doors */const w=seaLv(x,z);return Math.max(y,w-.32-.26*ss((w-.7-y)/.9),QUY(x,z))}:CITY?()=>0:(x,z)=>{const y=gy(x,z);if(OLW){/* it goes into the water, and floats with it up to its doors */const w=seaLv(x,z);return Math.max(y,w-.32-.26*ss((w-.7-y)/.9))}return ATO?Math.max(y,seaLv(x,z)-.32)+(ATZ[2]<0&&ISD>12?(ATK(ISD)-.15)*ss((ISD-12)/6)*ss(-ATZ[2]/7):0):ISL&&y<SEA_Y+.02?SEA_Y+.02:y};
 function update(dt){
   {const e=FLY.k*FLY.k*(3-2*FLY.k);VM=VMAX+(VFLY-VMAX)*e}
   if(WAVY)floatTick(dt);softGround(dt);const vn=P.v/VM,k=kAt(P.s);
@@ -10163,7 +10173,7 @@ const SPLK={k:0,acc:0,la:0},WATC=new THREE.Color();
 function splash(dt,put,WH,RZ){const on=run&&!demo&&!P.air&&FLY.k<.03&&P.v>2.5,R_=Math.random,h=P.h+P.slip,c=Math.cos(h),s=Math.sin(h),fx=-Math.sin(P.h),fz=-Math.cos(P.h),v=P.v,sv=Math.min(1,v/32);
   if(DIV.n>0&&DIV.wet){let k=Math.min(DIV.n,Math.ceil(dt*1500));DIV.n-=k;while(k-->0){const a=R_()*6.283,r=.8+1.3*R_(),q=1.5+4.5*R_(),l=(R_()*1.25-.25)*9,x=P.x+Math.cos(a)*r-fx*l,z=P.z+Math.sin(a)*r*1.3-fz*l;if(R_()<.25)put(x,SEA_Y+.1,z,Math.cos(a)*q*.6+fx*v*.3,2+4*R_(),Math.sin(a)*q*.6+fz*v*.3,1+.8*R_(),.4,2.4+1.8*R_(),.6,2);else put(x,SEA_Y+.1,z,Math.cos(a)*q+fx*v*.35,4+7.5*R_(),Math.sin(a)*q+fz*v*.35,1.1+.7*R_(),.12+.1*R_(),.7+.8*R_(),.9,3)}}
   if(VUL)lavaCarTick(dt);
-  const y=on&&!HQ.on?gy(P.x,P.z):9,dp=SEA_Y-y,wk=on?ss((dp+.01)/.07):0,lk=on&&AFD(P.s,P.d)<.6?1:0;
+  const y=on&&!HQ.on?gy(P.x,P.z):9,dp=SEA_Y-y,wk=on?ss((dp+.01)/.07):0,lk=ATO&&on&&AFD(P.s,P.d)<.6?1:0;if(OLW&&on){SPLK.q=Math.max(0,(SPLK.q||0)-dt);if(dp>.3&&SPLK.o<=.3&&v>9&&!SPLK.q){SPLK.q=3;DIV.wet=true;DIV.n=Math.min(170,v*7);if(v>13)plunge()}SPLK.o=dp}
   RIV.value+=(wk*Math.min(1,v/14)-RIV.value)*(1-Math.exp(-dt*7));CARU.value.set(P.x,P.z,fx,fz);
   SPLK.k+=(wk*(.25+.75*sv)-SPLK.k)*(1-Math.exp(-dt*9));
   if(wk>.05){SPLK.acc+=wk*(.25+sv)*dt*250;let n=Math.min(14,Math.floor(SPLK.acc));SPLK.acc-=Math.floor(SPLK.acc);
@@ -10229,7 +10239,7 @@ const SPRAY=CITY?null:(()=>{const N=480,T0=256,c=document.createElement('canvas'
   const A0=AL.slice(),SALT=[.78,.72,.68];let i=0,tm=0,last=-9,acc=0,dirty=false;const R_=Math.random;
   const put=(x,y,z,vx,vy,vz,life,s0,s1,al,kind)=>{const o=i*12;PA[o]=x;PA[o+1]=y;PA[o+2]=z;PA[o+3]=tm-R_()*.012;PA[o+4]=vx;PA[o+5]=vy;PA[o+6]=vz;PA[o+7]=life;PA[o+8]=s0;PA[o+9]=s1;PA[o+10]=al;PA[o+11]=kind+R_()*.98;i=(i+1)%N;last=tm;nw++;dirty=true};let nw=0;
   return {M,step(dt){tm+=dt;if(tm>900&&tm-last>4){tm=0;last=-9;gone();nw=N;dirty=true}
-    if(ONP)mudThrow(dt,put,WH,RZ);if(ATO)splash(dt,put,WH,RZ);else if(WETCAR)wetRoad(dt,put,WH,RZ);const sl=P.slip,sa=Math.min(1,Math.abs(sl)/.4),k=SOFT.k*(VUL?1-.65*AW(P.s)[2]:1),go=run&&!demo&&k>.25&&!P.air&&FLY.k<.03&&P.v>4,hit=SOFT.hit;SOFT.hit=0;
+    if(ONP)mudThrow(dt,put,WH,RZ);if(ATO||OLW)splash(dt,put,WH,RZ);else if(WETCAR)wetRoad(dt,put,WH,RZ);const sl=P.slip,sa=Math.min(1,Math.abs(sl)/.4),k=SOFT.k*(VUL?1-.65*AW(P.s)[2]:1),go=run&&!demo&&k>.25&&!P.air&&FLY.k<.03&&P.v>4,hit=SOFT.hit;SOFT.hit=0;
     if(go||hit>.25){const sv=Math.min(1,P.v/30),am=go?k*(sv*.3+sa*Math.min(1,P.v/14)*1.5+(keys.b?.35*sv:0)):0;
       const h=P.h+sl,c=Math.cos(h),s=Math.sin(h),fx=-Math.sin(P.h),fz=-Math.cos(P.h),wet=WET&&!TOS?.45:1,sd=Math.sign(sl);
       acc+=am*dt*(DES?165:NEVE?180:230);let n=Math.min(DES?9:14,Math.floor(acc));acc-=Math.floor(acc);const burst=hit>.25&&k>.25?Math.round(34*hit):0;
@@ -10239,7 +10249,7 @@ const SPRAY=CITY?null:(()=>{const N=480,T0=256,c=document.createElement('canvas'
         if(pw)put(px,y0+.05,pz,fx*f+c*side*.8,up*.75,fz*f-s*side*.8,(.65+.75*R_())*(NEVE?1.15:1),.2+.15*R_(),(.8+1.1*R_())*(.5+.75*q),(NEVE?.75:DES?.76:SANDY?.6:.5)*q*wet+.05,0);
         else put(px,y0+.08,pz,fx*f*1.03+c*side*1.25,up*1.45,fz*f*1.03-s*side*1.25,.45+.4*R_(),.18+.12*R_(),(.6+.7*R_())*(.55+.6*q),.65+.35*q,1)}}
     M.visible=tm-last<2.4||!!MENU.busy;/* drawn behind the loading button too, or its shader would be compiled on the road */if(dirty){dirty=false;const a=i-nw;if(nw>=N||a<0)PB.updateRange.count=-1;else{PB.updateRange.offset=a*12;PB.updateRange.count=nw*12}nw=0;PB.needsUpdate=true}
-    if(M.visible){U.tm.value=tm;if(ATO){const v=AW(P.s)[2],K=[.10,.095,.10];for(let c=0;c<3;c++)AL[c]=A0[c]+(K[c]-A0[c])*v;const H=hemiL.color,S=sunL.color,h=hemiL.intensity*.5,q=sunL.intensity*.24;WATC.setRGB(.8*(H.r*h+S.r*q),.86*(H.g*h+S.g*q),.9*(H.b*h+S.b*q))}if(WETCAR){const H=hemiL.color,S=sunL.color,h=hemiL.intensity*.46,q=sunL.intensity*.2;WATC.setRGB(.82*(H.r*h+S.r*q),.87*(H.g*h+S.g*q),.92*(H.b*h+S.b*q))}if(ONP){const K=[.150,.108,.071];for(let c=0;c<3;c++)AL[c]=A0[c]+(K[c]-A0[c])*MDS.k}if(SANDY){const w=DZ(P.x,P.z)[0];for(let c=0;c<3;c++)AL[c]=A0[c]+(SALT[c]-A0[c])*w}const H=hemiL.color,S=sunL.color,h=hemiL.intensity*.62,q=sunL.intensity*(NEVE?.2:.26);U.lit.value.setRGB(AL[0]*(H.r*h+S.r*q),AL[1]*(H.g*h+S.g*q),AL[2]*(H.b*h+S.b*q));
+    if(M.visible){U.tm.value=tm;if(ATO){const v=AW(P.s)[2],K=[.10,.095,.10];for(let c=0;c<3;c++)AL[c]=A0[c]+(K[c]-A0[c])*v;const H=hemiL.color,S=sunL.color,h=hemiL.intensity*.5,q=sunL.intensity*.24;WATC.setRGB(.8*(H.r*h+S.r*q),.86*(H.g*h+S.g*q),.9*(H.b*h+S.b*q))}if(WETCAR||OLW){const H=hemiL.color,S=sunL.color,h=hemiL.intensity*.46,q=sunL.intensity*.2;WATC.setRGB(.82*(H.r*h+S.r*q),.87*(H.g*h+S.g*q),.92*(H.b*h+S.b*q))}if(ONP){const K=[.150,.108,.071];for(let c=0;c<3;c++)AL[c]=A0[c]+(K[c]-A0[c])*MDS.k}if(SANDY){const w=DZ(P.x,P.z)[0];for(let c=0;c<3;c++)AL[c]=A0[c]+(SALT[c]-A0[c])*w}const H=hemiL.color,S=sunL.color,h=hemiL.intensity*.62,q=sunL.intensity*(NEVE?.2:.26);U.lit.value.setRGB(AL[0]*(H.r*h+S.r*q),AL[1]*(H.g*h+S.g*q),AL[2]*(H.b*h+S.b*q));
       const b=sunL.intensity*(NEVE?.4:.2)*NGLU.value;U.bk.value.setRGB(Math.sqrt(AL[0])*S.r*b,Math.sqrt(AL[1])*S.g*b,Math.sqrt(AL[2])*S.b*b)}}}})();
 function spring(s,x,w,dt){const e=Math.exp(-w*dt),d=s.x-x,q=(s.v+w*d)*dt;s.v=(s.v-w*q)*e;s.x=x+(d+q)*e}
 function setView(v){VW=v;say(VWN[v],1.6)}
@@ -10443,7 +10453,9 @@ function draw(dt){
     if(CLF.w>.004){const w=CLF.w*CLF.w*(3-2*CLF.w),c=Math.cos(CLF.t),n=Math.sin(CLF.t),b=BIG?11:TALL?8:7.3,sx=Math.sin(camT),cz=Math.cos(camT),q=b*c+2.3*n,X=carX+sx*q,Z=carZ+cz*q;
       let Y=Math.max(P.y-b*n+2.6*c+.6,SEA_Y+1.4);Y=Math.max(Y,gy(X,Z)+.8);cam.position.lerp(v3.set(X,Y,Z),w);look.lerp(v3.set(carX-sx*5*c,P.y+1+5*n,carZ-cz*5*c),w);
       const G=gy(cam.position.x,cam.position.z)+.6;if(cam.position.y<G)cam.position.y=G}}
-  if(OLW&&cam.position.x**2+cam.position.z**2<6e4){const c=cam.position,a=Math.cos(camT)*3,b=Math.sin(camT)*3,g=Math.max(gy(c.x,c.z)+1.3,gy(c.x+a,c.z-b)+.5,gy(c.x-a,c.z+b)+.5);if(c.y<g)c.y=g}
+  if(OLW){const c=cam.position;if(FLY.k<.3&&(offroad||P.air||CLR>.01)){const a=Math.cos(camT)*3,b=Math.sin(camT)*3,g=Math.max(gy(c.x,c.z)+1.3,gy(c.x+a,c.z-b)+.5,gy(c.x-a,c.z+b)+.5),
+      /* and the car is never hidden by a hump in between */m=Math.max(gy(c.x+(P.x-c.x)*.35,c.z+(P.z-c.z)*.35)+.35-(P.y+1.2)*.35,0)/.65,u=Math.max(0,g-c.y,Math.min(4,m-c.y)),n=Math.max(0,g-.5-c.y);
+      CLR=Math.max(n,CLR+(u-CLR)*(1-Math.exp(-dt*(u>CLR?12:3))))}else CLR*=Math.exp(-dt*3);if(CLR>.01)c.y+=CLR}
   cam.lookAt(look);
   const fov=baseFov+(vw===2?4+vn*7+3*FST:vw===1?vn*8+4*FST:vn*3+7*FST),nr=1+(vw===2?0:FLY.k*(vw===1?1:3));if(Math.abs(cam.fov-fov)>.01||Math.abs(cam.near-nr)>.01){cam.fov=fov;cam.near=nr;cam.updateProjectionMatrix()}
   URT.cam();if(CITY)CLT.tick();
@@ -10465,7 +10477,7 @@ function draw(dt){
   if(MOON&&MOON.m.visible){MOON.m.position.copy(cam.position).addScaledVector(MOON.dir,2200*BGK);MOON.m.lookAt(cam.position);MOON.h.position.copy(MOON.m.position)}
   sunGlow.position.copy(cam.position).addScaledVector(SUNDIR,2250*BGK);
   ground.position.x=Math.round(carX/40)*40;ground.position.z=Math.round(carZ/40)*40;
-  if(sea){if(ATO){sea.position.x=carX;sea.position.z=carZ}else{const q=50;sea.position.x=Math.round(carX/q)*q;sea.position.z=Math.round(carZ/q)*q}if(!NEVE&&!TOS){waterT.value+=dt;seaDepthTick(carX,carZ)}if(UNDER)UNDER(P.y<SEA_Y+10&&gy(P.x,P.z)<SEA_Y+.3);if(STORM&&!paused)STORM.tick(dt);if(COLT&&!paused)COLT.tick(dt);if(ATO&&!paused)LAND.farLand();seaMat.uniforms.t.value=waterT.value;if(GULL&&!paused)GULL.tick(dt)}
+  if(sea){if(ATO||OLW){sea.position.x=carX;sea.position.z=carZ}else{const q=50;sea.position.x=Math.round(carX/q)*q;sea.position.z=Math.round(carZ/q)*q}if(!NEVE&&!TOS){waterT.value+=dt;seaDepthTick(carX,carZ)}if(UNDER)UNDER(P.y<SEA_Y+10&&gy(P.x,P.z)<SEA_Y+.3);if(STORM&&!paused)STORM.tick(dt);if(COLT&&!paused)COLT.tick(dt);if(ATO&&!paused)LAND.farLand();seaMat.uniforms.t.value=waterT.value;if(GULL&&!paused)GULL.tick(dt)}
   {// the shadows' box lies ahead of the car and moves by whole texels, so that edges do not shimmer
    const y=WET?P.y:0;shC.set(carX-Math.sin(camT)*SHA,y,carZ-Math.cos(camT)*SHA);shR.set(LDIR.z,0,-LDIR.x).normalize();shU.crossVectors(LDIR,shR);
    const a=shC.dot(shR),b=shC.dot(shU),ta=2*SHW/SHM,tb=2*SHH/SHN;shC.addScaledVector(shR,Math.round(a/ta)*ta-a).addScaledVector(shU,Math.round(b/tb)*tb-b);
