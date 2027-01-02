@@ -3968,13 +3968,25 @@ function ARY(s){const w=AW(s);let y=0;if(w[0]>0){const k=ASUB(s),h=SEA_Y+1+.55*n
 // the lava: k-th field, its flows. Each comes down the slope on the right of the road along sc(d) and ends at d=a: s0 where, w half its width
 const AFLS=new Map();
 function AFL(k){let L=AFLS.get(k);if(L)return L;const s=LVS(k)-5440,h=q=>hash(k*7.7+q);
-  L=[[5570,11,3.6,4],[5700,-3.5,5,11],[5860,-9.5,6.2,19],[6010,1,4.3,9],[6150,-9.5,6.5,26],[6330,-5,5,14],[6480,14,3.4,5],[6620,-9.5,6.4,30],[6800,-1,4.6,12],[6950,-9.5,6,20],[7110,12,3.6,5]].map(([q,a,w,r])=>[k&1?12700-q:q,a,w,r]).map(([q,a,w,r])=>({s:s+q,a:VUL0?a>-2?a:-3+(a>-6?1.6:a>-9?.8:0)+.9*hash(q*3.1):a,w,r,b:200+12*hash(q)})).map((f,i)=>({...f,A:9+5*h(i),L:25+9*h(i+4),p:6.28*h(i+8),t:(h(i+12)-.5)*.35}));AFLS.set(k,L);return L}
-const AFC=(f,d)=>{const q=Math.max(0,d-9);return f.s+(f.A*(Math.sin(q/f.L+f.p)-Math.sin(f.p))+3*Math.sin(q/9.3+f.p*2)+f.t*q)*ss(q/30)};
+  L=[[5570,11,3.6,4],[5700,-3.5,5,11],[5860,-9.5,6.2,19],[6010,1,4.3,9],[6150,-9.5,6.5,26],[6330,-5,5,14],[6480,14,3.4,5],[6620,-9.5,6.4,30],[6800,-1,4.6,12],[6950,-9.5,6,20],[7110,12,3.6,5]].map(([q,a,w,r])=>[k&1?12700-q:q,a,w,r]).map(([q,a,w,r])=>({s:s+q,a:VUL0?a>-2?a:-3+(a>-6?1.6:a>-9?.8:0)+.9*hash(q*3.1):a,w,r,b:200+12*hash(q)})).map((f,i)=>({...f,A:9+5*h(i),L:25+9*h(i+4),p:6.28*h(i+8),t:(h(i+12)-.5)*.16}));
+  // no two alike: some wind down in uneven bends, some are born as two and become one half way down the slope, a few come down more directly
+  if(VUL0){const n=L.length,o=Math.floor(h(40)*n);for(let i=0;i<n;i++){const f=L[i],c='SYSWYSYWSYW'[(i+o)%n];f.c=c;f.M=c==='S'?15+7*h(i+50):c==='Y'?7+4*h(i+50):6;f.K=6.2832/(c==='S'?72+26*h(i+60):105+35*h(i+60));f.z=.6+.5*h(i+70);
+      if(c==='Y'){const l=i?f.s-L[i-1].s:170,r=i<n-1?L[i+1].s-f.s:170,e=(l>r?-1:1),j=42+32*h(i+80);L.push({s:f.s,a:j,w:f.w*(.72+.2*h(i+90)),r:4,b:198+14*h(i+95),p:6.28*h(i+100),c:'B',m:f,e,O:36+9*h(i+105),jn:[f],A:0,L:30,t:0});f.jn=[L[L.length-1]];f.J=j}}}
+  AFLS.set(k,L);return L}
+const AFCR=(f,d)=>{const q=Math.max(0,d-9);
+  if(f.c==='B'){const e=Math.max(0,d-f.a),k=ss(e/55);return AFCR(f.m,d)*(1-k)+AFCR(f.m,f.a)*k+f.e*f.O*(1-Math.exp(-e/32))+ss(e/40)*(5*Math.sin(e/15+f.p)+3*Math.sin(e/8.3+f.p*2))+(d<f.a?0:0)}
+  if(f.M)return f.s+(f.M*(.62+.62*noise(q/61+f.p*7))*(Math.sin(q*f.K+f.z*Math.sin(q/29+f.p*3)+f.p)-.35*Math.sin(f.p))+2.6*Math.sin(q/9.3+f.p*2)+f.t*q)*ss(q/34);
+  return f.s+(f.A*(Math.sin(q/f.L+f.p)-Math.sin(f.p))+3*Math.sin(q/9.3+f.p*2)+f.t*q)*ss(q/30)};
+// worked out once, metre by metre: where the middle lies, and how much of a distance along the road is a distance across the flow
+const AFT=f=>{if(!f.T){const T=f.T=new Float32Array(262),C=f.C=new Float32Array(262);for(let i=0;i<262;i++)T[i]=AFCR(f,i-20)-f.s;for(let i=0;i<262;i++){const g=(T[Math.min(261,i+1)]-T[Math.max(0,i-1)])/2;C[i]=1/Math.sqrt(1+g*g)}}return f},
+  AFI=(T,d)=>{const q=Math.min(260,Math.max(0,d+20)),i=q|0;return T[i]+(T[i+1]-T[i])*(q-i)},AFC=(f,d)=>f.s+AFI(AFT(f).T,d),
+  // how deep inside the flow (negative: outside)
+  AFE=(f,s,d)=>d<f.a?-Math.hypot(s-AFC(f,f.a),f.a-d):d>f.b?-99:AFW(f,d)-Math.abs(s-AFC(f,d))*AFI(f.C,d);
 // half the width at d: a broad tongue on the flat, narrower where it runs down steeply, now swelling, now pinched
 // r: half the width of the pool it spreads into on and beside the road
-const AFW=(f,d)=>{const q=(d-f.a)/(4+f.r*.35);if(q<=0)return 0;return (f.w+(f.r-f.w)*(1-ss((d-10)/24)))*(q<1?Math.sqrt(1-(1-q)*(1-q)):1)*(1-.42*ss((d-20)/40))*(.8+.45*noise(d/8.5+f.p*9))*(1+.4*Math.exp(-(((d-15)/9)**2)))};
+const AFW=(f,d)=>{const q=(d-f.a)/(f.c==='B'?1.6:4+f.r*.35);if(q<=0)return 0;return (f.w+(f.r-f.w)*(1-ss((d-10)/24)))*(q<1?Math.sqrt(1-(1-q)*(1-q)):1)*(1-.42*ss((d-20)/40))*(.8+.45*noise(d/8.5+f.p*9))*(1+.4*Math.exp(-(((d-15)/9)**2)))*(f.J?1+.28*ss((d-26)/16)*(1-ss((d-f.J)/14)):1)*(d>f.b-14?.5+.5*ss((f.b-d)/14):1)};
 // metres from the nearest edge of the lava (negative inside)
-function AFD(s,d){if(FAR||d<-16||d>235)return 99;const u=AU(s);let i=-1;for(const e of FLAY(ALP(s)).lava)if(u>=e[0]+40&&u<=e[1]-40)i=e[2];if(i<0)return 99;let m=99;for(const f of AFL(i)){if(d>f.b)continue;const e=d<f.a?Math.hypot(s-AFC(f,f.a),f.a-d):Math.abs(s-AFC(f,d))-AFW(f,d);if(e<m)m=e}return m}
+function AFD(s,d){if(FAR||d<-16||d>235)return 99;const u=AU(s);let i=-1;for(const e of FLAY(ALP(s)).lava)if(u>=e[0]+40&&u<=e[1]-40)i=e[2];if(i<0)return 99;let m=99;for(const f of AFL(i)){if(d>f.b||s-f.s>150||f.s-s>150)continue;const e=-AFE(f,s,d);if(e<m)m=e}return m}
 const ATK=d=>.20+.14*ss((Math.abs(d)-10)/3.2),ATH=(d,m)=>{if(m<=0)return 0;const R=.75+1.75*ss((Math.abs(d)-9.5)/4),t=1-Math.min(1,m/R);return ATK(d)*Math.sqrt(1-t*t)};
 // the storm: STM.k how much of it, w how high the swell, fl the lightning. WHT: how high the wall of rock stands over the road
 const STM={fk:{value:0}/* in flight */,k:{value:FAR?1:0},fl:{value:0},w:{value:1},c:{value:0}/* how far the evening has calmed it */,t:{value:0}/* how deep in a gallery */,lb:{value:new THREE.Vector4(0,0,1,0)},lk:{value:0}/* the beam over sea and land */,m:{value:0}/* how deep in the bank of mist */,mw:{value:0}/* how much sunset there is in it */,n:0,g:0/* the storm that comes back at night */,p:1},// the bank of mist: the road goes into it, the sea is seen and not seen, then it opens
@@ -5915,7 +5927,7 @@ const BSG=!VUL&&!ISR?null:(()=>{const D=e=>{const t=atob(e.d),n=e.n,a=new Uint8A
     const g=new THREE.BufferGeometry();for(const [k,q] of [['position',P],['normal',N],['color',C]])g.setAttribute(k,new THREE.BufferAttribute(q,3));return g};
   return {b:IW.J.bas.b.map(e=>e.map(D)),o:IW.J.bas.o.map(e=>e&&e.map(D))}})();
 const BSD=`uniform sampler2D bsT;vec4 bsS(vec2 p){vec4 A=texture2D(bsT,p);vec2 e=A.rg*2.-1.;e*=1.8+1.5*e*e;return vec4(e*min(1.,1.6/max(length(e),.01)),A.b*(.35+.65*A.b),A.a);}`;
-const LVA=VUL?slopeTex(1024,1024,'models/lavacrosta.webp'):null,LVB=VUL?slopeTex(1024,1024,'models/lavaluce.webp'):null,LVW=VUL?slopeTex(1024,1024,'models/crosta.webp'):null;
+const LVW=VUL?slopeTex(1024,1024,'models/crosta.webp'):null;
 let basMat=null;
 // list: [which: boulder 0-5, outcrop 10-16; matrix]
 // Vulcano: is there a wall under this spot, or within q metres of it? Asked last: it changes what gy() leaves behind
@@ -7498,36 +7510,28 @@ function* isleTile(tx,tz,seg){const grp=new THREE.Group(),x0=tx*TS,z0=tz*TS,n=se
    One ribbon per flow, laid on the land: thick in the middle, its edges under the ground. The melt is pulled along by the flow, faster in the middle than at the
    sides (two copies of the picture that take turns, so it never tears); rafts of black crust ride on it, closing up towards the sides and the end */
 const LVM=(()=>{const m=new THREE.MeshStandardMaterial({color:'#ffffff',roughness:.8});linDone.add(m);m.customProgramCacheKey=()=>'atolv';
-  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{lvT:ILT.lv,bsT:BST,laT:LVA,lbT:LVB,lwT:LVW,uT:waterT,ngl:NGLU,dkR:CLOUD.U.dusk});
-    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 fl;attribute float dd;varying vec4 vFl;varying vec3 vWp;varying float vDd;').replace('#include <begin_vertex>','#include <begin_vertex>\nvFl=fl;vWp=transformed;vDd=dd;');
+  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{lvT:ILT.lv,bsT:BST,lwT:LVW,uT:waterT,ngl:NGLU,dkR:CLOUD.U.dusk});
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 fl;attribute float dd,jd;varying vec4 vFl;varying vec3 vWp;varying float vDd,vJd;').replace('#include <begin_vertex>','#include <begin_vertex>\nvFl=fl;vWp=transformed;vDd=dd;vJd=jd;');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
-      varying vec4 vFl;varying vec3 vWp;varying float vDd;uniform sampler2D lvT,laT,lbT,lwT;uniform float uT,ngl,dkR;${BSD}${LVGL}
+      varying vec4 vFl;varying vec3 vWp;varying float vDd,vJd;uniform sampler2D lvT,lwT;uniform float uT,ngl,dkR;${BSD}${LVGL}
       vec3 heat(float h){vec3 c=mix(vec3(.0),vec3(.30,.005,.0),smoothstep(.04,.26,h));c=mix(c,vec3(.95,.055,.002),smoothstep(.24,.52,h));c=mix(c,vec3(1.,.20,.012),smoothstep(.50,.78,h));return mix(c,vec3(1.,.32,.028),smoothstep(.86,1.2,h));}
       // the melt of Isola's crater: deep red, with a web of golden veins where the skin tears
       vec3 melt(float g){return mix(vec3(.30,.006,.0),mix(vec3(1.0,.105,.0),vec3(1.25,.56,.018),smoothstep(.42,1.05,g)),smoothstep(.08,.5,g))*smoothstep(.0,.16,g);}`)
     .replace('#include <normal_fragment_maps>',`{float u=vFl.x,wd=vFl.y,v=vFl.z,tip=vFl.w,D=length(vWp-cameraPosition),a=abs(u),ad=abs(vDd);vec2 p=vec2(u*wd,v);vec3 gN=normalize((vec4(normal,0.)*viewMatrix).xyz);
       // which way across and along the flow lie in the world
       vec3 T,B;{vec3 X=dFdx(vWp),Y=dFdy(vWp);vec2 x=dFdx(p),y=dFdy(p);float d=x.x*y.y-x.y*y.x;d=abs(d)<1e-9?1e-9:d;T=(X*y.y-Y*x.y)/d;B=(Y*x.x-X*y.x)/d;T=normalize(T-gN*dot(T,gN));B=normalize(B-gN*dot(B,gN));}
-      float n0=lvN(p*.9+3.),n2=lvN(p*.11+1.),n3=lvN(p*2.6+8.),rim=min(wd*(1.-a),tip),po=1.-smoothstep(13.,27.,ad),fw=max(length(dFdx(p)),length(dFdy(p)));
-      // the plates ride down with the melt; they are looked at from the side, so they are shifted by their height
-      vec2 q=vec2(p.x,v+uT*.26)/16.;vec3 V=normalize(cameraPosition-vWp);vec2 e2=vec2(dot(V,T),dot(V,B))/max(dot(V,gN),.22);e2*=min(1.,1.5/max(length(e2),.01))*(1.-smoothstep(18.,42.,D))*smoothstep(.0,.8,rim);
-      vec2 q1=q;if(D<42.){for(int i=0;i<4;i++)q1=mix(q1,q-e2*(.20-(texture2D(laT,q1,1.).a*.5-.05))/16.,.6);}
-      vec4 A=texture2D(laT,q1),L=texture2D(lbT,q1);vec2 sl=A.rg*2.-1.;sl*=1.8+1.5*sl*sl;sl*=min(1.,2./max(length(sl),.01));
-      // up the slope a river of melt runs in the middle, between banks of crust
-      float rh=min(2.6,wd*.36)*smoothstep(9.,29.,tip),rd=abs(p.x-wd*(.20*sin(v*.071)+.10*sin(v*.19+2.))),rv=rh>.15?smoothstep(rh+.25,rh-.35,rd+.7*(n0-.5)):0.;
-      float hf=texture2D(lvT,vec2(v+uT*.85,p.x+.25*sin(v*.6))/vec2(6.4,5.2)).r,ht=L.r*(.80+.42*hf)*mix(.80,1.,po);
-      if(rv>.01){float sk=lvN(vec2(p.x*1.1,v*.42+uT*.65))*.6+lvN(vec2(p.x*2.7,v*1.1+uT*.65)+5.)*.4;ht=mix(ht,mix(.60+.42*hf,.26,smoothstep(.56,.66,sk+.16*rd/max(rh,.2)))*(1.-.25*smoothstep(.4,1.,rd/max(rh,.2))),rv);}
-      // the margin has gone cold: a bank of dark crust all round, which only in places lets the melt out; low down in its front it still glows
-      float mg=1.-smoothstep(.25,.75,(rim-.05-.95*n0*n0-.35*n3)/.8);mg*=1.-.85*smoothstep(.62,.74,lvN(p*.45+21.));mg=max(mg,1.-smoothstep(.12,.42,rim-.25*n3));vec4 K=bsS(vec2(v,p.x)/5.5);
-      float sky=mix(A.b,K.z,mg),gl=L.g*(1.-mg)*(1.-rv);ht*=1.-mg;
-      float em=mg*smoothstep(.62,.30,K.z)*(.25+.75*smoothstep(.45,.0,rim))*smoothstep(.35,.65,lvN(p*.8+40.))*(1.-smoothstep(40.,110.,D));ht=max(ht,.62*em);
-      gl=max(gl,mg*.55*smoothstep(1.5,.4,rim));
-      vec3 c=mix(vec3(.0060,.0056,.0062),vec3(.030,.0275,.0285),mix(L.b,K.w,mg))*(.05+1.1*sky);c*=mix(vec3(1.),vec3(.22,.50,.60),smoothstep(.12,.6,dkR));
-      float hot=smoothstep(.05,.22,ht);diffuseColor.rgb=c*(1.-hot);
-      float dt_=1.-smoothstep(.10,.5,fw);vec2 s2=mix(sl*(1.-rv),K.yx,mg);normal=normalize((viewMatrix*vec4(normalize(gN-(T*s2.x+B*s2.y)*mix(.35,.95,dt_)*(1.-.8*hot)),0.)).xyz);
-      ht*=.95+.05*sin(uT*1.3+n2*40.);
-      {vec4 W=texture2D(lwT,vec2(p.x+.5*sin(v*.23),v+uT*.45)/13.);float op=smoothstep(.34,.66,ht),wv=.09+.95*pow(W.z,.85)+.28*(hf-.45)+.15*smoothstep(.62,.80,lvN(vec2(p.x*.32,(v+uT*.45)*.14)+11.));
-        vec3 hA=heat(ht)*mix(1.35,1.25,ngl)*(.42+.72*ht),hB=melt(clamp(mix(ht*1.05,wv,op),.0,1.25))*mix(1.55,1.25,ngl);totalEmissiveRadiance+=mix(hA,hB,1.);}totalEmissiveRadiance+=vec3(1.,.115,.009)*gl*gl*(1.-hot)*(.35+.9*L.b)*mix(.20,.13,ngl);totalEmissiveRadiance+=vec3(1.,.20,.07)*(1.-hot)*(.2+L.b)*sky*(.35+.65*po)*mix(.016,.0,ngl);
+      float n0=lvN(p*.9+3.),n2=lvN(p*.11+1.),n3=lvN(p*2.6+8.),ro=min(wd*(1.-a),tip),rim=max(ro,vJd),po=1.-smoothstep(13.,27.,ad),fw=max(length(dFdx(p)),length(dFdy(p)));
+      // the same lava that runs over the rim of Isola's crater: one unbroken skin, glowing through, torn by a net of fine bright cracks that thins out into the black rock
+      float rh=min(2.6,wd*.36)*smoothstep(9.,29.,tip),rd=abs(p.x-wd*(.20*sin(v*.071)+.10*sin(v*.19+2.))),rv=rh>.15?smoothstep(rh+1.3,rh-1.1,rd+1.4*(n0-.5)):0.;
+      float hf=texture2D(lvT,vec2(v+uT*.85,p.x+.25*sin(v*.6))/vec2(6.4,5.2)).r,lo=min(ro,vJd),hi=max(ro,vJd),sm=smoothstep(.8,2.2,hi)*smoothstep(-1.4,-.1,lo)*(1.-smoothstep(.7,2.4,lo+1.1*(n0-.5)));
+      vec2 q=vec2(p.x+.9*sin(v*.13)+.35*sin(v*.41),v+uT*.38);vec4 W=texture2D(lwT,q/vec2(12.,14.)),W2=texture2D(lwT,q.yx/5.3+.31);
+      float ed=rim+1.5*(n0-.5)+.5*(n3-.5),sk=smoothstep(-.1,2.1,ed),ck=smoothstep(-1.1,.9,ed),wb=max(W.z,.42*W2.z*(1.-smoothstep(25.,70.,D)));
+      // where it wells up the skin is thinner and brighter; down the middle it runs faster and hotter
+      float we=smoothstep(.42,.92,lvN(vec2(q.x,q.y)/vec2(4.4,6.))*.75+.35*n2+.10*(W.w-.5));
+      float m=ck*wb*(.55+.60*we+.25*rv)+(sk*(.022+.20*we*we+.05*max(0.,hf-.35))+rv*sk*(.05+.24*max(0.,hf-.30)))*(.45+.85*W.w);m=max(m,sm*(.15+.42*hf*hf+.75*wb));m*=.96+.04*sin(uT*1.3+n2*40.);
+      vec3 c=vec3(.030,.028,.029)*(.35+1.5*W.w)*mix(.45,1.,ngl);c*=mix(vec3(1.),vec3(.22,.50,.60),smoothstep(.12,.6,dkR));float hot=smoothstep(.05,.45,m);diffuseColor.rgb=c*(1.-.8*hot);
+      vec2 s2=(W.xy*2.-1.)*mix(.7,1.4,ngl)+(W2.xy*2.-1.)*.4;float dt_=1.-smoothstep(.10,.5,fw);normal=normalize((viewMatrix*vec4(normalize(gN-(T*s2.x+B*s2.y)*mix(.35,.9,dt_)*(1.-.7*hot)),0.)).xyz);
+      m=clamp(m,0.,1.15);totalEmissiveRadiance+=mix(vec3(1.,.105,.006),vec3(1.,.27,.018),smoothstep(.35,1.05,m))*m*mix(1.75,1.7,ngl);
       roughnessFactor=1.;}`).replace('#include <aomap_fragment>','reflectedLight.directSpecular*=.10;reflectedLight.indirectSpecular*=.10;').replace('#include <emissivemap_fragment>','')};return m})();
 const LVG=new THREE.ShaderMaterial({transparent:true,depthWrite:false,fog:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,uniforms:{T:waterT,ngl:NGLU,rk:BST||{value:null}},
   vertexShader:'attribute float g;varying float vG;varying vec3 vP;void main(){vG=g;vP=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',
@@ -7545,23 +7549,33 @@ const LSM=new THREE.ShaderMaterial({transparent:true,depthWrite:false,fog:false,
       else gl_FragColor=vec4(mix(vec3(1.,.25,.03),vec3(1.,.75,.3),vH),smoothstep(1.,.2,r)*vA);}`});
 const LFD=new Map();
 if(VUL)for(const m of [LVM,LVG,LSM]){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(9),3));g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array([0,1,0,0,1,0,0,1,0]),3));const o=new THREE.Mesh(g,m);o.receiveShadow=true;o.frustumCulled=false;o.name='pronto';scene.add(o)}
-function* lavaField(k){const grp=new THREE.Group(),P=[],F=[],DD=[],I=[],GP=[],GA=[],GI=[],o={},sm=[],h=q=>hash(k*3.3+q);
-  for(const f of AFL(k)){const L=f.b-f.a,SP=[],NU=31,b0=P.length/3;let v=0;const cen=[];for(let d=f.b;d>f.a;d-=d>25?1.7:Math.min(.7,Math.max(.12,(d-f.a)*.4)))SP.push(d);SP.push(f.a);const NS=SP.length-1,ED=[[],[]];
+function* lavaField(k){const grp=new THREE.Group(),P=[],F=[],DD=[],JD=[],I=[],GP=[],GA=[],GI=[],o={},sm=[],h=q=>hash(k*3.3+q);
+  for(const f of AFL(k)){const L=f.b-f.a,SP=[],NU=31,b0=P.length/3;let v=0;const cen=[];for(let d=f.b;d>f.a;d-=d>25?2.2*Math.max(.45,AFI(AFT(f).C,d)):Math.min(.7,Math.max(.12,(d-f.a)*.4)))SP.push(d);SP.push(f.a);const NS=SP.length-1,ED=[[],[]];
     for(let j=0;j<=NS;j++){const d=SP[j];cen.push([AFC(f,d),d,Math.max(.02,AFW(f,d))])}
     for(let j=0;j<=NS;j++){const [sc,d,w]=cen[j],A_=cen[Math.max(0,j-1)],B_=cen[Math.min(NS,j+1)];if(j)v+=Math.hypot(sc-cen[j-1][0],d-cen[j-1][1]);
       // across the flow, square to its course
       let tx=B_[0]-A_[0],ty=B_[1]-A_[1];const tl=Math.hypot(tx,ty)||1;tx/=tl;ty/=tl;
-      for(let i=0;i<NU;i++){const t0=i/(NU-1)*2-1,u=Math.sign(t0)*(1-Math.pow(1-Math.abs(t0),1.7)),tip=d-f.a,wr=w*(1+Math.min(.30,1.25/w)*u*u*((noise2(v*.42+(u<0?40:0),k+f.w)-.5)*2.2+(noise2(v*1.15+(u<0?70:9),k+f.w)-.5)*.7)),bk=(i===0||i===NU-1)&&j&&Math.abs(d+tx*u*wr)>10.5?.95*Math.min(1,w/2)*(.75+.5*noise2(v*.9+(u<0?40:0),k+f.w)):0,U=u*(1+bk/wr),ss_=sc-ty*U*wr,dd=d+tx*U*wr;place(Math.max(0,ss_),dd,o);const on=Math.abs(dd)<9.5,y=gy(o.x,o.z),mr=Math.min((1-Math.abs(u))*wr,tip),q=ss((Math.abs(dd)-10)/4),rd=Math.abs(u*w-w*(.20*Math.sin(-v*.071)+.10*Math.sin(-v*.19+2))),rh=Math.min(2.6,w*.36)*ss((tip-9)/20),nk=Math.min(1,w/6);
-        const th=ATH(dd,mr)-(bk?.55:i===0||i===NU-1||!j||tip<.05?on?.3:3:0)+q*nk*Math.min(1,mr/1.5)*(.20*(noise2(o.x*.55,o.z*.55)-.5)+.12*(noise2(o.x*1.3+9,o.z*1.3)-.5))-(rh>.2?.10*(1-ss((rd-rh)/1.1))*q*nk:0);
+      for(let i=0;i<NU;i++){const t0=i/(NU-1)*2-1,u=Math.sign(t0)*(1-Math.pow(1-Math.abs(t0),1.7)),tip=d-f.a,wr=w*(1+Math.min(.30,1.25/w)*u*u*((noise2(v*.42+(u<0?40:0),k+f.w)-.5)*2.2+(noise2(v*1.15+(u<0?70:9),k+f.w)-.5)*.7)),bk=(i===0||i===NU-1)&&j&&Math.abs(d+tx*u*wr)>10.5?.95*Math.min(1,w/2)*(.75+.5*noise2(v*.9+(u<0?40:0),k+f.w)):0,U=u*(1+bk/wr),ss_=sc-ty*U*wr,dd=d+tx*U*wr;place(Math.max(0,ss_),dd,o);const on=Math.abs(dd)<9.5,y=gy(o.x,o.z),jd=f.jn?Math.max(-9,AFE(f.jn[0],ss_,dd)):-9,mr=Math.max(Math.min((1-Math.abs(u))*wr,tip),jd),q=ss((Math.abs(dd)-10)/4),rd=Math.abs(u*w-w*(.20*Math.sin(-v*.071)+.10*Math.sin(-v*.19+2))),rh=Math.min(2.6,w*.36)*ss((tip-9)/20),nk=Math.min(1,w/6);
+        const th=ATH(dd,mr)-(bk?.55:i===0||i===NU-1||tip<.05?on?.3:3:0)-.42*(1-ss((f.b-d)/3.5))+q*nk*Math.min(1,mr/1.5)*(.20*(noise2(o.x*.55,o.z*.55)-.5)+.12*(noise2(o.x*1.3+9,o.z*1.3)-.5))-(rh>.2?.10*(1-ss((rd-rh)/1.1))*q*nk:0)-(f.c==='B'?.22*ss((jd-.2)/1.8):0);
         if((i===0||i===NU-1)&&d<30)ED[i?1:0].push([ss_,dd]);
-        P.push(o.x,y+th,o.z);F.push(U,wr,-v,d-f.a);DD.push(dd);
+        P.push(o.x,y+th,o.z);F.push(U,wr,-v,d-f.a);DD.push(dd);JD.push(jd);
         if(d<150&&hash(P.length*1.7+k)<.011)sm.push([o.x,y+.3,o.z,Math.min(w,7)*.9])}if(j%6===5)yield}
     for(let j=0;j<NS;j++)for(let i=0;i<NU-1;i++){const a=b0+j*NU+i;I.push(a,a+1,a+NU,a+1,a+NU+1,a+NU)}
+    // where it is born: the slope has torn open across its course, a ragged cleft between lips of broken rock, higher on the uphill side; the melt stands in it and runs out at the lowest place
+    {const e0=f.s*.013+f.p,H=9+8*hash(e0),ro=(hash(e0+1)-.5)*.9,c0=AFC(f,f.b),w0=AFW(f,f.b)+.3,N=44,b=P.length/3,up=.9+.8*hash(e0+2),fi=I.length;
+      for(let i=0;i<=N;i++){const t=i/N*2-1,x=t*H,en=Math.pow(Math.max(0,1-Math.abs(t)),.62),nz=noise2(x*.55+7,e0),ha=.07+en*(.75+1.5*nz),mid=f.b-1+ro*x+2.6*(noise2(x*.27,e0+9)-.5)+.9*(noise2(x*.9,e0+4)-.5)-(ro*0+2.6*(noise2(0,e0+9)-.5)+.9*(noise2(0,e0+4)-.5))*Math.exp(-x*x/9),mo=1-ss((Math.abs(x)-w0)/1.4);
+        for(let q=0;q<11;q++){const sd=q<5?-1:q>5?1:0,mm=Math.abs(q-5),m=mm>1?mm-1:mm,wl=mm===2,jg=.55+.9*noise2(x*1.25+q*.7,e0+sd*5+20),L=(sd>0?up:.5*up)*en*jg*(sd<0?1-mo:1),
+            of=sd*[0,ha,ha+.18+.25*nz,ha+.18+(.5+.5*jg)*en,ha+.3+(1.5+1.3*jg)*en][m],hh=[.13,.13,.18+L,.10+L*.62,-.35][m]-(sd<0&&m>1?mo*.45:0);
+          const S_=c0+x,D_=mid+of;place(Math.max(0,S_),D_,o);P.push(o.x,gy(o.x,o.z)+hh,o.z);const ac=m<2?ha:m===2?ha+.18+L:m===3?ha+.55+L*1.3:ha+2.2+L*2;F.push(sd*ac/6,6,x,mm<2?5:wl?-.05:-.6);DD.push(D_);JD.push(mm<2?.3:-9)}
+        if(i%9===4)sm.push([P[P.length-18],P[P.length-17]+.3,P[P.length-16],4.5])}
+      for(let i=0;i<N;i++)for(let q=0;q<10;q++)if(q!==3&&q!==6){const a=b+i*11+q;I.push(a,a+1,a+11,a+1,a+12,a+11)}
+      // the same side up as the flow itself
+      const ny=n=>{const [A,B,C]=[I[n]*3,I[n+1]*3,I[n+2]*3];return (P[B+2]-P[A+2])*(P[C]-P[A])-(P[B]-P[A])*(P[C+2]-P[A+2])},r=(Math.floor(NS/2)*(NU-1)+15)*6;let z=0;for(let n=fi;n<I.length;n+=3)z+=ny(n);if(z*ny(fi-NS*(NU-1)*6+r)<0)for(let n=fi;n<I.length;n+=3){const a=I[n];I[n]=I[n+1];I[n+1]=a}yield}
     // the red light it throws on the road and the ground round about: a ribbon outside its edge
     {const O=ED[0].concat(ED[1].reverse()),m=O.length,b=GP.length/3,E=[0,.5,1.3,2.6,4.6];let sg=0;for(let i=0;i<m;i++){const a=O[i],c=O[(i+1)%m];sg+=a[0]*c[1]-c[0]*a[1]}sg=Math.sign(sg)||1;
-      for(let i=0;i<m;i++){const A=O[Math.max(0,i-5)],B=O[Math.min(m-1,i+5)],l=Math.hypot(B[0]-A[0],B[1]-A[1])||1,nx=sg*(B[1]-A[1])/l,ny=-sg*(B[0]-A[0])/l;for(const e of E){const s2=O[i][0]+nx*(e-.25),d2=O[i][1]+ny*(e-.25);place(Math.max(0,s2),d2,o);GP.push(o.x,gy(o.x,o.z)+(Math.abs(d2)<9.5?.035:.10),o.z);GA.push(1-e/4.6)}if(i%12===11)yield}
+      for(let i=0;i<m;i++){const A=O[Math.max(0,i-5)],B=O[Math.min(m-1,i+5)],l=Math.hypot(B[0]-A[0],B[1]-A[1])||1,nx=sg*(B[1]-A[1])/l,ny=-sg*(B[0]-A[0])/l;for(const e of E){const s2=O[i][0]+nx*(e-.25),d2=O[i][1]+ny*(e-.25);place(Math.max(0,s2),d2,o);GP.push(o.x,gy(o.x,o.z)+(Math.abs(d2)<9.5?.035:.10),o.z);GA.push((1-e/4.6)*(1-ss((d2-17)/11)))}if(i%12===11)yield}
       for(let i=0;i<m-1;i++)for(let e=0;e<4;e++){const a=b+i*5+e;GI.push(a,a+1,a+5,a+1,a+6,a+5)}}}
-  yield;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));yield;g.setAttribute('fl',new THREE.Float32BufferAttribute(F,4));g.setAttribute('dd',new THREE.Float32BufferAttribute(DD,1));yield 'f';g.setIndex(I);yield 'f';g.computeVertexNormals();yield 'f';
+  yield;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));yield;g.setAttribute('fl',new THREE.Float32BufferAttribute(F,4));g.setAttribute('dd',new THREE.Float32BufferAttribute(DD,1));g.setAttribute('jd',new THREE.Float32BufferAttribute(JD,1));yield 'f';g.setIndex(I);yield 'f';g.computeVertexNormals();yield 'f';
   {const n=g.attributes.normal;let s=0;for(let i=0;i<n.count;i++)s+=n.getY(i);if(s<0){for(let i=0;i<I.length;i+=3){const t=I[i];I[i]=I[i+1];I[i+1]=t}g.setIndex(I);for(let i=0;i<n.array.length;i++)n.array[i]=-n.array[i]}}yield 'f';
   const m=new THREE.Mesh(g,LVM);m.receiveShadow=m.castShadow=true;m.renderOrder=.2;grp.add(m);
   if(GP.length){const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(GP,3));q.setAttribute('g',new THREE.Float32BufferAttribute(GA,1));q.setIndex(GI);const e=new THREE.Mesh(q,LVG);e.renderOrder=.1;grp.add(e)}yield 'f';
