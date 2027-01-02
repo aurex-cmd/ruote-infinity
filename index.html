@@ -7553,15 +7553,15 @@ function isleMat(far,crt){const m=new THREE.MeshStandardMaterial({roughness:1,co
       ${SWASH}`)
     .replace('#include <normal_fragment_maps>',`{vec2 p=vWp.xz,uv=(p+${IW.W}.)/${2*IW.W}.;float D=length(vWp-cameraPosition),w=vWp.y-(${SEA_Y.toFixed(2)});
       vec4 nq=texture2D(nmT,uv);vec2 nx=nq.xy*2.-1.;vec3 gN=normalize(mix(vec3(nx.x,sqrt(max(.05,1.-dot(nx,nx))),nx.y),(vec4(normal,0.)*viewMatrix).xyz,vRw));
-      vec3 mc=li(texture2D(mpT,uv).rgb),mk=texture2D(mkT,uv).rgb;float nr=1.-smoothstep(60.,260.,D),n2=texture2D(grT,p/61.).a,n3=texture2D(grT,p.yx/173.+.3).a,sl=1.-gN.y;
+      vec3 mc=li(texture2D(mpT,uv).rgb),mk=texture2D(mkT,uv).rgb;float nr=1.-smoothstep(60.,260.,D),gk=mix(.10,1.,exp(-max(0.,D-4.)/14.)),n2=texture2D(grT,p/61.).a,n3=texture2D(grT,p.yx/173.+.3).a,sl=1.-gN.y;
       float fo=smoothstep(.12,.42,mk.r+.5*(n2-.5)),far=${far?'1.':'smoothstep(640.,900.,D)'},vo=mk.g,lv=smoothstep(.3,.7,mk.b+.35*(n2-.5));
       // down in the wood the ground is not the crowns that the picture shows, but the litter under them
       vec3 c=mix(mc,mix(vec3(.082,.068,.042),vec3(.085,.1,.042),smoothstep(.3,.7,n3)),fo*(1.-far));
       // a young volcano's ground is not a meadow: ash and cinders, earth gone red, and grass the colour of straw
       vec2 q=vec2(dot(p,vec2(.93,.37)),dot(p,vec2(-.37,.93)));
-      vec4 pe=texture2D(peT,vec2(dot(p,vec2(.86,.51)),dot(p,vec2(-.51,.86)))/61.),pr=texture2D(prT,p.yx/79.+.2);vec2 pG=pe.xy*2.-1.,rG=pr.yx*2.-1.;pG=vec2(pG.x*.86-pG.y*.51,pG.x*.51+pG.y*.86);
-      ${far?'':'vec4 gh=texture2D(ghT,q/3.3);vec2 hG=gh.xy*2.-1.;hG=vec2(hG.x*.93-hG.y*.37,hG.x*.37+hG.y*.93);float hk=(.28+1.2*gh.z)*(.50+.90*gh.w);'}
-      float pk=(.22+1.2*pe.z)*(.46+.8*pe.w),ve=0.,dry=0.,oc=0.,gL=dot(mc,vec3(.3,.59,.11));{float gr=smoothstep(.74,1.0,mc.g/max(mc.r,.001));
+      vec4 pe=texture2D(peT,vec2(dot(p,vec2(.86,.51)),dot(p,vec2(-.51,.86)))/61.),pr=texture2D(prT,p.yx/79.+.2);vec2 pG=pe.xy*2.-1.,rG=pr.yx*2.-1.;pG=vec2(pG.x*.86-pG.y*.51,pG.x*.51+pG.y*.86)*(.45+.3*gk);rG*=.55+.3*gk;
+      ${far?'':'vec4 gh=mix(vec4(.5,.5,.57,.56),texture2D(ghT,q/5.3),.05+.48*gk);vec2 hG=gh.xy*2.-1.;hG=vec2(hG.x*.93-hG.y*.37,hG.x*.37+hG.y*.93);float hk=(.28+1.2*gh.z)*(.50+.90*gh.w);'}
+      float pk=mix(.86,(.22+1.2*pe.z)*(.46+.8*pe.w),.40+.25*gk),ve=0.,dry=0.,oc=0.,gL=dot(mc,vec3(.3,.59,.11));{float gr=smoothstep(.74,1.0,mc.g/max(mc.r,.001));
         // grass takes hold where it finds earth: thick in the hollows, in tufts at its edge; the rock comes through in rows
         dry=smoothstep(.10,.54,n2*.30+n3*.42+.10+.55*(pr.w-.66)+.50*(pe.z-.6)${far?'':'+.30*(gh.z-.57)*nr'}+.06*sin(p.x*.004+n3*3.));oc=(1.-smoothstep(.22,.50,pr.w))*smoothstep(.34,.56,n3*.65+n2*.35);ve=max(gr,fo*(1.-far))*(1.-vo)*(1.-lv);
         vec3 so=mix(vec3(.108,.088,.072),vec3(.140,.094,.064),smoothstep(.35,.72,n3*.7+n2*.3))*pk,st=mix(mix(vec3(.125,.098,.046),vec3(.082,.080,.034),smoothstep(.3,.7,n2)),vec3(.056,.060,.026),smoothstep(.72,.45,pe.z)*.7)*(.55+.65*pr.w);
@@ -7570,8 +7570,8 @@ function isleMat(far,crt){const m=new THREE.MeshStandardMaterial({roughness:1,co
         c=mix(c,mix(gd*(.7+2.1*gL),wd*(.55+.7*pe.z),fo*(1.-far)),ve*(1.-.72*fo*far));
         float bk=max(vo,lv);c*=mix(1.,pk,bk*.85);sG=(pG*mix(.75,.30,dry*ve)+rG*1.3*ve)*(1.-.65*fo)*(1.-.5*far);}
       ${far?'':`if(nr>0.){vec3 gc=vec3(1.);vec2 g=vec2(0.);
-        vec3 a=li(texture2D(gsT,q/6.1).rgb)/vec3(.11,.17,.034);g=(texture2D(gsN,q/6.1).xy*2.-1.)*.8;gc=mix(vec3(dot(a,vec3(.333))),a,.35);gc=gc*.95+.05;g=vec2(g.x*.93+g.y*.37,-g.y*.93+g.x*.37);
-        if(fo>.01){vec3 f=li(texture2D(flT,p/3.3).rgb)/vec3(.075,.051,.024);gc=mix(gc,mix(f,vec3(dot(f,vec3(.333))),.35)*mix(1.1,.85,n2),fo);g=mix(g,texture2D(flN,p/3.3).xy*2.-1.,fo);}
+        vec3 a=mix(vec3(1.),li(texture2D(gsT,q/6.1).rgb)/vec3(.11,.17,.034),.12+.5*gk);g=(texture2D(gsN,q/6.1).xy*2.-1.)*.6*gk;gc=mix(vec3(dot(a,vec3(.333))),a,.35);gc=gc*.95+.05;g=vec2(g.x*.93+g.y*.37,-g.y*.93+g.x*.37);
+        if(fo>.01){vec3 f=mix(vec3(1.),li(texture2D(flT,p/3.3).rgb)/vec3(.075,.051,.024),.12+.45*gk);gc=mix(gc,mix(f,vec3(dot(f,vec3(.333))),.35)*mix(1.1,.85,n2),fo);g=mix(g,(texture2D(flN,p/3.3).xy*2.-1.)*.55*gk,fo);}
         // cinders wherever nothing grows, and here and there between the tufts and the leaves
         float r=max(smoothstep(.12,.34,sl+.2*(n2-.5)),max(vo,lv));r=max(r,ve*max((1.-dry)*(1.-fo),oc*.8));r=max(r,ve*smoothstep(.62,.86,gh.w+.5*(n2-.5))*.55);
         gc=mix(gc,vec3(hk),r);g=mix(g,hG*1.25,r);
@@ -7581,7 +7581,7 @@ function isleMat(far,crt){const m=new THREE.MeshStandardMaterial({roughness:1,co
       if(lv>.01&&D<220.){vec2 gq=mod(p,4096.);float ne=(1.-smoothstep(90.,220.,D))*lv,b0=lvN(gq*.42),h1=lvN(gq*.42+vec2(.25,0.))-b0,h2=lvN(gq*.42+vec2(0.,.25))-b0;
         // moss fills the hollows and climbs over the blocks, never with a hard edge; stones show through it
         float ms=smoothstep(.34,.74,b0*.34+.42*pe.z+.30*n3+.16*(n2-.5)+.34*(gh.z-.57));
-        vec3 mo=mix(vec3(.074,.070,.031),vec3(.120,.100,.047),n3*.6+pe.w*.4)*(.50+.55*dot(li(texture2D(gsT,gq/2.3).rgb),vec3(3.)))*(.45+.9*pe.z)*mix(1.,hk,.45);
+        vec3 mo=mix(vec3(.074,.070,.031),vec3(.120,.100,.047),n3*.6+pe.w*.4)*(.50+.55*mix(.95,dot(li(texture2D(gsT,gq/2.3).rgb),vec3(3.)),.1+.4*gk))*(.45+.9*pe.z)*mix(1.,hk,.45);
         c=mix(c,mix(vec3(.056,.049,.045)*pk*hk,mo,ms),ne);sG=mix(sG,vec2(h1,h2)*1.1+pG*.7+hG*mix(1.15,.45,ms),ne);}`}
       {float R=length(p),vk=smoothstep(1560.,1040.,R+260.*(n2-.5))*(1.-vRw)${crt?'*step(157.,R)':''};if(vk>.01){float fw=max(length(dFdx(p)),length(dFdy(p))),e=3.+fw*.5,h0=glr(p,fw);vec2 dr=p/max(R,1.),tn=vec2(dr.y,-dr.x);
         float dt=(glr(p+tn*e,fw)-h0)/e,ed=smoothstep(130.,260.,R),nb=lvN(p/130.)*.6+lvN(p/37.)*.4;
@@ -8317,7 +8317,7 @@ if(WET){
       dE=smoothstep(.3,.7,-vLv+(vnW(wq*.07)*.7+vnW(wq*.4)*.3-.5)*.6);
       // the track through the wood: earth and stones, two ruts, litter between them; at the sides it ends in crumbs and the ground of the wood begins
       if(dE>.01){float al=abs(vLat),e=4.1+(vnW(wq*.09)-.5)*2.2+(vnW(wq*.6)-.5)*.9;ed=smoothstep(e-.7,e+.9,al+(vnW(wq*3.3)-.5)*1.1+(vnW(wq*11.)-.5)*.5);float ru=exp(-pow((abs(abs(vLat)-1.8)-.78)/.3,2.));
-        vec2 pu=vec2(vLat/10.+.5,vS/20.);PR=texture2D(piR,pu);float mu=smoothstep(.3,.7,vMu+(vnW(wq*.13+4.)*.6+vnW(wq*.7)*.4-.5)*.8);vec3 d=pow(texture2D(piT,pu).rgb,vec3(2.2)),f=pow(texture2D(flT,wq/3.3).rgb,vec3(2.2));
+        vec2 pu=vec2(vLat/10.+.5,vS/20.);PR=texture2D(piR,pu);float mu=smoothstep(.3,.7,vMu+(vnW(wq*.13+4.)*.6+vnW(wq*.7)*.4-.5)*.8);vec3 d=pow(texture2D(piT,pu).rgb,vec3(2.2)),f=mix(vec3(.075,.051,.024),pow(texture2D(flT,wq/3.3).rgb,vec3(2.2)),.36);
         float al0=al;if(trC.z>.5){float D=length(vViewPosition);vec2 dd=abs(vWp-trC.xy)/120.;RK=(1.-smoothstep(.34,.45,max(dd.x,dd.y)))*(1.-smoothstep(45.,80.,D))*(1.-.75*ed);
           if(RK>.01){vec3 V=(vec4(vViewPosition,0.)*viewMatrix).xyz;vec2 sd=-V.xz/max(V.y,.22*length(V.xz))*.19,u0=vWp/120.,du=sd/120.;float h0=0.,d0=0.;
             /* bare ground ends the search at its first step: only where there is a rut is there more to work out */
