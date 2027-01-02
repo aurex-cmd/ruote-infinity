@@ -5848,7 +5848,7 @@ function oneSide(A,x){const L=x&&x.retri;if(!L)return;const M=[];let ok=true;for
     for(const k in g.attributes){const a=g.attributes[k],z=a.itemSize,r=a.isInterleavedBufferAttribute?a.data.array:a.array,f=a.normalized?1/(F[r.constructor.name]||1):1,d=new Float32Array(N*z),q=k==='normal'||k==='tangent';
       for(let i=0;i<N;i++)for(let e=0;e<z;e++)d[i*z+e]=a[X[e]](V[i])*f*(q&&K[i]<0&&e<3?-1:1);G.setAttribute(k,new THREE.BufferAttribute(d,z))}
     G.setAttribute('bk',new THREE.BufferAttribute(new Float32Array(K),1));G.setIndex(new THREE.BufferAttribute(new Uint32Array(I),1));o.geometry=G}
-  for(const m of new Set(M.map(o=>o.material))){m.side=THREE.FrontSide;m.shadowSide=THREE.DoubleSide;const f=m.onBeforeCompile,k=m.customProgramCacheKey.call(m);
+  for(const m of new Set(M.map(o=>o.material))){m.side=THREE.FrontSide;if(m.shadowSide===null)m.shadowSide=THREE.DoubleSide;const f=m.onBeforeCompile,k=m.customProgramCacheKey.call(m);
     m.onBeforeCompile=(s,r)=>{f.call(m,s,r);s.vertexShader=s.vertexShader.replace('void main() {','attribute float bk;varying float vBk;\nvoid main() {vBk=bk;');
       s.fragmentShader=s.fragmentShader.replace('void main() {','varying float vBk;\nvoid main() {').replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nfaceDirection=vBk<0.?-1.:1.;')};m.customProgramCacheKey=()=>'lato'+k;m.needsUpdate=true}}
 function liteCar(holder,ws,skip){player.root.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(holder.matrixWorld).invert(),P=[],bi=[],plain=new THREE.Mesh().onBeforeRender;
