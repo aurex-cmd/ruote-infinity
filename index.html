@@ -4853,7 +4853,7 @@ if(ISL&&!TOS&&!NEVE&&!CITY&&!FAR){
     const t=new THREE.DataTexture3D(D,J.n,J.n,J.n);t.format=THREE.RedFormat;t.type=THREE.UnsignedByteType;t.minFilter=t.magFilter=THREE.LinearFilter;t.wrapS=t.wrapT=t.wrapR=THREE.RepeatWrapping;t.unpackAlignment=1;t.needsUpdate=true;pU.nz.value=t}).catch(e=>console.warn('smoke',e));
   // one strip of the next picture; when it is complete the cross-fade moves on to it
   function plumeUpdate(dt,dusk,fl){
-    if(!pU.nz.value)return;pT+=dt;HK+=(SMK.k-HK)*Math.min(1,dt*.5);if(GH)GH.tick(dt);
+    if(!pU.nz.value)return;/* from within the crater nothing veils the lava (and nothing is spent on the smoke) */if(!ATO){if(NF.value<.005){plume.visible=false;return}plume.visible=ps>=0}pT+=dt;HK+=(SMK.k-HK)*Math.min(1,dt*.5);if(GH)GH.tick(dt);
     // nothing to draw while the volcano is behind the camera
     {const e=cam.matrixWorld.elements;if(ps>=0&&e[8]*Math.sin(vh)+e[10]*Math.cos(vh)<.1)return}
     const lerp=(a,b)=>a+(b-a)*dusk;
@@ -4863,7 +4863,7 @@ if(ISL&&!TOS&&!NEVE&&!CITY&&!FAR){
       // now pi is the newest finished picture, and the one before it is a
       pShow.uniforms.a.value=pRT[(pi+2)%3].texture;pShow.uniforms.b.value=pRT[pi].texture;plume.visible=true;ps=0;if(Math.abs(SMK.k-pU.gk.value)>.0008||Math.abs(SNK-SK0)>.002){pU.gk.value=SMK.k;axis(SMK.k)}light();pTime();if(GH){const i=(pi+2)%3;if(CY.s&&duskT<DUSK_T+150&&GH.G[i]>.5&&GH.G[pi]<.5&&!GH.o.visible)GH.take(i);GH.G[(pi+1)%3]=pU.gk.value}}
     strip((pi+1)%3,ps,NS);ps++;pShow.uniforms.f.value=ps/NS;if(GH&&GH.o.visible)GH.U.f.value=Math.max(GH.U.f.value,ps/NS);
-    pShow.uniforms.hz.value.copy(FOGC).convertSRGBToLinear();pShow.uniforms.hk.value=lerp(.3,.16)*(1-.62*HK);pShow.uniforms.op.value=1-.35*QT.value*(1-HK);
+    pShow.uniforms.hz.value.copy(FOGC).convertSRGBToLinear();pShow.uniforms.hk.value=lerp(.3,.16)*(1-.62*HK);pShow.uniforms.op.value=(1-.35*QT.value*(1-HK))*(ATO?1:NF.value);
     function light(){pU.sc.value.set(lerp(1.15,.05),lerp(1.06,.055),lerp(.95,.08));pU.am.value.set(lerp(.3,.045),lerp(.33,.042),lerp(.4,.07));pU.ag.value.set(lerp(.085,.014),lerp(.078,.011),lerp(.08,.018));if(CY.d>0){const w=CY.d*NGL*ss((dusk-.05)/.4);pU.sc.value.x+=.95*w;pU.sc.value.y+=.50*w;pU.sc.value.z+=.46*w;pU.am.value.x+=.13*w;pU.am.value.y+=.105*w;pU.am.value.z+=.17*w;pU.ag.value.x+=.12*w;pU.ag.value.y+=.06*w;pU.ag.value.z+=.06*w}pU.hot.value.set(1.2,.3,.05).multiplyScalar(lerp(.5,1.9)*fl)}}
   // the lava fountain: a pulsing incandescent jet, and hundreds of clots thrown up on arcs that stretch with their speed and cool as they
   // fly, from yellow to a dull red. All of it is worked out on the graphics card from the time alone: two draws
@@ -4950,9 +4950,9 @@ if(ISL&&!TOS&&!NEVE&&!CITY&&!FAR){
   VOL={g,
     update(dt,dusk,cx,cz,ct){
     // the smoke and the fire stand in the crater, turned to the eye
-    if(ATO){VOL_BH.value=ss((ACV(Math.max(0,P.s))+cam.position.y-P.y-8)/22);g.position.x=cx-Math.sin(vh)*VD;g.position.z=cz-Math.cos(vh)*VD}else{vh=Math.atan2(cx,cz);plume.rotation.y=fire.rotation.y=vh;SPT.visible=cx*cx+cz*cz<36e4;if(SPT.visible&&IVT)IVT();pShow.uniforms.op.value=.42+.58*ss((Math.hypot(cx,cz)-150)/130)}
+    if(ATO){VOL_BH.value=ss((ACV(Math.max(0,P.s))+cam.position.y-P.y-8)/22);g.position.x=cx-Math.sin(vh)*VD;g.position.z=cz-Math.cos(vh)*VD}else{vh=Math.atan2(cx,cz);plume.rotation.y=fire.rotation.y=vh;SPT.visible=cx*cx+cz*cz<36e4;if(SPT.visible&&IVT)IVT()}
     fT.value+=dt;fD.value=dusk;QT.value=CY.q;if(!ATO)NF.value=ss((Math.hypot(P.x,P.z)-185)/130);fire.visible=NF.value>.01;fire.jet.visible=!!pU.nz.value;{const q=pls(fT.value)*NF.value;if(q>.04){if(!fire.on){fire.on=true;if(NF.value>.6)volcBoom((.86+.24*Math.sin(Math.floor(fT.value/12)*3.1+2))*(1-.35*QT.value))}}else if(q===0)fire.on=false;fire.pw=Math.max(q,(fire.pw||0)*Math.exp(-dt*.9))}const pw=fire.pw,fl=.5+.7*pw;
-    cGlow.material.opacity=(.35+.6*dusk)*fl*(1-.35*QT.value)*(ATO?1:.06+.94*ss((Math.hypot(cx,cz)-240)/500));cGlow.scale.set(640+360*pw,430+290*pw,1);lavaMat.opacity=.55+.4*dusk;
+    cGlow.material.opacity=(.35+.6*dusk)*fl*(1-.35*QT.value)*(ATO?1:NF.value*(.06+.94*ss((Math.hypot(cx,cz)-240)/500)));cGlow.scale.set(640+360*pw,430+290*pw,1);lavaMat.opacity=.55+.4*dusk;
     plumeUpdate(dt,dusk,fl);
     // how much of the sun stands behind the smoke
     if(ATO){{// the cloud grows but keeps above the sun, which goes down before it; only when the sunset is full (after some five minutes) does it come down and hide it
@@ -7608,13 +7608,13 @@ function isleMat(far,crt){const m=new THREE.MeshStandardMaterial({roughness:1,co
               mt+=(1.-f)*(.75*smoothstep(ra*.8,0.,q1)*(1.-f)+.55*smoothstep(2.2,0.,abs(q1-ra)));}
             float web=.10+.95*pow(c2.z,.8)+.22*cr.z;gl=max(gl,lk*clamp(mix(mt,web,cold),.05,1.25));}
           vec3 cc=vec3(.048,.045,.047)*(.35+1.7*cr.w)*mix(1.,.9,lk);v=mix(v,cc,fl*mix(.5,1.,lk));g=mix(g,(cr.xy*2.-1.)*1.3,fl*mix(.7,1.,lk));su*=1.-fl;}
-        c=mix(c,v*.72,ins);sG=mix(sG,g,ins);
+        v*=mix(1.,.42,smoothstep(56.,84.,R));c=mix(c,v*.72,ins);sG=mix(sG,g,ins);
         // what the lava lights: the wall that looks down on it, the underside of everything, more by night
         vec3 tl=vec3(-p.x*.8,836.-h,-p.y*.8);float dl=length(tl);vec3 n0=normalize(gN-vec3(sG.x,0.,sG.y)*.8);float fc=clamp(dot(n0,tl/max(dl,1.))+.25,0.,1.),fk=.86+.14*sin(uT*2.3)*sin(uT*1.37+1.);
-        vec3 lit=v*vec3(6.5,1.35,.20)*fc*fk/(1.+pow(dl/46.,2.))*mix(1.5,.75,ngl)*(1.-lk);
+        vec3 lit=v*vec3(7.5,1.35,.18)*fc*fk/(1.+pow(dl/46.,2.))*mix(1.5,.75,ngl)*(1.-lk);
         vec3 hot=mix(vec3(.30,.006,.0),mix(vec3(1.0,.105,.0),vec3(1.25,.56,.018),smoothstep(.42,1.05,gl)),smoothstep(.08,.5,gl))*smoothstep(.0,.16,gl)*mix(1.7,1.35,ngl);
         // fumes: the further off, the more they veil
-        float fu=(1.-exp(-max(0.,D-20.)/620.))*ins;c*=1.-fu;hotW=(lit+hot)*(1.-.6*fu)*ins+fu*mix(vec3(.050,.020,.022),vec3(.105,.078,.098),ngl)*ins;hotI=ins;}}}`:''}
+        float fu=(1.-exp(-max(0.,D-60.)/3000.))*ins;c*=1.-fu;hotW=(lit+hot)*(1.-.6*fu)*ins+fu*mix(vec3(.050,.020,.022),vec3(.105,.078,.098),ngl)*ins;hotI=ins;}}}`:''}
       // where the lava still runs, high up: a net of glowing cracks that thins out down the slope
       {float R=length(p),h=max(mk.b,.75)*smoothstep(760.,200.,R);if(h>.02${crt?'&&hotI<.99':''}){float an=atan(p.x,p.y)+.10*(lvN(p/70.)-.5)+.045*(lvN(p/24.)-.5),st=0.;
         // rivulets: each keeps its bearing from the rim down, winding a little, some short and some long
