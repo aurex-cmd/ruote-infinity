@@ -8005,6 +8005,8 @@ let CPACK=null;
 // toNonIndexed scrambles this model's attributes in r128, so the triangles are unrolled here, one vertex at a time
 function unIndex(g){const I=g.index,n=I.count,G=new THREE.BufferGeometry();for(const k of ['position','normal','uv']){const A=g.attributes[k];if(!A)continue;const sz=A.itemSize,out=new Float32Array(n*sz);
   for(let i=0;i<n;i++){const j=I.getX(i);out[i*sz]=A.getX(j);out[i*sz+1]=A.getY(j);if(sz>2)out[i*sz+2]=A.getZ(j)}G.setAttribute(k,new THREE.BufferAttribute(out,sz))}return G}
+// a mesh with its own plain list of points, each worked out once however many triangles share it
+function plainGeo(g){const G=new THREE.BufferGeometry(),I=g.index;for(const k of ['position','normal','uv']){const A=g.attributes[k];if(!A)continue;const z=A.itemSize,o=new Float32Array(A.count*z);for(let i=0;i<A.count;i++){o[i*z]=A.getX(i);o[i*z+1]=A.getY(i);if(z>2)o[i*z+2]=A.getZ(i)}G.setAttribute(k,new THREE.BufferAttribute(o,z))}G.setIndex([...I.array]);return G}
 const cactLamp=m=>{const f=m.onBeforeCompile,k=m.customProgramCacheKey();m.customProgramCacheKey=()=>k+'|cact';m.onBeforeCompile=(sh,r)=>{f.call(m,sh,r);sh.uniforms.hlC=HLK;sh.uniforms.ngC=NGLU;
   // only the giants (from 10 m) have a reddish foot, as old cacti do; the others are green down to the ground. vBk: height on the plant (0-4.4), 1 for a giant
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vBk;').replace('#include <begin_vertex>',`#include <begin_vertex>
@@ -8068,9 +8070,9 @@ function cactusAdd(grp,cs,near){const U=grp.userData;if(U.cact&&U.cact.mesh){grp
   B.forEach((l,v)=>{if(!l.length)return;const o=new THREE.Mesh(merge(l,true),CPACK[v].m);o.castShadow=near;o.receiveShadow=true;grp.add(o)})}
 if(!ISL)Promise.all([fetch('models/cactus.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text()}),fetch('models/cactusfar.json').then(r=>r.ok?r.json():null).catch(()=>null)]).then(([t,far])=>{const cib=window.createImageBitmap;
   try{window.createImageBitmap=undefined;new THREE.GLTFLoader().parse(t,'models/',G=>{G.scene.updateMatrixWorld(true);const L=[];
-    G.scene.traverse(o=>{if(!o.isMesh)return;const g=unIndex(o.geometry.clone().applyMatrix4(o.matrixWorld));g.computeBoundingBox();const b=g.boundingBox,c=b.getCenter(new THREE.Vector3()),k=4.4/(b.max.y-b.min.y);
-      g.translate(-c.x,-b.min.y,-c.z);g.scale(k,k,k);o.material.vertexTangents=false;cactLamp((far?firFade:hazeFar)(o.material));L.push({g,m:o.material})});
-    if(far&&far.cacti.length===L.length)L.F={m:cactLamp(firFade(new THREE.MeshStandardMaterial({color:'#ffffff',vertexColors:true,roughness:.82}))),g:far.cacti.map(o=>{const g=new THREE.BufferGeometry();for(const [k,a] of [['position',o.p],['normal',o.n],['color',o.c]]){const q=new Float32Array(o.i.length*3);o.i.forEach((v,i)=>{for(let c=0;c<3;c++)q[i*3+c]=a[v*3+c]});g.setAttribute(k,new THREE.BufferAttribute(q,3))}return g})};
+    G.scene.traverse(o=>{if(!o.isMesh)return;const g=(far?plainGeo:unIndex)(o.geometry.clone().applyMatrix4(o.matrixWorld));g.computeBoundingBox();const b=g.boundingBox,c=b.getCenter(new THREE.Vector3()),k=4.4/(b.max.y-b.min.y);
+      g.translate(-c.x,-b.min.y,-c.z);g.scale(k,k,k);o.material.vertexTangents=false;if(far)o.material.side=THREE.FrontSide;cactLamp((far?firFade:hazeFar)(o.material));L.push({g,m:o.material})});
+    if(far&&far.cacti.length===L.length)L.F={m:cactLamp(firFade(new THREE.MeshStandardMaterial({color:'#ffffff',vertexColors:true,roughness:.82}))),g:far.cacti.map(o=>{const g=new THREE.BufferGeometry();for(const [k,a] of [['position',o.p],['normal',o.n],['color',o.c]])g.setAttribute(k,new THREE.BufferAttribute(new Float32Array(a),3));g.setIndex(o.i);return g})};
 
     CPACK=L;for(const t of tiles.values())if(t.grp.userData.cact)cactusAdd(t.grp,t.grp.userData.cact.cs,t.grp.userData.cact.near)},e=>console.warn('cactus',e))}finally{window.createImageBitmap=cib}}).catch(e=>console.warn('cactus',e));
 // palms of the rainy island (Sketchfab): a coconut palm model with two trunks from one stump, split so that it gives three
