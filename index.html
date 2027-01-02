@@ -5876,18 +5876,18 @@ if(NEVE){const U=seaMat.uniforms;U.ga=slopeTex(1024,1024,'models/ghiaccio.webp')
 /* Vulcano: rocks modelled in Blender (IW.J.bas): six angular boulders in three finenesses, seven outcrops in two (three groups of basalt columns, two split humps of old crust, a jagged ridge, a small
    cone of spatter), each corner with the light of the sky it gets. The skin of the ropy lava (models/basalto.webp, 24 m by 24) is laid on them and on the ground */
 const VUL=ATO&&!FAR,BST=VUL?slopeTex(1024,1024,'models/basalto.webp'):null,BGT=VUL?{value:(()=>{const t=new THREE.TextureLoader().load('models/crepe.webp');t.wrapS=t.wrapT=THREE.RepeatWrapping;t.flipY=false;t.anisotropy=8;return t})()}:null; // BGT: where the cracks are, for the melt that shows through them
-const PST=VUL?slopeTex(1024,1024,'models/poro.webp'):null;
-const BSG=!VUL?null:(()=>{const D=e=>{const t=atob(e.d),n=e.n,a=new Uint8Array(t.length);for(let i=0;i<a.length;i++)a[i]=t.charCodeAt(i);const v=new DataView(a.buffer),P=new Float32Array(n*3),N=new Float32Array(n*3),C=new Float32Array(n*3);
+const ISR=SCN==='isola',PST=VUL||ISR?slopeTex(1024,1024,'models/poro.webp'):null;
+const BSG=!VUL&&!ISR?null:(()=>{const D=e=>{const t=atob(e.d),n=e.n,a=new Uint8Array(t.length);for(let i=0;i<a.length;i++)a[i]=t.charCodeAt(i);const v=new DataView(a.buffer),P=new Float32Array(n*3),N=new Float32Array(n*3),C=new Float32Array(n*3);
     for(let i=0;i<n;i++)for(let k=0;k<3;k++){P[i*3+k]=v.getInt16(i*12+k*2,true)/e.s;N[i*3+k]=v.getInt8(i*12+6+k)/127;C[i*3+k]=a[i*12+9+k]/(k===2?2:255)}
     const g=new THREE.BufferGeometry();for(const [k,q] of [['position',P],['normal',N],['color',C]])g.setAttribute(k,new THREE.BufferAttribute(q,3));return g};
-  return {b:IW.J.bas.b.map(e=>e.map(D)),o:IW.J.bas.o.map(e=>e.map(D))}})();
+  return {b:IW.J.bas.b.map(e=>e.map(D)),o:IW.J.bas.o.map(e=>e&&e.map(D))}})();
 const BSD=`uniform sampler2D bsT;vec4 bsS(vec2 p){vec4 A=texture2D(bsT,p);vec2 e=A.rg*2.-1.;e*=1.8+1.5*e*e;return vec4(e*min(1.,1.6/max(length(e),.01)),A.b*(.35+.65*A.b),A.a);}`;
 const LVA=VUL?slopeTex(1024,1024,'models/lavacrosta.webp'):null,LVB=VUL?slopeTex(1024,1024,'models/lavaluce.webp'):null;
 let basMat=null;
 // list: [which: boulder 0-5, outcrop 10-16; matrix]
 // Vulcano: is there a wall under this spot, or within q metres of it? Asked last: it changes what gy() leaves behind
 const STP=(x,z,y,q)=>{for(const R of q>2.4?[1.2,q]:[q])for(let i=0;i<8;i++){const a=i*.7854;if(Math.abs(gy(x+Math.cos(a)*R,z+Math.sin(a)*R)-y)>.62*R)return true}return false};
-function vulRocks(L,near,fine){L=L.map(([k,m])=>{gy(m.elements[12],m.elements[14]);return [k,m,Math.exp(-Math.max(0,ATZ[2])/5)]});if(!basMat){basMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.97});linDone.add(basMat);basMat.customProgramCacheKey=()=>'basalt';
+function vulRocks(L,near,fine){L=L.map(([k,m])=>{const e=m.elements;if(ISR)return [k,m,Math.exp(-Math.max(0,Math.hypot(e[12],e[14])-50)/30)];/* in the crater: how near the lake */gy(e[12],e[14]);return [k,m,Math.exp(-Math.max(0,ATZ[2])/5)]});if(!basMat){basMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.97});linDone.add(basMat);basMat.customProgramCacheKey=()=>'basalt';
     basMat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{bsT:PST,dkR:CLOUD.U.dusk,ngl:NGLU,uT:waterT});
       sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float lg;varying float vLg;varying vec3 vWp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvLg=lg;vWp=(modelMatrix*vec4(transformed,1.)).xyz;');
       sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>\nvarying float vLg;varying vec3 vWp;uniform float dkR,ngl,uT;${BSD}`).replace('#include <normal_fragment_maps>',`{vec3 N=normalize((vec4(normal,0.)*viewMatrix).xyz),w=pow(abs(N),vec3(4.));w/=w.x+w.y+w.z;float sk=vColor.r,tn=vColor.g,k=vColor.b,col=1.-smoothstep(.2,.3,abs(k-.5));
@@ -5898,7 +5898,8 @@ function vulRocks(L,near,fine){L=L.map(([k,m])=>{gy(m.elements[12],m.elements[14
         c=mix(c,vec3(.050,.027,.020),.5*smoothstep(.50,.80,t*.45+(1.-tn)*.6)*(1.-col));c=mix(c,vec3(.115,.112,.098),.55*smoothstep(.35,.9,N.y)*smoothstep(.60,.74,t)*smoothstep(.55,.85,ao));
         // columns: joints across them, at heights of their own
         if(col>.5){float q=fract(vWp.y/(.75+.6*tn)+tn*7.3);c*=(1.-.55*smoothstep(.035,.0,abs(q-.5))*w0(N.y))*(.75+.5*tn);}
-        c*=(.16+1.08*ao)*(.08+1.07*sk);diffuseColor.rgb=c*mix(vec3(1.),vec3(.22,.50,.60),smoothstep(.12,.6,dkR));totalEmissiveRadiance+=vec3(1.,.12,.01)*vLg*(.25+.75*ao)*(1.-.7*N.y)*(.4+.8*t)*mix(.16,.07,ngl);
+        ${ISR?`c*=mix(vec3(1.5),vec3(1.75,.95,.72),smoothstep(.01,.12,vLg));c=mix(c,mix(vec3(.052,.050,.020),vec3(.090,.078,.030),tn),smoothstep(.30,.80,N.y)*smoothstep(.30,.55,t+.35*(tn-.5))*smoothstep(520.,260.,vWp.y)*.85);`:''}
+        c*=(.16+1.08*ao)*(.08+1.07*sk);diffuseColor.rgb=c${ISR?'':'*mix(vec3(1.),vec3(.22,.50,.60),smoothstep(.12,.6,dkR))'};totalEmissiveRadiance+=${ISR?'(vec3(1.,.15,.012)*mix(.62,.34,ngl)*(.5+1.5*t)*clamp(dot(normal,normalize((viewMatrix*vec4(-vWp.x,838.-vWp.y,-vWp.z,0.)).xyz))+.18,0.,1.)*vLg*(.25+.75*ao)*(.3+.7*sk))':'vec3(1.,.12,.01)*vLg*(.25+.75*ao)*(1.-.7*N.y)*(.4+.8*t)*mix(.16,.07,ngl)'};
         // the throat of a spatter cone still glows
         if(k>.8)totalEmissiveRadiance+=vec3(1.,.15,.015)*smoothstep(.24,.07,sk)*(1.1+.25*sin(uT*1.9+vWp.x))*mix(1.5,.9,ngl);}`)
         .replace('#include <color_fragment>','').replace('#include <emissivemap_fragment>','').replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n material.specularColor*=.16;')
@@ -5939,7 +5940,7 @@ function boulderGeo(seed,det,pal=['#b4663c','#8a4527','#d99a5e']){const g=new TH
 const LROCK=ISL&&!NEVE&&!CITY,SROCK=LROCK||NEVE,BOULD=ISL&&!SROCK||VUL?null:[0,1,2,3,4,5].map(k=>(SROCK?[1,2,4]:[1,3,5]).map(d=>boulderGeo(k*3.7+2,d,NEVE?[k%2?'#6f7075':'#7a7672','#3f4147','#9b9ca0']:LROCK?['#5d5856','#38332f',k%2?'#66703a':'#8b857c']:undefined)));
 let boulderMat=null;const boulderT={value:null};
 // list: [which boulder, matrix]
-function boulders(L,near,fine){if(VUL)return vulRocks(L,near,fine);if(!boulderMat){boulderMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:SROCK?.82:1});
+function boulders(L,near,fine){if(VUL||ISR)return vulRocks(L,near,fine);if(!boulderMat){boulderMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:SROCK?.82:1});
     // the grain is laid on from three sides and blended, so no seams show
     boulderMat.onBeforeCompile=sh=>{sh.uniforms.rkT=boulderT;sh.uniforms.ct=strataT;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 op,on;varying vec3 vOp,vOn;').replace('#include <begin_vertex>','#include <begin_vertex>\nvOp=op;vOn=on;');
       sh.fragmentShader=(NEVE?sh.fragmentShader.replace('#include <clipping_planes_fragment>',HFAR):sh.fragmentShader).replace('#include <common>','#include <common>\nuniform sampler2D rkT,ct;varying vec3 vOp,vOn;float BH=0.;').replace('#include <color_fragment>',`#include <color_fragment>
@@ -7523,7 +7524,9 @@ return {ISM,ISK,ILT,ATU,ATG,isleTile,isleFar(){},lavaTick,farLand,FL}
    kinds of ground (IW.M: wood, ash, lava, every 30 m), its picture from above and the photographs of the trees from eight sides.
    Two things are drawn: the whole island as one light mesh, always there up to the horizon, and round the car the usual tiles, finer, with trees on them */
 const ILT=WET?(()=>{const J=IW.J,L=new THREE.TextureLoader(),t=(k,rep,an)=>{const x=L.load(J[k]);x.wrapS=x.wrapT=rep?THREE.RepeatWrapping:THREE.ClampToEdgeWrapping;x.anisotropy=an||4;x.flipY=false;return {value:x}};
-  const o={map:t('map',0,4),fl:t('fl',1,4),flN:t('flN',1,2),di:t('di',1,4),diN:t('diN',1,2),rk:t('rk',1,2),rkN:t('rkN',1,2),gr:t('gr',1,4),grN:t('grN',1,2)};
+  const o={map:t('map',0,4),fl:t('fl',1,4),flN:t('flN',1,2),di:t('di',1,4),diN:t('diN',1,2),gr:t('gr',1,4),grN:t('grN',1,2),
+    /* four grey pictures in one: slope (x, z), openness to the sky, tone. A stony slope from the air (61 m), a meadow where the rock comes through (79 m; tone: grass), sharp gravel (3 m) */
+    pe:slopeTex(1024,1024,'models/pendio.webp'),pr:slopeTex(1024,1024,'models/prato.webp'),gh:slopeTex(1024,1024,'models/ghiaia.webp')};
   const n=IW.n,A=new Uint8Array(n*n*4),H=IW.H;for(let j=0;j<n;j++)for(let i=0;i<n;i++){const k=j*n+i,a=H[i?k-1:k],b=H[i<n-1?k+1:k],c=H[j?k-n:k],d=H[j<n-1?k+n:k],x=(a-b)/20,z=(c-d)/20,l=Math.hypot(x,1,z);
     A[k*4]=(x/l*.5+.5)*255;A[k*4+1]=(z/l*.5+.5)*255;A[k*4+2]=Math.max(0,Math.min(255,(H[k]+2)*8));A[k*4+3]=255}
   const nt=new THREE.DataTexture(A,n,n,THREE.RGBAFormat);nt.minFilter=THREE.LinearMipmapLinearFilter;nt.magFilter=THREE.LinearFilter;nt.generateMipmaps=true;nt.anisotropy=4;nt.needsUpdate=true;o.nm={value:nt};
@@ -7533,13 +7536,13 @@ const ILFOG='#include <fog_fragment>';
 // the ground, near and far: the picture from above gives the tint, photographs of real ground laid on close by give the grain
 IVT=()=>CRT.tick();const CRT={c:slopeTex(1024,1024,'models/crosta.webp'),w:slopeTex(2048,1024,'models/roccia.webp'),b:{value:[0,1,2,3,4,5,6].map(()=>new THREE.Vector4())},tick(){const fr=x=>x-Math.floor(x);this.b.value.forEach((v,k)=>{const t=waterT.value*(.23+.05*fr(k*.37))+k*.413,n=Math.floor(t),f=t-n,a=6.2832*fr(Math.sin(n*12.9+k*78.2)*437.5),d=46*Math.sqrt(fr(Math.sin(n*39.3+k*11.1)*91.7));v.set(Math.cos(a)*d,Math.sin(a)*d,f,2+9*Math.sqrt(f))})}};CRT.c.value.anisotropy=2;CRT.w.value.anisotropy=2;let ICM=null;
 function isleMat(far,crt){const m=new THREE.MeshStandardMaterial({roughness:1,color:'#ffffff'});linDone.add(m);m.customProgramCacheKey=()=>'isle'+far+(crt?'c':'');
-  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{crT:CRT.c,...(crt?{wlT:CRT.w,bub:CRT.b}:{}),mpT:ILT.map,mkT:ILT.mk,nmT:ILT.nm,flT:ILT.fl,flN:ILT.flN,rkT:ILT.rk,rkN:ILT.rkN,gsT:ILT.gr,gsN:ILT.grN,cpU:ILT.cp,uT:waterT,ngl:NGLU,grT:{value:GRT()},trT:TRK.uT,trC:TRK.uC,hor:seaMat.uniforms.hor});
+  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{crT:CRT.c,...(crt?{wlT:CRT.w,bub:CRT.b}:{}),mpT:ILT.map,mkT:ILT.mk,nmT:ILT.nm,flT:ILT.fl,flN:ILT.flN,peT:ILT.pe,prT:ILT.pr,ghT:ILT.gh,gsT:ILT.gr,gsN:ILT.grN,cpU:ILT.cp,uT:waterT,ngl:NGLU,grT:{value:GRT()},trT:TRK.uT,trC:TRK.uC,hor:seaMat.uniforms.hor});
     sh.vertexShader=sh.vertexShader.replace('#include <common>',`#include <common>
       varying vec3 vWp;varying float vRw;uniform vec3 cpU;${far?'attribute float fo;':'attribute float rw;'}`).replace('#include <begin_vertex>',`#include <begin_vertex>
       ${far?`{float d=distance(position.xz,cpU.xz);transformed.y+=fo*8.*smoothstep(670.,800.,d)-mix(16.,3.,smoothstep(300.,640.,d))*(1.-smoothstep(760.,900.,d));}vRw=0.;`:'vRw=rw;'}
       vWp=transformed;`);
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
-      varying vec3 vWp;varying float vRw;uniform sampler2D mpT,mkT,nmT,flT,flN,rkT,rkN,gsT,gsN,grT,trT;uniform vec4 trC;uniform vec3 hor;uniform float uT,ngl;
+      varying vec3 vWp;varying float vRw;uniform sampler2D mpT,mkT,nmT,flT,flN,peT,prT,ghT,gsT,gsN,grT,trT;uniform vec4 trC;uniform vec3 hor;uniform float uT,ngl;
       uniform sampler2D crT;${crt?'uniform sampler2D wlT;uniform vec4 bub[7];':''}float shW=0.;vec3 skW=vec3(0.),hotW=vec3(0.);float hotI=0.;vec2 sG=vec2(0.);float wS=0.,wF=0.;
       vec3 li(vec3 c){return pow(c,vec3(2.2));}
       ${TRG}float trH(vec2 u){vec2 t=trD(u);return t.g*.5-t.r;}
@@ -7555,28 +7558,39 @@ function isleMat(far,crt){const m=new THREE.MeshStandardMaterial({roughness:1,co
       // down in the wood the ground is not the crowns that the picture shows, but the litter under them
       vec3 c=mix(mc,mix(vec3(.082,.068,.042),vec3(.085,.1,.042),smoothstep(.3,.7,n3)),fo*(1.-far));
       // a young volcano's ground is not a meadow: ash and cinders, earth gone red, and grass the colour of straw
-      float ve=0.,dry=0.;{float gr=smoothstep(.74,1.0,mc.g/max(mc.r,.001)),L=dot(mc,vec3(.3,.59,.11));dry=smoothstep(.46,.66,n2*.45+n3*.55+.10*sin(p.x*.004+n3*3.));ve=max(gr,fo*(1.-far))*(1.-vo)*(1.-lv);
-        vec3 so=mix(vec3(.036,.032,.033),vec3(.098,.050,.034),smoothstep(.35,.72,n3*.7+n2*.3)),st=mix(vec3(.150,.116,.052),vec3(.112,.098,.044),n2);
-        c=mix(c,mix(mix(so,st,dry*.85)*(.6+2.6*L),mix(vec3(.046,.032,.024),vec3(.058,.047,.028),smoothstep(.3,.7,n3)),fo*(1.-far)),ve*(1.-.72*fo*far));}
-      if(nr>0.){vec2 q=vec2(dot(p,vec2(.93,.37)),dot(p,vec2(-.37,.93)));vec3 gc=vec3(1.);vec2 g=vec2(0.);
-        vec3 a=li(texture2D(gsT,q/6.1).rgb)/vec3(.11,.17,.034),b=li(texture2D(gsT,q.yx/19.+.4).rgb)/vec3(.11,.17,.034);gc=mix(a,b,.4);g=(texture2D(gsN,q/6.1).xy*2.-1.)*.8;gc=mix(vec3(dot(gc,vec3(.333))),gc,.45);gc=gc*.85+.15;
-        if(fo>.01){vec3 f=li(texture2D(flT,p/3.3).rgb)/vec3(.075,.051,.024);gc=mix(gc,mix(vec3(1.),mix(f,vec3(dot(f,vec3(.333))),.35),.7)*mix(1.05,.8,n2),fo);g=mix(g,texture2D(flN,p/3.3).xy*2.-1.,fo);}
-        ${crt?'if(dot(p,p)>24600.){':'{'}float r=max(smoothstep(.12,.34,sl+.2*(n2-.5)),max(vo,lv));r=max(r,ve*(1.-dry)*(1.-fo)*.85);
-        if(r>.01){vec3 k=li(texture2D(rkT,q/7.3).rgb)/vec3(.13,.105,.08);gc=mix(gc,mix(k,vec3(dot(k,vec3(.333))),.6),r);g=mix(g,(texture2D(rkN,q/7.3).xy*2.-1.)*1.1,r);}}
-        c*=mix(vec3(1.),gc,nr);sG=vec2(g.x*.93-g.y*.37*-1.,-g.y*.93+g.x*.37)*nr*.62;}
+      vec2 q=vec2(dot(p,vec2(.93,.37)),dot(p,vec2(-.37,.93)));
+      vec4 pe=texture2D(peT,vec2(dot(p,vec2(.86,.51)),dot(p,vec2(-.51,.86)))/61.),pr=texture2D(prT,p.yx/79.+.2);vec2 pG=pe.xy*2.-1.,rG=pr.yx*2.-1.;pG=vec2(pG.x*.86-pG.y*.51,pG.x*.51+pG.y*.86);
+      ${far?'':'vec4 gh=texture2D(ghT,q/3.3);vec2 hG=gh.xy*2.-1.;hG=vec2(hG.x*.93-hG.y*.37,hG.x*.37+hG.y*.93);float hk=(.28+1.2*gh.z)*(.50+.90*gh.w);'}
+      float pk=(.22+1.2*pe.z)*(.46+.8*pe.w),ve=0.,dry=0.,oc=0.,gL=dot(mc,vec3(.3,.59,.11));{float gr=smoothstep(.74,1.0,mc.g/max(mc.r,.001));
+        // grass takes hold where it finds earth: thick in the hollows, in tufts at its edge; the rock comes through in rows
+        dry=smoothstep(.10,.54,n2*.30+n3*.42+.10+.55*(pr.w-.66)+.50*(pe.z-.6)${far?'':'+.30*(gh.z-.57)*nr'}+.06*sin(p.x*.004+n3*3.));oc=(1.-smoothstep(.22,.50,pr.w))*smoothstep(.34,.56,n3*.65+n2*.35);ve=max(gr,fo*(1.-far))*(1.-vo)*(1.-lv);
+        vec3 so=mix(vec3(.108,.088,.072),vec3(.140,.094,.064),smoothstep(.35,.72,n3*.7+n2*.3))*pk,st=mix(mix(vec3(.125,.098,.046),vec3(.082,.080,.034),smoothstep(.3,.7,n2)),vec3(.056,.060,.026),smoothstep(.72,.45,pe.z)*.7)*(.55+.65*pr.w);
+        vec3 wd=mix(vec3(.072,.049,.033),vec3(.150,.098,.056),smoothstep(.3,.7,n2*.6+n3*.4));wd=mix(wd,vec3(.082,.092,.034),smoothstep(.52,.72,n3*.5+pe.z*.5)*.7);
+        vec3 gd=mix(so,st,dry*.94);gd=mix(gd,mix(vec3(.030,.027,.026),vec3(.080,.070,.062),pe.w)*(.3+1.1*pr.z),oc*.9);
+        c=mix(c,mix(gd*(.7+2.1*gL),wd*(.55+.7*pe.z),fo*(1.-far)),ve*(1.-.72*fo*far));
+        float bk=max(vo,lv);c*=mix(1.,pk,bk*.85);sG=(pG*mix(.75,.30,dry*ve)+rG*1.3*ve)*(1.-.65*fo)*(1.-.5*far);}
+      ${far?'':`if(nr>0.){vec3 gc=vec3(1.);vec2 g=vec2(0.);
+        vec3 a=li(texture2D(gsT,q/6.1).rgb)/vec3(.11,.17,.034);g=(texture2D(gsN,q/6.1).xy*2.-1.)*.8;gc=mix(vec3(dot(a,vec3(.333))),a,.35);gc=gc*.95+.05;g=vec2(g.x*.93+g.y*.37,-g.y*.93+g.x*.37);
+        if(fo>.01){vec3 f=li(texture2D(flT,p/3.3).rgb)/vec3(.075,.051,.024);gc=mix(gc,mix(f,vec3(dot(f,vec3(.333))),.35)*mix(1.1,.85,n2),fo);g=mix(g,texture2D(flN,p/3.3).xy*2.-1.,fo);}
+        // cinders wherever nothing grows, and here and there between the tufts and the leaves
+        float r=max(smoothstep(.12,.34,sl+.2*(n2-.5)),max(vo,lv));r=max(r,ve*max((1.-dry)*(1.-fo),oc*.8));r=max(r,ve*smoothstep(.62,.86,gh.w+.5*(n2-.5))*.55);
+        gc=mix(gc,vec3(hk),r);g=mix(g,hG*1.25,r);
+        c*=mix(vec3(1.),gc,nr);sG+=g*nr*.68;}`}
       c*=1.-.32*fo*(1.-far);
       ${far?'':`// an old flow, cold for centuries: rough dark blocks, with thick moss on whatever looks up
-      if(lv>.01&&D<220.){vec2 gq=mod(p,4096.);float ne=(1.-smoothstep(120.,220.,D))*lv,b0=lvN(gq*.42)*.6+lvN(gq*1.3+7.)*.4,h1=lvN(gq*.42+vec2(.25,0.))*.6+lvN(gq*1.3+vec2(7.8,7.))*.4-b0,h2=lvN(gq*.42+vec2(0.,.25))*.6+lvN(gq*1.3+vec2(7.,7.8))*.4-b0;
-        vec3 k=li(texture2D(rkT,gq/4.3).rgb)/vec3(.13,.105,.08);vec2 kn=texture2D(rkN,gq/4.3).xy*2.-1.;float kl=dot(k,vec3(.333)),ms=smoothstep(.36,.56,b0+.3*(n2-.5)+.2*(kl-1.));
-        vec3 mo=mix(vec3(.082,.09,.032),vec3(.13,.125,.045),n3)*(.6+.55*dot(li(texture2D(gsT,gq/2.3).rgb),vec3(3.)));
-        c=mix(c,mix(vec3(.034,.031,.031)*(.5+.7*kl)*(.5+b0),mo,ms),ne);sG=mix(sG,vec2(h1,h2)*1.9+kn*mix(1.1,.35,ms),ne);}`}
+      if(lv>.01&&D<220.){vec2 gq=mod(p,4096.);float ne=(1.-smoothstep(90.,220.,D))*lv,b0=lvN(gq*.42),h1=lvN(gq*.42+vec2(.25,0.))-b0,h2=lvN(gq*.42+vec2(0.,.25))-b0;
+        // moss fills the hollows and climbs over the blocks, never with a hard edge; stones show through it
+        float ms=smoothstep(.34,.74,b0*.34+.42*pe.z+.30*n3+.16*(n2-.5)+.34*(gh.z-.57));
+        vec3 mo=mix(vec3(.074,.070,.031),vec3(.120,.100,.047),n3*.6+pe.w*.4)*(.50+.55*dot(li(texture2D(gsT,gq/2.3).rgb),vec3(3.)))*(.45+.9*pe.z)*mix(1.,hk,.45);
+        c=mix(c,mix(vec3(.056,.049,.045)*pk*hk,mo,ms),ne);sG=mix(sG,vec2(h1,h2)*1.1+pG*.7+hG*mix(1.15,.45,ms),ne);}`}
       {float R=length(p),vk=smoothstep(1560.,1040.,R+260.*(n2-.5))*(1.-vRw)${crt?'*step(157.,R)':''};if(vk>.01){float fw=max(length(dFdx(p)),length(dFdy(p))),e=3.+fw*.5,h0=glr(p,fw);vec2 dr=p/max(R,1.),tn=vec2(dr.y,-dr.x);
         float dt=(glr(p+tn*e,fw)-h0)/e,ed=smoothstep(130.,260.,R),nb=lvN(p/130.)*.6+lvN(p/37.)*.4;
-        vec3 k1=li(texture2D(rkT,p/47.).rgb)/vec3(.13,.105,.08),k2=li(texture2D(rkT,p.yx/173.+.3).rgb)/vec3(.13,.105,.08);float kl=dot(k1,vec3(.18))+dot(k2,vec3(.155));vec2 kn=(texture2D(rkN,p/47.).xy*2.-1.)*(1.-smoothstep(6.,22.,fw));
-        vec3 roc=mix(vec3(.034,.031,.031),vec3(.066,.056,.05),nb),sc=mix(vec3(.098,.088,.082),vec3(.135,.12,.108),n2),v=mix(sc,roc,smoothstep(.42,.66,h0+.35*(nb-.5)+.22*(kl-1.)));
-        v=mix(v,vec3(.135,.052,.03),.75*smoothstep(820.,260.,R+300.*(nb-.5))*smoothstep(.4,.62,lvN(p/95.+7.)*.6+h0*.4));
-        v*=clamp(.35+.65*kl,.4,1.7)*(.72+.5*h0);
-        c=mix(c,v,vk);sG=mix(sG,sG*.3+tn*dt*46.*ed+vec2(kn.x,-kn.y)*.6,vk);}}
+        // black scoria, fallen in streaks, with the blocks that rolled down; the bare rock in the ribs is blacker still; near the top the iron has gone red
+        float st=lvN(vec2(atan(p.x,p.y)*90.,R/170.))*.6+lvN(vec2(atan(p.x,p.y)*260.,R/60.+7.))*.4*(1.-smoothstep(10.,30.,fw))+.2*smoothstep(10.,30.,fw);
+        vec3 roc=mix(vec3(.013,.012,.0125),vec3(.027,.023,.022),nb),sc=mix(vec3(.026,.023,.023),vec3(.052,.044,.041),n2*.5+st*.5),v=mix(sc,roc,smoothstep(.42,.66,h0+.35*(nb-.5)+.30*(pk-1.)));
+        v=mix(v,vec3(.066,.026,.017),.70*smoothstep(820.,260.,R+300.*(nb-.5))*smoothstep(.42,.62,lvN(p/95.+7.)*.45+h0*.25+st*.3));
+        v*=pk*(.62+.6*h0)*(.7+.6*st)${far?'':'*mix(1.,hk,nr)'};vec2 kn=pG*1.05${far?'':'+hG*.75*nr'};
+        c=mix(c,v,vk);sG=mix(sG,tn*dt*46.*ed+kn,vk);}}
       ${crt?`// inside the crater
       {float R=length(p);vec3 gx=dFdx(vWp),gy=dFdy(vWp);vec2 dr=p/max(R,1.),tn=vec2(dr.y,-dr.x);
       if(R<215.){float an=atan(p.x,p.y),wb=lvN(vec2(an*6.+40.,3.))*.6+lvN(vec2(an*17.+90.,9.))*.4,rim=173.+10.*(wb-.5),ins=smoothstep(rim,rim-9.,R),h=vWp.y;
@@ -7590,9 +7604,9 @@ function isleMat(far,crt){const m=new THREE.MeshStandardMaterial({roughness:1,co
         // stains that run down it, black and rust
         sk=lvN(vec2(an*46.,h*.035))*.6+lvN(vec2(an*118.,h*.05+4.))*.4;st*=mix(.45,1.25,smoothstep(.28,.66,sk));st*=.35+1.0*wo;}
         // scree and ash on all that lies flatter
-        vec3 kk=textureGrad(rkT,p/5.3,gx.xz/5.3,gy.xz/5.3).rgb;kk*=kk;kn=textureGrad(rkN,p/5.3,gx.xz/5.3,gy.xz/5.3).xy*2.-1.;kl=dot(kk,vec3(.333))/.11;
+        kn=hG;kl=hk;
         sc=mix(vec3(.024,.022,.024),vec3(.062,.048,.046),smoothstep(.35,.75,nb))*(.3+.8*kl);}
-        vec3 v=mix(sc,st,steep);vec2 g=mix(vec2(kn.x,-kn.y)*.9,tn*ws.x*1.1+dr*ws.y*1.1,steep);
+        vec3 v=mix(sc,st,steep);vec2 g=mix(kn*1.15,tn*ws.x*1.1+dr*ws.y*1.1,steep);
         // sulphur round the vents, at the wall's foot and along the bench
         float su=R<66.||R>146.?0.:smoothstep(.66,.80,lvN(p/15.+31.)*.65+nb*.35+.10*sk)*smoothstep(66.,80.,R)*(1.-smoothstep(128.,146.,R));v=mix(v,mix(vec3(.30,.235,.035),vec3(.36,.33,.17),l3)*(.25+.75*kl),su*.38);
         // the lake: plates of crust that drift, split by cracks; round it the floor has set, and only some cracks still glow
@@ -7747,11 +7761,17 @@ function* isleTile(tx,tz,seg){const grp=new THREE.Group(),x0=tx*TS,z0=tz*TS,n=se
   // only the trees along the road throw a shadow: under a covered sky the others would not be noticed, and they weigh a lot
   for(const [L,c] of near?[[T.filter(e=>e[8]<19),true],[T.filter(e=>e[8]>=19),false]]:[[T,false]])if(L.length){grp.add(vegMesh(L,false,c,x0,z0));yield}
   // undergrowth: shrubs and ferns, only close to the road, where they are seen
-  if(near){for(let i=0;i<520;i++){if(i%130===129)yield;const h=q=>hash(seed*.61+i*7.77+q*3.93),x=x0+h(1)*TS,z=z0+h(2)*TS,F=isleM(x,z,0);if(F<.25||h(3)>.35+.6*F)continue;const r=roadDist(x,z),dj=IW.DI[RDJ%IW.N];if(r>95||r<(dj>.5?5.4:9.2)||!free(x,z,1.5))continue;const y=gy(x,z);if(y<SEA_Y+2.6)continue;
-      const f=h(4)<.62;Lw.push([x,y-(f?.06:.1),z,f?1.7+1.5*h(5):.55+.6*h(5),f?(h(6)<.5?2:3):h(6)<.5?0:1,h(7)*6.283,.7+.3*h(8),.35])}if(Lw.length){grp.add(vegMesh(Lw,true,false,x0,z0));yield}}
-  // stones: many on the ash and at the lava's edge, some on the steep meadows and along the shore
-  const rf=[];if(mid)for(let i=0;i<150;i++){const h=q=>hash(seed*.83+i*3.17+q*9.31),x=x0+h(1)*TS,z=z0+h(2)*TS,V=isleM(x,z,1),L=isleM(x,z,2),y=gy(x,z),r=IR;if(r<11.5||y<SEA_Y+.2||x*x+z*z<5600||!free(x,z,2))continue;const sh=y<2?.5:0;
-    if(h(3)>.05+.5*V*(1-L)+.25*L+sh)continue;if(isleM(x,z,0)>.5&&h(9)>.3)continue;const s=.25+h(4)**3*(V>.4?2.2:1.5);if(s<.4&&(!near||r>70))continue;(near&&r<26?rk:rf).push([(h(5)*6)|0,mat4(x,y+.12*s,z,h(6)*6.3,0,s),V>.4||L>.2?.5+.25*h(7):.8+.3*h(7)])}
+  if(near){for(let i=0;i<520;i++){if(i%130===129)yield;const h=q=>hash(seed*.61+i*7.77+q*3.93),x=x0+h(1)*TS,z=z0+h(2)*TS,F=isleM(x,z,0),op=F<.25&&i<230;if(op?h(3)>.8||noise2(x/23+6,z/23+2)<.56||isleM(x,z,1)>.45||isleM(x,z,2)>.4:F<.25||h(3)>.35+.6*F)continue;const r=roadDist(x,z),dj=IW.DI[RDJ%IW.N];if(r>95||r<(dj>.5?5.4:9.2)||!free(x,z,1.5))continue;const y=gy(x,z);if(y<SEA_Y+2.6)continue;
+      const f=op?h(4)<.2:h(4)<.62;Lw.push([x,y-(f?.06:.1),z,(f?1.7+1.5*h(5):.55+.6*h(5))*(op?.62:1),f?(h(6)<.5?2:3):h(6)<.5?0:1,h(7)*6.283,.7+.3*h(8),.35])}if(Lw.length){grp.add(vegMesh(Lw,true,false,x0,z0));yield}}
+  // stones: few, in groups, sunk in the slope they lie on; on the black ground also some humps and ridges of old crust. In the crater those fallen from the wall
+  const rf=[],lean=(x,z,y)=>Math.hypot(gy(x+1,z)-y,gy(x,z+1)-y),put=(k,x,y,z,a,t,s,r)=>(near&&r<30?rk:rf).push([k,mat4(x,y,z,a,t,s)]);
+  if(mid)for(let i=0;i<64;i++){const h=q=>hash(seed*.83+i*3.17+q*9.31),x=x0+h(1)*TS,z=z0+h(2)*TS,V=isleM(x,z,1),L=isleM(x,z,2),y=gy(x,z),r=IR;if(r<11.5||y<SEA_Y+.2||x*x+z*z<40000||!free(x,z,2))continue;
+    if(h(3)>(.05+.42*V*(1-L)+.25*L+(y<2?.4:0))*ss((noise2(x/43+9,z/43+4)-.40)/.22)*1.3)continue;if(isleM(x,z,0)>.5&&h(9)>.3)continue;const s=.3+h(4)**3*(V>.4?1.9:1.2);if(s<.45&&(!near||r>70))continue;
+    const q=lean(x,z,y);if(q>1.1)continue;put((h(5)*6)|0,x,y-(.04+.42*q)*s,z,h(6)*6.3,(h(8)-.5)*.5,s,r)}
+  if(mid)for(let i=0;i<2;i++){const h=q=>hash(seed*.47+i*5.71+q*8.13),x=x0+h(1)*TS,z=z0+h(2)*TS,y=gy(x,z),r=IR;if(r<22||y<SEA_Y+2||x*x+z*z<48000||h(3)>.34||Math.max(isleM(x,z,1),isleM(x,z,2))<.5||!free(x,z,9))continue;const q=lean(x,z,y);if(q>.62)continue;
+    const k=h(4)<.4?3:h(4)<.75?4:5;put(10+k,x,y-.15-1.9*q,z,h(5)*6.3,0,.6+.5*h(6),r)}
+  if(mid&&Math.max(Math.abs(x0+TS/2),Math.abs(z0+TS/2))<TS+110)for(let i=0;i<190;i++){if(i%40===39)yield;const h=q=>hash(i*7.31+q*3.77+.5),g=i<20,a=h(1)*6.283+.25*Math.sin(h(2)*40),R=g?70+26*h(2):64+40*h(2)**1.4,x=Math.sin(a)*R,z=Math.cos(a)*R;if(x<x0||x>=x0+TS||z<z0||z>=z0+TS)continue;
+    const y=gy(x,z),q=lean(x,z,y);if(g){if(q<1.1)put(10+(h(3)<.45?3:h(3)<.8?4:6),x,y-.2-1.6*q,z,h(5)*6.3,0,.65+.5*h(6),9)}else if(q<1&&noise2(x/17+3,z/17)>.36){const s=.35+h(4)**2.2*2.6;put((h(5)*6)|0,x,y-(.05+.42*q)*s,z,h(6)*6.3,(h(8)-.5)*.6,s,9)}}
   if(rk.length){grp.add(boulders(rk,true));yield}
   if(rf.length){grp.add(boulders(rf,false,near?1:0));yield}
   return {grp,seg}}
@@ -10455,7 +10475,7 @@ const wv=new THREE.Vector3();
 function linMat(m){if(!m||linDone.has(m))return;linDone.add(m);for(const k of ['color','emissive'])if(m[k]&&m[k].isColor&&!(m.vertexColors&&k==='color'))m[k].convertSRGBToLinear();if(m.map)m.map.encoding=THREE.sRGBEncoding;m.needsUpdate=true}
 if(CITY){const C=cityMats();for(const m of [C.neon,C.conc,C.concP,C.steel,C.head,C.board,C.grass,C.pave,C.lot,C.leaf,C.trunk,C.lines,C.post,C.st])linMat(m)}
 function linAll(){scene.traverse(o=>{if(o.material)[].concat(o.material).forEach(linMat);if(o.isLight&&!linDone.has(o)){linDone.add(o);o.color.convertSRGBToLinear();if(o.groundColor)o.groundColor.convertSRGBToLinear()}})}
-if(WET){boulderT.value=ILT.rk.value;LAND.isleFar()}ensure(1200);updTiles(P.x,P.z,30);
+if(WET){if(ILT.rk)boulderT.value=ILT.rk.value;LAND.isleFar()}ensure(1200);updTiles(P.x,P.z,30);
 linAll();
 // the volcanic trail's own meshes: a ribbon of packed black sand with two wheel ruts, pale stones lining its edges,
 // lava boulders and outcrops around it (solid: the car bumps into them), and a wooden sign at each end
