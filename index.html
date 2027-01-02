@@ -145,11 +145,11 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 // The start screen. It is only a picture (menu/<landscape>-<car>.webp, a real shot of the game) with the choices on top, so that changing landscape or
 // car is instant; the 3D world is built once, when "Parti" is pressed. Meanwhile the files of the current choice are fetched in the background
 const MENU=(()=>{
-  const $=id=>document.getElementById(id),SC=['isola'],CARS=['corvette','jeep','stelvio','giulia','kart','lee','f500','f10','t1','lambo','lambog','panda','fiorino','wrangler','wranglerg','wranglerr','wranglerw','bigster','delorean','tank','camel','baron','santa','police','ambulanza','tumbler','gmc'];
+  const $=id=>document.getElementById(id),SC=['deserto','neve','citta','vulcano','faro','isola'],CARS=['corvette','jeep','stelvio','giulia','kart','lee','f500','f10','t1','lambo','lambog','panda','fiorino','wrangler','wranglerg','wranglerr','wranglerw','bigster','delorean','tank','camel','baron','santa','police','ambulanza','tumbler','gmc'];
   const HT=location.hash.slice(1).split(','),get=k=>{try{return localStorage.getItem(k)}catch(_){return null}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch(_){}};
   // the choices also travel in the address (#isola,jeep): inside Claude's viewer the page may not be allowed to keep localStorage
   const pick=(L,k,d)=>HT.find(h=>L.includes(h))||(L.includes(get(k))?get(k):d);
-  const M={scn:pick(SC,'route-infinita-scn','isola'),car:pick(CARS,'route-infinita-car','wranglerr'),CARS,built:false,busy:false,pend:0,done:0,quiet:0};
+  const M={scn:pick(SC,'route-infinita-scn','deserto'),car:pick(CARS,'route-infinita-car','corvette'),CARS,built:false,busy:false,pend:0,done:0,quiet:0};
   const SUB={colli:'Una strada senza fine tra colli e boschi d\'autunno.',deserto:'Una strada senza fine nel deserto, al tramonto.',isola:'Una strada senza fine tra boschi e foschia, attorno al vulcano.',vulcano:'Una strada senza fine tra mare, sabbia e lava, verso il vulcano.',faro:'Una strada senza fine a picco sul mare in tempesta, verso il faro.',neve:'Una strada senza fine nella neve, verso la notte e l\'aurora boreale.',citta:'Una superstrada senza fine sopra la città, dalla notte tra le luci al neon fino all’alba.'};
   const FILES={colli:['colli'],deserto:['mesas','cactus','cactusfar'],isola:['isola','smoke'],vulcano:['ato','vulcano','smoke','pescatore'],faro:['ato','faro','scoglio'],neve:['mountain','trees','rock','cabin2','redcabin'],citta:['palazzi']},
     SONG={deserto:'banjo-fever',isola:'transition',vulcano:'transition',faro:'helios',neve:'valhalla',citta:'lucid-dreaming'},CF={santa:'slitta',panda:'panda4x4',delorean:'delorean3',lambo:'aventador',lambog:'aventador-gialla'};
