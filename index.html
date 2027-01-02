@@ -4537,8 +4537,9 @@ const CLOUD=WET?(()=>{const tx=bakeTile(1024,`
     FNM(vm,true);o.material=vm;tick=()=>{const t=U.tm.value;if(i<0||t<tA||t-tA>8||Math.abs(U.dusk.value-dA)>.15||Math.abs(U.ngl.value-nA)>.2){const f=i<0||t<tA||t-tA>16;snap();strip(0,1);swap();if(f){vm.uniforms.b.value=A.texture;tO=tA}}else{strip(i,N);if(++i>=N)swap()}vm.uniforms.dt.value=t-tA;vm.uniforms.db.value=t-tO;vm.uniforms.k.value=i/N}}
   return {o,fo,tick,U:m.uniforms,F:fm.uniforms}})():null;
 // sun
-function glowTex(){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),g=x.createRadialGradient(128,128,0,128,128,128);
-  g.addColorStop(0,'rgba(255,236,180,.95)');g.addColorStop(.3,'rgba(255,190,110,.4)');g.addColorStop(1,'rgba(255,150,90,0)');x.fillStyle=g;x.fillRect(0,0,256,256);return new THREE.CanvasTexture(c)}
+// the soft glow, worked out point by point: some browsers alter a few pixels of what is painted on a canvas, and they showed as dark specks round the crater
+function glowTex(){const N=256,D=new Uint8Array(N*N*4),S=[[0,255,236,180,.95],[.3,255,190,110,.4],[1,255,150,90,0]];for(let j=0;j<N;j++)for(let i=0;i<N;i++){const r=Math.min(1,Math.hypot(i+.5-128,j+.5-128)/128),k=r<.3?0:1,a=S[k],b=S[k+1],t=(r-a[0])/(b[0]-a[0]),o=(j*N+i)*4;for(let c=0;c<4;c++)D[o+c]=Math.round((a[c+1]+(b[c+1]-a[c+1])*t)*(c===3?255:1))}
+  const t=new THREE.DataTexture(D,N,N,THREE.RGBAFormat);t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t}
 const sunGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),fog:false,depthWrite:false,transparent:true}));sunGlow.scale.set(1400,1400,1);sunGlow.renderOrder=-2;
 const sunDisc=new THREE.Mesh(new THREE.CircleGeometry(130,48),new THREE.MeshBasicMaterial({color:'#fff0c4',fog:false,depthWrite:false}));sunDisc.renderOrder=-1;const atFar=(m,n)=>{m.renderOrder=n;m.material.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <fog_vertex>','#include <fog_vertex>\ngl_Position.z=gl_Position.w*.99999;')};m.material.customProgramCacheKey=()=>'far'};if(NEVE||!ISL||CITY)atFar(sunDisc,9);if(WET){atFar(sunDisc,9);sunDisc.scale.setScalar(3.5);sunGlow.scale.set(4900,4900,1)}
 
@@ -10223,22 +10224,21 @@ function softGround(dt){
 // ---- the spray: snow, sand or dirt thrown up by the wheels ----
 // one instanced draw of a few hundred sprites that live entirely on the graphics card: the page only writes where each one is born.
 // Two kinds: spatter (a picture of many grains, heavy, falls back) and powder (soft, slows down at once and hangs in the air)
-// the island: water thrown up by the wheels where the road, or the sand, lies under it; sparks and smoke where the car rolls over the lava.
+// the island: water thrown up by the wheels where the road, or the sand, lies under it.
 // SPLK.k how much it is splashing now (heard as well)
-const SPLK={k:0,acc:0,la:0},WATC=new THREE.Color();
+const SPLK={k:0,acc:0},WATC=new THREE.Color();
+// the car is in the lava: on one of Vulcano's flows, or on the lake in Isola's crater. Nothing is thrown up behind it there, and no print is left
+const inLava=()=>VUL?AFD(P.s,P.d)<.6:ISL&&OLW&&P.y<843&&P.y>800&&Math.hypot(P.x,P.z)<54;
 function splash(dt,put,WH,RZ){const on=run&&!demo&&!P.air&&FLY.k<.03&&P.v>2.5,R_=Math.random,h=P.h+P.slip,c=Math.cos(h),s=Math.sin(h),fx=-Math.sin(P.h),fz=-Math.cos(P.h),v=P.v,sv=Math.min(1,v/32);
   if(DIV.n>0&&DIV.wet){let k=Math.min(DIV.n,Math.ceil(dt*1500));DIV.n-=k;while(k-->0){const a=R_()*6.283,r=.8+1.3*R_(),q=1.5+4.5*R_(),l=(R_()*1.25-.25)*9,x=P.x+Math.cos(a)*r-fx*l,z=P.z+Math.sin(a)*r*1.3-fz*l;if(R_()<.25)put(x,SEA_Y+.1,z,Math.cos(a)*q*.6+fx*v*.3,2+4*R_(),Math.sin(a)*q*.6+fz*v*.3,1+.8*R_(),.4,2.4+1.8*R_(),.6,2);else put(x,SEA_Y+.1,z,Math.cos(a)*q+fx*v*.35,4+7.5*R_(),Math.sin(a)*q+fz*v*.35,1.1+.7*R_(),.12+.1*R_(),.7+.8*R_(),.9,3)}}
   if(VUL)lavaCarTick(dt);
-  const y=on&&!HQ.on?gy(P.x,P.z):9,dp=SEA_Y-y,wk=on?ss((dp+.01)/.07):0,lk=ATO&&on&&AFD(P.s,P.d)<.6?1:0;if(OLW&&on){SPLK.q=Math.max(0,(SPLK.q||0)-dt);if(dp>.3&&SPLK.o<=.3&&v>9&&!SPLK.q){SPLK.q=3;DIV.wet=true;DIV.n=Math.min(170,v*7);if(v>13)plunge()}SPLK.o=dp}
+  const y=on&&!HQ.on?gy(P.x,P.z):9,dp=SEA_Y-y,wk=on?ss((dp+.01)/.07):0;if(OLW&&on){SPLK.q=Math.max(0,(SPLK.q||0)-dt);if(dp>.3&&SPLK.o<=.3&&v>9&&!SPLK.q){SPLK.q=3;DIV.wet=true;DIV.n=Math.min(170,v*7);if(v>13)plunge()}SPLK.o=dp}
   RIV.value+=(wk*Math.min(1,v/14)-RIV.value)*(1-Math.exp(-dt*7));CARU.value.set(P.x,P.z,fx,fz);
   SPLK.k+=(wk*(.25+.75*sv)-SPLK.k)*(1-Math.exp(-dt*9));
   if(wk>.05){SPLK.acc+=wk*(.25+sv)*dt*250;let n=Math.min(14,Math.floor(SPLK.acc));SPLK.acc-=Math.floor(SPLK.acc);
     for(let j=0;j<n;j++){const sd=j&1?1:-1,fr=R_()<.6,wx=WH[j&1]*(1+.15*R_()),wz=(fr?-1:1)*RZ+(R_()-.5)*.4,e=R_(),x=P.x+wx*c+wz*s-fx*v*dt*e,z=P.z-wx*s+wz*c-fz*v*dt*e,out=sd*(1.8+R_()*4.2)*(.35+sv),up=(2.6+6.2*R_()*R_()+1.6*R_())*(.3+1.*sv),f=v*(.72+.22*R_());
       if(R_()<.36)put(x,SEA_Y+FLT.h+.05,z,fx*f+c*out*.75,up*.8,fz*f-s*out*.75,.55+.35*R_(),.18,(.85+1.*R_())*(.4+.8*sv),.52*wk,2);
-      else put(x,SEA_Y+FLT.h+.06,z,fx*f*1.02+c*out*1.2,up*1.25,fz*f*1.02-s*out*1.2,.8+.6*R_(),.08+.08*R_(),(.38+.6*R_())*(.4+.8*sv),.85*wk,3)}}
-  if(lk){SPLK.la+=dt*(20+90*sv);let n=Math.min(6,Math.floor(SPLK.la));SPLK.la-=Math.floor(SPLK.la);
-    for(let j=0;j<n;j++){const wx=WH[j&1],wz=(R_()<.5?-1:1)*RZ,x=P.x+wx*c+wz*s,z=P.z-wx*s+wz*c,f=v*(.6+.3*R_()),o=(R_()-.5)*4;
-      if(R_()<.72)put(x,y+.15,z,fx*f+c*o,1.5+3.5*R_(),fz*f-s*o,.5+.5*R_(),.05+.05*R_(),.16+.2*R_(),1,4);else put(x,y+.2,z,fx*f*.8+c*o*.4,1+R_(),fz*f*.8-s*o*.4,.9+.6*R_(),.3,1.3+R_(),.3,0)}}}
+      else put(x,SEA_Y+FLT.h+.06,z,fx*f*1.02+c*out*1.2,up*1.25,fz*f*1.02-s*out*1.2,.8+.6*R_(),.08+.08*R_(),(.38+.6*R_())*(.4+.8*sv),.85*wk,3)}}}
 const WETK={acc:0,ad:0},WETCAR=NEVE&&CAR!=='santa'&&CAR!=='tank';
 function wetRoad(dt,put,WH,RZ){if(!run||demo||P.air||FLY.k>.03||SOFT.k>.3||Math.abs(P.d)>HALF+.2)return;
   const R_=Math.random,v=P.v,q=ss((v-9)/36);if(q<=.01)return;
@@ -10295,7 +10295,7 @@ const SPRAY=CITY?null:(()=>{const N=480,T0=256,c=document.createElement('canvas'
   const A0=AL.slice(),SALT=[.78,.72,.68];let i=0,tm=0,last=-9,acc=0,dirty=false;const R_=Math.random;
   const put=(x,y,z,vx,vy,vz,life,s0,s1,al,kind)=>{const o=i*12;PA[o]=x;PA[o+1]=y;PA[o+2]=z;PA[o+3]=tm-R_()*.012;PA[o+4]=vx;PA[o+5]=vy;PA[o+6]=vz;PA[o+7]=life;PA[o+8]=s0;PA[o+9]=s1;PA[o+10]=al;PA[o+11]=kind+R_()*.98;i=(i+1)%N;last=tm;nw++;dirty=true};let nw=0;
   return {M,step(dt){tm+=dt;if(tm>900&&tm-last>4){tm=0;last=-9;gone();nw=N;dirty=true}
-    if(ONP)mudThrow(dt,put,WH,RZ);if(ATO||OLW)splash(dt,put,WH,RZ);else if(WETCAR)wetRoad(dt,put,WH,RZ);const sl=P.slip,sa=Math.min(1,Math.abs(sl)/.4),k=SOFT.k*(VUL?1-.65*AW(P.s)[2]:1),go=run&&!demo&&k>.25&&!P.air&&FLY.k<.03&&P.v>4,hit=SOFT.hit;SOFT.hit=0;
+    if(ONP)mudThrow(dt,put,WH,RZ);if(ATO||OLW)splash(dt,put,WH,RZ);else if(WETCAR)wetRoad(dt,put,WH,RZ);const sl=P.slip,sa=Math.min(1,Math.abs(sl)/.4),k=SOFT.k*(VUL?1-.65*AW(P.s)[2]:1),lv=k>.25&&(VUL||OLW)&&inLava(),go=run&&!demo&&k>.25&&!lv&&!P.air&&FLY.k<.03&&P.v>4,hit=lv?0:SOFT.hit;SOFT.hit=0;
     if(go||hit>.25){const sv=Math.min(1,P.v/30),am=go?k*(sv*.3+sa*Math.min(1,P.v/14)*1.5+(keys.b?.35*sv:0)):0;
       const h=P.h+sl,c=Math.cos(h),s=Math.sin(h),fx=-Math.sin(P.h),fz=-Math.cos(P.h),wet=WET&&!TOS?.45:1,sd=Math.sign(sl);
       acc+=am*dt*(DES?165:NEVE?180:230);let n=Math.min(DES?9:14,Math.floor(acc));acc-=Math.floor(acc);const burst=hit>.25&&k>.25?Math.round(34*hit):0;
@@ -10460,7 +10460,7 @@ function draw(dt){
     player.ws.forEach(w=>{w.p.rotation.z=(w.p.position.x<0?-1:1)*e*Math.PI/2});
     if(FLY.glow)FLY.glow.forEach((g,i)=>{g.material.opacity=e*(.55+.25*Math.sin(spin*.7+i))})}
   {const br=keys.b&&run&&!demo;LMB.tick(br);if(br!==lastBr){lastBr=br;CM.tail.color.set(br?'#ff3a4c':'#e0142a')}const TB=!!LGT&&LGT[3]===0;for(const g of player.glows){g.visible=!PLANE&&!SLEIGH&&CAR!=='police'&&!(TB&&g===player.glows[1]);g.material.opacity=br?(CITY?.42:.55):.18+(CITY?.0:.08)*duskE*(1-dayUp());g.scale.set((br?1.5:.9)*(TB?1.7:1),(br?1:.6)*(TB?.55:1),1)}}
-  player.root.position.x=P.x;player.root.position.z=P.z;player.root.rotation.y=P.h+P.slip;player.root.position.y=P.y;if((DES||ATO)&&!paused){const g=offroad&&!P.air&&FLY.k===0;spring(CN.vp,g?P.gp:P.pit,g?9:14,dt);spring(CN.vr,g?P.gr:P.rol,g?9:14,dt)}player.root.rotation.x=DES||ATO?CN.vp.x:P.pit;player.root.rotation.z=DES||ATO?CN.vr.x:P.rol;player.root.rotation.y+=URT.y;player.root.rotation.x+=URT.p;player.root.rotation.z+=URT.r;if(ONP)MUD.rock(dt);player.root.position.y+=1.5*Math.abs(URT.p)+.7*Math.abs(URT.r);URT.sound(dt);if(TRK&&!paused)TRK.step(P.x,P.z,P.h+P.slip,run&&!P.air&&FLY.k<.03&&P.y-carY(P.x,P.z)<.05&&(Math.abs(P.d)>HALF-(NEVE?.8:WET?-1.4:0)||ONP&&MUD.at()>.3)&&(NEVE||WET?gy(P.x,P.z)>SEA_Y+(WET?.12:0)&&!(VUL&&ATZ[0]>.5):DZ(P.x,P.z)[0]<.9),P.v);
+  player.root.position.x=P.x;player.root.position.z=P.z;player.root.rotation.y=P.h+P.slip;player.root.position.y=P.y;if((DES||ATO)&&!paused){const g=offroad&&!P.air&&FLY.k===0;spring(CN.vp,g?P.gp:P.pit,g?9:14,dt);spring(CN.vr,g?P.gr:P.rol,g?9:14,dt)}player.root.rotation.x=DES||ATO?CN.vp.x:P.pit;player.root.rotation.z=DES||ATO?CN.vr.x:P.rol;player.root.rotation.y+=URT.y;player.root.rotation.x+=URT.p;player.root.rotation.z+=URT.r;if(ONP)MUD.rock(dt);player.root.position.y+=1.5*Math.abs(URT.p)+.7*Math.abs(URT.r);URT.sound(dt);if(TRK&&!paused)TRK.step(P.x,P.z,P.h+P.slip,run&&!(OLW&&inLava())&&!P.air&&FLY.k<.03&&P.y-carY(P.x,P.z)<.05&&(Math.abs(P.d)>HALF-(NEVE?.8:WET?-1.4:0)||ONP&&MUD.at()>.3)&&(NEVE||WET?gy(P.x,P.z)>SEA_Y+(WET?.12:0)&&!(VUL&&ATZ[0]>.5):DZ(P.x,P.z)[0]<.9),P.v);
   player.body.position.y=SUS?SUS.y:0;if(ONP){player.body.rotation.z+=MUD.r.x*.5;player.body.rotation.x+=MUD.p.x*.7;player.body.position.y+=.3*Math.abs(MUD.r.x)}
   for(const c of traffic){c.dist=(c.dist||0)+Math.abs(c.v)*dt;poseCar(c.m,c.s,c.d,c.on?Math.PI:0,0,0,c.dist)}
   if(SPRAY&&!paused)SPRAY.step(dt);
